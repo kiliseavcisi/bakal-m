@@ -155,6 +155,13 @@
       "skillPath": "skills/pricing/SKILL.md",
       "computedHash": "9bea1819645df0b2d95429ecb64745ef5d2940b0bb161a40131eae3db8222813"
     },
+    "product-launch-motion": {
+      "source": "AbubakrChan/product-launch-motion",
+      "commit": "edbfb105382f21507bad895d8b5f6e0faa67487c",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "863af78305db6f7baccf3435df52f2c6c4013c22fa60eb3655738db991c2eba9"
+    },
     "seo-audit": {
       "source": "coreyhaines31/marketingskills",
       "commit": "8fd2fcade2fd6629026e9dfe6d133b55b36968b9",
