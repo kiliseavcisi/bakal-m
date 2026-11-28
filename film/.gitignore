@@ -1,0 +1,10 @@
+chunk*/
+seg/
+qa/
+beats/
+assets/
+*.mp4
+*.wav
+render.log
+site.html
+site_full.png
