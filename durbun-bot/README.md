@@ -112,3 +112,10 @@ python canli_test.py --rapor    # sonuç özeti
 
 - Kapanan işlemler `canli_islemler.csv` dosyasına yazılır. Bot kapatılıp açılırsa kaldığı yerden devam eder (`canli_state.json`).
 - İlk çalıştırmada son 24 saatte oluşmuş ve süresi dolmamış dürbünler de takibe alınır. Ancak bot başlamadan önce gerçekleşmiş girişler sayılmaz.
+
+## Windows'ta en kolay kurulum (komut yazmadan)
+
+1. python.org'dan Python'u kur. Kurarken **"Add Python to PATH"** kutusunu işaretle.
+2. Bu klasörde **KURULUM.bat** dosyasına çift tıkla. Token'ı yapıştır, Telegram'da botuna Başlat'a bas, Enter'a bas.
+3. **BASLAT.bat** dosyasına çift tıkla. Açılan siyah pencere açık kaldıkça bot çalışır.
+4. Sonuç özeti için **RAPOR.bat** dosyasına çift tıkla.

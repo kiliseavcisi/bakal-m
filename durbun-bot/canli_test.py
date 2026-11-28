@@ -25,7 +25,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -66,7 +66,10 @@ class Cfg:
         self.strict = os.getenv("STRICT_WICKS", "0") == "1"
         self.every = int(os.getenv("CHECK_EVERY_SECONDS", "60"))
         self.workers = int(os.getenv("MAX_WORKERS", "8"))
-        self.tz = ZoneInfo(os.getenv("TIMEZONE", "Europe/Istanbul"))
+        try:
+            self.tz = ZoneInfo(os.getenv("TIMEZONE", "Europe/Istanbul"))
+        except Exception:  # Windows'ta tzdata paketi yoksa
+            self.tz = timezone(timedelta(hours=3))
         self.notify_choch = os.getenv("NOTIFY_CHOCH", "1") == "1"
         ltf_ms = data.INTERVAL_MS[self.ltf]
         self.p = Params(
