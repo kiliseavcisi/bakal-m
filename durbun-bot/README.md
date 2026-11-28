@@ -112,6 +112,9 @@ python canli_test.py --rapor    # sonuç özeti
 
 - Kapanan işlemler `canli_islemler.csv` dosyasına yazılır. Bot kapatılıp açılırsa kaldığı yerden devam eder (`canli_state.json`).
 - İlk çalıştırmada son 24 saatte oluşmuş ve süresi dolmamış dürbünler de takibe alınır. Ancak bot başlamadan önce gerçekleşmiş girişler sayılmaz.
+- Dürbün varsayılan olarak **1h, 2h, 4h, 6h, 12h ve 1d** zaman dilimlerinin hepsinde aranır (`HTFS`). Tarama **15 dakikada bir** tekrarlanır (`SCAN_EVERY_MINUTES`). Takipteki kurulumlar (ChoCh, geri test, açık pozisyon) her dakika kontrol edilir.
+- Her zaman diliminin kendi alt zaman dilimi var: 1h→5m, 2h→15m, 4h→15m, 6h→30m, 12h→1h, 1d→1h.
+- `RAPOR.bat` sonuçları zaman dilimine göre de ayırır.
 
 ## Windows'ta en kolay kurulum (komut yazmadan)
 
