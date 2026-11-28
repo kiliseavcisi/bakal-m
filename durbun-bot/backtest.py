@@ -34,8 +34,9 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from filters import key_levels, near_level, rsi, volume_ratio
 from pattern import Candle, detect, is_star
-from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_to_entry, close_trade,
+from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, close_trade,
                       manage_choch_exit, manage_position, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
@@ -62,12 +63,14 @@ class Trade:
 
 def load(path: Path) -> list[Candle]:
     import pandas as pd
-    df = pd.read_parquet(path, columns=["date", "open", "high", "low", "close"])
+    df = pd.read_parquet(path)
+    if "volume" not in df:
+        df["volume"] = 0.0
     ts = (df["date"].astype("int64") // 10**6).tolist()
     if ts and ts[0] < 10**11:  # saniye/mikrosaniye farklılıkları
         ts = (df["date"].astype("int64") // 10**3).tolist()
-    return [Candle(t, o, h, l, c) for t, o, h, l, c in
-            zip(ts, df["open"], df["high"], df["low"], df["close"])]
+    return [Candle(t, o, h, l, c, v) for t, o, h, l, c, v in
+            zip(ts, df["open"], df["high"], df["low"], df["close"], df["volume"])]
 
 
 def fmt_t(ms: int) -> str:
@@ -81,6 +84,8 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
            "DOWN": {e.time for e in events if e.direction == "UP"}}
     used_events: set[int] = set()
     trades: list[Trade] = []
+    levels = key_levels(h4) if p.seviye else None
+    rsis = rsi(h4) if p.rsi else None
 
     for i in range(3, len(h4)):
         sig = detect(h4[i - 3:i + 1])
@@ -88,8 +93,19 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             continue
         if p.yildiz and not is_star(h4[max(0, i - 13):i + 1], sig):
             continue
+        if p.hacim and volume_ratio(h4, i) < p.hacim:
+            continue
+        if p.seviye and not near_level(sig, levels[i - 3], p.seviye_tol):
+            continue  # seviyeler 1. mum anında bilinenler
+        if p.rsi:
+            r4 = rsis[i - 3:i + 1]
+            if (min(r4) > p.rsi) if sig.direction == "UP" else (max(r4) < 100 - p.rsi):
+                continue
         stats["durbun"] += 1
-        s = advance_to_entry(new_setup(sig, H4), m15, events, p, M15)
+        if p.model == "test":
+            s = advance_test_entry(new_setup(sig, H4), m15, p, M15)
+        else:
+            s = advance_to_entry(new_setup(sig, H4), m15, events, p, M15)
         if s.choch is not None and s.stage != "iptal":
             if s.choch.index in used_events:
                 stats["ayni_choch"] += 1
@@ -100,7 +116,7 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             stats["acik"] += 1  # veri bitti
             continue
         if s.stage != POZISYONDA and s.stage not in ("HEDEF", "STOP"):
-            stats[s.stage] += 1
+            stats[s.stage] = stats.get(s.stage, 0) + 1
             continue
         after = m15[s.entry_index + 1:s.entry_index + 1 + p.max_hold_bars]
         if s.stage == POZISYONDA:
@@ -172,13 +188,19 @@ def main() -> None:
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
+    ap.add_argument("--model", default="choch", choices=["choch", "test"],
+                    help="choch = alt TF ChoCh + geri test, test = dürbün gövde çizgisine test")
+    ap.add_argument("--hacim", type=float, default=0.0, help="4. mum hacmi >= ortalamanın bu katı")
+    ap.add_argument("--seviye", action="store_true", help="dürbün önemli seviyeye (PDL/PWL/WO...) değmeli")
+    ap.add_argument("--rsi", type=float, default=0.0, help="yükselişte RSI <= bu, düşüşte >= 100-bu")
     ap.add_argument("--boy", type=float, default=2.0, help="exit=boy için dürbün boyu katı")
     ap.add_argument("--last", type=int, default=100, help="özet için son N işlem")
     ap.add_argument("--csv", help="tüm işlemleri CSV'ye yaz")
     ap.add_argument("--coins", help="virgülle; boşsa klasördeki hepsi")
     args = ap.parse_args()
 
-    p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz)
+    p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz,
+               model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi)
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",

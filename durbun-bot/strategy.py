@@ -41,6 +41,11 @@ class Params:
     #                      "boy" = hedef, girişten dürbün boyunun boy_kat katı
     boy_kat: float = 2.0
     yildiz: bool = False  # Sabah/Akşam Yıldızı filtresi (pattern.is_star)
+    model: str = "choch"  # "choch" = alt TF ChoCh + geri test; "test" = dürbün gövde çizgisine test
+    hacim: float = 0.0  # >0: 4. mum hacmi, önceki 20 mum ortalamasının en az bu katı
+    seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
+    seviye_tol: float = 0.005
+    rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
     lb: int = 5
     rb: int = 5
 
@@ -66,6 +71,7 @@ class Setup:
     start: int  # dürbün tamamlanma anı (ms)
     invalid: float  # dürbün dibi/tepesi
     height: float = 0.0  # dürbün boyu: 4 mumun en yüksek iğnesi - en düşük iğnesi
+    line: float = 0.0  # dürbün gövde çizgisi (pattern.Signal.line)
     stage: str = CHOCH_BEKLENIYOR
     choch: Optional[StructureEvent] = None
     H: float = 0.0
@@ -92,7 +98,64 @@ def new_setup(sig: Signal, htf_step: int) -> Setup:
         start=sig.candles[-1].time + htf_step,
         invalid=min(c.low for c in sig.candles) if up else max(c.high for c in sig.candles),
         height=max(c.high for c in sig.candles) - min(c.low for c in sig.candles),
+        line=sig.line,
     )
+
+
+def advance_test_entry(s: Setup, m15: Sequence[Candle], p: Params, step_ms: int) -> Setup:
+    """"Dürbün testi" modeli: alt TF'de fiyat dürbün gövde çizgisine geri gelince giriş.
+
+    Yükseliş (düşüş tam tersi):
+      - Stop = dürbün dibinin %stop_buffer altı.
+      - Dokunuş: alt TF mumunun iğnesi çizgiye (%touch_tol) iner.
+        entry="limit": çizgiden giriş.  entry="kapanis": dokunan mum çizginin
+        üstünde kapanırsa (iğneyle test) kapanıştan giriş; altında kapanırsa beklenir.
+      - Dokunmadan fiyat tp_r R yukarı kaçarsa ya da expire_bars üst TF mumu
+        içinde test gelmezse: geri_test_yok. Dürbün dibinin altında kapanış: iptal.
+    """
+    up = s.up
+    s.stage = GERI_TEST_BEKLENIYOR
+    s.stop = s.invalid * (1 - p.stop_buffer) if up else s.invalid * (1 + p.stop_buffer)
+    s.H, s.L = s.line, s.invalid
+    if abs(s.line - s.stop) / s.line > p.max_risk:
+        s.stage = RISK_BUYUK
+        return s
+    expires = s.start + p.expire_bars * s.htf_step
+    times = [c.time for c in m15]
+    for n in range(bisect.bisect_left(times, s.start), len(m15)):
+        c = m15[n]
+        if c.time >= expires:
+            s.stage = GERI_TEST_YOK
+            return s
+        if (c.close < s.invalid) if up else (c.close > s.invalid):
+            s.stage = IPTAL
+            return s
+        touched = c.low <= s.line * (1 + p.touch_tol) if up else c.high >= s.line * (1 - p.touch_tol)
+        if not touched:
+            runaway = (c.high >= s.line + p.tp_r * (s.line - s.stop)) if up else \
+                      (c.low <= s.line - p.tp_r * (s.stop - s.line))
+            if runaway:
+                s.stage = GERI_TEST_YOK
+                return s
+            continue
+        if p.entry == "kapanis":
+            if (c.close < s.line) if up else (c.close > s.line):
+                continue  # gövde çizginin altında kapandı: test sürüyor
+            s.entry = c.close
+        else:
+            s.entry = s.line
+        risk = (s.entry - s.stop) if up else (s.stop - s.entry)
+        if risk <= 0 or risk / s.entry > p.max_risk:
+            s.stage = RISK_BUYUK
+            return s
+        dist = p.boy_kat * s.height if p.exit == "boy" else p.tp_r * risk
+        s.target = s.entry + dist if up else s.entry - dist
+        s.entry_time, s.entry_index = c.time, n
+        s.stage = POZISYONDA
+        if p.entry == "limit" and ((c.low <= s.stop) if up else (c.high >= s.stop)):
+            close_trade(s, STOP, s.stop, c.time, p)
+        return s
+    return s
 
 
 def advance_to_entry(s: Setup, m15: Sequence[Candle], events: Sequence[StructureEvent],

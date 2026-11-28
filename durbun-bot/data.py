@@ -65,7 +65,7 @@ def fetch_binance(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
     )
     r.raise_for_status()
     candles = [
-        Candle(int(k[0]), float(k[1]), float(k[2]), float(k[3]), float(k[4]))
+        Candle(int(k[0]), float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5]))
         for k in r.json()
     ]
     return _only_closed(candles, interval)
@@ -83,7 +83,7 @@ def fetch_yahoo(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
     )
     candles = [
         Candle(int(ts.timestamp() * 1000), float(row.Open), float(row.High),
-               float(row.Low), float(row.Close))
+               float(row.Low), float(row.Close), float(row.Volume))
         for ts, row in df.tail(limit).iterrows()
     ]
     return _only_closed(candles, interval)
