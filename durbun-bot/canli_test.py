@@ -95,7 +95,7 @@ class Cfg:
             max_risk=float(os.getenv("MAX_RISK", "0.05")),
             tp_r=float(os.getenv("TP_R", "2")),
             fee=float(os.getenv("FEE", "0.001")),
-            entry=os.getenv("ENTRY", "kapanis"),
+            entry=os.getenv("ENTRY", "limit"),
             stop=os.getenv("STOP", "choch_mumu"),
             kosu=os.getenv("KOSU", "1") == "1",
             denge=float(os.getenv("DENGE", "0")),
@@ -184,6 +184,52 @@ def tv(symbol: str) -> str:
     return f"<a href=\"https://www.tradingview.com/chart/?symbol=BINANCE:{symbol}\">grafik</a>"
 
 
+def limit_price(s: Setup, p: Params) -> float:
+    """Limit emir fiyatı: ChoCh seviyesi ± dokunuş toleransı (strategy ile aynı)."""
+    return s.H * (1 + p.touch_tol) if s.up else s.H * (1 - p.touch_tol)
+
+
+def msg_order(rec: dict, s: Setup, cfg: Cfg, p: Params) -> str:
+    """ChoCh oluştu: geri test için limit emir talimatı."""
+    lim = limit_price(s, p)
+    risk = abs(lim - s.stop)
+    tp = lambda r: lim + r * risk if s.up else lim - r * risk
+    sure = p.retest_bars * data.INTERVAL_MS[rec["ltf"]] // 60000
+    sure_txt = f"{sure // 60} saat {sure % 60} dk" if sure >= 60 else f"{sure} dk"
+    yon = "LONG 🟢" if s.up else "SHORT 🔴"
+    tps = "".join(f"TP {k} 🟢 {px(tp(k * cfg.p.tp_adim))}$\n" for k in range(1, 5)) \
+        if cfg.p.exit == "kademeli" else f"TP 🟢 {px(tp(cfg.p.tp_r))}$\n"
+    yonetim = (("TP1-TP3'te 1/4 kapat, TP2'de stop girişe, son 1/4 kaydırmalı stopla taşınır\n"
+                if cfg.p.kosu else "Her TP'de 1/4 kapat, TP2'de stop girişe\n")
+               if cfg.p.exit == "kademeli" else "")
+    return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
+            f"Giriş {px(lim)}$\n"
+            f"Stop 🔴 {px(s.stop)}$ %{100 * risk / lim:.2f}\n"
+            + tps + yonetim +
+            f"\n{label(rec)} → {rec['ltf']} ChoCh · geri test limiti\n"
+            f"⏱ {sure_txt} içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
+            f"{tv(rec['symbol'])} · <i>yatırım tavsiyesi değildir</i>")
+
+
+def px(x: float) -> str:
+    """Fiyat: binlik ayırıcı yok, gereksiz sıfırlar yok."""
+    s = f"{x:.8f}" if abs(x) < 1 else f"{x:.4f}"
+    return s.rstrip("0").rstrip(".")
+
+
+IPTAL_NEDEN = {
+    "geri_test_yok": "geri test süresi içinde gelmedi ya da fiyat hedefe kaçtı",
+    "geri_test_bozuldu": "geri test bozuldu",
+    "risk_buyuk": "stop mesafesi çok büyük",
+    "iptal": "formasyon bozuldu",
+}
+
+
+def msg_cancel(rec: dict, s: Setup) -> str:
+    return (f"❎ <b>#{rec['symbol']}.P {'long' if s.up else 'short'} limit emri SİL</b>\n"
+            f"Dolmadı: {IPTAL_NEDEN.get(s.stage, s.stage)}. ({label(rec)})")
+
+
 def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
     up = s.up
     plan_risk = abs(s.H - s.stop)
@@ -199,7 +245,8 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
 
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     up = s.up
-    return (f"🎯 <b>GİRİŞ — {rec['symbol']} {'LONG 🟢' if up else 'SHORT 🔴'}</b>\n"
+    return (f"🎯 <b>{'LİMİT EMİR DOLDU' if cfg.p.entry == 'limit' else 'GİRİŞ'} — "
+            f"{rec['symbol']} {'LONG 🟢' if up else 'SHORT 🔴'}</b>\n"
             f"{label(rec)} → {rec['ltf']} ChoCh → geri test ({cfg.when(s.entry_time)})\n"
             f"Giriş: <code>{fmt(s.entry)}</code>\n"
             f"Stop: <code>{fmt(s.stop)}</code> (−%{risk_pct(s):.2f})\n"
@@ -431,8 +478,9 @@ class Live:
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA) and "choch" not in rec["notified"]:
                     rec["notified"].append("choch")
                     if cfg.notify_choch and s.stage == GERI_TEST_BEKLENIYOR:
-                        self.tg.send(msg_choch(rec, s, cfg))
-            if s.stage == POZISYONDA:
+                        self.tg.send(msg_order(rec, s, cfg, p) if p.entry == "limit" else msg_choch(rec, s, cfg))
+            if s.entry_time and (s.stage == POZISYONDA or s.stage == STOP):
+                # STOP: limit emir dolduğu mumda stop da görüldü
                 if s.entry_time < self.st["started_at"]:
                     log.info("%s: giriş bot başlamadan önce olmuş, sayılmadı", key)
                     del self.st["setups"][key]
@@ -443,6 +491,8 @@ class Live:
                     pass  # limitte giriş mumu stop kontrolü advance_to_entry içinde yapıldı
             elif s.stage not in ACTIVE and s.stage not in (HEDEF, STOP):
                 log.info("%s bitti: %s", key, s.stage)
+                if "choch" in rec["notified"] and cfg.notify_choch:
+                    self.tg.send(msg_cancel(rec, s))
                 del self.st["setups"][key]
                 return
 
