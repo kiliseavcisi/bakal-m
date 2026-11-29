@@ -53,9 +53,33 @@ DEFAULT_LTF_MAP = {"1h": "5m", "2h": "15m", "4h": "15m", "6h": "30m", "8h": "30m
 
 
 # ---------------------------------------------------------------- yardımcılar
+TICKS: dict = {}   # parite -> en küçük fiyat adımı (Binance)
+_TICK = [0.0]      # şu an mesajı yazılan paritenin fiyat adımı
+
+
+def set_tick(symbol: str) -> None:
+    _TICK[0] = TICKS.get(symbol, 0.0)
+
+
+def _decimals(x: float) -> int:
+    """Fiyat adımı biliniyorsa onun hanesi, yoksa en az 5 anlamlı hane."""
+    import math
+    if _TICK[0] > 0:
+        return max(0, round(-math.log10(_TICK[0])))
+    if x == 0:
+        return 2
+    return max(2, 5 - int(math.floor(math.log10(abs(x)))) - 1)
+
+
+def _round(x: float) -> float:
+    t = _TICK[0]
+    return round(x / t) * t if t > 0 else x
+
+
 def fmt(x: float) -> str:
-    s = f"{x:,.8f}" if abs(x) < 1 else f"{x:,.4f}"
-    return s.rstrip("0").rstrip(".")
+    d = _decimals(x)
+    s = f"{_round(x):,.{d}f}"
+    return s.rstrip("0").rstrip(".") if "." in s else s
 
 
 def now_ms() -> int:
@@ -108,7 +132,9 @@ class Cfg:
             rb=int(os.getenv("PIVOT_RB", "5")),
         )
 
-        self.model = os.getenv("MODEL", "").lower()
+        # varsayılan: araştırmayla bulunan kalite modeli. Eski davranış için MODEL=grup
+        self.model = os.getenv("MODEL", "").strip().lower() or "kalite"
+        self.min_risk = float(os.getenv("MIN_RISK", "0.004"))
         if self.model == "kalite":
             # Araştırmayla bulunan model (100 coin, 2020-2026, her yıl artıda):
             # 4h dürbün/at nalı + kalite filtresi (coin trendi + BTC aynı yönde + ılımlı geri çekilme
@@ -122,8 +148,8 @@ class Cfg:
             self.p.acil_stop = float(os.getenv("ACIL_STOP", "2"))
             self.p.denge = -1.0
             self.nal_mod = "hemen"
-            if not os.getenv("HTFS"):
-                self.htfs = ["4h"]
+            # kalite modeli 4h'de araştırıldı; başka zaman dilimi için KALITE_HTFS
+            self.htfs = csv("KALITE_HTFS", "4h")
         if os.getenv("MODEL", "").lower() == "mustafa":
             # Mustafa'nın tarifi: onay hareketinin Fibonacci geri çekilmesinden limit giriş,
             # stop alıcıların (hareketin dibinin) altı, 1R'de stop girişe, hedefler 1-2-3R
@@ -221,6 +247,7 @@ def limit_price(s: Setup, p: Params) -> float:
 
 def msg_order(rec: dict, s: Setup, cfg: Cfg, p: Params) -> str:
     """ChoCh oluştu: geri test için limit emir talimatı."""
+    set_tick(rec['symbol'])
     lim = limit_price(s, p)
     risk = abs(lim - s.stop)
     tp = lambda r: lim + r * risk if s.up else lim - r * risk
@@ -250,9 +277,21 @@ def msg_order(rec: dict, s: Setup, cfg: Cfg, p: Params) -> str:
 
 
 def px(x: float) -> str:
-    """Fiyat: binlik ayırıcı yok, gereksiz sıfırlar yok."""
-    s = f"{x:.8f}" if abs(x) < 1 else f"{x:.4f}"
-    return s.rstrip("0").rstrip(".")
+    """Fiyat: paritenin fiyat adımına yuvarlanır; binlik ayırıcı yok, gereksiz sıfır yok."""
+    d = _decimals(x)
+    s = f"{_round(x):.{d}f}"
+    return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+def too_tight(symbol: str, price: float, stop: float, min_pct: float) -> str:
+    """Anlamsız kurulum: stop fiyat adımına ya da komisyona göre çok yakın mı? Sebep döner."""
+    risk = abs(price - stop)
+    tick = TICKS.get(symbol, 0.0)
+    if price <= 0 or risk / price < min_pct:
+        return f"stop %{100 * risk / price:.2f} (en az %{100 * min_pct:.1f} olmalı)"
+    if tick and risk < 10 * tick:
+        return f"stop sadece {risk / tick:.0f} fiyat adımı uzakta"
+    return ""
 
 
 IPTAL_NEDEN = {
@@ -269,6 +308,7 @@ def msg_cancel(rec: dict, s: Setup) -> str:
 
 
 def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
+    set_tick(rec['symbol'])
     up = s.up
     plan_risk = abs(s.H - s.stop)
     plan_tp = s.H + cfg.p.tp_r * plan_risk if up else s.H - cfg.p.tp_r * plan_risk
@@ -282,6 +322,7 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
 
 
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
+    set_tick(rec['symbol'])
     up = s.up
     if cfg.p.model == "hemen":
         risk = abs(s.entry - s.stop)
@@ -321,6 +362,7 @@ def tp_price(s: Setup, r: float) -> float:
 
 
 def msg_update(rec: dict, s: Setup, old: float, p: Params) -> str:
+    set_tick(rec['symbol'])
     risk = abs(s.H - s.stop)
     return (f"🔁 <b>#{rec['symbol']}.P limit emri GÜNCELLE</b>\n"
             f"Fiyat yeni {'tepe' if s.up else 'dip'} yaptı, Fibonacci seviyesi değişti.\n"
@@ -330,6 +372,7 @@ def msg_update(rec: dict, s: Setup, old: float, p: Params) -> str:
 
 
 def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
+    set_tick(rec['symbol'])
     if cfg.p.exit == "mustafa":
         r = cfg.p.hedefler[k - 1]
         return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ ({r:g}R)"
@@ -340,6 +383,7 @@ def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
 
 
 def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
+    set_tick(rec['symbol'])
     icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU",
             "KAYDIRMA": "✅ KAYDIRMALI STOP" if s.r > 0 else "➖ GİRİŞTE KAPANDI"}.get(
         s.stage, f"✅ KAPANDI ({s.stage} görüldü)")
@@ -362,6 +406,7 @@ class Live:
         if [s.upper() for s in self.cfg.symbols] == ["ALL"]:
             try:
                 self._uni = data.binance_universe(self.cfg.quote, self.cfg.top_n)
+                TICKS.update(data.binance_ticks())
             except Exception as e:
                 log.error("Parite listesi alınamadı: %s", e)
                 return self._uni
@@ -593,6 +638,12 @@ class Live:
                 if ck not in self.st["used_choch"]:
                     self.st["used_choch"].append(ck)
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA) and "choch" not in rec["notified"]:
+                    ref = limit_price(s, p) if s.stage == GERI_TEST_BEKLENIYOR else s.entry
+                    neden = too_tight(rec["symbol"], ref, s.stop, cfg.min_risk)
+                    if neden:
+                        log.info("%s atlandı: %s", key, neden)
+                        del self.st["setups"][key]
+                        return
                     rec["notified"].append("choch")
                     if cfg.notify_choch and s.stage == GERI_TEST_BEKLENIYOR:
                         self.tg.send(msg_order(rec, s, cfg, p) if p.entry == "limit" else msg_choch(rec, s, cfg))
@@ -605,6 +656,11 @@ class Live:
                 # STOP: limit emir dolduğu mumda stop da görüldü
                 if s.entry_time < self.st["started_at"]:
                     log.info("%s: giriş bot başlamadan önce olmuş, sayılmadı", key)
+                    del self.st["setups"][key]
+                    return
+                neden = too_tight(rec["symbol"], s.entry, s.stop, cfg.min_risk) if s.choch is None else ""
+                if neden:
+                    log.info("%s atlandı: %s", key, neden)
                     del self.st["setups"][key]
                     return
                 self.tg.send(msg_entry(rec, s, cfg))

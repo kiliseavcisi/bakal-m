@@ -58,6 +58,17 @@ def binance_universe(quote: str = "USDT", top_n: int = 100) -> List[str]:
     return [s for _, s in vols[:top_n]]
 
 
+def binance_ticks() -> dict:
+    """Her parite için en küçük fiyat adımı (PRICE_FILTER tickSize)."""
+    info = requests.get(f"{_base()}/api/v3/exchangeInfo", timeout=30).json()
+    out = {}
+    for s in info.get("symbols", []):
+        for f in s.get("filters", []):
+            if f.get("filterType") == "PRICE_FILTER" and float(f.get("tickSize", 0)) > 0:
+                out[s["symbol"]] = float(f["tickSize"])
+    return out
+
+
 def fetch_binance(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
     r = requests.get(
         f"{_base()}/api/v3/klines",
