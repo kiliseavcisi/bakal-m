@@ -1,0 +1,262 @@
+//@version=5
+// Dürbün / At Nalı + ChoCh Setup (Mustafa modeli)
+// Botla (canli_test.py, MODEL=mustafa) aynı kurallar:
+//   1) Üst zaman diliminde dürbün (K-K-Y-Y, 2-3. mum gövdesi 1. ve 4. mumun gövde çizgisini ihlal etmez)
+//      ya da at nalı (K-Y-K-Y, 1. ve 4. mum ortadakilerden uzun, 4. > 1.) — tersi düşüş için.
+//   2) Formasyon tamamlandıktan sonra en fazla N üst zaman dilimi mumu içinde, BU grafikte aynı yönde
+//      ChoCh (pivot lb/rb, kapanışla kırılım; trend tersken kırılım).
+//   3) Onay hareketinin Fibonacci geri çekilmesine (varsayılan 0.618) limit emir. Fiyat yeni tepe/dip
+//      yaparsa seviye kayar. Stop: onay hareketinin dibi/tepesi ("alıcıların altı") + pay.
+//   4) TP1/TP2/TP3 (1R/2R/3R), her birinde 1/3; TP1 gelince stop girişe.
+// Kullanım: grafiği ONAY zaman dilimine al (4h formasyon için 15m, 1h için 5m), aşağıdaki
+// "Formasyon zaman dilimi"ni seç. Basitlik için aynı anda tek kurulum / tek pozisyon izlenir.
+indicator("Dürbün / At Nalı + ChoCh Setup", shorttitle="Dürbün Setup", overlay=true,
+     max_boxes_count=500, max_lines_count=500, max_labels_count=500)
+
+// ---------------------------------------------------------------- ayarlar
+htf      = input.timeframe("240", "Formasyon zaman dilimi")
+formIn   = input.string("İkisi", "Formasyon", options=["Dürbün", "At Nalı", "İkisi"])
+yonIn    = input.string("İkisi", "Yön", options=["Long", "Short", "İkisi"])
+lb       = input.int(5, "Pivot lb", minval=1)
+rb       = input.int(5, "Pivot rb", minval=1)
+expireN  = input.int(6, "ChoCh için beklenecek formasyon mumu", minval=1)
+fibIn    = input.float(0.618, "Giriş Fibonacci (0 = ChoCh seviyesine geri test)", minval=0, maxval=1, step=0.001)
+retestN  = input.int(20, "Emir geçerliliği (bu grafikte mum)", minval=1)
+bufPct   = input.float(0.2, "Stop payı (%)", minval=0, step=0.05)
+maxRisk  = input.float(5.0, "En fazla stop mesafesi (%)", minval=0.1, step=0.5)
+tp1R     = input.float(1.0, "TP1 (R)", step=0.1)
+tp2R     = input.float(2.0, "TP2 (R)", step=0.1)
+tp3R     = input.float(3.0, "TP3 (R)", step=0.1)
+showForm = input.bool(true, "Formasyon kutusunu çiz")
+
+buf       = bufPct / 100
+htfMs     = timeframe.in_seconds(htf) * 1000
+allowUp   = yonIn != "Short"
+allowDown = yonIn != "Long"
+useD      = formIn != "At Nalı"
+useN      = formIn != "Dürbün"
+tps       = array.from(tp1R, tp2R, tp3R)
+
+// ---------------------------------------------------------------- üst zaman diliminin son 4 KAPANMIŞ mumu
+// [1]..[4] + lookahead_on: sadece kapanmış mumlar kullanılır, geçmişe dönük değişmez (repaint yok)
+[o1, h1, l1, c1, o2, h2, l2, c2, o3, h3, l3, c3, o4, h4, l4, c4, htTime] = request.security(syminfo.tickerid, htf,
+     [open[4], high[4], low[4], close[4], open[3], high[3], low[3], close[3],
+      open[2], high[2], low[2], close[2], open[1], high[1], low[1], close[1], time],
+     lookahead=barmerge.lookahead_on)
+newHtf = ta.change(htTime) != 0
+
+bTop(o, c) => math.max(o, c)
+bBot(o, c) => math.min(o, c)
+b1 = math.abs(c1 - o1)
+b2 = math.abs(c2 - o2)
+b3 = math.abs(c3 - o3)
+b4 = math.abs(c4 - o4)
+
+upLine   = math.min(bTop(o1, c1), bTop(o4, c4))
+durbunUp = c1 < o1 and c2 < o2 and c3 > o3 and c4 > o4 and bTop(o2, c2) <= upLine and bTop(o3, c3) <= upLine
+dnLine   = math.max(bBot(o1, c1), bBot(o4, c4))
+durbunDn = c1 > o1 and c2 > o2 and c3 < o3 and c4 < o4 and bBot(o2, c2) >= dnLine and bBot(o3, c3) >= dnLine
+nalBody  = b1 > math.max(b2, b3) and b4 > math.max(b2, b3) and b4 > b1
+nalUp    = nalBody and c1 < o1 and c2 > o2 and c3 < o3 and c4 > o4
+nalDn    = nalBody and c1 > o1 and c2 < o2 and c3 > o3 and c4 < o4
+
+sigUp = newHtf and allowUp and ((useD and durbunUp) or (useN and nalUp))
+sigDn = newHtf and allowDown and ((useD and durbunDn) or (useN and nalDn))
+
+// ---------------------------------------------------------------- formasyon kurulumu
+var int    sDir     = 0
+var float  sInvalid = na
+var int    sExpire  = na
+var string sName    = ""
+
+if sigUp or sigDn
+    sDir     := sigUp ? 1 : -1
+    sName    := sigUp ? (useD and durbunUp ? "Dürbün" : "At Nalı") : (useD and durbunDn ? "Dürbün" : "At Nalı")
+    hiF       = math.max(h1, h2, h3, h4)
+    loF       = math.min(l1, l2, l3, l4)
+    sInvalid := sDir == 1 ? loF : hiF
+    sExpire  := htTime + expireN * htfMs
+    if showForm
+        col = sDir == 1 ? color.teal : color.red
+        box.new(htTime - 4 * htfMs, hiF, htTime, loF, xloc=xloc.bar_time, border_color=color.new(col, 30),
+             bgcolor=color.new(col, 85), text=sName + (sDir == 1 ? " ▲" : " ▼"), text_size=size.small,
+             text_color=color.new(col, 0), text_valign=text.align_top)
+
+// formasyon bozuldu ya da süresi doldu
+if sDir != 0 and ((sDir == 1 and close < sInvalid) or (sDir == -1 and close > sInvalid) or time >= sExpire)
+    sDir := 0
+
+// ---------------------------------------------------------------- piyasa yapısı (ChoCh)
+ph = ta.pivothigh(high, lb, rb)
+pl = ta.pivotlow(low, lb, rb)
+var float phL   = na
+var int   phI   = na
+var bool  phB   = true
+var float plL   = na
+var int   plI   = na
+var bool  plB   = true
+var int   trend = 0
+if not na(ph)
+    phL := ph
+    phI := bar_index - rb
+    phB := false
+if not na(pl)
+    plL := pl
+    plI := bar_index - rb
+    plB := false
+lenUp       = na(phI) ? 1 : math.min(4999, math.max(1, bar_index - phI + 1))
+lenDn       = na(plI) ? 1 : math.min(4999, math.max(1, bar_index - plI + 1))
+lowSincePh  = ta.lowest(low, lenUp)
+highSincePl = ta.highest(high, lenDn)
+
+bullChoch = false
+bearChoch = false
+float legLow   = na
+float legHigh  = na
+float chochLvl = na
+if not phB and close > phL
+    phB       := true
+    bullChoch := trend == -1
+    legLow    := lowSincePh
+    chochLvl  := phL
+    trend     := 1
+if not plB and close < plL
+    plB       := true
+    bearChoch := trend == 1
+    legHigh   := highSincePl
+    chochLvl  := plL
+    trend     := -1
+
+// ---------------------------------------------------------------- emir ve pozisyon durumu
+var int   oDir  = 0
+var float oL    = na
+var float oStop = na
+var float oExt  = na
+var float oH    = na
+var int   oBar  = na
+var line  oLine = na
+
+var int   pDir   = 0
+var float pEntry = na
+var float pStop  = na
+var float pRisk  = na
+var int   pBar   = na
+var int   pTp    = 0
+var float pKar   = 0.0
+var box   pBoxL  = na
+var box   pBoxP  = na
+var line  pTl1   = na
+var line  pTl2   = na
+
+lvlR(r) => pEntry + pDir * r * pRisk
+fmtp(x) => str.tostring(x, format.mintick)
+
+orderNow  = false
+fillNow   = false
+cancelNow = false
+
+// 1) bekleyen limit emir: doldu mu, kaydı mı, süresi doldu mu
+if oDir != 0 and bar_index > oBar
+    lvl = fibIn > 0 ? (oDir == 1 ? oExt - fibIn * (oExt - oL) : oExt + fibIn * (oL - oExt)) : (oDir == 1 ? oH * 1.002 : oH * 0.998)
+    line.set_y1(oLine, lvl)
+    line.set_y2(oLine, lvl)
+    line.set_x2(oLine, bar_index)
+    hit = oDir == 1 ? low <= lvl : high >= lvl
+    if hit
+        risk = math.abs(lvl - oStop)
+        if risk <= 0 or risk / lvl * 100 > maxRisk
+            cancelNow := true
+            label.new(bar_index, lvl, "Stop çok uzak, emir yok", color=color.gray, textcolor=color.white, size=size.tiny,
+                 style=oDir == 1 ? label.style_label_up : label.style_label_down)
+        else
+            fillNow := true
+            pDir   := oDir
+            pEntry := lvl
+            pStop  := oStop
+            pRisk  := risk
+            pBar   := bar_index
+            pTp    := 0
+            pKar   := 0.0
+            tp3     = lvlR(array.get(tps, 2))
+            pBoxL  := box.new(bar_index, math.max(pEntry, pStop), bar_index + 1, math.min(pEntry, pStop),
+                 border_color=color.new(color.red, 50), bgcolor=color.new(color.red, 85))
+            pBoxP  := box.new(bar_index, math.max(pEntry, tp3), bar_index + 1, math.min(pEntry, tp3),
+                 border_color=color.new(color.green, 50), bgcolor=color.new(color.green, 85))
+            pTl1   := line.new(bar_index, lvlR(array.get(tps, 0)), bar_index + 1, lvlR(array.get(tps, 0)),
+                 color=color.green, style=line.style_dotted)
+            pTl2   := line.new(bar_index, lvlR(array.get(tps, 1)), bar_index + 1, lvlR(array.get(tps, 1)),
+                 color=color.green, style=line.style_dotted)
+            label.new(bar_index, pEntry, (pDir == 1 ? "LONG" : "SHORT") + " giriş " + fmtp(pEntry) +
+                 "\nStop " + fmtp(pStop) + "  %" + str.tostring(risk / pEntry * 100, "#.##") +
+                 "\nTP1 " + fmtp(lvlR(array.get(tps, 0))) + "  TP2 " + fmtp(lvlR(array.get(tps, 1))) +
+                 "  TP3 " + fmtp(tp3), color=pDir == 1 ? color.teal : color.red, textcolor=color.white,
+                 size=size.small, style=label.style_label_left)
+        oDir := 0
+    else
+        if fibIn > 0
+            oExt := oDir == 1 ? math.max(oExt, high) : math.min(oExt, low)
+        if bar_index - oBar >= retestN
+            cancelNow := true
+            oDir := 0
+            label.new(bar_index, lvl, "Emir dolmadı — sil", color=color.gray, textcolor=color.white,
+                 size=size.tiny, style=label.style_label_left)
+
+// 2) yeni ChoCh: kurulum yönündeyse limit emir
+if sDir != 0 and pDir == 0 and oDir == 0 and ((sDir == 1 and bullChoch) or (sDir == -1 and bearChoch))
+    orderNow := true
+    oDir  := sDir
+    oL    := sDir == 1 ? legLow : legHigh
+    oStop := sDir == 1 ? oL * (1 - buf) : oL * (1 + buf)
+    oExt  := sDir == 1 ? high : low
+    oH    := chochLvl
+    oBar  := bar_index
+    lvl0   = fibIn > 0 ? (oDir == 1 ? oExt - fibIn * (oExt - oL) : oExt + fibIn * (oL - oExt)) : (oDir == 1 ? oH * 1.002 : oH * 0.998)
+    oLine := line.new(bar_index, lvl0, bar_index + 1, lvl0, color=sDir == 1 ? color.teal : color.red,
+         style=line.style_dashed, width=2)
+    label.new(bar_index, sDir == 1 ? low : high, "ChoCh ✓ " + sName + "\nLimit " + fmtp(lvl0) + "  Stop " + fmtp(oStop),
+         color=color.new(sDir == 1 ? color.teal : color.red, 20), textcolor=color.white, size=size.small,
+         style=sDir == 1 ? label.style_label_up : label.style_label_down)
+    sDir := 0  // kurulum kullanıldı
+
+// 3) açık pozisyon: stop / TP1-TP3 (aynı mumda önce stop; TP1'de stop girişe)
+if pDir != 0
+    box.set_right(pBoxL, bar_index)
+    box.set_right(pBoxP, bar_index)
+    line.set_x2(pTl1, bar_index)
+    line.set_x2(pTl2, bar_index)
+    stopNow = pTp >= 1 ? pEntry : pStop
+    stopHit = pDir == 1 ? low <= stopNow : high >= stopNow
+    closed  = false
+    if stopHit
+        r = pKar + (3 - pTp) / 3.0 * (pTp >= 1 ? 0.0 : -1.0)
+        label.new(bar_index, stopNow, (pTp == 0 ? "STOP " : "Girişte kapandı ") + str.tostring(r, "+#.##;-#.##") + "R",
+             color=pTp == 0 ? color.red : color.gray, textcolor=color.white, size=size.small,
+             style=label.style_label_left)
+        closed := true
+    else if bar_index > pBar
+        while pTp < 3 and (pDir == 1 ? high >= lvlR(array.get(tps, pTp)) : low <= lvlR(array.get(tps, pTp)))
+            pKar += array.get(tps, pTp) / 3.0
+            pTp  += 1
+            label.new(bar_index, lvlR(array.get(tps, pTp - 1)), "TP" + str.tostring(pTp) + " ✅" + (pTp == 1 ? " stop girişe" : ""),
+                 color=color.green, textcolor=color.white, size=size.tiny, style=label.style_label_left)
+        if pTp == 3
+            label.new(bar_index, lvlR(array.get(tps, 2)), "Tamamlandı " + str.tostring(pKar, "+#.##") + "R",
+                 color=color.green, textcolor=color.white, size=size.small, style=label.style_label_left)
+            closed := true
+    if closed
+        pDir := 0
+
+// ---------------------------------------------------------------- uyarılar
+if barstate.islast and timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(htf)
+    label.new(bar_index, high, "Grafik zaman dilimi formasyon zaman diliminden küçük olmalı\n(ör. formasyon 4h → grafik 15m)",
+         color=color.orange, textcolor=color.black, style=label.style_label_down)
+
+alertcondition(orderNow, "Limit emir", "Dürbün setup: ChoCh geldi, limit emir koy")
+alertcondition(fillNow, "Emir doldu", "Dürbün setup: limit emir doldu")
+alertcondition(cancelNow, "Emri sil", "Dürbün setup: emir dolmadı, sil")
+if orderNow
+    alert(syminfo.ticker + " " + (oDir == 1 ? "LONG" : "SHORT") + " limit emir · stop " + fmtp(oStop), alert.freq_once_per_bar_close)
+if fillNow
+    alert(syminfo.ticker + " emir doldu · giriş " + fmtp(pEntry) + " stop " + fmtp(pStop), alert.freq_once_per_bar_close)
+if cancelNow
+    alert(syminfo.ticker + " emir dolmadı, sil", alert.freq_once_per_bar_close)
