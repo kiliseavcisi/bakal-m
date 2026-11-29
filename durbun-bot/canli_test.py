@@ -117,6 +117,9 @@ class Cfg:
             self.p.kalite = True
             self.p.exit = os.getenv("EXIT", "kaydir") if os.getenv("EXIT", "") in ("kaydir", "hedef", "mustafa") else "kaydir"
             self.p.stop_atr = float(os.getenv("STOP_ATR", "1.5"))
+            # stop iğneyle değil mum kapanışıyla (dakika; 0 = iğneyle). Acil stop iğneyle -ACIL_STOP R'de.
+            self.p.stop_kapanis = int(os.getenv("STOP_KAPANIS", "240"))
+            self.p.acil_stop = float(os.getenv("ACIL_STOP", "2"))
             self.p.denge = -1.0
             self.nal_mod = "hemen"
             if not os.getenv("HTFS"):
@@ -133,6 +136,7 @@ class Cfg:
         """Alt zaman dilimine göre parametreler (en fazla 30 gün pozisyonda kalınır)."""
         p = Params(**{**self.p.__dict__})
         p.max_hold_bars = int(30 * 86_400_000 / data.INTERVAL_MS[ltf])
+        p.ltf_ms = data.INTERVAL_MS[ltf]
         return p
 
     def tf_text(self) -> str:
@@ -282,6 +286,10 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     if cfg.p.model == "hemen":
         risk = abs(s.entry - s.stop)
         yon = "LONG 🟢" if up else "SHORT 🔴"
+        kapanis = (f"Stop {cfg.p.stop_kapanis // 60 if cfg.p.stop_kapanis >= 60 else cfg.p.stop_kapanis}"
+                   f"{'s' if cfg.p.stop_kapanis >= 60 else 'dk'} KAPANIŞLA çalışır (iğneye stop olma), "
+                   f"acil stop {px(tp_price(s, -cfg.p.acil_stop))}$ (-{cfg.p.acil_stop:g}R)\n"
+                   if cfg.p.stop_kapanis else "")
         yon_txt = ("Hedef yok: +1R'de stopu girişe çek, sonra her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "kaydir"
                    else "".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
                    if cfg.p.exit == "mustafa" else f"TP 🟢 {px(tp_price(s, cfg.p.tp_r))}$ ({cfg.p.tp_r:g}R)\n")
@@ -289,7 +297,7 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
                 f"Giriş ≈ {px(s.entry)}$\n"
                 f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} ({cfg.p.stop_atr:g} ATR)\n"
                 f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n"
-                + yon_txt +
+                + kapanis + yon_txt +
                 f"\n{label(rec)} · trend yönünde, BTC aynı yönde, geri çekilme sonrası, hacimli\n"
                 f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
     return (f"🎯 <b>{'LİMİT EMİR DOLDU' if cfg.p.entry == 'limit' else 'GİRİŞ'} — "

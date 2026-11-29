@@ -60,6 +60,7 @@ class Trade:
     exit_time: str
     bars_held: int
     mfe_r: float = 0.0  # stop olana kadar lehte en uzak mesafe (R)
+    stop_donus: int = 0  # stop olduktan sonraki 2 gün içinde fiyat girişten +1R'ye gitti mi
 
 
 def load(path: Path) -> list[Candle]:
@@ -236,10 +237,15 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
                 close_trade(s, SURE, after[-1].close, after[-1].time, p)
         stats["islem"] += 1
         exit_i = bisect.bisect_left(times, s.exit_time)
+        donus = 0
+        if s.stage == "STOP":
+            risk_ = abs(s.entry - s.stop)
+            hedef1 = s.entry + risk_ if s.up else s.entry - risk_
+            donus = int(any((c.high >= hedef1) if s.up else (c.low <= hedef1) for c in m15[exit_i + 1:exit_i + 193]))
         trades.append(Trade(coin, s.direction, fmt_t(h4[i].time), fmt_t(s.entry_time),
                             s.entry, s.stop, s.target, round(risk_pct(s), 2), s.stage,
                             round(s.r, 3), fmt_t(s.exit_time), exit_i - s.entry_index,
-                            round(mfe_r(s, after), 2)))
+                            round(mfe_r(s, after), 2), donus))
     return trades
 
 
@@ -272,6 +278,10 @@ def summarize(trades: list[Trade], title: str) -> None:
     print(f"Profit factor: {gross_w / gross_l:.2f}" if gross_l else "Profit factor: ∞")
     print(f"En uzun stop serisi: {max_streak} | En büyük düşüş: {dd:.1f}R")
     print(f"Ortalama stop mesafesi: %{sum(t.risk_pct for t in trades) / n:.2f}")
+    st_ = [t for t in trades if t.result == "STOP"]
+    if st_:
+        print(f"Stop sonrası dönüş (2 gün içinde +1R'ye gitti): {sum(t.stop_donus for t in st_)}/{len(st_)} "
+              f"(%{100 * sum(t.stop_donus for t in st_) / len(st_):.0f})")
     win_r = [r for r in rs if r > 0]
     if win_r:
         print(f"Kazananların ortalaması: {sum(win_r) / len(win_r):+.2f}R | En büyük: {max(win_r):+.1f}R")
@@ -306,6 +316,12 @@ def main() -> None:
     ap.add_argument("--denge", type=float, default=-1.0, help=">=0: CMF alıcı/satıcı dengesi filtresi eşiği")
     ap.add_argument("--tp-adim", type=float, default=0.2, help="exit=kademeli: TP aralığı (R)")
     ap.add_argument("--stop-atr", type=float, default=1.5, help="model=hemen: stop = ATR × bu")
+    ap.add_argument("--stop-yeri", default="atr", choices=["atr", "formasyon"],
+                    help="model=hemen: atr ya da formasyon (dürbünün dibi/tepesi ± --stop-pay ATR)")
+    ap.add_argument("--stop-pay", type=float, default=0.5)
+    ap.add_argument("--stop-kapanis", type=int, default=0, help=">0: stop bu dakikalık mum kapanışıyla (15/60/240)")
+    ap.add_argument("--acil-stop", type=float, default=2.0, help="kapanış stopunda iğneyle çalışan acil stop (R)")
+    ap.add_argument("--max-risk", type=float, default=0.05, help="bundan uzak stoplu işlemler alınmaz (0.05 = %%5)")
     ap.add_argument("--kalite", action="store_true", help="T+B+P+H kalite filtresi (trend, BTC, geri çekilme, hacim)")
     ap.add_argument("--rejim", type=float, default=0.0, help=">0: genel piyasa yönü filtresi eşiği (ör. 0.6)")
     ap.add_argument("--rejim-ema", type=int, default=200, help="genişlik için EMA uzunluğu (4h mum)")
@@ -331,7 +347,8 @@ def main() -> None:
                kosu=args.kosu, denge=args.denge, nal_mod=args.nal_mod, fib=args.fib,
                hedefler=tuple(float(x) for x in args.hedefler.split(",")),
                rejim=args.rejim, rejim_ema=args.rejim_ema, kalite=args.kalite,
-               stop_atr=args.stop_atr)
+               stop_atr=args.stop_atr, stop_yeri=args.stop_yeri, stop_pay=args.stop_pay,
+               max_risk=args.max_risk, stop_kapanis=args.stop_kapanis, acil_stop=args.acil_stop)
     root = Path(args.data_dir)
     if p.rejim:
         BREADTH.update(compute_breadth(root, p.rejim_ema))

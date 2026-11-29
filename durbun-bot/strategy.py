@@ -54,6 +54,11 @@ class Params:
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     kalite: bool = False  # T+B+P+H: coin trendi + BTC aynı yönde + ılımlı geri çekilme + hacim ≥ ortalama
     stop_atr: float = 1.5  # model="hemen": stop = giriş ± stop_atr × ATR(formasyon TF)
+    stop_yeri: str = "atr"  # model="hemen": "atr" ya da "formasyon" (formasyonun dibi/tepesi ± stop_pay × ATR)
+    stop_pay: float = 0.5   # stop_yeri="formasyon": formasyon ucunun ötesine bırakılan pay (ATR)
+    stop_kapanis: int = 0   # >0: stop iğneyle değil, bu dakikalık mum KAPANIŞIYLA çalışır (15/60/240)
+    acil_stop: float = 2.0  # stop_kapanis açıkken iğneyle çalışan acil stop (R)
+    ltf_ms: int = 15 * 60_000  # pozisyonun izlendiği alt TF mum süresi
     rejim: float = 0.0  # >0: genel piyasa yönü filtresi (düşüş genişliği eşiği, ör. 0.6)
     rejim_ema: int = 200  # genişlik için coin başına EMA uzunluğu (formasyon zaman diliminde)
     trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
@@ -136,7 +141,12 @@ def market_entry(s: Setup, m15: Sequence[Candle], p: Params, atr_val: float) -> 
         return s
     c = m15[n]
     s.entry = c.open
-    risk = p.stop_atr * atr_val
+    if p.stop_yeri == "formasyon":
+        # formasyon bozulmadıkça işlem geçerli: stop dürbünün dibinin/tepesinin biraz ötesinde
+        st = s.invalid - p.stop_pay * atr_val if s.up else s.invalid + p.stop_pay * atr_val
+        risk = (s.entry - st) if s.up else (st - s.entry)
+    else:
+        risk = p.stop_atr * atr_val
     if not risk or risk / s.entry > p.max_risk or risk / s.entry < 0.002:
         s.stage = RISK_BUYUK
         return s
@@ -355,10 +365,21 @@ def manage_trail(s: Setup, candles: Sequence[Candle], p: Params) -> Setup:
     lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
     # durum s.extra'da: canlıda mumlar parça parça gelse de stop kaldığı yerden devam eder
     trail, best = s.extra.get("trail", -1.0), s.extra.get("best", 0)
+    per = p.stop_kapanis * 60_000
     for c in candles:
         if s.stage != POZISYONDA:
             break
-        if (c.low <= lvl(trail)) if s.up else (c.high >= lvl(trail)):
+        if per:
+            # acil stop: iğne bile olsa -acil_stop R'de çık
+            if (c.low <= lvl(-p.acil_stop)) if s.up else (c.high >= lvl(-p.acil_stop)):
+                close_trade(s, STOP, lvl(-p.acil_stop), c.time, p)
+                break
+            # asıl stop: sadece seçilen zaman diliminin mum kapanışında kontrol edilir
+            # (alt TF mumu ilgili periyodun son mumuysa, kapanışı o periyodun kapanışıdır)
+            if (c.time + p.ltf_ms) % per == 0 and ((c.close <= lvl(trail)) if s.up else (c.close >= lvl(trail))):
+                close_trade(s, STOP if trail < 0 else "KAYDIRMA", c.close, c.time, p)
+                break
+        elif (c.low <= lvl(trail)) if s.up else (c.high >= lvl(trail)):
             close_trade(s, STOP if trail < 0 else "KAYDIRMA", lvl(trail), c.time, p)
             break
         while (c.high >= lvl(best + 1)) if s.up else (c.low <= lvl(best + 1)):
