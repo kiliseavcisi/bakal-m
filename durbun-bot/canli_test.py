@@ -145,8 +145,13 @@ class Cfg:
             #   kar   : kaydırmalı stop          başarı ~%30-36, işlem başı ~+0.19R (en kârlı)
             #   denge : 1R'de %50 kapat + taşı    başarı ~%54,    işlem başı ~+0.12R, zararlı yıl yok
             #   grup  : 0.3R'de %50 kapat + taşı  başarı ~%78 (grubun oranı), işlem başı ~0R
-            self.cikis = os.getenv("KALITE_CIKIS", "denge").lower()
-            if self.cikis == "kar":
+            self.cikis = os.getenv("KALITE_CIKIS", "boy").lower()
+            self.p.boy_kat = float(os.getenv("BOY_KAT", "2"))
+            if self.cikis == "boy":
+                self.p.exit = "boy"          # hedef = formasyon boyunun BOY_KAT katı
+            elif self.cikis == "boyyarim":
+                self.p.exit = "boyhedef"     # 1× boyda yarısı (stop girişe), kalanı BOY_KAT× boyda
+            elif self.cikis == "kar":
                 self.p.exit = "kaydir"
             else:
                 self.p.exit = "yarim"
@@ -341,9 +346,20 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
                    f"{'s' if cfg.p.stop_kapanis >= 60 else 'dk'} KAPANIŞLA çalışır (iğneye stop olma), "
                    f"acil stop {px(tp_price(s, -cfg.p.acil_stop))}$ (-{cfg.p.acil_stop:g}R)\n"
                    if cfg.p.stop_kapanis else "")
-        if cfg.p.exit == "yarim":
-            kapanis = ""
-        yon_txt = (f"TP1 🟢 {px(tp_price(s, cfg.p.ilk_tp))}$ ({cfg.p.ilk_tp:g}R): %{100 * cfg.p.ilk_oran:.0f} kapat, stopu girişe çek\n"
+        if cfg.p.exit != "kaydir":
+            kapanis = ""  # kapanış stopu sadece kaydırmalı stopta kullanılır
+        boy = s.height
+        if cfg.p.exit == "boy":
+            yon_txt = (f"Hedef 🟢 {px(s.target)}$ (formasyon boyunun {cfg.p.boy_kat:g} katı ≈ "
+                       f"{abs(s.target - s.entry) / risk:.1f}R)\n")
+        elif cfg.p.exit == "boyhedef":
+            t1 = s.entry + (1 if up else -1) * boy
+            t2 = s.entry + (1 if up else -1) * cfg.p.boy_kat * boy
+            yon_txt = (f"TP1 🟢 {px(t1)}$ (1× formasyon boyu): %50 kapat, stopu girişe çek\n"
+                       f"TP2 🟢 {px(t2)}$ ({cfg.p.boy_kat:g}× formasyon boyu): kalanı kapat\n")
+        else:
+            yon_txt = None
+        yon_txt = yon_txt or (f"TP1 🟢 {px(tp_price(s, cfg.p.ilk_tp))}$ ({cfg.p.ilk_tp:g}R): %{100 * cfg.p.ilk_oran:.0f} kapat, stopu girişe çek\n"
                    f"Kalanı hedefsiz taşı: her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "yarim" else
                    "Hedef yok: +1R'de stopu girişe çek, sonra her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "kaydir"
                    else "".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
@@ -385,8 +401,20 @@ def msg_update(rec: dict, s: Setup, old: float, p: Params) -> str:
             + " / ".join(px(s.H + (1 if s.up else -1) * r * risk) for r in p.hedefler))
 
 
+def boy_hedefleri(s: Setup, p: Params) -> Params:
+    """exit=boyhedef: hedefler 1× ve boy_kat× formasyon boyu (R'ye çevrilmiş)."""
+    pp = Params(**{**p.__dict__})
+    risk = abs(s.entry - s.stop)
+    pp.hedefler = tuple(k * s.height / risk for k in (1.0, p.boy_kat))
+    return pp
+
+
 def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
     set_tick(rec['symbol'])
+    if cfg.p.exit == "boyhedef":
+        return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ "
+                f"({'1' if k == 1 else f'{cfg.p.boy_kat:g}'}× formasyon boyu)"
+                + (" · %50 kapat, stopu girişe çek" if k == 1 else ""))
     if cfg.p.exit == "yarim":
         return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP1 ✅ ({cfg.p.ilk_tp:g}R) · "
                 f"%{100 * cfg.p.ilk_oran:.0f} kapat, stopu girişe çek, kalanı taşı")
@@ -701,6 +729,10 @@ class Live:
             elif p.exit == "yarim":
                 for _ in manage_yarim(s, new, p):
                     self.tg.send(msg_tp(rec, s, 1, cfg))
+            elif p.exit == "boyhedef":
+                pp = boy_hedefleri(s, p)
+                for k in manage_hedefler(s, new, pp):
+                    self.tg.send(msg_tp(rec, s, k, cfg))
             else:
                 manage_position(s, new, p)
             if new:

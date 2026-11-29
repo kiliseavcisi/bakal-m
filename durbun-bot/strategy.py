@@ -153,7 +153,8 @@ def market_entry(s: Setup, m15: Sequence[Candle], p: Params, atr_val: float) -> 
         s.stage = RISK_BUYUK
         return s
     s.stop = s.entry - risk if s.up else s.entry + risk
-    s.target = s.entry + p.tp_r * risk if s.up else s.entry - p.tp_r * risk
+    dist = p.boy_kat * s.height if p.exit == "boy" else p.tp_r * risk  # boy: hedef = formasyon boyunun katı
+    s.target = s.entry + dist if s.up else s.entry - dist
     s.H, s.L = s.entry, s.stop
     s.entry_time, s.entry_index = c.time, n
     s.stage = POZISYONDA
