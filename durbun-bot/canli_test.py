@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
@@ -31,9 +32,9 @@ from zoneinfo import ZoneInfo
 
 import data
 from bot import Telegram, csv, load_env
-from pattern import detect
+from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
-                      SURE, Params, Setup, advance_to_entry, close_trade, manage_position,
+                      SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_position,
                       new_setup, risk_pct)
 from structure import structure_events
 
@@ -42,7 +43,8 @@ HERE = Path(__file__).parent
 STATE_FILE = HERE / "canli_state.json"
 TRADES_FILE = HERE / "canli_islemler.csv"
 FIELDS = ["sembol", "yon", "durbun_zamani", "giris_zamani", "giris", "stop", "hedef",
-          "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot"]
+          "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "formasyon"]
+AD = {"durbun": "dürbün", "nal": "at nalı"}
 # Dürbün zaman dilimi : ChoCh / geri test zaman dilimi
 DEFAULT_LTF_MAP = {"1h": "5m", "2h": "15m", "4h": "15m", "6h": "30m", "8h": "30m",
                    "12h": "1h", "1d": "1h", "3d": "4h", "1w": "4h"}
@@ -70,6 +72,9 @@ class Cfg:
             if h not in data.INTERVAL_MS or self.ltf_map.get(h) not in data.INTERVAL_MS:
                 sys.exit(f"Desteklenmeyen zaman dilimi: {h} (LTF_MAP'e ekle, ör. {h}:15m)")
         self.scan_ms = int(float(os.getenv("SCAN_EVERY_MINUTES", "15")) * 60_000)
+        self.formasyonlar = [f for f in csv("FORMASYONLAR", "durbun,nal") if f in AD]
+        self.nal_gun = int(os.getenv("NAL_GUN", "60"))
+        self.scan_notify = os.getenv("SCAN_NOTIFY", "1") == "1"
         self.directions = {d.upper() for d in csv("DIRECTIONS", "UP,DOWN")}
         self.strict = os.getenv("STRICT_WICKS", "0") == "1"
         self.every = int(os.getenv("CHECK_EVERY_SECONDS", "60"))
@@ -115,6 +120,8 @@ def load_state() -> dict:
     st.setdefault("started_at", now_ms())
     st.setdefault("last_scan", 0)
     st.setdefault("seen", {})
+    st.setdefault("boxes", {})
+    st.setdefault("scan_count", 0)
     st.setdefault("setups", {})
     st.setdefault("used_choch", [])
     return st
@@ -155,6 +162,10 @@ def stats_line() -> str:
 
 
 # ---------------------------------------------------------------- mesajlar
+def label(rec: dict) -> str:
+    return f"{rec.get('htf', '4h')} {AD[rec.get('formasyon', 'durbun')]}"
+
+
 def tv(symbol: str) -> str:
     return f"<a href=\"https://www.tradingview.com/chart/?symbol=BINANCE:{symbol}\">grafik</a>"
 
@@ -163,8 +174,7 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
     up = s.up
     plan_risk = abs(s.H - s.stop)
     plan_tp = s.H + cfg.p.tp_r * plan_risk if up else s.H - cfg.p.tp_r * plan_risk
-    rec.setdefault("htf", "4h"), rec.setdefault("ltf", "15m")
-    return (f"⏳ <b>{rec['symbol']}</b> {'YÜKSELİŞ' if up else 'DÜŞÜŞ'} · {rec['htf']} dürbün → {rec['ltf']} ChoCh\n"
+    return (f"⏳ <b>{rec['symbol']}</b> {'YÜKSELİŞ' if up else 'DÜŞÜŞ'} · {label(rec)} → {rec['ltf']} ChoCh\n"
             f"Geri test bekleniyor: <code>{fmt(s.H)}</code>\n"
             f"Stop: <code>{fmt(s.stop)}</code> · Hedef ≈ <code>{fmt(plan_tp)}</code> ({cfg.p.tp_r:g}R)\n"
             f"{tv(rec['symbol'])} · <i>kâğıt üstünde test</i>")
@@ -173,7 +183,7 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     up = s.up
     return (f"🎯 <b>GİRİŞ — {rec['symbol']} {'LONG 🟢' if up else 'SHORT 🔴'}</b>\n"
-            f"{rec['htf']} dürbün → {rec['ltf']} ChoCh → geri test ({cfg.when(s.entry_time)})\n"
+            f"{label(rec)} → {rec['ltf']} ChoCh → geri test ({cfg.when(s.entry_time)})\n"
             f"Giriş: <code>{fmt(s.entry)}</code>\n"
             f"Stop: <code>{fmt(s.stop)}</code> (−%{risk_pct(s):.2f})\n"
             f"Hedef: <code>{fmt(s.target)}</code> ({cfg.p.tp_r:g}R)\n"
@@ -182,7 +192,7 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
 
 def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
     icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU"}[s.stage]
-    return (f"{icon} — <b>{rec['symbol']}</b> {rec['htf']} {'LONG' if s.up else 'SHORT'} · {s.r:+.2f}R\n"
+    return (f"{icon} — <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · {s.r:+.2f}R\n"
             f"Giriş <code>{fmt(s.entry)}</code> → çıkış <code>{fmt(s.exit_price)}</code> ({cfg.when(s.exit_time)})\n"
             f"📊 {stats_line()}")
 
@@ -191,6 +201,7 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
 class Live:
     def __init__(self, cfg: Cfg, tg: Telegram, st: dict):
         self.cfg, self.tg, self.st = cfg, tg, st
+        self._lock = threading.Lock()
         self._uni: list[str] = []
         self._uni_at = 0.0
 
@@ -209,47 +220,104 @@ class Live:
         log.info("Taranan parite: %d", len(self._uni))
         return self._uni
 
-    # 1) dürbün taraması: tüm zaman dilimleri, SCAN_EVERY_MINUTES'te bir
+    # 1) tarama: tüm zaman dilimleri ve formasyonlar, SCAN_EVERY_MINUTES'te bir
     def scan(self) -> None:
         if now_ms() - self.st["last_scan"] < self.cfg.scan_ms:
             return
         syms = self.universe()
         if not syms:
+            self.st["last_scan"] = now_ms() - self.cfg.scan_ms + 60_000  # 1 dk sonra tekrar dene
             return
+        t0 = time.time()
         jobs = [(s, h) for h in self.cfg.htfs for s in syms]
+        self._errors: list[str] = []
         with ThreadPoolExecutor(self.cfg.workers) as ex:
             found = list(ex.map(lambda j: self._scan_symbol(*j), jobs))
-        by_tf = {}
-        for (_, h), n in zip(jobs, found):
-            by_tf[h] = by_tf.get(h, 0) + n
-        log.info("Tarama bitti: %d parite × %d zaman dilimi, yeni dürbün: %s · takipte %d kurulum",
-                 len(syms), len(self.cfg.htfs), by_tf, len(self.st["setups"]))
+        new = {}
+        for (_, h), (d, n, b) in zip(jobs, found):
+            for name, v in (("dürbün", d), ("at nalı", n), ("kutuya dönüş", b)):
+                if v:
+                    new.setdefault(name, {}).setdefault(h, 0)
+                    new[name][h] += v
         self.st["last_scan"] = now_ms()
+        self.st["scan_count"] += 1
+        errs = len(self._errors)
+        summary = (f"{self.cfg.when(now_ms())} · {len(syms)} parite × {len(self.cfg.htfs)} zaman dilimi "
+                   f"({time.time() - t0:.0f} sn)\n"
+                   + ("".join(f"  yeni {k}: " + ", ".join(f"{h} {v}" for h, v in d.items()) + "\n"
+                              for k, d in new.items()) or "  yeni formasyon yok\n")
+                   + f"  takipte {len(self.st['setups'])} kurulum, {len(self.st['boxes'])} at nalı kutusu"
+                   + (f"\n  ⚠️ {errs}/{len(jobs)} veri alınamadı: {self._errors[0]}" if errs else ""))
+        log.info("TARAMA #%d %s", self.st["scan_count"], summary.replace("\n", " |"))
+        if errs > len(jobs) // 2:
+            log.error("Verilerin çoğu alınamadı. Binance bağlantısını kontrol et "
+                      "(.env içine BINANCE_BASE=https://data-api.binance.vision eklemeyi dene). Örnek: %s",
+                      self._errors[0])
+        if self.cfg.scan_notify:
+            self.tg.send(f"🔎 <b>Tarama #{self.st['scan_count']}</b> · {summary}")
 
-    def _scan_symbol(self, symbol: str, htf: str) -> int:
+    def _scan_symbol(self, symbol: str, htf: str):
+        """(yeni dürbün, yeni at nalı, kutuya dönen) sayıları."""
         look = self.cfg.p.expire_bars  # süresi dolmamış son dürbünleri de yakala
         try:
             h = data.fetch("binance", symbol, htf, limit=look + 4)
         except Exception as e:
-            log.debug("%s %s alınamadı: %s", symbol, htf, e)
-            return 0
+            with self._lock:
+                self._errors.append(f"{symbol} {htf}: {str(e)[:120]}")
+            return 0, 0, 0
         step = data.INTERVAL_MS[htf]
-        n = 0
-        for end in range(max(4, len(h) - look + 1), len(h) + 1):
-            sig = detect(h[end - 4:end], strict_wicks=self.cfg.strict)
-            if not sig or sig.direction not in self.cfg.directions:
-                continue
-            key = f"{symbol}:{htf}:{sig.candles[-1].time}"
-            if key in self.st["seen"]:
-                continue  # bu dürbün zaten işlendi
-            self.st["seen"][key] = sig.candles[-1].time
-            s = new_setup(sig, step)
-            self.st["setups"][key] = {"symbol": symbol, "htf": htf, "ltf": self.cfg.ltf_map[htf],
-                                      "durbun": sig.candles[-1].time, "notified": [], "last": 0,
-                                      "setup": to_dict(s)}
-            log.info("DÜRBÜN %s %s %s", symbol, htf, sig.direction)
-            n += 1
-        return n
+        ltf = self.cfg.ltf_map[htf]
+        nd = nn = nb = 0
+        with self._lock:
+            for end in range(max(4, len(h) - look + 1), len(h) + 1):
+                win = h[end - 4:end]
+                if "durbun" in self.cfg.formasyonlar:
+                    sig = detect(win, strict_wicks=self.cfg.strict)
+                    if sig and sig.direction in self.cfg.directions:
+                        key = f"{symbol}:{htf}:{sig.candles[-1].time}"
+                        if key not in self.st["seen"]:
+                            self.st["seen"][key] = sig.candles[-1].time
+                            self.st["setups"][key] = {
+                                "symbol": symbol, "htf": htf, "ltf": ltf, "formasyon": "durbun",
+                                "durbun": sig.candles[-1].time, "notified": [], "last": 0,
+                                "setup": to_dict(new_setup(sig, step))}
+                            log.info("DÜRBÜN %s %s %s", symbol, htf, sig.direction)
+                            nd += 1
+                if "nal" in self.cfg.formasyonlar:
+                    sig = detect_nal(win)
+                    if sig and sig.direction in self.cfg.directions:
+                        key = f"nal:{symbol}:{htf}:{sig.candles[-1].time}"
+                        if key not in self.st["seen"]:
+                            self.st["seen"][key] = sig.candles[-1].time
+                            lo, hi = nal_box(sig)
+                            formed = sig.candles[-1].time + step
+                            self.st["boxes"][key] = {
+                                "symbol": symbol, "htf": htf, "ltf": ltf, "dir": sig.direction,
+                                "lo": lo, "hi": hi, "formed": formed, "t": sig.candles[-1].time,
+                                "expires": formed + self.cfg.nal_gun * 86_400_000}
+                            log.info("AT NALI %s %s %s kutu %s-%s", symbol, htf, sig.direction, fmt(lo), fmt(hi))
+                            nn += 1
+            # at nalı kutularına dönüş (bu parite ve zaman dilimi için)
+            for key, bx in list(self.st["boxes"].items()):
+                if bx["symbol"] != symbol or bx["htf"] != htf:
+                    continue
+                if now_ms() > bx["expires"]:
+                    del self.st["boxes"][key]
+                    continue
+                up = bx["dir"] == "UP"
+                touch = next((c for c in h if c.time >= bx["formed"] and
+                              ((c.low <= bx["hi"]) if up else (c.high >= bx["lo"]))), None)
+                if touch is None:
+                    continue
+                del self.st["boxes"][key]
+                s = box_setup(bx["dir"], bx["lo"], bx["hi"], step, touch.time)
+                self.st["setups"][key] = {
+                    "symbol": symbol, "htf": htf, "ltf": ltf, "formasyon": "nal", "durbun": bx["t"],
+                    "notified": [], "last": 0, "refine": True, "box": [bx["lo"], bx["hi"]],
+                    "setup": to_dict(s)}
+                log.info("KUTUYA DÖNÜŞ %s %s %s", symbol, htf, bx["dir"])
+                nb += 1
+        return nd, nn, nb
 
     # 2) kurulumları ilerlet (her turda; aynı parite+zaman dilimi tek sefer indirilir)
     def update(self) -> None:
@@ -283,6 +351,15 @@ class Live:
         s = from_dict(rec["setup"])
         ltf_ms = data.INTERVAL_MS[rec["ltf"]]
 
+        if rec.get("refine"):
+            # kutuya dönüş üst TF mumunda görüldü; alt TF'de tam dokunuş anını bul
+            lo, hi = rec["box"]
+            t = next((c.time for c in m if c.time >= s.start and
+                      ((c.low <= hi) if s.up else (c.high >= lo))), None)
+            if t is None:
+                return
+            s.start = t
+            rec["refine"] = False
         if s.stage != POZISYONDA:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height)
@@ -335,7 +412,7 @@ class Live:
                 w.writerow(FIELDS)
             w.writerow([rec["symbol"], s.direction, self.cfg.when(rec["durbun"]), self.cfg.when(s.entry_time),
                         s.entry, s.stop, s.target, round(risk_pct(s), 2), s.stage, round(s.r, 3),
-                        self.cfg.when(s.exit_time), rec["htf"]])
+                        self.cfg.when(s.exit_time), rec["htf"], rec.get("formasyon", "durbun")])
 
     def tick(self) -> None:
         self.scan()
@@ -361,6 +438,12 @@ def main() -> None:
 
     if args.rapor:
         print(stats_line())
+        for f, ad in AD.items():
+            rows = [r for r in read_trades() if (r.get("formasyon") or "durbun") == f]
+            if rows:
+                w = sum(r["sonuc"] == HEDEF for r in rows)
+                print(f"  {ad}: {len(rows)} işlem, başarı %{100 * w / len(rows):.1f}, "
+                      f"{sum(float(r['r']) for r in rows):+.2f}R")
         periods = sorted({r.get("periyot") or "4h" for r in read_trades()})
         for per in periods:
             rows = [r for r in read_trades() if (r.get("periyot") or "4h") == per]
@@ -389,7 +472,8 @@ def main() -> None:
         return
 
     tg.send(f"🧪 Canlı kâğıt üstünde test başladı\n"
-            f"Dürbün → ChoCh zaman dilimleri: {cfg.tf_text()}\n"
+            f"Formasyonlar: {', '.join(AD[f] for f in cfg.formasyonlar)}\n"
+            f"Zaman dilimleri (formasyon → ChoCh): {cfg.tf_text()}\n"
             f"Tarama: {cfg.scan_ms // 60000} dakikada bir · giriş: {cfg.p.entry} · hedef {cfg.p.tp_r:g}R\n"
             f"📊 {stats_line()}")
     log.info("Zaman dilimleri: %s · tarama %d dk'da bir", cfg.tf_text(), cfg.scan_ms // 60000)

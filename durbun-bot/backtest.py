@@ -35,8 +35,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from filters import key_levels, near_level, rsi, volume_ratio
-from pattern import Candle, detect, is_star
-from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, close_trade,
+from pattern import Candle, detect, detect_nal, is_star, nal_box
+from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
                       manage_choch_exit, manage_position, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
@@ -88,7 +88,7 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
     rsis = rsi(h4) if p.rsi else None
 
     for i in range(3, len(h4)):
-        sig = detect(h4[i - 3:i + 1])
+        sig = detect_nal(h4[i - 3:i + 1]) if p.formasyon == "nal" else detect(h4[i - 3:i + 1])
         if not sig:
             continue
         if p.yildiz and not is_star(h4[max(0, i - 13):i + 1], sig):
@@ -102,7 +102,23 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             if (min(r4) > p.rsi) if sig.direction == "UP" else (max(r4) < 100 - p.rsi):
                 continue
         stats["durbun"] += 1
-        if p.model == "test":
+        if p.formasyon == "nal":
+            # kutuya ilk dönüşü bul, oradan itibaren ChoCh + geri test
+            lo, hi = nal_box(sig)
+            up = sig.direction == "UP"
+            k = bisect.bisect_left(times, h4[i].time + H4)
+            last = h4[i].time + H4 + p.nal_gun * 86_400_000
+            touch = None
+            while k < len(m15) and m15[k].time < last:
+                if (m15[k].low <= hi) if up else (m15[k].high >= lo):
+                    touch = m15[k].time
+                    break
+                k += 1
+            if touch is None:
+                stats["kutuya_donmedi"] = stats.get("kutuya_donmedi", 0) + 1
+                continue
+            s = advance_to_entry(box_setup(sig.direction, lo, hi, H4, touch), m15, events, p, M15)
+        elif p.model == "test":
             s = advance_test_entry(new_setup(sig, H4), m15, p, M15)
         else:
             s = advance_to_entry(new_setup(sig, H4), m15, events, p, M15)
@@ -188,6 +204,9 @@ def main() -> None:
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
+    ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal"],
+                    help="durbun ya da nal (at nalı kutusuna dönüşte ChoCh + geri test)")
+    ap.add_argument("--nal-gun", type=int, default=60, help="at nalı kutusu kaç gün geçerli")
     ap.add_argument("--fee", type=float, default=0.001, help="işlem başı komisyon+kayma (0.001 = %%0,1)")
     ap.add_argument("--stop", default="choch_mumu", choices=["choch_mumu", "dip"],
                     help="choch_mumu = ChoCh'u yapan mumun dibi/tepesi, dip = hareketi başlatan dip/tepe")
@@ -204,7 +223,7 @@ def main() -> None:
 
     p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz,
                model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
-               stop=args.stop, fee=args.fee)
+               stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun)
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",

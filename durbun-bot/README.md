@@ -122,3 +122,13 @@ python canli_test.py --rapor    # sonuç özeti
 2. Bu klasörde **KURULUM.bat** dosyasına çift tıkla. Token'ı yapıştır, Telegram'da botuna Başlat'a bas, Enter'a bas.
 3. **BASLAT.bat** dosyasına çift tıkla. Açılan siyah pencere açık kaldıkça bot çalışır.
 4. Sonuç özeti için **RAPOR.bat** dosyasına çift tıkla.
+
+## At nalı
+
+TradingView'daki "HorseShoe - At Nalı" (coinsspor) göstergesinin açıklamasındaki tanım kullanılır:
+- **Mumlar:** Yükselişte kırmızı-yeşil-kırmızı-yeşil, düşüşte yeşil-kırmızı-yeşil-kırmızı.
+- **Gövde boyları:** 1. ve 4. mumun gövdesi ortadaki iki mumdan uzun. 4. mum 1. mumdan uzun.
+- **Kutu:** Yükselişte 4 mumun en düşük iğnesinden ortadaki mumların gövde üstüne kadar. Düşüşte tam tersi.
+- **Giriş:** Fiyat `NAL_GUN` gün içinde kutuya ilk kez geri dönerse, alt zaman diliminde ChoCh → geri test → giriş. Stop ChoCh mumunda.
+
+Geri test: `python backtest.py VERI --formasyon nal`. Canlı testte `FORMASYONLAR=durbun,nal` ile ikisi birlikte taranır.

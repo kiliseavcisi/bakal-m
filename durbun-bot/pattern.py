@@ -110,3 +110,35 @@ def is_star(history: Sequence[Candle], sig: Signal, trend_bars: int = 10,
     if sig.direction == "UP":
         return c1.close < prev[0].close and c4.close > mid
     return c1.close > prev[0].close and c4.close < mid
+
+
+def detect_nal(candles: Sequence[Candle]) -> Optional[Signal]:
+    """At nalı (HorseShoe) formasyonu, son 4 mum.
+
+    TradingView "HorseShoe - At Nalı" (coinsspor) göstergesinin açıklamasına göre:
+      - Yükseliş: KIRMIZI, YEŞİL, KIRMIZI, YEŞİL.  Düşüş: YEŞİL, KIRMIZI, YEŞİL, KIRMIZI.
+      - 1. ve 4. mumun gövdesi ortadaki iki mumun gövdesinden uzun.
+      - 4. mumun gövdesi 1. mumdan uzun (eşit ya da 1. uzunsa at nalı değil).
+    Signal.line: kutunun giriş tarafı (yükselişte üst, düşüşte alt sınır).
+    """
+    if len(candles) < 4:
+        return None
+    c1, c2, c3, c4 = candles[-4:]
+    body = lambda c: abs(c.close - c.open)
+    b1, b2, b3, b4 = map(body, (c1, c2, c3, c4))
+    if not (b1 > max(b2, b3) and b4 > max(b2, b3) and b4 > b1):
+        return None
+    if c1.red and c2.green and c3.red and c4.green:
+        return Signal("UP", max(c2.body_top, c3.body_top), (c1, c2, c3, c4))
+    if c1.green and c2.red and c3.green and c4.red:
+        return Signal("DOWN", min(c2.body_bottom, c3.body_bottom), (c1, c2, c3, c4))
+    return None
+
+
+def nal_box(sig: Signal) -> tuple:
+    """At nalı kutusu (alt, üst).
+    Yükselişte: 4 mumun en düşük iğnesi → ortadaki mumların gövde üstü.
+    Düşüşte:   ortadaki mumların gövde altı → 4 mumun en yüksek iğnesi."""
+    if sig.direction == "UP":
+        return min(c.low for c in sig.candles), sig.line
+    return sig.line, max(c.high for c in sig.candles)

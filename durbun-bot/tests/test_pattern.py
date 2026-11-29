@@ -61,3 +61,19 @@ def test_morning_star_filter():
     # önceki trend yukarıysa yıldız değil
     up_prev = [c(5 + i * 0.5, 5.7 + i * 0.5, 4.9 + i * 0.5, 5.5 + i * 0.5) for i in range(10)]
     assert not is_star(up_prev + durbun, s)
+
+
+def test_at_nali():
+    from pattern import detect_nal, nal_box
+    up = [c(10, 10.1, 8.9, 9.0), c(9.0, 9.4, 8.8, 9.3), c(9.3, 9.35, 8.95, 9.05), c(9.05, 10.6, 9.0, 10.5)]
+    s = detect_nal(up)
+    assert s and s.direction == "UP"
+    assert nal_box(s) == (8.8, 9.3)
+    # 4. mum 1. mumdan kısa ise at nalı değil
+    weak = up[:3] + [c(9.05, 10.0, 9.0, 9.9)]
+    assert detect_nal(weak) is None
+    # renk sırası dürbün (K K Y Y) ise at nalı değil
+    assert detect_nal([up[0], c(9.3, 9.4, 8.8, 9.0)] + up[2:]) is None
+    down = [c(9, 10.1, 8.9, 10), c(10, 10.2, 9.6, 9.7), c(9.7, 10.05, 9.65, 9.95), c(9.95, 10.0, 8.3, 8.4)]
+    s2 = detect_nal(down)
+    assert s2 and s2.direction == "DOWN" and nal_box(s2) == (9.7, 10.2)

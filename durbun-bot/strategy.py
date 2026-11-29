@@ -46,6 +46,8 @@ class Params:
     seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
     seviye_tol: float = 0.005
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
+    formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
+    nal_gun: int = 60  # at nalı kutusu kaç gün geçerli
     stop: str = "choch_mumu"  # "choch_mumu" = ChoCh'u yapan mumun dibi/tepesi;
     #                           "dip" = ChoCh hareketini başlatan dip/tepe (eski)
     lb: int = 5
@@ -102,6 +104,14 @@ def new_setup(sig: Signal, htf_step: int) -> Setup:
         height=max(c.high for c in sig.candles) - min(c.low for c in sig.candles),
         line=sig.line,
     )
+
+
+def box_setup(direction: str, lo: float, hi: float, htf_step: int, touch_time: int) -> Setup:
+    """At nalı kutusuna dönüldüğünde ChoCh beklemeye başlayan kurulum.
+    Yükselişte kutunun dibi (lo), düşüşte tepesi (hi) altında/üstünde kapanış iptal ettirir."""
+    up = direction == "UP"
+    return Setup(direction=direction, htf_step=htf_step, start=touch_time,
+                 invalid=lo if up else hi, height=hi - lo, line=hi if up else lo)
 
 
 def advance_test_entry(s: Setup, m15: Sequence[Candle], p: Params, step_ms: int) -> Setup:
