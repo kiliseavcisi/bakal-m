@@ -52,6 +52,7 @@ class Params:
     trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
     formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
     nal_gun: int = 60  # at nalı kutusu kaç gün geçerli
+    nal_mod: str = "kutu"  # "kutu" = fiyat kutuya dönünce ChoCh ara; "hemen" = dürbün gibi oluşur oluşmaz
     stop: str = "choch_mumu"  # "choch_mumu" = ChoCh'u yapan mumun dibi/tepesi;
     #                           "dip" = ChoCh hareketini başlatan dip/tepe (eski)
     lb: int = 5

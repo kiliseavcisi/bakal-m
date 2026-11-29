@@ -76,6 +76,7 @@ class Cfg:
         self.scan_ms = int(float(os.getenv("SCAN_EVERY_MINUTES", "15")) * 60_000)
         self.formasyonlar = [f for f in csv("FORMASYONLAR", "durbun,nal") if f in AD]
         self.nal_gun = int(os.getenv("NAL_GUN", "60"))
+        self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
         self.scan_notify = os.getenv("SCAN_NOTIFY", "1") == "1"
         self.directions = {d.upper() for d in csv("DIRECTIONS", "UP,DOWN")}
         self.strict = os.getenv("STRICT_WICKS", "0") == "1"
@@ -337,6 +338,14 @@ class Live:
                         key = f"nal:{symbol}:{htf}:{sig.candles[-1].time}"
                         if key not in self.st["seen"]:
                             self.st["seen"][key] = sig.candles[-1].time
+                            if self.cfg.nal_mod == "hemen":
+                                self.st["setups"][key] = {
+                                    "symbol": symbol, "htf": htf, "ltf": ltf, "formasyon": "nal",
+                                    "durbun": sig.candles[-1].time, "notified": [], "last": 0,
+                                    "setup": to_dict(new_setup(sig, step))}
+                                log.info("AT NALI %s %s %s -> %s ChoCh aranıyor", symbol, htf, sig.direction, ltf)
+                                nn += 1
+                                continue
                             lo, hi = nal_box(sig)
                             formed = sig.candles[-1].time + step
                             self.st["boxes"][key] = {

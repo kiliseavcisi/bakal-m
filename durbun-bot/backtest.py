@@ -114,7 +114,9 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             if (min(r4) > p.rsi) if sig.direction == "UP" else (max(r4) < 100 - p.rsi):
                 continue
         stats["durbun"] += 1
-        if p.formasyon == "nal":
+        if p.formasyon == "nal" and p.nal_mod == "hemen":
+            s = advance_to_entry(new_setup(sig, H4), m15, events, p, M15)
+        elif p.formasyon == "nal":
             # kutuya ilk dönüşü bul, oradan itibaren ChoCh + geri test
             lo, hi = nal_box(sig)
             up = sig.direction == "UP"
@@ -225,6 +227,8 @@ def main() -> None:
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
     ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal"],
                     help="durbun ya da nal (at nalı kutusuna dönüşte ChoCh + geri test)")
+    ap.add_argument("--nal-mod", default="kutu", choices=["kutu", "hemen"],
+                    help="kutu = kutuya dönüşte ChoCh, hemen = oluşur oluşmaz ChoCh (dürbün gibi)")
     ap.add_argument("--nal-gun", type=int, default=60, help="at nalı kutusu kaç gün geçerli")
     ap.add_argument("--kosu", action="store_true", help="kademeli: son 1/4'ü kaydırmalı stopla taşı")
     ap.add_argument("--denge", type=float, default=-1.0, help=">=0: CMF alıcı/satıcı dengesi filtresi eşiği")
@@ -248,7 +252,7 @@ def main() -> None:
                model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
                stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun,
                trend=args.trend, tp_adim=args.tp_adim,
-               kosu=args.kosu, denge=args.denge)
+               kosu=args.kosu, denge=args.denge, nal_mod=args.nal_mod)
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",
