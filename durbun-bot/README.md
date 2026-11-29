@@ -132,3 +132,22 @@ TradingView'daki "HorseShoe - At Nalı" (coinsspor) göstergesinin açıklaması
 - **Giriş:** Fiyat `NAL_GUN` gün içinde kutuya ilk kez geri dönerse, alt zaman diliminde ChoCh → geri test → giriş. Stop ChoCh mumunda.
 
 Geri test: `python backtest.py VERI --formasyon nal`. Canlı testte `FORMASYONLAR=durbun,nal` ile ikisi birlikte taranır.
+
+## Formasyon ve strateji taraması (strateji_tarama.py)
+
+19 formasyon ve stratejiyi aynı koşullarda test eder:
+- **Mum formasyonları:** Yutan, Çekiç/Asılı Adam, Ters Çekiç/Kayan Yıldız, Hamile, Delen/Kara Bulut, Sabah/Akşam Yıldızı, Üç Asker/Karga, Değen Mumlar.
+- **Grubun formasyonları:** Dürbün, At Nalı.
+- **SMC:** ChoCh, BOS, FVG geri testi.
+- **Trend ve gösterge stratejileri:** EMA 20/50, Donchian 20, SuperTrend, RSI(2)+EMA200, Bollinger, MACD.
+
+Her strateji için kurallar aynı:
+- Giriş bir sonraki mumun açılışından, stop 1,5 ATR.
+- İki çıkış ayrı ölçülür: 2R hedef ve 3 ATR izleyen stop.
+- İşlem başına %0,1 komisyon.
+- Her işlemin karşısına aynı coinde, aynı yönde 3 rastgele işlem konur. `t` sütunu stratejinin rastgeleden farkının anlamlılığını gösterir (|t| > 2 anlamlı).
+
+```bash
+python strateji_tarama.py VERI_KLASORU --tf 4h
+python strateji_tarama.py VERI_KLASORU --tf 1d --csv sonuc.csv
+```
