@@ -41,7 +41,8 @@ class Params:
     #                      "boy" = hedef, girişten dürbün boyunun boy_kat katı
     boy_kat: float = 2.0
     yildiz: bool = False  # Sabah/Akşam Yıldızı filtresi (pattern.is_star)
-    model: str = "choch"  # "choch" = alt TF ChoCh + geri test; "test" = dürbün gövde çizgisine test
+    model: str = "choch"  # "choch" = alt TF ChoCh + geri test; "test" = dürbün gövde çizgisine test;
+    #                       "hemen" = formasyon kapanınca sonraki mum açılışından giriş, ATR stop
     hacim: float = 0.0  # >0: 4. mum hacmi, önceki 20 mum ortalamasının en az bu katı
     seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
     seviye_tol: float = 0.005
@@ -51,6 +52,10 @@ class Params:
     fib: float = 0.0  # >0: giriş, onay hareketinin bu Fibonacci geri çekilmesinde (ör. 0.618); stop hareketin dibinde
     hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
+    kalite: bool = False  # T+B+P+H: coin trendi + BTC aynı yönde + ılımlı geri çekilme + hacim ≥ ortalama
+    stop_atr: float = 1.5  # model="hemen": stop = giriş ± stop_atr × ATR(formasyon TF)
+    rejim: float = 0.0  # >0: genel piyasa yönü filtresi (düşüş genişliği eşiği, ör. 0.6)
+    rejim_ema: int = 200  # genişlik için coin başına EMA uzunluğu (formasyon zaman diliminde)
     trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
     formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
     nal_gun: int = 60  # at nalı kutusu kaç gün geçerli
@@ -119,6 +124,29 @@ def box_setup(direction: str, lo: float, hi: float, htf_step: int, touch_time: i
     up = direction == "UP"
     return Setup(direction=direction, htf_step=htf_step, start=touch_time,
                  invalid=lo if up else hi, height=hi - lo, line=hi if up else lo)
+
+
+def market_entry(s: Setup, m15: Sequence[Candle], p: Params, atr_val: float) -> Setup:
+    """model="hemen": formasyon tamamlanınca ilk alt TF mumunun açılışından giriş,
+    stop = giriş ∓ stop_atr × ATR(formasyon zaman dilimi)."""
+    times = [c.time for c in m15]
+    n = bisect.bisect_left(times, s.start)
+    if n >= len(m15):
+        s.stage = GERI_TEST_BEKLENIYOR
+        return s
+    c = m15[n]
+    s.entry = c.open
+    risk = p.stop_atr * atr_val
+    if not risk or risk / s.entry > p.max_risk or risk / s.entry < 0.002:
+        s.stage = RISK_BUYUK
+        return s
+    s.stop = s.entry - risk if s.up else s.entry + risk
+    s.target = s.entry + p.tp_r * risk if s.up else s.entry - p.tp_r * risk
+    s.H, s.L = s.entry, s.stop
+    s.entry_time, s.entry_index = c.time, n
+    s.stage = POZISYONDA
+    # giriş mumunun kendisinde stop/hedef: konservatif olarak stop önce
+    return s
 
 
 def advance_test_entry(s: Setup, m15: Sequence[Candle], p: Params, step_ms: int) -> Setup:
@@ -325,7 +353,8 @@ def manage_trail(s: Setup, candles: Sequence[Candle], p: Params) -> Setup:
     stop girişe, sonra her +1R'de stop 1R kâra kaydırılır. Aynı mumda önce stop."""
     risk = abs(s.entry - s.stop)
     lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
-    trail, best = -1.0, 0
+    # durum s.extra'da: canlıda mumlar parça parça gelse de stop kaldığı yerden devam eder
+    trail, best = s.extra.get("trail", -1.0), s.extra.get("best", 0)
     for c in candles:
         if s.stage != POZISYONDA:
             break
@@ -335,6 +364,7 @@ def manage_trail(s: Setup, candles: Sequence[Candle], p: Params) -> Setup:
         while (c.high >= lvl(best + 1)) if s.up else (c.low <= lvl(best + 1)):
             best += 1
             trail = best - 1
+    s.extra["trail"], s.extra["best"] = trail, best
     return s
 
 

@@ -167,3 +167,29 @@ Gruptaki mesajlardan çıkarılan tarif:
 4. **Yönetim:** "1R verdiği zaman entry atacağım": TP1'de (1R) stop girişe çekilir. Hedefler 1R/2R/3R (`HEDEFLER`), her birinde 1/3 kapanır.
 
 Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
+
+## Kalite modeli (`MODEL=kalite`): araştırmayla bulunan model
+
+`arastirma.py` 2020'den beri 100 coinde oluşan her dürbün ve at nalının oluştuğu andaki özelliklerini ve sonucunu çıkarır. Kurallar sadece 2020–2023 verisine bakılarak seçildi, 2024–2026'da dokunulmadan sınandı.
+
+**Giriş şartları (dördü birden):**
+1. Coinin trendi işlem yönünde: kapanış EMA50'nin doğru tarafında ve EMA50'nin eğimi aynı yönde.
+2. BTC aynı yönde: 4h kapanışı EMA200'e göre.
+3. Ilımlı geri çekilme sonrası: formasyondan önceki 20 mumdaki hareket −1 ile +2 ATR arasında.
+4. Hacim: formasyonun son mumunda hacim, önceki 20 mumun ortalamasına eşit ya da üstünde.
+
+**İşlem:** Formasyon kapanınca piyasa girişi, stop 1,5 ATR. Hedef yok: +1R'de stop girişe çekilir, sonra her +1R'de 1R kaydırılır.
+
+**Geri test** (100 coin, %0,1 komisyon dahil):
+
+| | İşlem | İşlem başı | Yıllara göre toplam R |
+|---|---|---|---|
+| Dürbün, kaydırmalı stop | 1.547 | +0,19R | 20:+14 21:+15 22:+60 23:+44 24:+26 25:+81 26:+57 |
+| Aynı giriş, filtresiz | 26.889 | −0,01R | |
+
+Aynı koşullardaki rastgele mumlara göre dürbün işlem başına yaklaşık +0,06R daha iyi.
+
+```bash
+python backtest.py VERI --model hemen --kalite --exit kaydir
+python arastirma.py VERI formasyonlar.csv
+```

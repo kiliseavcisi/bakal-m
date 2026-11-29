@@ -37,6 +37,7 @@ from pathlib import Path
 from filters import cmf, key_levels, near_level, rsi, volume_ratio
 from pattern import Candle, detect, detect_nal, is_star, nal_box
 from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
+                      market_entry,
                       manage_choch_exit, manage_hedefler, manage_kademeli, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
@@ -77,6 +78,47 @@ def fmt_t(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M")
 
 
+BREADTH: dict = {}
+BTC_UP: dict = {}  # zaman -> BTC 4h kapanışı EMA200 üstünde mi  # zaman -> 100 coinin EMA altındaki oranı (genel piyasa düşüş genişliği)
+
+
+def compute_breadth(root: Path, n: int) -> dict:
+    """Her üst TF mumu için: coinlerin kaçta kaçı kapanışta EMA(n)'nin altında."""
+    tot: dict = {}
+    below: dict = {}
+    for f in sorted((root / "4h").glob("*.parquet")):
+        cs = load(f)
+        if len(cs) <= n:
+            continue
+        a = 2 / (n + 1)
+        e = cs[0].close
+        for i, c in enumerate(cs):
+            e = c.close if i == 0 else e + a * (c.close - e)
+            if i < n:
+                continue
+            tot[c.time] = tot.get(c.time, 0) + 1
+            below[c.time] = below.get(c.time, 0) + (c.close < e)
+    return {t: below[t] / tot[t] for t in tot if tot[t] >= 10}
+
+
+def compute_btc(root: Path) -> dict:
+    cs = load(root / "4h" / "BTC.parquet")
+    out, e, a = {}, cs[0].close, 2 / 201
+    for i, c in enumerate(cs):
+        e = c.close if i == 0 else e + a * (c.close - e)
+        if i >= 200:
+            out[c.time] = c.close > e
+    return out
+
+
+def rejim_uygun(direction: str, t: int, esik: float) -> bool:
+    """Formasyon yönü genel piyasa yönüyle aynı mı?"""
+    b = BREADTH.get(t)
+    if b is None:
+        return False
+    return b <= 1 - esik if direction == "UP" else b >= esik
+
+
 def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: dict) -> list[Trade]:
     events = structure_events(m15, p.lb, p.rb, "close")
     times = [c.time for c in m15]
@@ -85,6 +127,15 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
     used_events: set[int] = set()
     trades: list[Trade] = []
     levels = key_levels(h4) if p.seviye else None
+    if p.kalite or p.model == "hemen":
+        closes = [c.close for c in h4]
+        e50, A4 = [], []
+        al, prev = 2 / 51, None
+        for k, c in enumerate(h4):
+            e50.append(c.close if k == 0 else e50[-1] + al * (c.close - e50[-1]))
+            pc = h4[k - 1].close if k else c.close
+            tr = max(c.high - c.low, abs(c.high - pc), abs(c.low - pc))
+            A4.append(tr if k == 0 else A4[-1] + (tr - A4[-1]) / 14)
     ema = None
     if p.trend:
         ema, a = [], 2 / (p.trend + 1)
@@ -103,6 +154,19 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             continue
         if ema and i < p.trend:
             continue
+        if p.rejim and not rejim_uygun(sig.direction, h4[i].time, p.rejim):
+            continue  # formasyon genel piyasa yönünde değil
+        if p.kalite:
+            if i < 60:
+                continue
+            d = 1 if sig.direction == "UP" else -1
+            a_ = A4[i]
+            T = d * (closes[i] - e50[i]) > 0 and d * (e50[i] - e50[i - 10]) > 0      # coin trendi yönünde
+            B = BTC_UP.get(h4[i].time) == (d > 0) if h4[i].time in BTC_UP else False  # BTC aynı yönde
+            P = -1 <= d * (closes[i - 4] - closes[i - 24]) / a_ <= 2                  # ılımlı geri çekilme
+            Hh = volume_ratio(h4, i) >= 1.0                                           # hacim ≥ ortalama
+            if not (T and B and P and Hh):
+                continue
         if cmfs and ((cmfs[i] <= p.denge) if sig.direction == "UP" else (cmfs[i] >= -p.denge)):
             continue  # alıcı/satıcı dengesi işlem yönünde değil
         if p.hacim and volume_ratio(h4, i) < p.hacim:
@@ -114,7 +178,9 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             if (min(r4) > p.rsi) if sig.direction == "UP" else (max(r4) < 100 - p.rsi):
                 continue
         stats["durbun"] += 1
-        if p.formasyon == "nal" and p.nal_mod == "hemen":
+        if p.formasyon == "nal" and p.model == "hemen":
+            s = market_entry(new_setup(sig, H4), m15, p, A4[i])
+        elif p.formasyon == "nal" and p.nal_mod == "hemen":
             s = advance_to_entry(new_setup(sig, H4), m15, events, p, M15)
         elif p.formasyon == "nal":
             # kutuya ilk dönüşü bul, oradan itibaren ChoCh + geri test
@@ -132,6 +198,8 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
                 stats["kutuya_donmedi"] = stats.get("kutuya_donmedi", 0) + 1
                 continue
             s = advance_to_entry(box_setup(sig.direction, lo, hi, H4, touch), m15, events, p, M15)
+        elif p.model == "hemen":
+            s = market_entry(new_setup(sig, H4), m15, p, A4[i])
         elif p.model == "test":
             s = advance_test_entry(new_setup(sig, H4), m15, p, M15)
         else:
@@ -237,11 +305,15 @@ def main() -> None:
     ap.add_argument("--kosu", action="store_true", help="kademeli: son 1/4'ü kaydırmalı stopla taşı")
     ap.add_argument("--denge", type=float, default=-1.0, help=">=0: CMF alıcı/satıcı dengesi filtresi eşiği")
     ap.add_argument("--tp-adim", type=float, default=0.2, help="exit=kademeli: TP aralığı (R)")
+    ap.add_argument("--stop-atr", type=float, default=1.5, help="model=hemen: stop = ATR × bu")
+    ap.add_argument("--kalite", action="store_true", help="T+B+P+H kalite filtresi (trend, BTC, geri çekilme, hacim)")
+    ap.add_argument("--rejim", type=float, default=0.0, help=">0: genel piyasa yönü filtresi eşiği (ör. 0.6)")
+    ap.add_argument("--rejim-ema", type=int, default=200, help="genişlik için EMA uzunluğu (4h mum)")
     ap.add_argument("--trend", type=int, default=0, help="üst TF EMA uzunluğu; sadece trend yönünde işlem")
     ap.add_argument("--fee", type=float, default=0.001, help="işlem başı komisyon+kayma (0.001 = %%0,1)")
     ap.add_argument("--stop", default="choch_mumu", choices=["choch_mumu", "dip"],
                     help="choch_mumu = ChoCh'u yapan mumun dibi/tepesi, dip = hareketi başlatan dip/tepe")
-    ap.add_argument("--model", default="choch", choices=["choch", "test"],
+    ap.add_argument("--model", default="choch", choices=["choch", "test", "hemen"],
                     help="choch = alt TF ChoCh + geri test, test = dürbün gövde çizgisine test")
     ap.add_argument("--hacim", type=float, default=0.0, help="4. mum hacmi >= ortalamanın bu katı")
     ap.add_argument("--seviye", action="store_true", help="dürbün önemli seviyeye (PDL/PWL/WO...) değmeli")
@@ -257,8 +329,14 @@ def main() -> None:
                stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun,
                trend=args.trend, tp_adim=args.tp_adim,
                kosu=args.kosu, denge=args.denge, nal_mod=args.nal_mod, fib=args.fib,
-               hedefler=tuple(float(x) for x in args.hedefler.split(",")))
+               hedefler=tuple(float(x) for x in args.hedefler.split(",")),
+               rejim=args.rejim, rejim_ema=args.rejim_ema, kalite=args.kalite,
+               stop_atr=args.stop_atr)
     root = Path(args.data_dir)
+    if p.rejim:
+        BREADTH.update(compute_breadth(root, p.rejim_ema))
+    if p.kalite:
+        BTC_UP.update(compute_btc(root))
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",
                            "geri_test_yok", "geri_test_bozuldu", "acik", "islem"], 0)

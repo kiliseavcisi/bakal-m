@@ -32,11 +32,11 @@ from zoneinfo import ZoneInfo
 
 import data
 from bot import Telegram, csv, load_env
-from filters import cmf
+from filters import cmf, volume_ratio
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
                       SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
-                      manage_position,
+                      manage_position, manage_trail, market_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
@@ -108,6 +108,19 @@ class Cfg:
             rb=int(os.getenv("PIVOT_RB", "5")),
         )
 
+        self.model = os.getenv("MODEL", "").lower()
+        if self.model == "kalite":
+            # Araştırmayla bulunan model (100 coin, 2020-2026, her yıl artıda):
+            # 4h dürbün/at nalı + kalite filtresi (coin trendi + BTC aynı yönde + ılımlı geri çekilme
+            # + hacim ≥ ortalama), formasyon kapanınca piyasa girişi, stop 1.5 ATR, kaydırmalı stop.
+            self.p.model = "hemen"
+            self.p.kalite = True
+            self.p.exit = os.getenv("EXIT", "kaydir") if os.getenv("EXIT", "") in ("kaydir", "hedef", "mustafa") else "kaydir"
+            self.p.stop_atr = float(os.getenv("STOP_ATR", "1.5"))
+            self.p.denge = -1.0
+            self.nal_mod = "hemen"
+            if not os.getenv("HTFS"):
+                self.htfs = ["4h"]
         if os.getenv("MODEL", "").lower() == "mustafa":
             # Mustafa'nın tarifi: onay hareketinin Fibonacci geri çekilmesinden limit giriş,
             # stop alıcıların (hareketin dibinin) altı, 1R'de stop girişe, hedefler 1-2-3R
@@ -182,7 +195,7 @@ def stats_line() -> str:
 
 def basarili(r: dict) -> bool:
     """Hedefli çıkışta HEDEF; kademeli çıkışta grubun tanımı: en az TP1."""
-    return r["sonuc"] == HEDEF or r["sonuc"].startswith("TP")
+    return r["sonuc"] == HEDEF or r["sonuc"].startswith("TP") or float(r["r"]) > 0
 
 
 # ---------------------------------------------------------------- mesajlar
@@ -266,6 +279,19 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
 
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     up = s.up
+    if cfg.p.model == "hemen":
+        risk = abs(s.entry - s.stop)
+        yon = "LONG 🟢" if up else "SHORT 🔴"
+        yon_txt = ("Hedef yok: +1R'de stopu girişe çek, sonra her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "kaydir"
+                   else "".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
+                   if cfg.p.exit == "mustafa" else f"TP 🟢 {px(tp_price(s, cfg.p.tp_r))}$ ({cfg.p.tp_r:g}R)\n")
+        return (f"🎯 <b>#{rec['symbol']}.P {yon} piyasa emri</b>\n"
+                f"Giriş ≈ {px(s.entry)}$\n"
+                f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} ({cfg.p.stop_atr:g} ATR)\n"
+                f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n"
+                + yon_txt +
+                f"\n{label(rec)} · trend yönünde, BTC aynı yönde, geri çekilme sonrası, hacimli\n"
+                f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
     return (f"🎯 <b>{'LİMİT EMİR DOLDU' if cfg.p.entry == 'limit' else 'GİRİŞ'} — "
             f"{rec['symbol']} {'LONG 🟢' if up else 'SHORT 🔴'}</b>\n"
             f"{label(rec)} → {rec['ltf']} ChoCh → geri test ({cfg.when(s.entry_time)})\n"
@@ -306,7 +332,8 @@ def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
 
 
 def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
-    icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU"}.get(
+    icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU",
+            "KAYDIRMA": "✅ KAYDIRMALI STOP" if s.r > 0 else "➖ GİRİŞTE KAPANDI"}.get(
         s.stage, f"✅ KAPANDI ({s.stage} görüldü)")
     return (f"{icon} — <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · {s.r:+.2f}R\n"
             f"Giriş <code>{fmt(s.entry)}</code> → çıkış <code>{fmt(s.exit_price)}</code> ({cfg.when(s.exit_time)})\n"
@@ -338,8 +365,25 @@ class Live:
 
     # 1) tarama: tüm zaman dilimleri ve formasyonlar, SCAN_EVERY_MINUTES'te bir
     def scan(self) -> None:
-        if now_ms() - self.st["last_scan"] < self.cfg.scan_ms:
+        buckets = {h: now_ms() // data.INTERVAL_MS[h] for h in self.cfg.htfs}
+        yeni_mum = buckets != self.st.get("htf_bucket")
+        if now_ms() - self.st["last_scan"] < self.cfg.scan_ms and not yeni_mum:
             return
+        self.st["htf_bucket"] = buckets
+        if self.cfg.p.kalite:
+            self._btc = {}
+            for h in self.cfg.htfs:
+                try:
+                    b = data.fetch("binance", "BTCUSDT", h, limit=600)
+                    e, a, mp = b[0].close, 2 / 201, {}
+                    for k, c in enumerate(b):
+                        e = c.close if k == 0 else e + a * (c.close - e)
+                        if k >= 200:
+                            mp[c.time] = c.close > e
+                    self._btc[h] = mp
+                except Exception as ex:
+                    log.error("BTC verisi alınamadı: %s", ex)
+                    self._btc[h] = {}
         syms = self.universe()
         if not syms:
             self.st["last_scan"] = now_ms() - self.cfg.scan_ms + 60_000  # 1 dk sonra tekrar dene
@@ -376,7 +420,7 @@ class Live:
         """(yeni dürbün, yeni at nalı, kutuya dönen) sayıları."""
         look = self.cfg.p.expire_bars  # süresi dolmamış son dürbünleri de yakala
         try:
-            need = look + 4 + max(25, 3 * self.cfg.p.trend)  # CMF ve EMA için geçmiş
+            need = look + 4 + max(25, 3 * self.cfg.p.trend, 300 if self.cfg.p.kalite else 0)  # göstergeler için geçmiş
             h = data.fetch("binance", symbol, htf, limit=min(1000, need))
         except Exception as e:
             with self._lock:
@@ -393,9 +437,31 @@ class Live:
                 for c in h:
                     ema.append(c.close if not ema else ema[-1] + a * (c.close - ema[-1]))
 
+            e50, A4 = [], []
+            if self.cfg.p.kalite or self.cfg.p.model == "hemen":
+                for k, c in enumerate(h):
+                    e50.append(c.close if k == 0 else e50[-1] + 2 / 51 * (c.close - e50[-1]))
+                    pc = h[k - 1].close if k else c.close
+                    tr = max(c.high - c.low, abs(c.high - pc), abs(c.low - pc))
+                    A4.append(tr if k == 0 else A4[-1] + (tr - A4[-1]) / 14)
+            btc = getattr(self, "_btc", {}).get(htf, {})
+
+            def kalite(sig, i):
+                """T+B+P+H: coin trendi, BTC, ılımlı geri çekilme, hacim (backtest.py ile aynı)."""
+                if i < 60:
+                    return False
+                d = 1 if sig.direction == "UP" else -1
+                T = d * (h[i].close - e50[i]) > 0 and d * (e50[i] - e50[i - 10]) > 0
+                B = h[i].time in btc and btc[h[i].time] == (d > 0)
+                P = -1 <= d * (h[i - 4].close - h[i - 24].close) / A4[i] <= 2
+                Hh = volume_ratio(h, i) >= 1.0
+                return T and B and P and Hh
+
             def uygun(sig, i):
                 """Alıcı/satıcı dengesi ve trend işlem yönünde mi? (i = 4. mumun sırası)"""
                 up = sig.direction == "UP"
+                if self.cfg.p.kalite and not kalite(sig, i):
+                    return False
                 if flow is not None and ((flow[i] <= self.cfg.p.denge) if up else (flow[i] >= -self.cfg.p.denge)):
                     return False
                 if ema is not None and ((h[i].close < ema[i]) if up else (h[i].close > ema[i])):
@@ -413,6 +479,7 @@ class Live:
                             self.st["setups"][key] = {
                                 "symbol": symbol, "htf": htf, "ltf": ltf, "formasyon": "durbun",
                                 "durbun": sig.candles[-1].time, "notified": [], "last": 0,
+                                "atr": A4[end - 1] if A4 else 0.0,
                                 "setup": to_dict(new_setup(sig, step))}
                             log.info("DÜRBÜN %s %s %s", symbol, htf, sig.direction)
                             nd += 1
@@ -426,8 +493,9 @@ class Live:
                                 self.st["setups"][key] = {
                                     "symbol": symbol, "htf": htf, "ltf": ltf, "formasyon": "nal",
                                     "durbun": sig.candles[-1].time, "notified": [], "last": 0,
+                                    "atr": A4[end - 1] if A4 else 0.0,
                                     "setup": to_dict(new_setup(sig, step))}
-                                log.info("AT NALI %s %s %s -> %s ChoCh aranıyor", symbol, htf, sig.direction, ltf)
+                                log.info("AT NALI %s %s %s", symbol, htf, sig.direction)
                                 nn += 1
                                 continue
                             lo, hi = nal_box(sig)
@@ -504,7 +572,10 @@ class Live:
         if s.stage != POZISYONDA:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height)
-            s = advance_to_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, ltf_ms)
+            if p.model == "hemen":
+                s = market_entry(base, m, p, rec.get("atr", 0.0))
+            else:
+                s = advance_to_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, ltf_ms)
             if s.choch is not None:
                 ck = f"{rec['symbol']}:{rec['ltf']}:{s.choch.time}:{s.direction}"
                 if ck in self.st["used_choch"] and "choch" not in rec["notified"]:
@@ -544,6 +615,8 @@ class Live:
             if p.exit in ("kademeli", "mustafa"):
                 for k in (manage_hedefler if p.exit == "mustafa" else manage_kademeli)(s, new, p):
                     self.tg.send(msg_tp(rec, s, k, cfg))
+            elif p.exit == "kaydir":
+                manage_trail(s, new, p)
             else:
                 manage_position(s, new, p)
             if new:
@@ -551,7 +624,7 @@ class Live:
             if s.stage == POZISYONDA and now_ms() - s.entry_time > p.max_hold_bars * ltf_ms and m:
                 close_trade(s, SURE, m[-1].close, m[-1].time, p)
 
-        if s.stage in (HEDEF, STOP, SURE) or s.stage.startswith("TP"):
+        if s.stage in (HEDEF, STOP, SURE, "KAYDIRMA") or s.stage.startswith("TP"):
             self._record(rec, s)
             self.tg.send(msg_result(rec, s, cfg))
             del self.st["setups"][key]
