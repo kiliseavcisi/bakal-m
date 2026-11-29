@@ -88,6 +88,7 @@ class Cfg:
             tp_r=float(os.getenv("TP_R", "2")),
             fee=float(os.getenv("FEE", "0.001")),
             entry=os.getenv("ENTRY", "kapanis"),
+            stop=os.getenv("STOP", "choch_mumu"),
             lb=int(os.getenv("PIVOT_LB", "5")),
             rb=int(os.getenv("PIVOT_RB", "5")),
         )

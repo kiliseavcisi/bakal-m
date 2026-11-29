@@ -7,8 +7,8 @@ Kurallar (yükseliş; düşüş tam tersi):
   1) Üst TF'de dürbün tamamlanır (pattern.detect).
   2) En fazla expire_bars üst TF mumu içinde alt TF'de aynı yönde ChoCh.
      Bu sürede fiyat dürbün dibinin altında kapanırsa iptal.
-  3) H = ChoCh seviyesi, L = ChoCh hareketini başlatan dip
-     (kırılan pivot ile kırılım mumu arasındaki en düşük iğne).
+  3) H = ChoCh seviyesi, L = ChoCh'u yapan mumun dibi (stop="choch_mumu",
+     varsayılan) ya da ChoCh hareketini başlatan dip (stop="dip").
      Stop = L'nin %stop_buffer altı. Stop mesafesi > %max_risk ise işlem yok.
   4) En fazla retest_bars alt TF mumu içinde H'ye dokunuş (%touch_tol) ve
      mum L'nin üstünde kapanırsa giriş. Dokunmadan tp_r kadar kaçarsa: kaçtı.
@@ -46,6 +46,8 @@ class Params:
     seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
     seviye_tol: float = 0.005
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
+    stop: str = "choch_mumu"  # "choch_mumu" = ChoCh'u yapan mumun dibi/tepesi;
+    #                           "dip" = ChoCh hareketini başlatan dip/tepe (eski)
     lb: int = 5
     rb: int = 5
 
@@ -143,7 +145,7 @@ def advance_test_entry(s: Setup, m15: Sequence[Candle], p: Params, step_ms: int)
                 continue  # gövde çizginin altında kapandı: test sürüyor
             s.entry = c.close
         else:
-            s.entry = s.line
+            s.entry = s.line * (1 + p.touch_tol) if up else s.line * (1 - p.touch_tol)
         risk = (s.entry - s.stop) if up else (s.stop - s.entry)
         if risk <= 0 or risk / s.entry > p.max_risk:
             s.stage = RISK_BUYUK
@@ -193,8 +195,12 @@ def advance_to_entry(s: Setup, m15: Sequence[Candle], events: Sequence[Structure
 
     # 3) seviyeler
     s.H = ev.level
-    seg = m15[ev.pivot_index:ev.index + 1]
-    s.L = min(c.low for c in seg) if up else max(c.high for c in seg)
+    if p.stop == "choch_mumu":
+        cc = m15[ev.index]  # ChoCh'u yapan (kırılım) mumu
+        s.L = cc.low if up else cc.high
+    else:
+        seg = m15[ev.pivot_index:ev.index + 1]
+        s.L = min(c.low for c in seg) if up else max(c.high for c in seg)
     s.stop = s.L * (1 - p.stop_buffer) if up else s.L * (1 + p.stop_buffer)
     if abs(s.H - s.stop) / s.H > p.max_risk:
         s.stage = RISK_BUYUK
@@ -212,10 +218,15 @@ def advance_to_entry(s: Setup, m15: Sequence[Candle], events: Sequence[Structure
                 s.stage = GERI_TEST_YOK
                 return s
             continue
-        if (c.close <= s.L) if up else (c.close >= s.L):
-            s.stage = GERI_TEST_BOZULDU
-            return s
-        s.entry = c.close if p.entry == "kapanis" else s.H
+        if p.entry == "kapanis":
+            if (c.close <= s.L) if up else (c.close >= s.L):
+                s.stage = GERI_TEST_BOZULDU
+                return s
+            s.entry = c.close
+        else:
+            # limit emir dokunuş fiyatına (H ± tolerans) konur; dokunan mumda dolar.
+            # Mum sonradan nasıl kapanırsa kapansın işlem açılmıştır (atlanmaz).
+            s.entry = s.H * (1 + p.touch_tol) if up else s.H * (1 - p.touch_tol)
         risk = (s.entry - s.stop) if up else (s.stop - s.entry)
         if risk <= 0 or risk / s.entry > p.max_risk:
             s.stage = RISK_BUYUK

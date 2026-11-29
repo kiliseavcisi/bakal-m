@@ -188,6 +188,9 @@ def main() -> None:
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
+    ap.add_argument("--fee", type=float, default=0.001, help="işlem başı komisyon+kayma (0.001 = %%0,1)")
+    ap.add_argument("--stop", default="choch_mumu", choices=["choch_mumu", "dip"],
+                    help="choch_mumu = ChoCh'u yapan mumun dibi/tepesi, dip = hareketi başlatan dip/tepe")
     ap.add_argument("--model", default="choch", choices=["choch", "test"],
                     help="choch = alt TF ChoCh + geri test, test = dürbün gövde çizgisine test")
     ap.add_argument("--hacim", type=float, default=0.0, help="4. mum hacmi >= ortalamanın bu katı")
@@ -200,7 +203,8 @@ def main() -> None:
     args = ap.parse_args()
 
     p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz,
-               model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi)
+               model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
+               stop=args.stop, fee=args.fee)
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",
