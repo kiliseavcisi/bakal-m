@@ -151,3 +151,9 @@ Her strateji için kurallar aynı:
 python strateji_tarama.py VERI_KLASORU --tf 4h
 python strateji_tarama.py VERI_KLASORU --tf 1d --csv sonuc.csv
 ```
+
+## Alıcı/satıcı dengesi ve koşucu pozisyon
+
+- **Denge (`DENGE`):** Chaikin Money Flow (CMF, son 20 mum). Kapanış mumun tepesine yakınsa hacim alıcıya, dibine yakınsa satıcıya yazılır. Long sadece CMF > 0 iken, short sadece CMF < 0 iken açılır. Geri testte: `--denge 0`.
+- **Koşucu (`KOSU`):** TP1-TP3'te pozisyonun 1/4'ü kapanır, son 1/4 TP4'te kapanmaz. Kaydırmalı stopla taşınır: TP2'de stop girişe çekilir, sonra her +1R'de 1R kaydırılır. Geri testte: `--kosu`.
+- **Trend (`TREND`):** EMA filtresi, varsayılan olarak kapalı. Geri testte: `--trend 200`.

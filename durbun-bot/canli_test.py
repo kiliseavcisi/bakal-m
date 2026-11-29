@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 import data
 from bot import Telegram, csv, load_env
+from filters import cmf
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
                       SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_kademeli,
@@ -95,6 +96,9 @@ class Cfg:
             fee=float(os.getenv("FEE", "0.001")),
             entry=os.getenv("ENTRY", "kapanis"),
             stop=os.getenv("STOP", "choch_mumu"),
+            kosu=os.getenv("KOSU", "1") == "1",
+            denge=float(os.getenv("DENGE", "0")),
+            trend=int(os.getenv("TREND", "0")),
             exit=os.getenv("EXIT", "kademeli"),
             tp_adim=float(os.getenv("TP_ADIM", "0.2")),
             lb=int(os.getenv("PIVOT_LB", "5")),
@@ -200,7 +204,8 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
             f"Stop: <code>{fmt(s.stop)}</code> (−%{risk_pct(s):.2f})\n"
             + (f"Hedef: <code>{fmt(s.target)}</code> ({cfg.p.tp_r:g}R)\n" if cfg.p.exit != "kademeli" else
                "".join(f"TP{k}: <code>{fmt(tp_price(s, k * cfg.p.tp_adim))}</code> ({k * cfg.p.tp_adim:g}R)\n"
-                       for k in range(1, 5)) + "Her TP'de 1/4 kapat, TP2'de stopu girişe çek\n")
+                       for k in range(1, 5)) + ("TP1-TP3'te 1/4 kapat, TP2'de stopu girişe çek, son 1/4'ü kaydırmalı stopla taşı\n"
+                  if cfg.p.kosu else "Her TP'de 1/4 kapat, TP2'de stopu girişe çek\n"))
             + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, gerçek işlem değil</i>")
 
 
@@ -211,7 +216,8 @@ def tp_price(s: Setup, r: float) -> float:
 
 def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
     return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ "
-            f"({k * cfg.p.tp_adim:g}R)" + (" · stop girişe çekildi" if k == 2 else ""))
+            f"({k * cfg.p.tp_adim:g}R)" + (" · stop girişe çekildi" if k == 2 else "")
+            + (" · son 1/4 koşucu olarak taşınıyor (her +1R'de stop 1R kayar)" if k == 4 and cfg.p.kosu else ""))
 
 
 def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
@@ -285,7 +291,8 @@ class Live:
         """(yeni dürbün, yeni at nalı, kutuya dönen) sayıları."""
         look = self.cfg.p.expire_bars  # süresi dolmamış son dürbünleri de yakala
         try:
-            h = data.fetch("binance", symbol, htf, limit=look + 4)
+            need = look + 4 + max(25, 3 * self.cfg.p.trend)  # CMF ve EMA için geçmiş
+            h = data.fetch("binance", symbol, htf, limit=min(1000, need))
         except Exception as e:
             with self._lock:
                 self._errors.append(f"{symbol} {htf}: {str(e)[:120]}")
@@ -294,11 +301,27 @@ class Live:
         ltf = self.cfg.ltf_map[htf]
         nd = nn = nb = 0
         with self._lock:
+            flow = cmf(h) if self.cfg.p.denge >= 0 else None
+            ema = None
+            if self.cfg.p.trend:
+                ema, a = [], 2 / (self.cfg.p.trend + 1)
+                for c in h:
+                    ema.append(c.close if not ema else ema[-1] + a * (c.close - ema[-1]))
+
+            def uygun(sig, i):
+                """Alıcı/satıcı dengesi ve trend işlem yönünde mi? (i = 4. mumun sırası)"""
+                up = sig.direction == "UP"
+                if flow is not None and ((flow[i] <= self.cfg.p.denge) if up else (flow[i] >= -self.cfg.p.denge)):
+                    return False
+                if ema is not None and ((h[i].close < ema[i]) if up else (h[i].close > ema[i])):
+                    return False
+                return True
+
             for end in range(max(4, len(h) - look + 1), len(h) + 1):
                 win = h[end - 4:end]
                 if "durbun" in self.cfg.formasyonlar:
                     sig = detect(win, strict_wicks=self.cfg.strict)
-                    if sig and sig.direction in self.cfg.directions:
+                    if sig and sig.direction in self.cfg.directions and uygun(sig, end - 1):
                         key = f"{symbol}:{htf}:{sig.candles[-1].time}"
                         if key not in self.st["seen"]:
                             self.st["seen"][key] = sig.candles[-1].time
@@ -310,7 +333,7 @@ class Live:
                             nd += 1
                 if "nal" in self.cfg.formasyonlar:
                     sig = detect_nal(win)
-                    if sig and sig.direction in self.cfg.directions:
+                    if sig and sig.direction in self.cfg.directions and uygun(sig, end - 1):
                         key = f"nal:{symbol}:{htf}:{sig.candles[-1].time}"
                         if key not in self.st["seen"]:
                             self.st["seen"][key] = sig.candles[-1].time
@@ -504,7 +527,11 @@ def main() -> None:
             f"Formasyonlar: {', '.join(AD[f] for f in cfg.formasyonlar)}\n"
             f"Zaman dilimleri (formasyon → ChoCh): {cfg.tf_text()}\n"
             f"Tarama: {cfg.scan_ms // 60000} dakikada bir · giriş: {cfg.p.entry} · "
-            + (f"çıkış: TP1-TP4 ({cfg.p.tp_adim:g}R aralıkla, grubun yönetimi)\n" if cfg.p.exit == "kademeli"
+            + (f"çıkış: TP1-TP4 ({cfg.p.tp_adim:g}R aralıkla, grubun yönetimi"
+               + (", son 1/4 koşucu" if cfg.p.kosu else "") + ")\n"
+               + ("alıcı/satıcı dengesi filtresi: açık\n" if cfg.p.denge >= 0 else "")
+               + (f"trend filtresi: EMA{cfg.p.trend}\n" if cfg.p.trend else "")
+               if cfg.p.exit == "kademeli"
                else f"hedef {cfg.p.tp_r:g}R\n")
             + f"📊 {stats_line()}")
     log.info("Zaman dilimleri: %s · tarama %d dk'da bir", cfg.tf_text(), cfg.scan_ms // 60000)

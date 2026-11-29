@@ -46,6 +46,8 @@ class Params:
     seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
     seviye_tol: float = 0.005
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
+    kosu: bool = False  # kademeli: son 1/4 TP4'te kapanmaz, kaydırmalı stopla taşınır
+    denge: float = -1.0  # >=0: alıcı/satıcı dengesi (CMF) filtresi; long için CMF > denge, short için < -denge
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
     formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
@@ -316,23 +318,35 @@ def manage_kademeli(s: Setup, candles: Sequence[Candle], p: Params) -> list:
     ex = s.extra
     ex.setdefault("tp", 0)          # ulaşılan en yüksek TP
     ex.setdefault("kar", 0.0)       # kapanan parçaların toplam R'si
+    ex.setdefault("best", 0)        # koşucu: lehte ulaşılan en yüksek tam R
     new = []
     for c in candles:
         if s.stage != POZISYONDA:
             break
         stop_r = 0.0 if ex["tp"] >= 2 else -1.0
+        if p.kosu and ex["tp"] >= 3:
+            stop_r = max(stop_r, ex["best"] - 1.0)  # her +1R'de stop 1R kaydırılır
         if (c.low <= lvl(stop_r)) if s.up else (c.high >= lvl(stop_r)):
             rest = (4 - ex["tp"]) / 4
             total = ex["kar"] + rest * stop_r
             label = STOP if ex["tp"] == 0 else f"TP{ex['tp']}"
+            if p.kosu and ex["tp"] >= 3 and ex["best"] >= 1:
+                label = f"TP3+{ex['best']}R"
             _close_r(s, label, lvl(stop_r), c.time, total, p)
             break
-        while ex["tp"] < 4 and ((c.high >= lvl(p.tp_adim * (ex["tp"] + 1))) if s.up
-                                else (c.low <= lvl(p.tp_adim * (ex["tp"] + 1)))):
+        top = 3 if p.kosu else 4
+        while ex["tp"] < top and ((c.high >= lvl(p.tp_adim * (ex["tp"] + 1))) if s.up
+                                  else (c.low <= lvl(p.tp_adim * (ex["tp"] + 1)))):
             ex["tp"] += 1
             ex["kar"] += 0.25 * p.tp_adim * ex["tp"]
             new.append(ex["tp"])
-        if ex["tp"] == 4:
+        if p.kosu:
+            while (c.high >= lvl(ex["best"] + 1)) if s.up else (c.low <= lvl(ex["best"] + 1)):
+                ex["best"] += 1
+            if ex["tp"] >= 3 and ex["best"] >= 4 * p.tp_adim and 4 not in new and ex.get("tp4_bildirildi") is None:
+                ex["tp4_bildirildi"] = True
+                new.append(4)  # bildirim için: TP4 seviyesi geçildi, koşucu devam ediyor
+        elif ex["tp"] == 4:
             _close_r(s, "TP4", lvl(4 * p.tp_adim), c.time, ex["kar"], p)
     return new
 

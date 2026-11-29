@@ -34,7 +34,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from filters import key_levels, near_level, rsi, volume_ratio
+from filters import cmf, key_levels, near_level, rsi, volume_ratio
 from pattern import Candle, detect, detect_nal, is_star, nal_box
 from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
                       manage_choch_exit, manage_kademeli, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
@@ -91,6 +91,7 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
         for c in h4:
             ema.append(c.close if not ema else ema[-1] + a * (c.close - ema[-1]))
     rsis = rsi(h4) if p.rsi else None
+    cmfs = cmf(h4) if p.denge >= 0 else None
 
     for i in range(3, len(h4)):
         sig = detect_nal(h4[i - 3:i + 1]) if p.formasyon == "nal" else detect(h4[i - 3:i + 1])
@@ -102,6 +103,8 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             continue
         if ema and i < p.trend:
             continue
+        if cmfs and ((cmfs[i] <= p.denge) if sig.direction == "UP" else (cmfs[i] >= -p.denge)):
+            continue  # alıcı/satıcı dengesi işlem yönünde değil
         if p.hacim and volume_ratio(h4, i) < p.hacim:
             continue
         if p.seviye and not near_level(sig, levels[i - 3], p.seviye_tol):
@@ -223,6 +226,8 @@ def main() -> None:
     ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal"],
                     help="durbun ya da nal (at nalı kutusuna dönüşte ChoCh + geri test)")
     ap.add_argument("--nal-gun", type=int, default=60, help="at nalı kutusu kaç gün geçerli")
+    ap.add_argument("--kosu", action="store_true", help="kademeli: son 1/4'ü kaydırmalı stopla taşı")
+    ap.add_argument("--denge", type=float, default=-1.0, help=">=0: CMF alıcı/satıcı dengesi filtresi eşiği")
     ap.add_argument("--tp-adim", type=float, default=0.2, help="exit=kademeli: TP aralığı (R)")
     ap.add_argument("--trend", type=int, default=0, help="üst TF EMA uzunluğu; sadece trend yönünde işlem")
     ap.add_argument("--fee", type=float, default=0.001, help="işlem başı komisyon+kayma (0.001 = %%0,1)")
@@ -242,7 +247,8 @@ def main() -> None:
     p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz,
                model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
                stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun,
-               trend=args.trend, tp_adim=args.tp_adim)
+               trend=args.trend, tp_adim=args.tp_adim,
+               kosu=args.kosu, denge=args.denge)
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",

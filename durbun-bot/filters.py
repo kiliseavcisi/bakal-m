@@ -96,3 +96,20 @@ def volume_ratio(candles: Sequence[Candle], i: int, n: int = 20) -> float:
         return 0.0
     avg = sum(c.volume for c in prev) / len(prev)
     return candles[i].volume / avg if avg > 0 else 0.0
+
+
+def cmf(candles: Sequence[Candle], n: int = 20) -> List[float]:
+    """Chaikin Money Flow: alıcı/satıcı dengesi (-1..+1).
+    Kapanış mumun tepesine yakınsa hacim alıcıya, dibine yakınsa satıcıya yazılır;
+    son n mumun toplamı / toplam hacim. >0 alıcılar, <0 satıcılar baskın."""
+    mfv, vol = [], []
+    out = [0.0] * len(candles)
+    for i, c in enumerate(candles):
+        rng = c.high - c.low
+        clv = ((c.close - c.low) - (c.high - c.close)) / rng if rng > 0 else 0.0
+        mfv.append(clv * c.volume)
+        vol.append(c.volume)
+        if i >= n - 1:
+            v = sum(vol[i - n + 1:i + 1])
+            out[i] = sum(mfv[i - n + 1:i + 1]) / v if v > 0 else 0.0
+    return out
