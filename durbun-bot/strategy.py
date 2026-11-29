@@ -46,6 +46,7 @@ class Params:
     seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
     seviye_tol: float = 0.005
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
+    trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
     formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
     nal_gun: int = 60  # at nalı kutusu kaç gün geçerli
     stop: str = "choch_mumu"  # "choch_mumu" = ChoCh'u yapan mumun dibi/tepesi;
@@ -283,6 +284,24 @@ def manage_choch_exit(s: Setup, candles: Sequence[Candle], opposite_times: set, 
             close_trade(s, STOP, s.stop, c.time, p)
         elif c.time in opposite_times:
             close_trade(s, CHOCH_CIKIS, c.close, c.time, p)
+    return s
+
+
+def manage_trail(s: Setup, candles: Sequence[Candle], p: Params) -> Setup:
+    """Kaydırmalı stop (gruptaki ORION botunun kuralı): hedef yok; fiyat +1R gidince
+    stop girişe, sonra her +1R'de stop 1R kâra kaydırılır. Aynı mumda önce stop."""
+    risk = abs(s.entry - s.stop)
+    lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
+    trail, best = -1.0, 0
+    for c in candles:
+        if s.stage != POZISYONDA:
+            break
+        if (c.low <= lvl(trail)) if s.up else (c.high >= lvl(trail)):
+            close_trade(s, STOP if trail < 0 else "KAYDIRMA", lvl(trail), c.time, p)
+            break
+        while (c.high >= lvl(best + 1)) if s.up else (c.low <= lvl(best + 1)):
+            best += 1
+            trail = best - 1
     return s
 
 

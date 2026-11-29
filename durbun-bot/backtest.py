@@ -37,7 +37,7 @@ from pathlib import Path
 from filters import key_levels, near_level, rsi, volume_ratio
 from pattern import Candle, detect, detect_nal, is_star, nal_box
 from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
-                      manage_choch_exit, manage_position, mfe_r, new_setup, risk_pct)
+                      manage_choch_exit, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
 H4 = 4 * 3600 * 1000
@@ -85,6 +85,11 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
     used_events: set[int] = set()
     trades: list[Trade] = []
     levels = key_levels(h4) if p.seviye else None
+    ema = None
+    if p.trend:
+        ema, a = [], 2 / (p.trend + 1)
+        for c in h4:
+            ema.append(c.close if not ema else ema[-1] + a * (c.close - ema[-1]))
     rsis = rsi(h4) if p.rsi else None
 
     for i in range(3, len(h4)):
@@ -92,6 +97,10 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
         if not sig:
             continue
         if p.yildiz and not is_star(h4[max(0, i - 13):i + 1], sig):
+            continue
+        if ema and i >= p.trend and ((h4[i].close < ema[i]) if sig.direction == "UP" else (h4[i].close > ema[i])):
+            continue
+        if ema and i < p.trend:
             continue
         if p.hacim and volume_ratio(h4, i) < p.hacim:
             continue
@@ -139,6 +148,8 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
             after = m15[s.entry_index + 1:s.entry_index + 1 + p.max_hold_bars]
             if p.exit == "choch":
                 manage_choch_exit(s, after, opp[s.direction], p)
+            elif p.exit == "kaydir":
+                manage_trail(s, after, p)
             else:
                 manage_position(s, after, p)
             if s.stage == POZISYONDA:
@@ -186,7 +197,7 @@ def summarize(trades: list[Trade], title: str) -> None:
         print(f"Kazananların ortalaması: {sum(win_r) / len(win_r):+.2f}R | En büyük: {max(win_r):+.1f}R")
     m = [t.mfe_r for t in trades]
     print("Stop olmadan önce lehte en az ... gidenler: " + " · ".join(
-        f"{k}R %{100 * sum(x >= k for x in m) / n:.0f}" for k in (1, 2, 3, 5, 10)))
+        f"{k:g}R %{100 * sum(x >= k for x in m) / n:.0f}" for k in (0.5, 1, 2, 3, 5, 10)))
     for d in ("UP", "DOWN"):
         sub = [t for t in trades if t.direction == d]
         if sub:
@@ -200,13 +211,14 @@ def main() -> None:
     ap.add_argument("data_dir")
     ap.add_argument("--entry", default="kapanis", choices=["kapanis", "limit"])
     ap.add_argument("--tp", type=float, default=2.0, help="hedef (R)")
-    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy"],
+    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir"],
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
     ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal"],
                     help="durbun ya da nal (at nalı kutusuna dönüşte ChoCh + geri test)")
     ap.add_argument("--nal-gun", type=int, default=60, help="at nalı kutusu kaç gün geçerli")
+    ap.add_argument("--trend", type=int, default=0, help="üst TF EMA uzunluğu; sadece trend yönünde işlem")
     ap.add_argument("--fee", type=float, default=0.001, help="işlem başı komisyon+kayma (0.001 = %%0,1)")
     ap.add_argument("--stop", default="choch_mumu", choices=["choch_mumu", "dip"],
                     help="choch_mumu = ChoCh'u yapan mumun dibi/tepesi, dip = hareketi başlatan dip/tepe")
@@ -223,7 +235,8 @@ def main() -> None:
 
     p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz,
                model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
-               stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun)
+               stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun,
+               trend=args.trend)
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",
