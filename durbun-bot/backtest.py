@@ -38,7 +38,7 @@ from filters import cmf, key_levels, near_level, rsi, volume_ratio
 from pattern import Candle, detect, detect_nal, is_star, nal_box
 from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
                       market_entry,
-                      manage_choch_exit, manage_hedefler, manage_kademeli, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
+                      manage_choch_exit, manage_hedefler, manage_kademeli, manage_position, manage_yarim, manage_trail, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
 H4 = 4 * 3600 * 1000
@@ -228,6 +228,8 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
                 manage_kademeli(s, after, p)
             elif p.exit == "mustafa":
                 manage_hedefler(s, after, p)
+            elif p.exit == "yarim":
+                manage_yarim(s, after, p)
             else:
                 manage_position(s, after, p)
             if s.stage == POZISYONDA:
@@ -301,7 +303,7 @@ def main() -> None:
     ap.add_argument("data_dir")
     ap.add_argument("--entry", default="kapanis", choices=["kapanis", "limit"])
     ap.add_argument("--tp", type=float, default=2.0, help="hedef (R)")
-    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir", "kademeli", "mustafa"],
+    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir", "kademeli", "mustafa", "yarim"],
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
@@ -314,6 +316,8 @@ def main() -> None:
     ap.add_argument("--hedefler", default="1,2,3", help="exit=mustafa: hedefler (R), virgülle")
     ap.add_argument("--kosu", action="store_true", help="kademeli: son 1/4'ü kaydırmalı stopla taşı")
     ap.add_argument("--denge", type=float, default=-1.0, help=">=0: CMF alıcı/satıcı dengesi filtresi eşiği")
+    ap.add_argument("--ilk-tp", type=float, default=0.5, help="exit=yarim: ilk kâr alma (R)")
+    ap.add_argument("--ilk-oran", type=float, default=0.5, help="exit=yarim: ilk TP'de kapanan oran")
     ap.add_argument("--tp-adim", type=float, default=0.2, help="exit=kademeli: TP aralığı (R)")
     ap.add_argument("--stop-atr", type=float, default=1.5, help="model=hemen: stop = ATR × bu")
     ap.add_argument("--stop-yeri", default="atr", choices=["atr", "formasyon"],
@@ -343,7 +347,7 @@ def main() -> None:
     p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz,
                model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
                stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun,
-               trend=args.trend, tp_adim=args.tp_adim,
+               trend=args.trend, tp_adim=args.tp_adim, ilk_tp=args.ilk_tp, ilk_oran=args.ilk_oran,
                kosu=args.kosu, denge=args.denge, nal_mod=args.nal_mod, fib=args.fib,
                hedefler=tuple(float(x) for x in args.hedefler.split(",")),
                rejim=args.rejim, rejim_ema=args.rejim_ema, kalite=args.kalite,

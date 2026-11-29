@@ -36,7 +36,7 @@ from filters import cmf, volume_ratio
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
                       SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
-                      manage_position, manage_trail, market_entry,
+                      manage_position, manage_trail, manage_yarim, market_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
@@ -141,7 +141,17 @@ class Cfg:
             # + hacim ≥ ortalama), formasyon kapanınca piyasa girişi, stop 1.5 ATR, kaydırmalı stop.
             self.p.model = "hemen"
             self.p.kalite = True
-            self.p.exit = os.getenv("EXIT", "kaydir") if os.getenv("EXIT", "") in ("kaydir", "hedef", "mustafa") else "kaydir"
+            # çıkış hazır ayarı (geri test, 100 coin 2020-2026, kalite girişleri):
+            #   kar   : kaydırmalı stop          başarı ~%30-36, işlem başı ~+0.19R (en kârlı)
+            #   denge : 1R'de %50 kapat + taşı    başarı ~%54,    işlem başı ~+0.12R, zararlı yıl yok
+            #   grup  : 0.3R'de %50 kapat + taşı  başarı ~%78 (grubun oranı), işlem başı ~0R
+            self.cikis = os.getenv("KALITE_CIKIS", "denge").lower()
+            if self.cikis == "kar":
+                self.p.exit = "kaydir"
+            else:
+                self.p.exit = "yarim"
+                self.p.ilk_tp = float(os.getenv("ILK_TP", "0.3" if self.cikis == "grup" else "1"))
+                self.p.ilk_oran = float(os.getenv("ILK_ORAN", "0.5"))
             self.p.stop_atr = float(os.getenv("STOP_ATR", "1.5"))
             # stop iğneyle değil mum kapanışıyla (dakika; 0 = iğneyle). Acil stop iğneyle -ACIL_STOP R'de.
             self.p.stop_kapanis = int(os.getenv("STOP_KAPANIS", "240"))
@@ -331,7 +341,11 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
                    f"{'s' if cfg.p.stop_kapanis >= 60 else 'dk'} KAPANIŞLA çalışır (iğneye stop olma), "
                    f"acil stop {px(tp_price(s, -cfg.p.acil_stop))}$ (-{cfg.p.acil_stop:g}R)\n"
                    if cfg.p.stop_kapanis else "")
-        yon_txt = ("Hedef yok: +1R'de stopu girişe çek, sonra her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "kaydir"
+        if cfg.p.exit == "yarim":
+            kapanis = ""
+        yon_txt = (f"TP1 🟢 {px(tp_price(s, cfg.p.ilk_tp))}$ ({cfg.p.ilk_tp:g}R): %{100 * cfg.p.ilk_oran:.0f} kapat, stopu girişe çek\n"
+                   f"Kalanı hedefsiz taşı: her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "yarim" else
+                   "Hedef yok: +1R'de stopu girişe çek, sonra her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "kaydir"
                    else "".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
                    if cfg.p.exit == "mustafa" else f"TP 🟢 {px(tp_price(s, cfg.p.tp_r))}$ ({cfg.p.tp_r:g}R)\n")
         return (f"🎯 <b>#{rec['symbol']}.P {yon} piyasa emri</b>\n"
@@ -373,6 +387,9 @@ def msg_update(rec: dict, s: Setup, old: float, p: Params) -> str:
 
 def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
     set_tick(rec['symbol'])
+    if cfg.p.exit == "yarim":
+        return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP1 ✅ ({cfg.p.ilk_tp:g}R) · "
+                f"%{100 * cfg.p.ilk_oran:.0f} kapat, stopu girişe çek, kalanı taşı")
     if cfg.p.exit == "mustafa":
         r = cfg.p.hedefler[k - 1]
         return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ ({r:g}R)"
@@ -681,6 +698,9 @@ class Live:
                     self.tg.send(msg_tp(rec, s, k, cfg))
             elif p.exit == "kaydir":
                 manage_trail(s, new, p)
+            elif p.exit == "yarim":
+                for _ in manage_yarim(s, new, p):
+                    self.tg.send(msg_tp(rec, s, 1, cfg))
             else:
                 manage_position(s, new, p)
             if new:

@@ -51,6 +51,8 @@ class Params:
     denge: float = -1.0  # >=0: alıcı/satıcı dengesi (CMF) filtresi; long için CMF > denge, short için < -denge
     fib: float = 0.0  # >0: giriş, onay hareketinin bu Fibonacci geri çekilmesinde (ör. 0.618); stop hareketin dibinde
     hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
+    ilk_tp: float = 0.5    # exit="yarim": ilk kâr alma seviyesi (R)
+    ilk_oran: float = 0.5  # exit="yarim": ilk TP'de kapanan oran; sonra stop girişe, kalan kaydırmalı
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     kalite: bool = False  # T+B+P+H: coin trendi + BTC aynı yönde + ılımlı geri çekilme + hacim ≥ ortalama
     stop_atr: float = 1.5  # model="hemen": stop = giriş ± stop_atr × ATR(formasyon TF)
@@ -430,6 +432,34 @@ def manage_kademeli(s: Setup, candles: Sequence[Candle], p: Params) -> list:
         elif ex["tp"] == 4:
             _close_r(s, "TP4", lvl(4 * p.tp_adim), c.time, ex["kar"], p)
     return new
+
+
+def manage_yarim(s: Setup, candles: Sequence[Candle], p: Params) -> list:
+    """Erken kâr + trend taşıma: ilk_tp R'de pozisyonun ilk_oran'ı kapanır ve stop girişe çekilir;
+    kalan kısım kaydırmalı stopla (her +1R'de stop 1R) taşınır. Aynı mumda stop önce sayılır.
+    "Başarılı" = ilk TP görüldü (grubun tanımı). Yeni olayları döndürür ("TP1")."""
+    risk = abs(s.entry - s.stop)
+    lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
+    ex = s.extra
+    done, kar, best = ex.get("tp1", False), ex.get("kar", 0.0), ex.get("best", 0)
+    trail = ex.get("trail", -1.0)
+    olaylar = []
+    for c in candles:
+        if s.stage != POZISYONDA:
+            break
+        if (c.low <= lvl(trail)) if s.up else (c.high >= lvl(trail)):
+            total = kar + (1 - p.ilk_oran if done else 1.0) * trail
+            _close_r(s, "TP1" if done else STOP, lvl(trail), c.time, total, p)
+            break
+        if not done and ((c.high >= lvl(p.ilk_tp)) if s.up else (c.low <= lvl(p.ilk_tp))):
+            done, kar = True, p.ilk_oran * p.ilk_tp
+            trail = max(trail, 0.0)
+            olaylar.append(1)
+        while (c.high >= lvl(best + 1)) if s.up else (c.low <= lvl(best + 1)):
+            best += 1
+            trail = max(trail, best - 1.0)
+    ex.update(tp1=done, kar=kar, best=best, trail=trail)
+    return olaylar
 
 
 def manage_hedefler(s: Setup, candles: Sequence[Candle], p: Params) -> list:
