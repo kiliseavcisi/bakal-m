@@ -35,7 +35,7 @@ from bot import Telegram, csv, load_env
 from filters import cmf
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
-                      SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_kademeli,
+                      SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position,
                       new_setup, risk_pct)
 from structure import structure_events
@@ -98,6 +98,8 @@ class Cfg:
             entry=os.getenv("ENTRY", "limit"),
             stop=os.getenv("STOP", "choch_mumu"),
             kosu=os.getenv("KOSU", "1") == "1",
+            fib=float(os.getenv("FIB", "0")),
+            hedefler=tuple(float(x) for x in os.getenv("HEDEFLER", "1,2,3").split(",")),
             denge=float(os.getenv("DENGE", "0")),
             trend=int(os.getenv("TREND", "0")),
             exit=os.getenv("EXIT", "kademeli"),
@@ -105,6 +107,14 @@ class Cfg:
             lb=int(os.getenv("PIVOT_LB", "5")),
             rb=int(os.getenv("PIVOT_RB", "5")),
         )
+
+        if os.getenv("MODEL", "").lower() == "mustafa":
+            # Mustafa'nın tarifi: onay hareketinin Fibonacci geri çekilmesinden limit giriş,
+            # stop alıcıların (hareketin dibinin) altı, 1R'de stop girişe, hedefler 1-2-3R
+            self.p.fib = float(os.getenv("FIB", "0.618"))
+            self.p.stop = "dip"
+            self.p.exit = "mustafa"
+            self.p.entry = "limit"
 
     def params(self, ltf: str) -> Params:
         """Alt zaman dilimine göre parametreler (en fazla 30 gün pozisyonda kalınır)."""
@@ -185,7 +195,10 @@ def tv(symbol: str) -> str:
 
 
 def limit_price(s: Setup, p: Params) -> float:
-    """Limit emir fiyatı: ChoCh seviyesi ± dokunuş toleransı (strategy ile aynı)."""
+    """Limit emir fiyatı (strategy ile aynı): Fibonacci modunda seviyenin kendisi,
+    aksi halde ChoCh seviyesi ± dokunuş toleransı."""
+    if p.fib > 0:
+        return s.H
     return s.H * (1 + p.touch_tol) if s.up else s.H * (1 - p.touch_tol)
 
 
@@ -197,16 +210,24 @@ def msg_order(rec: dict, s: Setup, cfg: Cfg, p: Params) -> str:
     sure = p.retest_bars * data.INTERVAL_MS[rec["ltf"]] // 60000
     sure_txt = f"{sure // 60} saat {sure % 60} dk" if sure >= 60 else f"{sure} dk"
     yon = "LONG 🟢" if s.up else "SHORT 🔴"
-    tps = "".join(f"TP {k} 🟢 {px(tp(k * cfg.p.tp_adim))}$\n" for k in range(1, 5)) \
-        if cfg.p.exit == "kademeli" else f"TP 🟢 {px(tp(cfg.p.tp_r))}$\n"
+    if cfg.p.exit == "mustafa":
+        tps = "".join(f"TP {k} 🟢 {px(tp(r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
+    elif cfg.p.exit == "kademeli":
+        tps = "".join(f"TP {k} 🟢 {px(tp(k * cfg.p.tp_adim))}$\n" for k in range(1, 5))
+    else:
+        tps = f"TP 🟢 {px(tp(cfg.p.tp_r))}$\n"
     yonetim = (("TP1-TP3'te 1/4 kapat, TP2'de stop girişe, son 1/4 kaydırmalı stopla taşınır\n"
                 if cfg.p.kosu else "Her TP'de 1/4 kapat, TP2'de stop girişe\n")
-               if cfg.p.exit == "kademeli" else "")
+               if cfg.p.exit == "kademeli" else
+               f"Her TP'de 1/{len(cfg.p.hedefler)} kapat, TP1 ({cfg.p.hedefler[0]:g}R) gelince stopu girişe çek\n"
+               if cfg.p.exit == "mustafa" else "")
+    nerede = (f"onay hareketinin %{p.fib * 100:g} geri çekilmesi (Fibonacci)" if p.fib > 0
+              else "geri test limiti")
     return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
             f"Giriş {px(lim)}$\n"
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / lim:.2f}\n"
             + tps + yonetim +
-            f"\n{label(rec)} → {rec['ltf']} ChoCh · geri test limiti\n"
+            f"\n{label(rec)} → {rec['ltf']} ChoCh · {nerede}\n"
             f"⏱ {sure_txt} içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
             f"{tv(rec['symbol'])} · <i>yatırım tavsiyesi değildir</i>")
 
@@ -250,7 +271,10 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
             f"{label(rec)} → {rec['ltf']} ChoCh → geri test ({cfg.when(s.entry_time)})\n"
             f"Giriş: <code>{fmt(s.entry)}</code>\n"
             f"Stop: <code>{fmt(s.stop)}</code> (−%{risk_pct(s):.2f})\n"
-            + (f"Hedef: <code>{fmt(s.target)}</code> ({cfg.p.tp_r:g}R)\n" if cfg.p.exit != "kademeli" else
+            + ("".join(f"TP{k}: <code>{fmt(tp_price(s, r))}</code> ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
+               + f"Her TP'de 1/{len(cfg.p.hedefler)} kapat, TP1 gelince stopu girişe çek\n"
+               if cfg.p.exit == "mustafa" else
+               f"Hedef: <code>{fmt(s.target)}</code> ({cfg.p.tp_r:g}R)\n" if cfg.p.exit != "kademeli" else
                "".join(f"TP{k}: <code>{fmt(tp_price(s, k * cfg.p.tp_adim))}</code> ({k * cfg.p.tp_adim:g}R)\n"
                        for k in range(1, 5)) + ("TP1-TP3'te 1/4 kapat, TP2'de stopu girişe çek, son 1/4'ü kaydırmalı stopla taşı\n"
                   if cfg.p.kosu else "Her TP'de 1/4 kapat, TP2'de stopu girişe çek\n"))
@@ -262,7 +286,20 @@ def tp_price(s: Setup, r: float) -> float:
     return s.entry + r * risk if s.up else s.entry - r * risk
 
 
+def msg_update(rec: dict, s: Setup, old: float, p: Params) -> str:
+    risk = abs(s.H - s.stop)
+    return (f"🔁 <b>#{rec['symbol']}.P limit emri GÜNCELLE</b>\n"
+            f"Fiyat yeni {'tepe' if s.up else 'dip'} yaptı, Fibonacci seviyesi değişti.\n"
+            f"Giriş {px(old)}$ → <b>{px(s.H)}$</b> · Stop aynı {px(s.stop)}$ (%{100 * risk / s.H:.2f})\n"
+            f"TP seviyeleri yeni girişe göre: "
+            + " / ".join(px(s.H + (1 if s.up else -1) * r * risk) for r in p.hedefler))
+
+
 def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
+    if cfg.p.exit == "mustafa":
+        r = cfg.p.hedefler[k - 1]
+        return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ ({r:g}R)"
+                + (" · stopu girişe çek" if k == 1 else ""))
     return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ "
             f"({k * cfg.p.tp_adim:g}R)" + (" · stop girişe çekildi" if k == 2 else "")
             + (" · son 1/4 koşucu olarak taşınıyor (her +1R'de stop 1R kayar)" if k == 4 and cfg.p.kosu else ""))
@@ -471,6 +508,7 @@ class Live:
             if s.choch is not None:
                 ck = f"{rec['symbol']}:{rec['ltf']}:{s.choch.time}:{s.direction}"
                 if ck in self.st["used_choch"] and "choch" not in rec["notified"]:
+                    log.info("%s: aynı ChoCh başka kurulumda kullanıldı, atlandı", key)
                     del self.st["setups"][key]  # aynı ChoCh başka dürbünle zaten takipte
                     return
                 if ck not in self.st["used_choch"]:
@@ -479,6 +517,11 @@ class Live:
                     rec["notified"].append("choch")
                     if cfg.notify_choch and s.stage == GERI_TEST_BEKLENIYOR:
                         self.tg.send(msg_order(rec, s, cfg, p) if p.entry == "limit" else msg_choch(rec, s, cfg))
+                        rec["emir"] = limit_price(s, p)
+                elif (s.stage == GERI_TEST_BEKLENIYOR and p.fib > 0 and rec.get("emir")
+                      and abs(s.H - rec["emir"]) / rec["emir"] > 0.0025 and cfg.notify_choch):
+                    self.tg.send(msg_update(rec, s, rec["emir"], p))
+                    rec["emir"] = s.H
             if s.entry_time and (s.stage == POZISYONDA or s.stage == STOP):
                 # STOP: limit emir dolduğu mumda stop da görüldü
                 if s.entry_time < self.st["started_at"]:
@@ -498,8 +541,8 @@ class Live:
 
         if s.stage == POZISYONDA:
             new = [c for c in m if c.time > rec["last"]]
-            if p.exit == "kademeli":
-                for k in manage_kademeli(s, new, p):
+            if p.exit in ("kademeli", "mustafa"):
+                for k in (manage_hedefler if p.exit == "mustafa" else manage_kademeli)(s, new, p):
                     self.tg.send(msg_tp(rec, s, k, cfg))
             else:
                 manage_position(s, new, p)

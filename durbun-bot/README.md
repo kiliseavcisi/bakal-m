@@ -157,3 +157,13 @@ python strateji_tarama.py VERI_KLASORU --tf 1d --csv sonuc.csv
 - **Denge (`DENGE`):** Chaikin Money Flow (CMF, son 20 mum). Kapanış mumun tepesine yakınsa hacim alıcıya, dibine yakınsa satıcıya yazılır. Long sadece CMF > 0 iken, short sadece CMF < 0 iken açılır. Geri testte: `--denge 0`.
 - **Koşucu (`KOSU`):** TP1-TP3'te pozisyonun 1/4'ü kapanır, son 1/4 TP4'te kapanmaz. Kaydırmalı stopla taşınır: TP2'de stop girişe çekilir, sonra her +1R'de 1R kaydırılır. Geri testte: `--kosu`.
 - **Trend (`TREND`):** EMA filtresi, varsayılan olarak kapalı. Geri testte: `--trend 200`.
+
+## Mustafa modeli (`MODEL=mustafa`)
+
+Gruptaki mesajlardan çıkarılan tarif:
+1. **Onay:** Formasyon/kutu sonrasında alt zaman diliminde onay (confirme), yani son tepenin üstünde kapanış (ChoCh).
+2. **Giriş:** "İlk çekilmede entry": onay hareketinin Fibonacci 0,618 geri çekilmesine limit emir (`FIB`). Fiyat yeni tepe yaparsa seviye güncellenir ve "🔁 EMİR GÜNCELLE" mesajı gelir.
+3. **Stop:** "Alıcıların altına", yani onay hareketinin dibinin altı.
+4. **Yönetim:** "1R verdiği zaman entry atacağım": TP1'de (1R) stop girişe çekilir. Hedefler 1R/2R/3R (`HEDEFLER`), her birinde 1/3 kapanır.
+
+Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`

@@ -37,7 +37,7 @@ from pathlib import Path
 from filters import cmf, key_levels, near_level, rsi, volume_ratio
 from pattern import Candle, detect, detect_nal, is_star, nal_box
 from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
-                      manage_choch_exit, manage_kademeli, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
+                      manage_choch_exit, manage_hedefler, manage_kademeli, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
 H4 = 4 * 3600 * 1000
@@ -157,6 +157,8 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
                 manage_trail(s, after, p)
             elif p.exit == "kademeli":
                 manage_kademeli(s, after, p)
+            elif p.exit == "mustafa":
+                manage_hedefler(s, after, p)
             else:
                 manage_position(s, after, p)
             if s.stage == POZISYONDA:
@@ -221,7 +223,7 @@ def main() -> None:
     ap.add_argument("data_dir")
     ap.add_argument("--entry", default="kapanis", choices=["kapanis", "limit"])
     ap.add_argument("--tp", type=float, default=2.0, help="hedef (R)")
-    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir", "kademeli"],
+    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir", "kademeli", "mustafa"],
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
@@ -230,6 +232,8 @@ def main() -> None:
     ap.add_argument("--nal-mod", default="kutu", choices=["kutu", "hemen"],
                     help="kutu = kutuya dönüşte ChoCh, hemen = oluşur oluşmaz ChoCh (dürbün gibi)")
     ap.add_argument("--nal-gun", type=int, default=60, help="at nalı kutusu kaç gün geçerli")
+    ap.add_argument("--fib", type=float, default=0.0, help=">0: Fibonacci geri çekilmesinden limit giriş (ör. 0.618)")
+    ap.add_argument("--hedefler", default="1,2,3", help="exit=mustafa: hedefler (R), virgülle")
     ap.add_argument("--kosu", action="store_true", help="kademeli: son 1/4'ü kaydırmalı stopla taşı")
     ap.add_argument("--denge", type=float, default=-1.0, help=">=0: CMF alıcı/satıcı dengesi filtresi eşiği")
     ap.add_argument("--tp-adim", type=float, default=0.2, help="exit=kademeli: TP aralığı (R)")
@@ -252,7 +256,8 @@ def main() -> None:
                model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
                stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun,
                trend=args.trend, tp_adim=args.tp_adim,
-               kosu=args.kosu, denge=args.denge, nal_mod=args.nal_mod)
+               kosu=args.kosu, denge=args.denge, nal_mod=args.nal_mod, fib=args.fib,
+               hedefler=tuple(float(x) for x in args.hedefler.split(",")))
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",

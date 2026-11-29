@@ -48,6 +48,8 @@ class Params:
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
     kosu: bool = False  # kademeli: son 1/4 TP4'te kapanmaz, kaydırmalı stopla taşınır
     denge: float = -1.0  # >=0: alıcı/satıcı dengesi (CMF) filtresi; long için CMF > denge, short için < -denge
+    fib: float = 0.0  # >0: giriş, onay hareketinin bu Fibonacci geri çekilmesinde (ör. 0.618); stop hareketin dibinde
+    hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
     formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
@@ -221,6 +223,33 @@ def advance_to_entry(s: Setup, m15: Sequence[Candle], events: Sequence[Structure
         s.stage = RISK_BUYUK
         return s
 
+    # 4a) Mustafa modeli: "ilk çekilmede" Fibonacci seviyesinden limit giriş, stop alıcıların altı
+    if p.fib > 0:
+        seg = m15[ev.pivot_index:ev.index + 1]
+        s.L = min(c.low for c in seg) if up else max(c.high for c in seg)
+        s.stop = s.L * (1 - p.stop_buffer) if up else s.L * (1 + p.stop_buffer)
+        ext = m15[ev.index].high if up else m15[ev.index].low  # onay hareketinin ucu (sonra güncellenir)
+        end = ev.index + 1 + p.retest_bars
+        for n in range(ev.index + 1, min(end, len(m15))):
+            c = m15[n]
+            lvl = ext - p.fib * (ext - s.L) if up else ext + p.fib * (s.L - ext)
+            s.H = lvl
+            if (c.low <= lvl) if up else (c.high >= lvl):
+                s.entry = lvl
+                risk = (s.entry - s.stop) if up else (s.stop - s.entry)
+                if risk <= 0 or risk / s.entry > p.max_risk:
+                    s.stage = RISK_BUYUK
+                    return s
+                s.target = s.entry + p.tp_r * risk if up else s.entry - p.tp_r * risk
+                s.entry_time, s.entry_index = c.time, n
+                s.stage = POZISYONDA
+                if (c.low <= s.stop) if up else (c.high >= s.stop):
+                    close_trade(s, STOP, s.stop, c.time, p)
+                return s
+            ext = max(ext, c.high) if up else min(ext, c.low)  # yeni tepe: seviye bir sonraki mumda güncellenir
+        s.stage = GERI_TEST_YOK if len(m15) >= end else GERI_TEST_BEKLENIYOR
+        return s
+
     # 4) geri test
     end = ev.index + 1 + p.retest_bars
     for n in range(ev.index + 1, min(end, len(m15))):
@@ -349,6 +378,35 @@ def manage_kademeli(s: Setup, candles: Sequence[Candle], p: Params) -> list:
                 new.append(4)  # bildirim için: TP4 seviyesi geçildi, koşucu devam ediyor
         elif ex["tp"] == 4:
             _close_r(s, "TP4", lvl(4 * p.tp_adim), c.time, ex["kar"], p)
+    return new
+
+
+def manage_hedefler(s: Setup, candles: Sequence[Candle], p: Params) -> list:
+    """Mustafa'nın yönetimi: p.hedefler (R) seviyelerinde eşit parçalar kapanır,
+    ilk hedef gelince ("1R verdiği zaman entry atacağım") stop girişe çekilir.
+    Aynı mumda stop önce sayılır. Yeni ulaşılan hedef numaralarını döndürür."""
+    risk = abs(s.entry - s.stop)
+    lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
+    hs = list(p.hedefler)
+    part = 1.0 / len(hs)
+    ex = s.extra
+    ex.setdefault("tp", 0)
+    ex.setdefault("kar", 0.0)
+    new = []
+    for c in candles:
+        if s.stage != POZISYONDA:
+            break
+        stop_r = 0.0 if ex["tp"] >= 1 else -1.0
+        if (c.low <= lvl(stop_r)) if s.up else (c.high >= lvl(stop_r)):
+            total = ex["kar"] + (len(hs) - ex["tp"]) * part * stop_r
+            _close_r(s, STOP if ex["tp"] == 0 else f"TP{ex['tp']}", lvl(stop_r), c.time, total, p)
+            break
+        while ex["tp"] < len(hs) and ((c.high >= lvl(hs[ex["tp"]])) if s.up else (c.low <= lvl(hs[ex["tp"]]))):
+            ex["kar"] += part * hs[ex["tp"]]
+            ex["tp"] += 1
+            new.append(ex["tp"])
+        if ex["tp"] == len(hs):
+            _close_r(s, f"TP{ex['tp']}", lvl(hs[-1]), c.time, ex["kar"], p)
     return new
 
 
