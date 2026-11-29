@@ -329,6 +329,7 @@ def main() -> None:
     ap.add_argument("--stop-yeri", default="atr", choices=["atr", "formasyon"],
                     help="model=hemen: atr ya da formasyon (dürbünün dibi/tepesi ± --stop-pay ATR)")
     ap.add_argument("--stop-pay", type=float, default=0.5)
+    ap.add_argument("--stop-buffer", type=float, default=0.002, help="formasyon/dip stopuna eklenen pay (0.002 = %%0,2)")
     ap.add_argument("--stop-kapanis", type=int, default=0, help=">0: stop bu dakikalık mum kapanışıyla (15/60/240)")
     ap.add_argument("--acil-stop", type=float, default=2.0, help="kapanış stopunda iğneyle çalışan acil stop (R)")
     ap.add_argument("--max-risk", type=float, default=0.05, help="bundan uzak stoplu işlemler alınmaz (0.05 = %%5)")
@@ -358,7 +359,8 @@ def main() -> None:
                hedefler=tuple(float(x) for x in args.hedefler.split(",")),
                rejim=args.rejim, rejim_ema=args.rejim_ema, kalite=args.kalite,
                stop_atr=args.stop_atr, stop_yeri=args.stop_yeri, stop_pay=args.stop_pay,
-               max_risk=args.max_risk, stop_kapanis=args.stop_kapanis, acil_stop=args.acil_stop)
+               max_risk=args.max_risk, stop_kapanis=args.stop_kapanis, acil_stop=args.acil_stop,
+               stop_buffer=args.stop_buffer)
     root = Path(args.data_dir)
     if p.rejim:
         BREADTH.update(compute_breadth(root, p.rejim_ema))

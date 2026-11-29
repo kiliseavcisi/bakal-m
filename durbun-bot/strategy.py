@@ -208,8 +208,12 @@ def advance_test_entry(s: Setup, m15: Sequence[Candle], p: Params, step_ms: int)
         if risk <= 0 or risk / s.entry > p.max_risk:
             s.stage = RISK_BUYUK
             return s
-        dist = p.boy_kat * s.height if p.exit == "boy" else p.tp_r * risk
-        s.target = s.entry + dist if up else s.entry - dist
+        if p.exit == "boy":
+            # hedef formasyona sabit: gövde çizgisi ± boy_kat × formasyon boyu (giriş yeri sadece R'yi değiştirir)
+            s.target = s.line + p.boy_kat * s.height if up else s.line - p.boy_kat * s.height
+        else:
+            dist = p.tp_r * risk
+            s.target = s.entry + dist if up else s.entry - dist
         s.entry_time, s.entry_index = c.time, n
         s.stage = POZISYONDA
         if p.entry == "limit" and ((c.low <= s.stop) if up else (c.high >= s.stop)):

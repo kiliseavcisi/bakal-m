@@ -36,7 +36,7 @@ from filters import cmf, volume_ratio
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
                       SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
-                      manage_position, manage_trail, manage_yarim, market_entry,
+                      manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
@@ -139,7 +139,12 @@ class Cfg:
             # Araştırmayla bulunan model (100 coin, 2020-2026, her yıl artıda):
             # 4h dürbün/at nalı + kalite filtresi (coin trendi + BTC aynı yönde + ılımlı geri çekilme
             # + hacim ≥ ortalama), formasyon kapanınca piyasa girişi, stop 1.5 ATR, kaydırmalı stop.
-            self.p.model = "hemen"
+            # giriş: test = Mustafa'nın yöntemi (gövde çizgisine geri dönüş/test, stop dürbünün dibi);
+            #        hemen = formasyon kapanınca piyasa girişi, stop 1.5 ATR
+            self.giris = os.getenv("KALITE_GIRIS", "test").lower()
+            self.p.model = "test" if self.giris == "test" else "hemen"
+            if self.p.model == "test":
+                self.p.entry = os.getenv("TEST_GIRIS", "kapanis")  # kapanis (onaylı) ya da limit
             self.p.kalite = True
             # çıkış hazır ayarı (geri test, 100 coin 2020-2026, kalite girişleri):
             #   kar   : kaydırmalı stop          başarı ~%30-36, işlem başı ~+0.19R (en kârlı)
@@ -339,7 +344,8 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     set_tick(rec['symbol'])
     up = s.up
-    if cfg.p.model == "hemen":
+    if cfg.p.model in ("hemen", "test"):
+        test = cfg.p.model == "test"
         risk = abs(s.entry - s.stop)
         yon = "LONG 🟢" if up else "SHORT 🔴"
         kapanis = (f"Stop {cfg.p.stop_kapanis // 60 if cfg.p.stop_kapanis >= 60 else cfg.p.stop_kapanis}"
@@ -350,8 +356,8 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
             kapanis = ""  # kapanış stopu sadece kaydırmalı stopta kullanılır
         boy = s.height
         if cfg.p.exit == "boy":
-            yon_txt = (f"Hedef 🟢 {px(s.target)}$ (formasyon boyunun {cfg.p.boy_kat:g} katı ≈ "
-                       f"{abs(s.target - s.entry) / risk:.1f}R)\n")
+            yon_txt = (f"Hedef 🟢 {px(s.target)}$ ({'gövde çizgisinden ' if test else ''}formasyon boyunun "
+                       f"{cfg.p.boy_kat:g} katı ≈ {abs(s.target - s.entry) / risk:.1f}R)\n")
         elif cfg.p.exit == "boyhedef":
             t1 = s.entry + (1 if up else -1) * boy
             t2 = s.entry + (1 if up else -1) * cfg.p.boy_kat * boy
@@ -364,12 +370,17 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
                    "Hedef yok: +1R'de stopu girişe çek, sonra her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "kaydir"
                    else "".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
                    if cfg.p.exit == "mustafa" else f"TP 🟢 {px(tp_price(s, cfg.p.tp_r))}$ ({cfg.p.tp_r:g}R)\n")
-        return (f"🎯 <b>#{rec['symbol']}.P {yon} piyasa emri</b>\n"
+        baslik = ("limit emir doldu (dürbün testi)" if test and cfg.p.entry == "limit"
+                  else "dürbün testi tuttu, piyasa emri" if test else "piyasa emri")
+        stop_txt = (f"{'dürbünün dibinin altı' if up else 'dürbünün tepesinin üstü'}, alıcıların altı" if test and up
+                    else "dürbünün tepesinin üstü, satıcıların üstü" if test else f"{cfg.p.stop_atr:g} ATR")
+        return (f"🎯 <b>#{rec['symbol']}.P {yon} {baslik}</b>\n"
                 f"Giriş ≈ {px(s.entry)}$\n"
-                f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} ({cfg.p.stop_atr:g} ATR)\n"
+                f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} ({stop_txt})\n"
                 f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n"
                 + kapanis + yon_txt +
-                f"\n{label(rec)} · trend yönünde, BTC aynı yönde, geri çekilme sonrası, hacimli\n"
+                f"\n{label(rec)} · trend yönünde, BTC aynı yönde, geri çekilme sonrası, hacimli"
+                + (" · gövde çizgisine test edip tuttu" if test else "") + "\n"
                 f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
     return (f"🎯 <b>{'LİMİT EMİR DOLDU' if cfg.p.entry == 'limit' else 'GİRİŞ'} — "
             f"{rec['symbol']} {'LONG 🟢' if up else 'SHORT 🔴'}</b>\n"
@@ -399,6 +410,20 @@ def msg_update(rec: dict, s: Setup, old: float, p: Params) -> str:
             f"Giriş {px(old)}$ → <b>{px(s.H)}$</b> · Stop aynı {px(s.stop)}$ (%{100 * risk / s.H:.2f})\n"
             f"TP seviyeleri yeni girişe göre: "
             + " / ".join(px(s.H + (1 if s.up else -1) * r * risk) for r in p.hedefler))
+
+
+def msg_test_order(rec: dict, s: Setup, cfg: Cfg, p: Params, lim: float) -> str:
+    """Mustafa yöntemi, limit: dürbün oluştu, gövde çizgisine geri dönüşe limit emir."""
+    set_tick(rec['symbol'])
+    risk = abs(lim - s.stop)
+    sure = p.expire_bars * s.htf_step // 3_600_000
+    return (f"📝 <b>#{rec['symbol']}.P {'LONG 🟢' if s.up else 'SHORT 🔴'} limit emir (dürbün testi)</b>\n"
+            f"Giriş {px(lim)}$ (gövde çizgisi)\n"
+            f"Stop 🔴 {px(s.stop)}$ %{100 * risk / lim:.2f} ({'dürbünün dibinin altı' if s.up else 'dürbünün tepesinin üstü'})\n"
+            f"Hedef 🟢 {px(s.line + (1 if s.up else -1) * p.boy_kat * s.height)}$ (formasyon boyunun {p.boy_kat:g} katı)\n"
+            f"\n{label(rec)} · trend yönünde, BTC aynı yönde, geri çekilme sonrası, hacimli\n"
+            f"⏱ {sure} saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
+            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
 def boy_hedefleri(s: Setup, p: Params) -> Params:
@@ -669,9 +694,21 @@ class Live:
             rec["refine"] = False
         if s.stage != POZISYONDA:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
-                         height=s.height)
+                         height=s.height, line=s.line)
             if p.model == "hemen":
                 s = market_entry(base, m, p, rec.get("atr", 0.0))
+            elif p.model == "test":
+                s = advance_test_entry(base, m, p, ltf_ms)
+                if (s.stage == GERI_TEST_BEKLENIYOR and p.entry == "limit" and "emir" not in rec["notified"]
+                        and cfg.notify_choch):
+                    lim = s.line * (1 + p.touch_tol) if s.up else s.line * (1 - p.touch_tol)
+                    neden = too_tight(rec["symbol"], lim, s.stop, cfg.min_risk)
+                    if neden:
+                        log.info("%s atlandı: %s", key, neden)
+                        del self.st["setups"][key]
+                        return
+                    rec["notified"].append("emir")
+                    self.tg.send(msg_test_order(rec, s, cfg, p, lim))
             else:
                 s = advance_to_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, ltf_ms)
             if s.choch is not None:
@@ -714,7 +751,7 @@ class Live:
                     pass  # limitte giriş mumu stop kontrolü advance_to_entry içinde yapıldı
             elif s.stage not in ACTIVE and s.stage not in (HEDEF, STOP):
                 log.info("%s bitti: %s", key, s.stage)
-                if "choch" in rec["notified"] and cfg.notify_choch:
+                if ("choch" in rec["notified"] or "emir" in rec["notified"]) and cfg.notify_choch:
                     self.tg.send(msg_cancel(rec, s))
                 del self.st["setups"][key]
                 return
