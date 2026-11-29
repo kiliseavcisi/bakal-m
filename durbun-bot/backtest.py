@@ -223,7 +223,7 @@ def main() -> None:
     ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal"],
                     help="durbun ya da nal (at nalı kutusuna dönüşte ChoCh + geri test)")
     ap.add_argument("--nal-gun", type=int, default=60, help="at nalı kutusu kaç gün geçerli")
-    ap.add_argument("--tp-adim", type=float, default=0.5, help="exit=kademeli: TP aralığı (R)")
+    ap.add_argument("--tp-adim", type=float, default=0.2, help="exit=kademeli: TP aralığı (R)")
     ap.add_argument("--trend", type=int, default=0, help="üst TF EMA uzunluğu; sadece trend yönünde işlem")
     ap.add_argument("--fee", type=float, default=0.001, help="işlem başı komisyon+kayma (0.001 = %%0,1)")
     ap.add_argument("--stop", default="choch_mumu", choices=["choch_mumu", "dip"],

@@ -46,7 +46,7 @@ class Params:
     seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
     seviye_tol: float = 0.005
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
-    tp_adim: float = 0.5  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R
+    tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
     formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
     nal_gun: int = 60  # at nalı kutusu kaç gün geçerli

@@ -96,7 +96,7 @@ class Cfg:
             entry=os.getenv("ENTRY", "kapanis"),
             stop=os.getenv("STOP", "choch_mumu"),
             exit=os.getenv("EXIT", "kademeli"),
-            tp_adim=float(os.getenv("TP_ADIM", "0.5")),
+            tp_adim=float(os.getenv("TP_ADIM", "0.2")),
             lb=int(os.getenv("PIVOT_LB", "5")),
             rb=int(os.getenv("PIVOT_RB", "5")),
         )

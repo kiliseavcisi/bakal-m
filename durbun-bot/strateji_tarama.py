@@ -28,6 +28,7 @@ STOP_ATR = 1.5
 TRAIL_ATR = 3.0
 TP_R = 2.0
 MAX_BARS = 200
+TP_ADIM = 0.2  # kademeli çıkış: TP1..TP4 = 1..4 × TP_ADIM R (grubun ~%77 başarısı)
 SPLIT = np.datetime64("2024-01-01").astype("datetime64[ms]").astype(np.int64)
 
 
@@ -235,10 +236,10 @@ def trade(i, d, o, h, l, c, A):
 
 
 def kademeli(d, e, risk, H, L, C, cost):
-    """Grubun yönetimi: TP1-TP4 = 0.5/1/1.5/2R, her birinde 1/4 kapanır; TP2 gelince
+    """Grubun yönetimi: TP1-TP4 = 1..4 × TP_ADIM R, her birinde 1/4 kapanır; TP2 gelince
     kalan stop girişe çekilir. Aynı mumda stop önce sayılır. (R, TP1'e ulaştı mı)"""
     first = lambda m: int(np.argmax(m)) if m.any() else None
-    lv = [e + d * k * 0.5 * risk for k in (1, 2, 3, 4)]
+    lv = [e + d * k * TP_ADIM * risk for k in (1, 2, 3, 4)]
     hit = [first((H >= x) if d > 0 else (L <= x)) for x in lv]
     js0 = first((L <= e - risk) if d > 0 else (H >= e + risk))
     n = len(C)
@@ -249,7 +250,7 @@ def kademeli(d, e, risk, H, L, C, cost):
     else:
         exit_i, exit_r = (js0, -1.0) if js0 is not None else (n, None)
     done = [k for k in range(4) if hit[k] is not None and hit[k] < exit_i]
-    r = sum(0.25 * 0.5 * (k + 1) for k in done)
+    r = sum(0.25 * TP_ADIM * (k + 1) for k in done)
     rest = (4 - len(done)) / 4
     if rest:
         r += rest * (exit_r if exit_r is not None else d * (C[-1] - e) / risk)
@@ -338,7 +339,8 @@ def main():
         print(f"{r['strateji']:32s} {r['islem']:6d} | %{r['basari_2R']:9.1f} {r['R_2R']:+10.3f} {r['rastgele_2R']:+9.3f} | "
               f"{r['R_iz']:+14.3f} {r['rastgele_iz']:+9.3f} | {r['iz_2020_23']:+8.3f} {r['iz_2024_26']:+8.3f} | "
               f"{r['t_2R']:+5.1f} {r['t_iz']:+5.1f}")
-    print("\nGRUBUN YÖNETİMİYLE (TP1-TP4 = 0.5/1/1.5/2R, her birinde 1/4, TP2'de stop girişe)")
+    print(f"\nGRUBUN YÖNETİMİYLE (TP1-TP4 = {TP_ADIM:g}/{2*TP_ADIM:g}/{3*TP_ADIM:g}/{4*TP_ADIM:g}R, "
+          "her birinde 1/4, TP2'de stop girişe)")
     print(f"{'Strateji':32s} {'başarı (TP1)':>12} {'rastgele':>9} | {'işlem başı':>10} {'rastgele':>9} {'t':>5}")
     for r in sorted(out, key=lambda r: -r["R_kademeli"]):
         print(f"{r['strateji']:32s} %{r['tp1_basari']:11.1f} %{r['tp1_rastgele']:8.1f} | "
