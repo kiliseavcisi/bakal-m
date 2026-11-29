@@ -230,7 +230,30 @@ def trade(i, d, o, h, l, c, A):
         ri = d * (lvl[j] - e) / risk - cost
     else:
         ri = d * (C[-1] - e) / risk - cost
-    return r2, ri, x2
+    rk, tp1 = kademeli(d, e, risk, H, L, C, cost)
+    return r2, ri, x2, rk, tp1
+
+
+def kademeli(d, e, risk, H, L, C, cost):
+    """Grubun yönetimi: TP1-TP4 = 0.5/1/1.5/2R, her birinde 1/4 kapanır; TP2 gelince
+    kalan stop girişe çekilir. Aynı mumda stop önce sayılır. (R, TP1'e ulaştı mı)"""
+    first = lambda m: int(np.argmax(m)) if m.any() else None
+    lv = [e + d * k * 0.5 * risk for k in (1, 2, 3, 4)]
+    hit = [first((H >= x) if d > 0 else (L <= x)) for x in lv]
+    js0 = first((L <= e - risk) if d > 0 else (H >= e + risk))
+    n = len(C)
+    if hit[1] is not None and (js0 is None or hit[1] < js0):
+        after = (L[hit[1] + 1:] <= e) if d > 0 else (H[hit[1] + 1:] >= e)
+        j = first(after)
+        exit_i, exit_r = (hit[1] + 1 + j, 0.0) if j is not None else (n, None)
+    else:
+        exit_i, exit_r = (js0, -1.0) if js0 is not None else (n, None)
+    done = [k for k in range(4) if hit[k] is not None and hit[k] < exit_i]
+    r = sum(0.25 * 0.5 * (k + 1) for k in done)
+    rest = (4 - len(done)) / 4
+    if rest:
+        r += rest * (exit_r if exit_r is not None else d * (C[-1] - e) / risk)
+    return r - cost, 0 in done
 
 
 def run_symbol(t, o, h, l, c, v, rnd):
@@ -246,13 +269,13 @@ def run_symbol(t, o, h, l, c, v, rnd):
             tr = trade(i, sg[i], o, h, l, c, A)
             if tr is None:
                 continue
-            trades.append((t[i], sg[i], tr[0], tr[1]))
+            trades.append((t[i], sg[i], tr[0], tr[1], tr[3], tr[4]))
             busy = tr[2]
             for _ in range(3):  # aynı yönde 3 rastgele işlem
                 j = rnd.randint(210, len(c) - 3)
                 rt = trade(j, sg[i], o, h, l, c, A)
                 if rt:
-                    rtrades.append((t[j], sg[i], rt[0], rt[1]))
+                    rtrades.append((t[j], sg[i], rt[0], rt[1], rt[3], rt[4]))
         res[name] = (trades, rtrades)
     return res
 
@@ -301,6 +324,12 @@ def main():
                         iz_2020_23=round(st(ins, 3)[2], 3), iz_2024_26=round(st(oos, 3)[2], 3),
                         r2_2020_23=round(st(ins, 2)[2], 3), r2_2024_26=round(st(oos, 2)[2], 3),
                         t_2R=round(tval(tr, rt, 2), 1), t_iz=round(tval(tr, rt, 3), 1)))
+    for r, (name, (tr, rt)) in zip(out, agg.items()):
+        r["tp1_basari"] = round(100 * np.mean([x[5] for x in tr]), 1) if tr else 0
+        r["tp1_rastgele"] = round(100 * np.mean([x[5] for x in rt]), 1) if rt else 0
+        r["R_kademeli"] = round(st(tr, 4)[2], 3)
+        r["rastgele_kademeli"] = round(st(rt, 4)[2], 3)
+        r["t_kademeli"] = round(tval(tr, rt, 4), 1)
     out.sort(key=lambda r: -max(r["R_2R"] - r["rastgele_2R"], r["R_iz"] - r["rastgele_iz"]))
     print(f"\n{args.tf} · {len(files)} coin · stop {STOP_ATR} ATR · komisyon %{FEE * 100:.1f}")
     print(f"{'Strateji':32s} {'işlem':>6} | {'2R: başarı':>10} {'işlem başı':>10} {'rastgele':>9} | "
@@ -309,6 +338,11 @@ def main():
         print(f"{r['strateji']:32s} {r['islem']:6d} | %{r['basari_2R']:9.1f} {r['R_2R']:+10.3f} {r['rastgele_2R']:+9.3f} | "
               f"{r['R_iz']:+14.3f} {r['rastgele_iz']:+9.3f} | {r['iz_2020_23']:+8.3f} {r['iz_2024_26']:+8.3f} | "
               f"{r['t_2R']:+5.1f} {r['t_iz']:+5.1f}")
+    print("\nGRUBUN YÖNETİMİYLE (TP1-TP4 = 0.5/1/1.5/2R, her birinde 1/4, TP2'de stop girişe)")
+    print(f"{'Strateji':32s} {'başarı (TP1)':>12} {'rastgele':>9} | {'işlem başı':>10} {'rastgele':>9} {'t':>5}")
+    for r in sorted(out, key=lambda r: -r["R_kademeli"]):
+        print(f"{r['strateji']:32s} %{r['tp1_basari']:11.1f} %{r['tp1_rastgele']:8.1f} | "
+              f"{r['R_kademeli']:+10.3f} {r['rastgele_kademeli']:+9.3f} {r['t_kademeli']:+5.1f}")
     if args.csv:
         import csv
         with open(args.csv, "w", newline="", encoding="utf-8") as fh:

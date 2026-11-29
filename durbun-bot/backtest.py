@@ -37,7 +37,7 @@ from pathlib import Path
 from filters import key_levels, near_level, rsi, volume_ratio
 from pattern import Candle, detect, detect_nal, is_star, nal_box
 from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
-                      manage_choch_exit, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
+                      manage_choch_exit, manage_kademeli, manage_position, manage_trail, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
 H4 = 4 * 3600 * 1000
@@ -150,6 +150,8 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
                 manage_choch_exit(s, after, opp[s.direction], p)
             elif p.exit == "kaydir":
                 manage_trail(s, after, p)
+            elif p.exit == "kademeli":
+                manage_kademeli(s, after, p)
             else:
                 manage_position(s, after, p)
             if s.stage == POZISYONDA:
@@ -188,6 +190,9 @@ def summarize(trades: list[Trade], title: str) -> None:
     print(f"\n=== {title} ===")
     print(f"İşlem: {n} | Kazanan: {wins} | Stop: {stops} | Diğer çıkış: {other}")
     print(f"Başarı oranı: %{100 * wins / n:.1f}")
+    tp_any = sum(t.result.startswith("TP") for t in trades)
+    if tp_any:
+        print(f"Grubun tanımıyla başarı (en az TP1): %{100 * tp_any / n:.1f}")
     print(f"Toplam: {sum(rs):+.1f}R | İşlem başı ortalama: {sum(rs) / n:+.3f}R")
     print(f"Profit factor: {gross_w / gross_l:.2f}" if gross_l else "Profit factor: ∞")
     print(f"En uzun stop serisi: {max_streak} | En büyük düşüş: {dd:.1f}R")
@@ -211,13 +216,14 @@ def main() -> None:
     ap.add_argument("data_dir")
     ap.add_argument("--entry", default="kapanis", choices=["kapanis", "limit"])
     ap.add_argument("--tp", type=float, default=2.0, help="hedef (R)")
-    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir"],
+    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir", "kademeli"],
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
     ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal"],
                     help="durbun ya da nal (at nalı kutusuna dönüşte ChoCh + geri test)")
     ap.add_argument("--nal-gun", type=int, default=60, help="at nalı kutusu kaç gün geçerli")
+    ap.add_argument("--tp-adim", type=float, default=0.5, help="exit=kademeli: TP aralığı (R)")
     ap.add_argument("--trend", type=int, default=0, help="üst TF EMA uzunluğu; sadece trend yönünde işlem")
     ap.add_argument("--fee", type=float, default=0.001, help="işlem başı komisyon+kayma (0.001 = %%0,1)")
     ap.add_argument("--stop", default="choch_mumu", choices=["choch_mumu", "dip"],
@@ -236,7 +242,7 @@ def main() -> None:
     p = Params(entry=args.entry, tp_r=args.tp, exit=args.exit, boy_kat=args.boy, yildiz=args.yildiz,
                model=args.model, hacim=args.hacim, seviye=args.seviye, rsi=args.rsi,
                stop=args.stop, fee=args.fee, formasyon=args.formasyon, nal_gun=args.nal_gun,
-               trend=args.trend)
+               trend=args.trend, tp_adim=args.tp_adim)
     root = Path(args.data_dir)
     coins = args.coins.split(",") if args.coins else sorted(f.stem for f in (root / "15m").glob("*.parquet"))
     stats = dict.fromkeys(["durbun", "choch_yok", "iptal", "ayni_choch", "choch", "risk_buyuk",

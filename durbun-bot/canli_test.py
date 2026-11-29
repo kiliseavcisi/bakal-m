@@ -34,7 +34,8 @@ import data
 from bot import Telegram, csv, load_env
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
-                      SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_position,
+                      SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_kademeli,
+                      manage_position,
                       new_setup, risk_pct)
 from structure import structure_events
 
@@ -94,6 +95,8 @@ class Cfg:
             fee=float(os.getenv("FEE", "0.001")),
             entry=os.getenv("ENTRY", "kapanis"),
             stop=os.getenv("STOP", "choch_mumu"),
+            exit=os.getenv("EXIT", "kademeli"),
+            tp_adim=float(os.getenv("TP_ADIM", "0.5")),
             lb=int(os.getenv("PIVOT_LB", "5")),
             rb=int(os.getenv("PIVOT_RB", "5")),
         )
@@ -156,9 +159,15 @@ def stats_line() -> str:
     if not rows:
         return "Henüz kapanan işlem yok."
     n = len(rows)
-    w = sum(r["sonuc"] == HEDEF for r in rows)
+    w = sum(basarili(r) for r in rows)
     tot = sum(float(r["r"]) for r in rows)
-    return f"Toplam {n} işlem · Hedef {w} · Stop {n - w} · Başarı %{100 * w / n:.1f} · {tot:+.2f}R"
+    return (f"Toplam {n} işlem · Başarılı {w} · Stop {n - w} · Başarı %{100 * w / n:.1f} · "
+            f"Toplam {tot:+.2f}R (işlem başı {tot / n:+.2f}R)")
+
+
+def basarili(r: dict) -> bool:
+    """Hedefli çıkışta HEDEF; kademeli çıkışta grubun tanımı: en az TP1."""
+    return r["sonuc"] == HEDEF or r["sonuc"].startswith("TP")
 
 
 # ---------------------------------------------------------------- mesajlar
@@ -176,8 +185,11 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
     plan_tp = s.H + cfg.p.tp_r * plan_risk if up else s.H - cfg.p.tp_r * plan_risk
     return (f"⏳ <b>{rec['symbol']}</b> {'YÜKSELİŞ' if up else 'DÜŞÜŞ'} · {label(rec)} → {rec['ltf']} ChoCh\n"
             f"Geri test bekleniyor: <code>{fmt(s.H)}</code>\n"
-            f"Stop: <code>{fmt(s.stop)}</code> · Hedef ≈ <code>{fmt(plan_tp)}</code> ({cfg.p.tp_r:g}R)\n"
-            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test</i>")
+            + (f"Stop: <code>{fmt(s.stop)}</code> · Hedef ≈ <code>{fmt(plan_tp)}</code> ({cfg.p.tp_r:g}R)\n"
+               if cfg.p.exit != "kademeli" else
+               f"Stop: <code>{fmt(s.stop)}</code> · TP1 ≈ <code>{fmt(s.H + (1 if up else -1) * cfg.p.tp_adim * plan_risk)}</code>"
+               f" … TP4 ≈ <code>{fmt(s.H + (1 if up else -1) * 4 * cfg.p.tp_adim * plan_risk)}</code>\n")
+            + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test</i>")
 
 
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
@@ -186,12 +198,25 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
             f"{label(rec)} → {rec['ltf']} ChoCh → geri test ({cfg.when(s.entry_time)})\n"
             f"Giriş: <code>{fmt(s.entry)}</code>\n"
             f"Stop: <code>{fmt(s.stop)}</code> (−%{risk_pct(s):.2f})\n"
-            f"Hedef: <code>{fmt(s.target)}</code> ({cfg.p.tp_r:g}R)\n"
-            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, gerçek işlem değil</i>")
+            + (f"Hedef: <code>{fmt(s.target)}</code> ({cfg.p.tp_r:g}R)\n" if cfg.p.exit != "kademeli" else
+               "".join(f"TP{k}: <code>{fmt(tp_price(s, k * cfg.p.tp_adim))}</code> ({k * cfg.p.tp_adim:g}R)\n"
+                       for k in range(1, 5)) + "Her TP'de 1/4 kapat, TP2'de stopu girişe çek\n")
+            + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, gerçek işlem değil</i>")
+
+
+def tp_price(s: Setup, r: float) -> float:
+    risk = abs(s.entry - s.stop)
+    return s.entry + r * risk if s.up else s.entry - r * risk
+
+
+def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
+    return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ "
+            f"({k * cfg.p.tp_adim:g}R)" + (" · stop girişe çekildi" if k == 2 else ""))
 
 
 def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
-    icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU"}[s.stage]
+    icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU"}.get(
+        s.stage, f"✅ KAPANDI ({s.stage} görüldü)")
     return (f"{icon} — <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · {s.r:+.2f}R\n"
             f"Giriş <code>{fmt(s.entry)}</code> → çıkış <code>{fmt(s.exit_price)}</code> ({cfg.when(s.exit_time)})\n"
             f"📊 {stats_line()}")
@@ -391,13 +416,17 @@ class Live:
 
         if s.stage == POZISYONDA:
             new = [c for c in m if c.time > rec["last"]]
-            manage_position(s, new, p)
+            if p.exit == "kademeli":
+                for k in manage_kademeli(s, new, p):
+                    self.tg.send(msg_tp(rec, s, k, cfg))
+            else:
+                manage_position(s, new, p)
             if new:
                 rec["last"] = new[-1].time
             if s.stage == POZISYONDA and now_ms() - s.entry_time > p.max_hold_bars * ltf_ms and m:
                 close_trade(s, SURE, m[-1].close, m[-1].time, p)
 
-        if s.stage in (HEDEF, STOP, SURE):
+        if s.stage in (HEDEF, STOP, SURE) or s.stage.startswith("TP"):
             self._record(rec, s)
             self.tg.send(msg_result(rec, s, cfg))
             del self.st["setups"][key]
@@ -441,19 +470,19 @@ def main() -> None:
         for f, ad in AD.items():
             rows = [r for r in read_trades() if (r.get("formasyon") or "durbun") == f]
             if rows:
-                w = sum(r["sonuc"] == HEDEF for r in rows)
+                w = sum(basarili(r) for r in rows)
                 print(f"  {ad}: {len(rows)} işlem, başarı %{100 * w / len(rows):.1f}, "
                       f"{sum(float(r['r']) for r in rows):+.2f}R")
         periods = sorted({r.get("periyot") or "4h" for r in read_trades()})
         for per in periods:
             rows = [r for r in read_trades() if (r.get("periyot") or "4h") == per]
-            w = sum(r["sonuc"] == HEDEF for r in rows)
+            w = sum(basarili(r) for r in rows)
             print(f"  {per:>4} dürbün: {len(rows)} işlem, başarı %{100 * w / len(rows):.1f}, "
                   f"{sum(float(r['r']) for r in rows):+.2f}R")
         for d, name in (("UP", "Yükseliş"), ("DOWN", "Düşüş")):
             rows = [r for r in read_trades() if r["yon"] == d]
             if rows:
-                w = sum(r["sonuc"] == HEDEF for r in rows)
+                w = sum(basarili(r) for r in rows)
                 print(f"  {name}: {len(rows)} işlem, başarı %{100 * w / len(rows):.1f}, "
                       f"{sum(float(r['r']) for r in rows):+.2f}R")
         return
@@ -474,8 +503,10 @@ def main() -> None:
     tg.send(f"🧪 Canlı kâğıt üstünde test başladı\n"
             f"Formasyonlar: {', '.join(AD[f] for f in cfg.formasyonlar)}\n"
             f"Zaman dilimleri (formasyon → ChoCh): {cfg.tf_text()}\n"
-            f"Tarama: {cfg.scan_ms // 60000} dakikada bir · giriş: {cfg.p.entry} · hedef {cfg.p.tp_r:g}R\n"
-            f"📊 {stats_line()}")
+            f"Tarama: {cfg.scan_ms // 60000} dakikada bir · giriş: {cfg.p.entry} · "
+            + (f"çıkış: TP1-TP4 ({cfg.p.tp_adim:g}R aralıkla, grubun yönetimi)\n" if cfg.p.exit == "kademeli"
+               else f"hedef {cfg.p.tp_r:g}R\n")
+            + f"📊 {stats_line()}")
     log.info("Zaman dilimleri: %s · tarama %d dk'da bir", cfg.tf_text(), cfg.scan_ms // 60000)
     while True:
         try:

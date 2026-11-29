@@ -46,6 +46,7 @@ class Params:
     seviye: bool = False  # dürbün iğneleri önemli bir seviyeye (PDL, PWL, WO...) değmeli
     seviye_tol: float = 0.005
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
+    tp_adim: float = 0.5  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R
     trend: int = 0  # >0: üst TF'de bu uzunlukta EMA; long sadece fiyat EMA üstündeyken, short altındayken
     formasyon: str = "durbun"  # "durbun" ya da "nal" (at nalı kutusuna dönüş)
     nal_gun: int = 60  # at nalı kutusu kaç gün geçerli
@@ -303,6 +304,43 @@ def manage_trail(s: Setup, candles: Sequence[Candle], p: Params) -> Setup:
             best += 1
             trail = best - 1
     return s
+
+
+def manage_kademeli(s: Setup, candles: Sequence[Candle], p: Params) -> list:
+    """Grubun yönetimi: TP1..TP4 = tp_adim × 1..4 R, her hedefte pozisyonun 1/4'ü kapanır,
+    TP2 gelince kalan stop girişe çekilir. Aynı mumda stop önce sayılır.
+    Durum s.extra'da tutulur (canlıda mum mum devam edebilsin diye).
+    Bu çağrıda yeni ulaşılan TP numaralarını döndürür."""
+    risk = abs(s.entry - s.stop)
+    lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
+    ex = s.extra
+    ex.setdefault("tp", 0)          # ulaşılan en yüksek TP
+    ex.setdefault("kar", 0.0)       # kapanan parçaların toplam R'si
+    new = []
+    for c in candles:
+        if s.stage != POZISYONDA:
+            break
+        stop_r = 0.0 if ex["tp"] >= 2 else -1.0
+        if (c.low <= lvl(stop_r)) if s.up else (c.high >= lvl(stop_r)):
+            rest = (4 - ex["tp"]) / 4
+            total = ex["kar"] + rest * stop_r
+            label = STOP if ex["tp"] == 0 else f"TP{ex['tp']}"
+            _close_r(s, label, lvl(stop_r), c.time, total, p)
+            break
+        while ex["tp"] < 4 and ((c.high >= lvl(p.tp_adim * (ex["tp"] + 1))) if s.up
+                                else (c.low <= lvl(p.tp_adim * (ex["tp"] + 1)))):
+            ex["tp"] += 1
+            ex["kar"] += 0.25 * p.tp_adim * ex["tp"]
+            new.append(ex["tp"])
+        if ex["tp"] == 4:
+            _close_r(s, "TP4", lvl(4 * p.tp_adim), c.time, ex["kar"], p)
+    return new
+
+
+def _close_r(s: Setup, result: str, price: float, t: int, total_r: float, p: Params) -> None:
+    risk = abs(s.entry - s.stop)
+    s.stage, s.exit_price, s.exit_time = result, price, t
+    s.r = total_r - p.fee * s.entry / risk
 
 
 def mfe_r(s: Setup, candles: Sequence[Candle]) -> float:
