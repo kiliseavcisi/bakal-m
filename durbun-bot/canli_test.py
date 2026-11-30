@@ -34,16 +34,19 @@ import data
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
 from pattern import detect, detect_nal, nal_box
-from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, POZISYONDA, STOP,
-                      SURE, Params, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
+from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
+                      STOP, SURE, Params, kutu_entry, kutu_kenarlari, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
 log = logging.getLogger("canli")
 HERE = Path(__file__).parent
-STATE_FILE = HERE / "canli_state.json"
-TRADES_FILE = HERE / "canli_islemler.csv"
+# kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
+MODEL_ADI = os.getenv("MODEL", "").strip().lower()
+_EK = "_kutu" if MODEL_ADI == "kutu" else ""
+STATE_FILE = HERE / f"canli_state{_EK}.json"
+TRADES_FILE = HERE / f"canli_islemler{_EK}.csv"
 FIELDS = ["sembol", "yon", "durbun_zamani", "giris_zamani", "giris", "stop", "hedef",
           "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "formasyon"]
 AD = {"durbun": "dürbün", "nal": "at nalı"}
@@ -135,6 +138,7 @@ class Cfg:
         # varsayılan: araştırmayla bulunan kalite modeli. Eski davranış için MODEL=grup
         self.model = os.getenv("MODEL", "").strip().lower() or "kalite"
         self.min_risk = float(os.getenv("MIN_RISK", "0.004"))
+        self.kalite_hacim = True
         if self.model == "kalite":
             # Araştırmayla bulunan model (100 coin, 2020-2026, her yıl artıda):
             # 4h dürbün/at nalı + kalite filtresi (coin trendi + BTC aynı yönde + ılımlı geri çekilme
@@ -170,6 +174,26 @@ class Cfg:
             self.nal_mod = "hemen"
             # kalite modeli 4h'de araştırıldı; başka zaman dilimi için KALITE_HTFS
             self.htfs = csv("KALITE_HTFS", "4h")
+        if self.model == "kutu":
+            # Kutu modeli (formasyon_kutu_test.py, 100 coin 2020-2026, 4h dürbün + kalite T+B+P,
+            # 2x boy hedef: işlem başı ~+0.09R, IS +0.14R / OOS +0.07R; aynı riskle rastgele ~-0.01R):
+            # 4h dürbün/at nalı -> fiyat kutuya döner -> 15m ChoCh -> ChoCh kapanışından giriş,
+            # stop kutunun dibi (ya da dokunuştan sonraki en dip iğne), hedef girişten 2x formasyon boyu.
+            self.p.model = "kutu"
+            self.p.kalite = True
+            self.kalite_hacim = False  # test T+B+P ile yapıldı (hacim şartı yok)
+            self.p.exit = "boy"
+            self.p.boy_kat = float(os.getenv("BOY_KAT", "2"))
+            self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
+            self.p.stop_kapanis = 0
+            self.p.denge = -1.0
+            self.nal_mod = "hemen"
+            self.min_risk = float(os.getenv("MIN_RISK", "0.003"))
+            self.kutu_gun = float(os.getenv("KUTU_GUN", "10"))  # pozisyonda en fazla kaç gün
+            self.htfs = csv("KUTU_HTFS", "4h")
+            self.formasyonlar = [f for f in csv("KUTU_FORMASYON", "durbun") if f in AD]
+            for h in self.htfs:
+                self.ltf_map[h] = os.getenv("KUTU_LTF", "15m")
         if os.getenv("MODEL", "").lower() == "mustafa":
             # Mustafa'nın tarifi: onay hareketinin Fibonacci geri çekilmesinden limit giriş,
             # stop alıcıların (hareketin dibinin) altı, 1R'de stop girişe, hedefler 1-2-3R
@@ -181,7 +205,8 @@ class Cfg:
     def params(self, ltf: str) -> Params:
         """Alt zaman dilimine göre parametreler (en fazla 30 gün pozisyonda kalınır)."""
         p = Params(**{**self.p.__dict__})
-        p.max_hold_bars = int(30 * 86_400_000 / data.INTERVAL_MS[ltf])
+        gun = self.kutu_gun if self.model == "kutu" else 30
+        p.max_hold_bars = int(gun * 86_400_000 / data.INTERVAL_MS[ltf])
         p.ltf_ms = data.INTERVAL_MS[ltf]
         return p
 
@@ -250,7 +275,7 @@ def basarili(r: dict) -> bool:
 
 # ---------------------------------------------------------------- mesajlar
 def label(rec: dict) -> str:
-    return f"{rec.get('htf', '4h')} {AD[rec.get('formasyon', 'durbun')]}"
+    return f"{rec.get('htf', '4h')} {AD[rec.get('formasyon', 'durbun')]}" + (" [kutu]" if MODEL_ADI == "kutu" else "")
 
 
 def tv(symbol: str) -> str:
@@ -341,9 +366,35 @@ def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:
             + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test</i>")
 
 
+def msg_kutu_dokunus(rec: dict, s: Setup, cfg: Cfg) -> str:
+    set_tick(rec['symbol'])
+    alt, ust = kutu_kenarlari(s)
+    return (f"📦 <b>#{rec['symbol']}.P</b> {label(rec)} kutusuna döndü · "
+            f"{'LONG' if s.up else 'SHORT'} için {rec['ltf']} ChoCh bekleniyor\n"
+            f"Kutu {px(alt)}$ – {px(ust)}$ · {cfg.when(s.extra.get('dokunus', now_ms()))}\n"
+            f"{tv(rec['symbol'])} · <i>henüz işlem yok</i>")
+
+
+def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
+    alt, ust = kutu_kenarlari(s)
+    risk = abs(s.entry - s.stop)
+    yon = "LONG 🟢" if s.up else "SHORT 🔴"
+    return (f"🎯 <b>#{rec['symbol']}.P {yon} piyasa emri (kutu + ChoCh)</b>\n"
+            f"Giriş ≈ {px(s.entry)}$\n"
+            f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} (kutunun {'dibi' if s.up else 'tepesi'})\n"
+            f"Hedef 🟢 {px(s.target)}$ (formasyon boyunun {cfg.p.boy_kat:g} katı ≈ {abs(s.target - s.entry) / risk:.1f}R)\n"
+            f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n"
+            f"\n{label(rec)} kutusu {px(alt)}–{px(ust)}$ → kutuya dönüş → {rec['ltf']} ChoCh "
+            f"({cfg.when(s.entry_time)})\n"
+            f"trend yönünde, BTC aynı yönde, geri çekilme sonrası\n"
+            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
+
+
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     set_tick(rec['symbol'])
     up = s.up
+    if cfg.p.model == "kutu":
+        return msg_kutu_giris(rec, s, cfg)
     if cfg.p.model in ("hemen", "test"):
         test = cfg.p.model == "test"
         risk = abs(s.entry - s.stop)
@@ -577,7 +628,7 @@ class Live:
                 T = d * (h[i].close - e50[i]) > 0 and d * (e50[i] - e50[i - 10]) > 0
                 B = h[i].time in btc and btc[h[i].time] == (d > 0)
                 P = -1 <= d * (h[i - 4].close - h[i - 24].close) / A4[i] <= 2
-                Hh = volume_ratio(h, i) >= 1.0
+                Hh = volume_ratio(h, i) >= 1.0 if self.cfg.kalite_hacim else True
                 return T and B and P and Hh
 
             def uygun(sig, i):
@@ -695,7 +746,13 @@ class Live:
         if s.stage != POZISYONDA:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height, line=s.line)
-            if p.model == "hemen":
+            if p.model == "kutu":
+                s = kutu_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p)
+                if s.stage == CHOCH_BEKLENIYOR and "dokunus" not in rec["notified"]:
+                    rec["notified"].append("dokunus")
+                    if cfg.notify_choch:
+                        self.tg.send(msg_kutu_dokunus(rec, s, cfg))
+            elif p.model == "hemen":
                 s = market_entry(base, m, p, rec.get("atr", 0.0))
             elif p.model == "test":
                 s = advance_test_entry(base, m, p, ltf_ms)
@@ -803,13 +860,23 @@ class Live:
         by = {}
         for rec in self.st["setups"].values():
             by[rec["setup"]["stage"]] = by.get(rec["setup"]["stage"], 0) + 1
-        names = {CHOCH_BEKLENIYOR: "ChoCh bekleyen", GERI_TEST_BEKLENIYOR: "geri test bekleyen",
+        names = {KUTU_BEKLENIYOR: "kutuya dönüş bekleyen", CHOCH_BEKLENIYOR: "ChoCh bekleyen", GERI_TEST_BEKLENIYOR: "geri test bekleyen",
                  POZISYONDA: "açık pozisyon"}
         return ", ".join(f"{v} {names.get(k, k)}" for k, v in by.items()) or "takipte kurulum yok"
 
 
+def _dosyalar() -> None:
+    """.env okunduktan sonra modele göre durum/işlem dosyalarını seç."""
+    global MODEL_ADI, STATE_FILE, TRADES_FILE
+    MODEL_ADI = os.getenv("MODEL", "").strip().lower()
+    ek = "_kutu" if MODEL_ADI == "kutu" else ""
+    STATE_FILE = HERE / f"canli_state{ek}.json"
+    TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
+
+
 def main() -> None:
     load_env()
+    _dosyalar()
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser(description="Dürbün + ChoCh canlı kâğıt üstünde test")
     ap.add_argument("--rapor", action="store_true", help="kapanan işlemlerin özeti")
@@ -851,17 +918,24 @@ def main() -> None:
         print(live.summary())
         return
 
-    tg.send(f"🧪 Canlı kâğıt üstünde test başladı\n"
-            f"Formasyonlar: {', '.join(AD[f] for f in cfg.formasyonlar)}\n"
-            f"Zaman dilimleri (formasyon → ChoCh): {cfg.tf_text()}\n"
-            f"Tarama: {cfg.scan_ms // 60000} dakikada bir · giriş: {cfg.p.entry} · "
-            + (f"çıkış: TP1-TP4 ({cfg.p.tp_adim:g}R aralıkla, grubun yönetimi"
-               + (", son 1/4 koşucu" if cfg.p.kosu else "") + ")\n"
-               + ("alıcı/satıcı dengesi filtresi: açık\n" if cfg.p.denge >= 0 else "")
-               + (f"trend filtresi: EMA{cfg.p.trend}\n" if cfg.p.trend else "")
-               if cfg.p.exit == "kademeli"
-               else f"hedef {cfg.p.tp_r:g}R\n")
-            + f"📊 {stats_line()}")
+    if cfg.model == "kutu":
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>KUTU modeli</b>\n"
+                f"{', '.join(cfg.htfs)} {', '.join(AD[f] for f in cfg.formasyonlar)} (kalite filtresi) → "
+                f"kutuya dönüş → {cfg.ltf_map[cfg.htfs[0]]} ChoCh → giriş\n"
+                f"Stop kutunun dibi, hedef {cfg.p.boy_kat:g}× formasyon boyu · tarama {cfg.scan_ms // 60000} dk'da bir\n"
+                f"📊 {stats_line()}")
+    else:
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı\n"
+                f"Formasyonlar: {', '.join(AD[f] for f in cfg.formasyonlar)}\n"
+                f"Zaman dilimleri (formasyon → ChoCh): {cfg.tf_text()}\n"
+                f"Tarama: {cfg.scan_ms // 60000} dakikada bir · giriş: {cfg.p.entry} · "
+                + (f"çıkış: TP1-TP4 ({cfg.p.tp_adim:g}R aralıkla, grubun yönetimi"
+                   + (", son 1/4 koşucu" if cfg.p.kosu else "") + ")\n"
+                   + ("alıcı/satıcı dengesi filtresi: açık\n" if cfg.p.denge >= 0 else "")
+                   + (f"trend filtresi: EMA{cfg.p.trend}\n" if cfg.p.trend else "")
+                   if cfg.p.exit == "kademeli"
+                   else f"hedef {cfg.p.tp_r:g}R\n")
+                + f"📊 {stats_line()}")
     log.info("Zaman dilimleri: %s · tarama %d dk'da bir", cfg.tf_text(), cfg.scan_ms // 60000)
     while True:
         try:

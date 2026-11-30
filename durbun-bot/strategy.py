@@ -84,7 +84,9 @@ RISK_BUYUK = "risk_buyuk"
 GERI_TEST_YOK = "geri_test_yok"  # dokunmadan kaçtı ya da süre doldu
 GERI_TEST_BOZULDU = "geri_test_bozuldu"
 HEDEF, STOP, SURE, CHOCH_CIKIS = "HEDEF", "STOP", "SURE", "CHOCH_CIKIS"
-ACTIVE = {CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, POZISYONDA}
+KUTU_BEKLENIYOR = "kutu_bekleniyor"  # model="kutu": fiyatın formasyon kutusuna dönmesi bekleniyor
+KUTU_YOK = "kutu_yok"  # süre içinde kutuya dönmedi
+ACTIVE = {KUTU_BEKLENIYOR, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, POZISYONDA}
 
 
 @dataclass
@@ -219,6 +221,66 @@ def advance_test_entry(s: Setup, m15: Sequence[Candle], p: Params, step_ms: int)
         if p.entry == "limit" and ((c.low <= s.stop) if up else (c.high >= s.stop)):
             close_trade(s, STOP, s.stop, c.time, p)
         return s
+    return s
+
+
+def kutu_kenarlari(s: Setup) -> tuple:
+    """Formasyon kutusu (alt, üst). Yükselişte en düşük iğne → gövde çizgisi; düşüşte tersi.
+    Dürbün ve at nalı (nal_box) için aynı sonucu verir."""
+    return (s.invalid, s.line) if s.up else (s.line, s.invalid)
+
+
+def kutu_entry(s: Setup, m: Sequence[Candle], events: Sequence[StructureEvent], p: Params,
+               bekle_mum: int = 12, choch_mum: int = 48, gecersiz_kat: float = 0.5,
+               stop_pay: float = 0.001) -> Setup:
+    """Kutu modeli (formasyon_kutu_test.py ile aynı kurallar):
+      1. Formasyon kapanışından sonra en fazla bekle_mum üst-TF mumu içinde fiyat kutuya döner
+         (yükselişte iğne kutunun üst kenarına iner).
+      2. Dokunuştan sonra en fazla choch_mum alt-TF mumu içinde formasyon yönünde ChoCh.
+         Bu arada fiyat kutunun gecersiz_kat × boy ötesine giderse iptal.
+      3. Giriş ChoCh mumunun kapanışı. Stop = kutu dibi ile dokunuştan sonraki en dip iğnenin
+         küçüğü, %stop_pay altı. Hedef = giriş ± boy_kat × formasyon boyu.
+    events, m üzerinde structure_events ile hesaplanmış olmalı."""
+    up = s.up
+    alt, ust = kutu_kenarlari(s)
+    s.extra["kutu"] = [alt, ust]
+    s.stage = KUTU_BEKLENIYOR
+    times = [c.time for c in m]
+    i0 = bisect.bisect_left(times, s.start)
+    son = s.start + bekle_mum * s.htf_step
+    k = next((i for i in range(i0, len(m)) if m[i].time < son and
+              ((m[i].low <= ust) if up else (m[i].high >= alt))), None)
+    if k is None:
+        if m and m[-1].time >= son - (m[1].time - m[0].time if len(m) > 1 else 0):
+            s.stage = KUTU_YOK
+        return s
+    s.stage = CHOCH_BEKLENIYOR
+    s.extra["dokunus"] = m[k].time
+    gecersiz = (alt - gecersiz_kat * s.height) if up else (ust + gecersiz_kat * s.height)
+    ch = next((e for e in events if k <= e.index <= k + choch_mum and e.kind == "CHOCH"
+               and e.direction == s.direction), None)
+    son_i = ch.index if ch else min(len(m) - 1, k + choch_mum)
+    ekstrem = min(c.low for c in m[k:son_i + 1]) if up else max(c.high for c in m[k:son_i + 1])
+    if (ekstrem < gecersiz) if up else (ekstrem > gecersiz):
+        s.stage = IPTAL
+        return s
+    if ch is None:
+        if len(m) - 1 > k + choch_mum:
+            s.stage = CHOCH_YOK
+        return s
+    j = ch.index
+    c = m[j]
+    s.choch = ch
+    s.H = ch.level
+    s.entry = c.close
+    s.stop = (min(alt, ekstrem) - stop_pay * c.close) if up else (max(ust, ekstrem) + stop_pay * c.close)
+    risk = (s.entry - s.stop) if up else (s.stop - s.entry)
+    if risk <= 0 or risk / s.entry > p.max_risk:
+        s.stage = RISK_BUYUK
+        return s
+    s.target = s.entry + p.boy_kat * s.height if up else s.entry - p.boy_kat * s.height
+    s.entry_time, s.entry_index = c.time, j
+    s.stage = POZISYONDA
     return s
 
 

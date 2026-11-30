@@ -175,7 +175,8 @@ def coin(args):
                 continue
             mesgul = s + 96
             yil = datetime.fromtimestamp(t[s] / 1000, tz=timezone.utc).year
-            rows.append(dict(coin=path.stem, form=form, yon=d, yil=yil, risk_pct=risk / e, **res))
+            rows.append(dict(coin=path.stem, form=form, yon=d, yil=yil, risk_pct=risk / e,
+                             t_form=int(T[i]), t_giris=int(t[j]), giris=e, stop=stop, **res))
             rr = int(rng.integers(1000, n - 10))
             rd = 1 if rng.random() < 0.5 else -1
             re_ = o[rr]

@@ -122,6 +122,7 @@ python canli_test.py --rapor    # sonuç özeti
 2. Bu klasörde **KURULUM.bat** dosyasına çift tıkla. Token'ı yapıştır, Telegram'da botuna Başlat'a bas, Enter'a bas.
 3. **BASLAT.bat** dosyasına çift tıkla. Açılan siyah pencere açık kaldıkça bot çalışır.
 4. Sonuç özeti için **RAPOR.bat** dosyasına çift tıkla.
+5. Kutu modelini de denemek için **BASLAT_KUTU.bat** dosyasına çift tıkla. İkinci bir pencere açılır; iki model aynı anda çalışabilir. Kutu modeli kendi dosyalarını kullanır (`canli_state_kutu.json`, `canli_islemler_kutu.csv`).
 
 ## At nalı
 
@@ -167,6 +168,22 @@ Gruptaki mesajlardan çıkarılan tarif:
 4. **Yönetim:** "1R verdiği zaman entry atacağım": TP1'de (1R) stop girişe çekilir. Hedefler 1R/2R/3R (`HEDEFLER`), her birinde 1/3 kapanır.
 
 Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
+
+## Kutu modeli (`MODEL=kutu`)
+
+Grubun akışı: formasyon → kutu → fiyat kutuya döner → alt zaman diliminde ChoCh → giriş.
+
+1. 4h dürbün (ya da `KUTU_FORMASYON=durbun,nal` ile at nalı da). Kalite filtresinin ilk üç şartı: coin trendi, BTC yönü, ılımlı geri çekilme.
+2. Kutu: yükselişte 4 mumun en düşük iğnesinden gövde çizgisine kadar, düşüşte tersi.
+3. Fiyat en fazla 12 adet 4h mumu içinde kutuya döner. Dönünce 📦 mesajı gelir.
+4. Dokunuştan sonra en fazla 12 saat içinde 15m'de formasyon yönünde ChoCh. Bu arada fiyat kutunun yarım formasyon boyu ötesine giderse iptal.
+5. Giriş ChoCh mumunun kapanışından. Stop kutunun dibi ya da dokunuştan sonraki en dip iğne (hangisi daha aşağıdaysa). Hedef girişten 2× formasyon boyu. En fazla 10 gün tutulur.
+
+Geri test (100 coin, 2020–2026, %0,1 komisyon dahil): 2.127 işlem, işlem başı +0,09R (2020–23: +0,14R, 2024–26: +0,07R). Aynı stop mesafesiyle rastgele girişler −0,01R. Stop ChoCh mumuna konursa sonuç rastgeleden kötü çıkıyor, bu yüzden stop kutuda.
+
+```bash
+python formasyon_kutu_test.py VERI --htf 4h --stop kutu --kalite
+```
 
 ## Kalite modeli (`MODEL=kalite`): araştırmayla bulunan model
 
