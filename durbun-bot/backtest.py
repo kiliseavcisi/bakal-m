@@ -234,6 +234,14 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
                 pp = Params(**{**p.__dict__})
                 pp.hedefler = tuple(k * s.height / risk_ for k in (1.0, p.boy_kat))
                 manage_hedefler(s, after, pp)
+            elif p.exit == "mustafaboy":
+                # Mustafa yönetimi + formasyon hedefi: ilk_tp R'de yarısı, stop girişe, kalanı
+                # gövde çizgisi ± boy_kat × formasyon boyu hedefinde
+                risk_ = abs(s.entry - s.stop)
+                hedef = s.line + p.boy_kat * s.height if s.up else s.line - p.boy_kat * s.height
+                pp = Params(**{**p.__dict__})
+                pp.hedefler = (p.ilk_tp, max(abs(hedef - s.entry) / risk_, p.ilk_tp + 0.1))
+                manage_hedefler(s, after, pp)
             elif p.exit == "yarim":
                 manage_yarim(s, after, p)
             else:
@@ -309,7 +317,7 @@ def main() -> None:
     ap.add_argument("data_dir")
     ap.add_argument("--entry", default="kapanis", choices=["kapanis", "limit"])
     ap.add_argument("--tp", type=float, default=2.0, help="hedef (R)")
-    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir", "kademeli", "mustafa", "yarim", "boyhedef"],
+    ap.add_argument("--exit", default="hedef", choices=["hedef", "choch", "boy", "kaydir", "kademeli", "mustafa", "yarim", "boyhedef", "mustafaboy"],
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")

@@ -169,6 +169,10 @@ Gruptaki mesajlardan çıkarılan tarif:
 
 Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
+## Mustafa'nın yönetimi (varsayılan çıkış)
+
+İki modelde de (kalite ve kutu) pozisyon Mustafa'nın yönetimiyle izlenir: TP1 1R, TP2 2R, TP3 3R; her TP'de üçte bir kapatılır, TP1 gelince stop girişe çekilir (`HEDEFLER=1,2,3`). Geri test (kalite, 100 coin 2020-2026): başarı %53, işlem başı +0,08R. Eski hedef için `KALITE_CIKIS=boy` (başarı %34, +0,22R) ya da kutu modelinde `KUTU_CIKIS=boy`.
+
 ## Kutu modeli (`MODEL=kutu`)
 
 Grubun akışı: formasyon → kutu → fiyat kutuya döner → alt zaman diliminde ChoCh → giriş.

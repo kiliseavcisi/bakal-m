@@ -9,6 +9,7 @@ kural seçimi pandas ile yapılır; seçim 2020-2023'e göre, 2024-2026 dokunulm
   r2/r3    : hedef 2R / 3R
   kay      : kaydırmalı stop (+1R'de girişe, her +1R'de 1R)
   yb       : 1x boyda yarısı, stop girişe, kalanı 2x boyda
+  my       : Mustafa yönetimi: 1R'de yarısı, stop girişe, kalanı kaydırmalı stop
 Her kurulum için aynı risk ve boyla rastgele bir karşılaştırma satırı (form=rastgele).
 
 Kullanım: python kutu_arastirma.py VERI cikti.csv [--htf 4h]
@@ -85,6 +86,20 @@ def cikislar(d, e, stop, s, h, l, c, boy):
     lvl = np.r_[-1.0, np.where(best[:-1] >= 1, np.floor(best[:-1]) - 1, -1.0)]
     jk = ilk(adv <= lvl)
     out["kay"] = round((lvl[jk] if jk < len(H) else son) - cost, 3)
+    # Mustafa yönetimi: 1R'de yarısı kapanır, stop girişe, kalanı kaydırmalı stopla
+    kay = lvl[jk] if jk < len(H) else son
+    out["my"] = round((0.5 + 0.5 * kay if ilk(fav >= 1) < js else kay) - cost, 3)
+    # Mustafa hedefleri: 1R / 2R / 3R'de üçte bir, 1R'den sonra stop girişe
+    j1 = ilk(fav >= 1)
+    if j1 >= js:
+        m123 = -1.0 if js < len(H) else son
+    else:
+        a2, f2 = adv[j1:], fav[j1:]
+        jb = ilk(a2 <= 0)  # (aynı mumda temkinli değil: 1R mumunda girişe dönüş sayılmaz)
+        jb = jb if jb > 0 else 1 + ilk(a2[1:] <= 0)
+        k = 1 + sum(ilk(f2 >= r) < jb for r in (2.0, 3.0))
+        m123 = (1 + (2 if k >= 2 else 0) + (3 if k >= 3 else 0)) / 3
+    out["m123"] = round(m123 - cost, 3)
     out["mfe"] = round(float(best[js - 1]) if js > 0 else 0.0, 2)
     return out
 

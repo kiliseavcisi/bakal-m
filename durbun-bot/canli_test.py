@@ -155,9 +155,12 @@ class Cfg:
             #   kar   : kaydırmalı stop          başarı ~%30-36, işlem başı ~+0.19R (en kârlı)
             #   denge : 1R'de %50 kapat + taşı    başarı ~%54,    işlem başı ~+0.12R, zararlı yıl yok
             #   grup  : 0.3R'de %50 kapat + taşı  başarı ~%78 (grubun oranı), işlem başı ~0R
-            self.cikis = os.getenv("KALITE_CIKIS", "boy").lower()
+            # varsayılan: Mustafa'nın yönetimi (1R/2R/3R'de üçte bir kapat, TP1'de stop girişe)
+            self.cikis = os.getenv("KALITE_CIKIS", "mustafa").lower()
             self.p.boy_kat = float(os.getenv("BOY_KAT", "2"))
-            if self.cikis == "boy":
+            if self.cikis == "mustafa":
+                self.p.exit = "mustafa"      # hedefler HEDEFLER (varsayılan 1,2,3 R)
+            elif self.cikis == "boy":
                 self.p.exit = "boy"          # hedef = formasyon boyunun BOY_KAT katı
             elif self.cikis == "boyyarim":
                 self.p.exit = "boyhedef"     # 1× boyda yarısı (stop girişe), kalanı BOY_KAT× boyda
@@ -183,7 +186,8 @@ class Cfg:
             self.p.model = "kutu"
             self.p.kalite = True
             self.kalite_hacim = False  # test T+B+P ile yapıldı (hacim şartı yok)
-            self.p.exit = "boy"
+            # varsayılan Mustafa'nın yönetimi; KUTU_CIKIS=boy ile 2x formasyon boyu hedefi
+            self.p.exit = "boy" if os.getenv("KUTU_CIKIS", "mustafa").lower() == "boy" else "mustafa"
             self.p.boy_kat = float(os.getenv("BOY_KAT", "2"))
             self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
             self.p.stop_kapanis = 0
@@ -388,8 +392,11 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} ("
             + (f"dönüşün {'dibi' if s.up else 'tepesi'}" if cfg.kutu_stop == "dip" else f"kutunun {'dibi' if s.up else 'tepesi'}")
             + ")\n"
-            f"Hedef 🟢 {px(s.target)}$ (formasyon boyunun {cfg.p.boy_kat:g} katı ≈ {abs(s.target - s.entry) / risk:.1f}R)\n"
-            f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n"
+            + ("".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
+               + f"Her TP'de 1/{len(cfg.p.hedefler)} kapat, TP1 gelince stopu girişe çek\n"
+               if cfg.p.exit == "mustafa" else
+               f"Hedef 🟢 {px(s.target)}$ (formasyon boyunun {cfg.p.boy_kat:g} katı ≈ {abs(s.target - s.entry) / risk:.1f}R)\n"
+               f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n") +
             f"\n{label(rec)} kutusu {px(alt)}–{px(ust)}$ → kutuya dönüş → {rec['ltf']} ChoCh "
             f"({cfg.when(s.entry_time)})\n"
             f"trend yönünde, BTC aynı yönde, geri çekilme sonrası\n"
@@ -426,6 +433,7 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
                    f"Kalanı hedefsiz taşı: her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "yarim" else
                    "Hedef yok: +1R'de stopu girişe çek, sonra her +1R'de stopu 1R kaydır\n" if cfg.p.exit == "kaydir"
                    else "".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
+                   + f"Her TP'de 1/{len(cfg.p.hedefler)} kapat, TP1 gelince stopu girişe çek\n"
                    if cfg.p.exit == "mustafa" else f"TP 🟢 {px(tp_price(s, cfg.p.tp_r))}$ ({cfg.p.tp_r:g}R)\n")
         baslik = ("limit emir doldu (dürbün testi)" if test and cfg.p.entry == "limit"
                   else "dürbün testi tuttu, piyasa emri" if test else "piyasa emri")
@@ -434,7 +442,7 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
         return (f"🎯 <b>#{rec['symbol']}.P {yon} {baslik}</b>\n"
                 f"Giriş ≈ {px(s.entry)}$\n"
                 f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} ({stop_txt})\n"
-                f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n"
+                + ("" if cfg.p.exit == "mustafa" else f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n")
                 + kapanis + yon_txt +
                 f"\n{label(rec)} · trend yönünde, BTC aynı yönde, geri çekilme sonrası, hacimli"
                 + (" · gövde çizgisine test edip tuttu" if test else "") + "\n"
@@ -514,6 +522,10 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
     icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU",
             "KAYDIRMA": "✅ KAYDIRMALI STOP" if s.r > 0 else "➖ GİRİŞTE KAPANDI"}.get(
         s.stage, f"✅ KAPANDI ({s.stage} görüldü)")
+    if cfg.p.exit == "mustafa" and s.stage.startswith("TP"):
+        k = int(s.stage[2:] or 0)
+        icon = (f"✅ {s.stage} — tamamı kapandı" if k >= len(cfg.p.hedefler)
+                else f"✅ {s.stage} görüldü, kalanı girişte kapandı")
     return (f"{icon} — <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · {s.r:+.2f}R\n"
             f"Giriş <code>{fmt(s.entry)}</code> → çıkış <code>{fmt(s.exit_price)}</code> ({cfg.when(s.exit_time)})\n"
             f"📊 {stats_line()}")
@@ -928,7 +940,9 @@ def main() -> None:
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>KUTU modeli</b>\n"
                 f"{', '.join(cfg.htfs)} {', '.join(AD[f] for f in cfg.formasyonlar)} (kalite filtresi) → "
                 f"kutuya dönüş → {cfg.ltf_map[cfg.htfs[0]]} ChoCh → giriş\n"
-                f"Stop {'dönüşün dibi' if cfg.kutu_stop == 'dip' else 'kutunun dibi'}, hedef {cfg.p.boy_kat:g}× formasyon boyu · tarama {cfg.scan_ms // 60000} dk'da bir\n"
+                f"Stop {'dönüşün dibi' if cfg.kutu_stop == 'dip' else 'kutunun dibi'}, "
+                + (f"Mustafa yönetimi: TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe"
+                   if cfg.p.exit == "mustafa" else f"hedef {cfg.p.boy_kat:g}× formasyon boyu") + f" · tarama {cfg.scan_ms // 60000} dk'da bir\n"
                 f"📊 {stats_line()}")
     else:
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı\n"
@@ -940,6 +954,8 @@ def main() -> None:
                    + ("alıcı/satıcı dengesi filtresi: açık\n" if cfg.p.denge >= 0 else "")
                    + (f"trend filtresi: EMA{cfg.p.trend}\n" if cfg.p.trend else "")
                    if cfg.p.exit == "kademeli"
+                   else f"Mustafa yönetimi: TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, her TP'de 1/{len(cfg.p.hedefler)} kapat, TP1'de stop girişe\n"
+                   if cfg.p.exit == "mustafa"
                    else f"hedef {cfg.p.tp_r:g}R\n")
                 + f"📊 {stats_line()}")
     log.info("Zaman dilimleri: %s · tarama %d dk'da bir", cfg.tf_text(), cfg.scan_ms // 60000)
