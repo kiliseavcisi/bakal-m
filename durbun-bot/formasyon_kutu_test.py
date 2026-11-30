@@ -151,6 +151,8 @@ def coin(args):
             a_pay = 0.001 * c[j]
             if stop_tipi == "choch":
                 stop = (l[j] - a_pay) if d > 0 else (h[j] + a_pay)
+            elif stop_tipi == "dip":  # dokunuştan ChoCh'a kadarki en dip iğne (ChoCh hareketinin başladığı dip)
+                stop = (ara_ekstrem - a_pay) if d > 0 else (ara_ekstrem + a_pay)
             else:
                 stop = (min(alt, ara_ekstrem) - a_pay) if d > 0 else (max(ust, ara_ekstrem) + a_pay)
             if giris == "kapanis":
@@ -211,7 +213,7 @@ def main():
     ap.add_argument("veri")
     ap.add_argument("--htf", default="4h")
     ap.add_argument("--giris", default="kapanis", choices=["kapanis", "limit"])
-    ap.add_argument("--stop", default="choch", choices=["choch", "kutu"])
+    ap.add_argument("--stop", default="choch", choices=["choch", "dip", "kutu"])
     ap.add_argument("--bekle", type=int, default=12, help="kutuya dönüş için en fazla kaç üst-mum")
     ap.add_argument("--olay", default="choch", choices=["choch", "any"], help="yalnız ChoCh mu, BOS da olur mu")
     ap.add_argument("--kalite", action="store_true", help="T+B+P kalite filtresi")

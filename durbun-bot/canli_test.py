@@ -139,6 +139,7 @@ class Cfg:
         self.model = os.getenv("MODEL", "").strip().lower() or "kalite"
         self.min_risk = float(os.getenv("MIN_RISK", "0.004"))
         self.kalite_hacim = True
+        self.kutu_stop = "kutu"
         if self.model == "kalite":
             # Araştırmayla bulunan model (100 coin, 2020-2026, her yıl artıda):
             # 4h dürbün/at nalı + kalite filtresi (coin trendi + BTC aynı yönde + ılımlı geri çekilme
@@ -190,6 +191,9 @@ class Cfg:
             self.nal_mod = "hemen"
             self.min_risk = float(os.getenv("MIN_RISK", "0.003"))
             self.kutu_gun = float(os.getenv("KUTU_GUN", "10"))  # pozisyonda en fazla kaç gün
+            # kutu = kutunun dibi (varsayılan); dip = dokunuştan sonraki en dip iğne (stop ~%40 daha kısa,
+            # geri testte işlem başı R aynı: +0.09R, başarı %35 yerine %25)
+            self.kutu_stop = os.getenv("KUTU_STOP", "kutu").lower()
             self.htfs = csv("KUTU_HTFS", "4h")
             self.formasyonlar = [f for f in csv("KUTU_FORMASYON", "durbun") if f in AD]
             for h in self.htfs:
@@ -381,7 +385,9 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
     yon = "LONG 🟢" if s.up else "SHORT 🔴"
     return (f"🎯 <b>#{rec['symbol']}.P {yon} piyasa emri (kutu + ChoCh)</b>\n"
             f"Giriş ≈ {px(s.entry)}$\n"
-            f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} (kutunun {'dibi' if s.up else 'tepesi'})\n"
+            f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f} ("
+            + (f"dönüşün {'dibi' if s.up else 'tepesi'}" if cfg.kutu_stop == "dip" else f"kutunun {'dibi' if s.up else 'tepesi'}")
+            + ")\n"
             f"Hedef 🟢 {px(s.target)}$ (formasyon boyunun {cfg.p.boy_kat:g} katı ≈ {abs(s.target - s.entry) / risk:.1f}R)\n"
             f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n"
             f"\n{label(rec)} kutusu {px(alt)}–{px(ust)}$ → kutuya dönüş → {rec['ltf']} ChoCh "
@@ -747,7 +753,7 @@ class Live:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height, line=s.line)
             if p.model == "kutu":
-                s = kutu_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p)
+                s = kutu_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, stop_tipi=cfg.kutu_stop)
                 if s.stage == CHOCH_BEKLENIYOR and "dokunus" not in rec["notified"]:
                     rec["notified"].append("dokunus")
                     if cfg.notify_choch:
@@ -922,7 +928,7 @@ def main() -> None:
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>KUTU modeli</b>\n"
                 f"{', '.join(cfg.htfs)} {', '.join(AD[f] for f in cfg.formasyonlar)} (kalite filtresi) → "
                 f"kutuya dönüş → {cfg.ltf_map[cfg.htfs[0]]} ChoCh → giriş\n"
-                f"Stop kutunun dibi, hedef {cfg.p.boy_kat:g}× formasyon boyu · tarama {cfg.scan_ms // 60000} dk'da bir\n"
+                f"Stop {'dönüşün dibi' if cfg.kutu_stop == 'dip' else 'kutunun dibi'}, hedef {cfg.p.boy_kat:g}× formasyon boyu · tarama {cfg.scan_ms // 60000} dk'da bir\n"
                 f"📊 {stats_line()}")
     else:
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı\n"

@@ -232,14 +232,14 @@ def kutu_kenarlari(s: Setup) -> tuple:
 
 def kutu_entry(s: Setup, m: Sequence[Candle], events: Sequence[StructureEvent], p: Params,
                bekle_mum: int = 12, choch_mum: int = 48, gecersiz_kat: float = 0.5,
-               stop_pay: float = 0.001) -> Setup:
+               stop_pay: float = 0.001, stop_tipi: str = "kutu") -> Setup:
     """Kutu modeli (formasyon_kutu_test.py ile aynı kurallar):
       1. Formasyon kapanışından sonra en fazla bekle_mum üst-TF mumu içinde fiyat kutuya döner
          (yükselişte iğne kutunun üst kenarına iner).
       2. Dokunuştan sonra en fazla choch_mum alt-TF mumu içinde formasyon yönünde ChoCh.
          Bu arada fiyat kutunun gecersiz_kat × boy ötesine giderse iptal.
       3. Giriş ChoCh mumunun kapanışı. Stop = kutu dibi ile dokunuştan sonraki en dip iğnenin
-         küçüğü, %stop_pay altı. Hedef = giriş ± boy_kat × formasyon boyu.
+         küçüğü (stop_tipi="kutu") ya da sadece o en dip iğne ("dip"), %stop_pay altı. Hedef = giriş ± boy_kat × formasyon boyu.
     events, m üzerinde structure_events ile hesaplanmış olmalı."""
     up = s.up
     alt, ust = kutu_kenarlari(s)
@@ -273,7 +273,11 @@ def kutu_entry(s: Setup, m: Sequence[Candle], events: Sequence[StructureEvent], 
     s.choch = ch
     s.H = ch.level
     s.entry = c.close
-    s.stop = (min(alt, ekstrem) - stop_pay * c.close) if up else (max(ust, ekstrem) + stop_pay * c.close)
+    if stop_tipi == "dip":  # dokunuştan ChoCh'a kadarki en dip iğne (daha kısa stop)
+        sv = ekstrem
+    else:  # kutunun dibi ya da daha aşağı sarktıysa en dip iğne
+        sv = min(alt, ekstrem) if up else max(ust, ekstrem)
+    s.stop = (sv - stop_pay * c.close) if up else (sv + stop_pay * c.close)
     risk = (s.entry - s.stop) if up else (s.stop - s.entry)
     if risk <= 0 or risk / s.entry > p.max_risk:
         s.stage = RISK_BUYUK
