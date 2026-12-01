@@ -213,6 +213,8 @@ Ek kural taraması (2. ve 3. dönüşler, ChoCh süresi, kutu içi toleransı, s
 
 **Portföy testi** (canlı kodun kendisiyle, 100 coin 2020-2026, en fazla 20 açık, coin başına bir): 1.333 işlem, işlem başı +0,18R; yıllık toplam R: 2020 +8, 2021 +81, 2022 +26, 2023 +14, 2024 -14, 2025 +78, 2026 +47. İşlem başı risk %0,5'te en büyük düşüş ~%19, %1'de ~%35, %2'de ~%59. Önerilen risk %0,5-1 (`KASA` ve `RISK_YUZDE` ile mesajda pozisyon büyüklüğü yazılır).
 
+**Yeni coinlerde sınama** (kuralların hiç görmediği 100 coin daha, 2020-2026): kutu modeli canlı ayarla işlem başı +0,02R (4h +0,06R, 1d -0,01R); 4h + filtre + kutu içi +0,07R (2020-23 +0,11 / 2024-26 +0,04; rastgele -0,11). 1h, 2h, 6h, 12h, 1d yeni coinlerde de sıfır civarı ya da ekside. Kalite modeli yeni coinlerde de +0,13R (2020-23 +0,14 / 2024-26 +0,12): en sağlam model.
+
 Kutu içi confirme şartı 4h ve 1d'de sonucu belirgin iyileştiriyor; 1h-6h'de iyileştirmiyor. Fib 0.5 ve hacim onayı ek şart olarak denendi, işlem sayısını çok düşürüyor ve tutarlı fark yaratmıyor (eklenmedi).
 
 ## Kalite modeli (`MODEL=kalite`): araştırmayla bulunan model

@@ -92,7 +92,7 @@ def now_ms() -> int:
 class Cfg:
     def __init__(self) -> None:
         self.symbols = csv("BINANCE_SYMBOLS", "ALL")
-        self.top_n = int(os.getenv("TOP_N", "100"))
+        self.top_n = int(os.getenv("TOP_N", "200"))
         self.quote = os.getenv("QUOTE", "USDT")
         self.htfs = csv("HTFS", "1h,2h,4h,6h,12h,1d")
         self.ltf_map = dict(DEFAULT_LTF_MAP)
