@@ -144,7 +144,10 @@ class Cfg:
         self.kalite_hacim = True
         self.kutu_ic = False
         self.kutu_kalite_tf: set = set()
-        self.max_acik = int(os.getenv("MAX_ACIK", "20"))       # aynı anda en fazla açık pozisyon
+        self.max_acik = int(os.getenv("MAX_ACIK", "20"))
+        # pozisyon büyüklüğü: KASA (USDT) verilirse giriş mesajına işlem başı RISK_YUZDE riskle miktar yazılır
+        self.kasa = float(os.getenv("KASA", "0") or 0)
+        self.risk_yuzde = float(os.getenv("RISK_YUZDE", "1"))       # aynı anda en fazla açık pozisyon
         self.gec_dk = int(os.getenv("GEC_KALMA_DK", "20"))     # sinyal bundan geç fark edilirse işleme alınmaz
         self.yonetim_1m = os.getenv("YONETIM_1M", "1") == "1"  # pozisyon TP/stop takibi 1 dakikalık mumlarla
         self.kutu_stop = "kutu"
@@ -198,7 +201,9 @@ class Cfg:
             #   TP1 = girişten 1x formasyon boyu (%50 kapat, stop girişe), TP2 = 2x formasyon boyu
             # boy = tamamı 2x boyda; mustafa = 1/2/3R'de üçte bir
             # Geri test (4h T+B+P ve 1d, kutu içi confirme): boy +0.19R, boyyarim +0.11..+0.12R, mustafa ~0R
-            cik = os.getenv("KUTU_CIKIS", "boyyarim").lower()
+            # varsayılan boy (grubun kuralı: hedef 2x formasyon boyu). Geri test 2024-26: 4h +0.21R / 1d +0.17R;
+            # boyyarim (TP1 1x boy %50 + stop girişe, TP2 2x boy) 4h +0.11R / 1d +0.11R ama daha sık kazanç
+            cik = os.getenv("KUTU_CIKIS", "boy").lower()
             self.p.exit = {"boy": "boy", "mustafa": "mustafa"}.get(cik, "boyhedef")
             self.kutu_ic = os.getenv("KUTU_IC_CONFIRME", "1") == "1"   # confirme kutunun içinde
             self.kutu_kalite_tf = set(csv("KUTU_KALITE_TF", "4h"))      # T+B+P filtresi bu TF'lerde
@@ -386,6 +391,17 @@ def px(x: float) -> str:
     d = _decimals(x)
     s = f"{_round(x):.{d}f}"
     return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+def boyut_satiri(s: Setup, cfg: "Cfg") -> str:
+    """KASA ayarlıysa: işlem başı RISK_YUZDE risk için pozisyon büyüklüğü (USDT) ve gereken kaldıraç."""
+    if not cfg.kasa or not s.entry or s.entry == s.stop:
+        return ""
+    risk_usdt = cfg.kasa * cfg.risk_yuzde / 100
+    stop_orani = abs(s.entry - s.stop) / s.entry
+    poz = risk_usdt / stop_orani
+    return (f"\n💰 Pozisyon: {poz:,.0f} USDT ({poz / s.entry:.6g} adet) · stop olursa kayıp ≈ {risk_usdt:,.0f} USDT "
+            f"(kasanın %{cfg.risk_yuzde:g}'i) · en az {max(1, poz / cfg.kasa):.1f}x kaldıraç")
 
 
 def gunluk_yon(d: list) -> int:
@@ -998,7 +1014,7 @@ class Live:
                     log.info("%s: en fazla %d açık işlem sınırı, atlandı", key, cfg.max_acik)
                     del self.st["setups"][key]
                     return
-                self.tg.send(msg_entry(rec, s, cfg))
+                self.tg.send(msg_entry(rec, s, cfg) + boyut_satiri(s, cfg))
                 # pozisyon takibi girişten itibaren: açılış girişlerinde giriş mumunun kendisi de izlenir
                 rec["last"] = s.entry_time - 1 if acilis else s.entry_time + ltf_ms - 1
                 if p.entry == "limit":

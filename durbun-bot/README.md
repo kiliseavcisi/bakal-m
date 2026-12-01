@@ -198,7 +198,7 @@ Video ve grup mesajlarındaki kurallar:
 2. Fiyat kutuya geri döner (4h: 12 mum, 1d: 10 gün içinde).
 3. **Confirme kutunun içinde:** 15m'de formasyon yönünde ChoCh; kırılan seviye kutunun içinde ve ChoCh mumu kutunun içinde kapanmalı. İlk ChoCh kutunun dışında gelirse kurulum iptal.
 4. Giriş ChoCh mumunun kapanışı. Safe stop: kutunun dibi ya da dokunuştan sonraki en dip iğne (manipülasyon iğnesi) hangisi aşağıdaysa.
-5. Hedef grubun kuralı: **TP1 = girişten 1× formasyon boyu** (%50 kapat, stop girişe), **TP2 = 2× formasyon boyu**.
+5. Hedef grubun kuralı: **girişten 2× formasyon boyu** (`KUTU_CIKIS=boyyarim` ile TP1 1× boyda %50 + stop girişe, TP2 2× boy).
 
 Geri test (100 coin, 2020-2026, `kutu_arastirma.py`):
 
@@ -208,6 +208,10 @@ Geri test (100 coin, 2020-2026, `kutu_arastirma.py`):
 | 1d + kutu içi confirme | 925 | +0,19R (+0,32 / +0,12) | +0,11R | -0,01R | +0,08R |
 | Kutu içi şartı olmadan (4h + filtre) | 2.363 | +0,06R | | -0,02R | |
 | 1h / 2h / 6h kutu içi | | -0,07 / -0,07 / -0,18R | | | |
+
+Ek kural taraması (2. ve 3. dönüşler, ChoCh süresi, kutu içi toleransı, stop yeri, 1d filtresi, çıkış türleri, 8h/12h/3d, pivot 3/3 ve 8/8; ~260 kombinasyon, seçim 2020-23, sınama 2024-26): 2024-26'da da tutan iyileştirme çıkmadı, kurallar aynı kaldı. Çıkışta tamamı 2× boyda (b2) iki dönemde de en iyisi.
+
+**Portföy testi** (canlı kodun kendisiyle, 100 coin 2020-2026, en fazla 20 açık, coin başına bir): 1.333 işlem, işlem başı +0,18R; yıllık toplam R: 2020 +8, 2021 +81, 2022 +26, 2023 +14, 2024 -14, 2025 +78, 2026 +47. İşlem başı risk %0,5'te en büyük düşüş ~%19, %1'de ~%35, %2'de ~%59. Önerilen risk %0,5-1 (`KASA` ve `RISK_YUZDE` ile mesajda pozisyon büyüklüğü yazılır).
 
 Kutu içi confirme şartı 4h ve 1d'de sonucu belirgin iyileştiriyor; 1h-6h'de iyileştirmiyor. Fib 0.5 ve hacim onayı ek şart olarak denendi, işlem sayısını çok düşürüyor ve tutarlı fark yaratmıyor (eklenmedi).
 
