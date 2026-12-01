@@ -218,7 +218,7 @@ Geri test (`cakisma.py`, ilk 100 coin + kuralları görmemiş 100 coin daha, 202
 | SHORT (hepsi) | +0,11R | +0,12R |
 | Aynı yönde rastgele long / short | -0,06 / 0,00R | -0,09 / +0,02R |
 
-Tüm zaman dilimleri birlikte (30m..1d) en iyisi: SHORT ilk 100 coin +0,13R, yeni 100 coin +0,13R; LONG +0,03 / +0,01R; toplam R sadece 30m/45m/1h'ye göre ~%37 daha fazla. Sadece 30m/45m/1h (gruptaki kripto botunun sinyal zaman dilimleri) ile SHORT: ilk 100 coin TP 1/2/3R +0,11R, 3R hedef +0,15R; yeni 100 coin +0,12R / +0,17R (aynı yönde rastgele +0,01..+0,04R). Tek TP 0,5R (`MUSTAFA_CIKIS=bot`, gruptaki botun yönetimi) başarı ~%71 ama işlem başı yalnızca +0,03R.
+Confirme zaman dilimi formasyona göre (`MUSTAFA_CONF=orantili`): 30m-4h çakışmaları 15m'de, 6h/12h/1d çakışmaları 1h'de, 1w 4h'de confirme edilir. 6h-1d çakışmaları 1h confirme ile +0,07R (her iki coin grubunda), 15m confirme ile yalnızca +0,01..+0,03R. Tüm zaman dilimleri birlikte (30m..1d) en iyisi: SHORT ilk 100 coin +0,13R, yeni 100 coin +0,13R; LONG +0,03 / +0,01R; toplam R sadece 30m/45m/1h'ye göre ~%37 daha fazla. Sadece 30m/45m/1h (gruptaki kripto botunun sinyal zaman dilimleri) ile SHORT: ilk 100 coin TP 1/2/3R +0,11R, 3R hedef +0,15R; yeni 100 coin +0,12R / +0,17R (aynı yönde rastgele +0,01..+0,04R). Tek TP 0,5R (`MUSTAFA_CIKIS=bot`, gruptaki botun yönetimi) başarı ~%71 ama işlem başı yalnızca +0,03R.
 
 ## MTF modeli (`MODEL=mtf`, BASLAT_MTF.bat)
 

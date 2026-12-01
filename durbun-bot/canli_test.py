@@ -283,6 +283,8 @@ class Cfg:
             self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
             # 1w -> 4h); 15m = hepsi 15 dk. Dokunuş/tetik/geri test süreleri confirme mumu sayısıyla ölçülür.
+            # Geri test (ilk 100 / yeni 100 coin, TP 1/2/3R): 6h-1d çakışmaları 1h confirme ile +0.07/+0.07R,
+            # 15m confirme ile +0.03/+0.01R; 30m-4h çakışmaları 15m confirme ile +0.09/+0.08R.
             self.mus_conf = os.getenv("MUSTAFA_CONF", "orantili").lower()  # 📌 plan mesajları (200 coinde günde ~35)
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
@@ -923,7 +925,7 @@ class Live:
         simdi = now_ms()
         yeni = 0
         with self._lock:
-            tetik = self.st.setdefault("mus_tetik", {}).get(symbol, 0)
+            mt = self.st.setdefault("mus_tetik", {})
             for a in range(len(forms)):
                 ta, tfa, da, la, ua, fa = forms[a]
                 for b in range(a + 1, len(forms)):
@@ -934,8 +936,9 @@ class Live:
                         continue
                     zl, zu = max(la, lb), min(ua, ub)
                     cf = mus_conf_tf(tfa, tfb, self.cfg.mus_conf)
-                    # son tetikten önce kurulan bölgeler geçersiz (aynı hareketi ikinci kez saymamak için)
-                    if zu <= zl or simdi - tb > 192 * data.INTERVAL_MS[cf] or tb <= tetik:
+                    # son tetikten önce kurulan bölgeler geçersiz (aynı hareketi ikinci kez saymamak için);
+                    # 15m ve 1h confirmeli kurulumlar birbirini engellemez (ayrı sayılır)
+                    if zu <= zl or simdi - tb > 192 * data.INTERVAL_MS[cf] or tb <= mt.get(f"{symbol}:{cf}", 0):
                         continue
                     key = f"mus:{symbol}:{tb}:{tfa}:{tfb}"
                     if key in self.st["seen"]:
@@ -1122,7 +1125,8 @@ class Live:
                     if cfg.notify_plan:
                         self.tg.send(msg_mustafa_plan(rec, s, cfg))
                 tt = s.extra.get("tetik")
-                onceki = self.st.setdefault("mus_tetik", {}).get(rec["symbol"], 0)
+                tkey = f"{rec['symbol']}:{rec['ltf']}"
+                onceki = self.st.setdefault("mus_tetik", {}).get(tkey, 0)
                 if "emir" not in rec["notified"] and (s.start <= onceki or (tt and tt <= onceki)):
                     log.info("%s: aynı coinde başka bir bölge zaten tetiklendi, atlandı", key)
                     del self.st["setups"][key]
@@ -1130,7 +1134,7 @@ class Live:
                 if (s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]
                         and s.up and cfg.mus_btc_long and not getattr(self, "_btc_up", False)):
                     log.info("%s: BTC düşüşte (4h EMA200 altı), long emri verilmedi", key)
-                    self.st["mus_tetik"][rec["symbol"]] = tt
+                    self.st["mus_tetik"][tkey] = tt
                     del self.st["setups"][key]
                     return
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]:
@@ -1138,11 +1142,11 @@ class Live:
                             if k2 != key and r["setup"].get("stage") == POZISYONDA]
                     if any(r["symbol"] == rec["symbol"] for r in acik) or len(acik) >= cfg.max_acik:
                         log.info("%s: açık işlem sınırı / aynı coinde açık işlem, emir verilmedi", key)
-                        self.st["mus_tetik"][rec["symbol"]] = tt
+                        self.st["mus_tetik"][tkey] = tt
                         del self.st["setups"][key]
                         return
                 if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
-                    self.st["mus_tetik"][rec["symbol"]] = tt
+                    self.st["mus_tetik"][tkey] = tt
                     neden = too_tight(rec["symbol"], s.H, s.stop, cfg.min_risk)
                     if neden:
                         log.info("%s atlandı: %s", key, neden)
