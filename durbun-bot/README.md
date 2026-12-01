@@ -173,6 +173,12 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
 İki modelde de (kalite ve kutu) pozisyon Mustafa'nın yönetimiyle izlenir: TP1 1R, TP2 2R, TP3 3R; her TP'de üçte bir kapatılır, TP1 gelince stop girişe çekilir (`HEDEFLER=1,2,3`). Geri test (kalite, 100 coin 2020-2026): başarı %53, işlem başı +0,08R. Eski hedef için `KALITE_CIKIS=boy` (başarı %34, +0,22R) ya da kutu modelinde `KUTU_CIKIS=boy`.
 
+## MTF modeli (`MODEL=mtf`, BASLAT_MTF.bat)
+
+Gruptaki altın botlarının (LEO 5dk / ORION 15dk) mantığı kriptoya uyarlandı: yön günlük trendden (coin ve BTC aynı yönde), giriş 15m dürbünden (sonraki mumun açılışı), stop son 6 adet 4h mumunun tepesi/dibi ötesi, TP 0,5/1/1,5/2R (her birinde 1/4), TP2'de stop girişe. En fazla 10 açık pozisyon, coin başına bir. Mesajlar botların biçiminde (`MTF #N – SEMBOL – SELL – 15DK`).
+
+Geri test (100 coin 2020-26, `mtf_test.py`): TP1'e ulaşma ~%67 (grubun oranı) ama işlem başı ~-0,03R; aynı kurallarla rastgele giriş de aynı sonucu veriyor. Altında (2025-12 → 2026-11) +0,03R. Karşılaştırma için çalıştırılır.
+
 ## Kutu modeli (`MODEL=kutu`)
 
 Grubun akışı: formasyon → kutu → fiyat kutuya döner → alt zaman diliminde ChoCh → giriş.

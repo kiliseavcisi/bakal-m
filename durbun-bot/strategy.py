@@ -288,6 +288,27 @@ def kutu_entry(s: Setup, m: Sequence[Candle], events: Sequence[StructureEvent], 
     return s
 
 
+def mtf_entry(s: Setup, m: Sequence[Candle], p: Params) -> Setup:
+    """Çoklu zaman dilimi (MTF) modeli: giriş, tetik mumunun kapanışından sonraki ilk alt-TF
+    mumunun açılışı. Stop kurulumda hesaplanmıştır (s.stop: son 4h mumlarının tepesi/dibi ötesi).
+    Hedef bilgi amaçlı 2R; yönetim manage_kademeli ile (TP 0.5/1/1.5/2R)."""
+    up = s.up
+    times = [c.time for c in m]
+    k = bisect.bisect_left(times, s.start)
+    if k >= len(m):
+        return s  # giriş mumu henüz kapanmadı/gelmedi
+    c = m[k]
+    s.entry = c.open
+    risk = (s.entry - s.stop) if up else (s.stop - s.entry)
+    if risk <= 0 or risk / s.entry > p.max_risk:
+        s.stage = RISK_BUYUK
+        return s
+    s.target = s.entry + p.tp_r * risk if up else s.entry - p.tp_r * risk
+    s.entry_time, s.entry_index = c.time, k
+    s.stage = POZISYONDA
+    return s
+
+
 def advance_to_entry(s: Setup, m15: Sequence[Candle], events: Sequence[StructureEvent],
                      p: Params, step_ms: int) -> Setup:
     """Kurulumu giriş anına kadar ilerletir (ya da bitirir/bekletir).

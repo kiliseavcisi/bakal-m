@@ -35,7 +35,7 @@ from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
-                      STOP, SURE, Params, kutu_entry, kutu_kenarlari, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
+                      STOP, SURE, Params, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
@@ -44,7 +44,7 @@ log = logging.getLogger("canli")
 HERE = Path(__file__).parent
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower()
-_EK = "_kutu" if MODEL_ADI == "kutu" else ""
+_EK = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf") else ""
 STATE_FILE = HERE / f"canli_state{_EK}.json"
 TRADES_FILE = HERE / f"canli_islemler{_EK}.csv"
 FIELDS = ["sembol", "yon", "durbun_zamani", "giris_zamani", "giris", "stop", "hedef",
@@ -202,6 +202,29 @@ class Cfg:
             self.formasyonlar = [f for f in csv("KUTU_FORMASYON", "durbun") if f in AD]
             for h in self.htfs:
                 self.ltf_map[h] = os.getenv("KUTU_LTF", "15m")
+        if self.model == "mtf":
+            # Altın botlarının (LEO/ORION) mantığı, kriptoda: yön günlük trendden (coin + BTC aynı yönde),
+            # giriş 15m dürbünden, stop son MTF_STOP_MUM adet 4h mumunun tepesi/dibi ötesi,
+            # TP 0.5/1/1.5/2R (her birinde 1/4 kapat), TP2'de stop girişe.
+            # Geri test (100 coin 2020-26): TP1 başarısı ~%67, işlem başı ~-0.03R (rastgele girişle aynı).
+            self.p.model = "mtf"
+            self.p.exit = "kademeli"
+            self.p.tp_adim = float(os.getenv("TP_ADIM", "0.5"))
+            self.p.kosu = False
+            self.p.tp_r = 2.0
+            self.p.max_risk = float(os.getenv("MAX_RISK", "0.15"))
+            self.p.kalite = False
+            self.p.denge = -1.0
+            self.p.trend = 0
+            self.min_risk = float(os.getenv("MIN_RISK", "0.003"))
+            self.kutu_gun = float(os.getenv("MTF_GUN", "10"))
+            self.mtf_stop_tf = os.getenv("MTF_STOP_TF", "4h")
+            self.mtf_stop_mum = int(os.getenv("MTF_STOP_MUM", "6"))
+            self.mtf_max = int(os.getenv("MTF_MAX_ACIK", "10"))
+            self.mtf_bekle_ms = int(float(os.getenv("MTF_BEKLE_SAAT", "4")) * 3_600_000)  # aynı coinde yeni sinyal arası
+            self.htfs = ["15m"]
+            self.ltf_map["15m"] = "15m"
+            self.formasyonlar = ["durbun"]
         if os.getenv("MODEL", "").lower() == "mustafa":
             # Mustafa'nın tarifi: onay hareketinin Fibonacci geri çekilmesinden limit giriş,
             # stop alıcıların (hareketin dibinin) altı, 1R'de stop girişe, hedefler 1-2-3R
@@ -213,7 +236,7 @@ class Cfg:
     def params(self, ltf: str) -> Params:
         """Alt zaman dilimine göre parametreler (en fazla 30 gün pozisyonda kalınır)."""
         p = Params(**{**self.p.__dict__})
-        gun = self.kutu_gun if self.model == "kutu" else 30
+        gun = self.kutu_gun if self.model in ("kutu", "mtf") else 30
         p.max_hold_bars = int(gun * 86_400_000 / data.INTERVAL_MS[ltf])
         p.ltf_ms = data.INTERVAL_MS[ltf]
         return p
@@ -283,6 +306,8 @@ def basarili(r: dict) -> bool:
 
 # ---------------------------------------------------------------- mesajlar
 def label(rec: dict) -> str:
+    if MODEL_ADI == "mtf":
+        return f"MTF #{rec.get('no', 0)}"
     return f"{rec.get('htf', '4h')} {AD[rec.get('formasyon', 'durbun')]}" + (" [kutu]" if MODEL_ADI == "kutu" else "")
 
 
@@ -334,6 +359,20 @@ def px(x: float) -> str:
     d = _decimals(x)
     s = f"{_round(x):.{d}f}"
     return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+def gunluk_yon(d: list) -> int:
+    """Son kapanmış günlük mumda trend: kapanış EMA50'nin üstünde ve EMA50 5 günde yükselmiş: +1;
+    tersi -1; aksi 0 (mtf_test.py ile aynı)."""
+    if len(d) < 60:
+        return 0
+    e, a, es = d[0].close, 2 / 51, []
+    for c in d:
+        e = e + a * (c.close - e)
+        es.append(e)
+    yan = (d[-1].close > es[-1]) - (d[-1].close < es[-1])
+    egim = (es[-1] > es[-6]) - (es[-1] < es[-6])
+    return yan if yan == egim else 0
 
 
 def too_tight(symbol: str, price: float, stop: float, min_pct: float) -> str:
@@ -403,9 +442,26 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
             f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
+def msg_mtf_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
+    """Gruptaki altın botlarıyla aynı biçim."""
+    yon = "🟢" if s.up else "🔴"
+    tps = "".join(f"🎯 TP{k}: {px(tp_price(s, k * cfg.p.tp_adim))}\n" for k in range(1, 5))
+    risk = abs(s.entry - s.stop)
+    return (f"{yon} <b>MTF #{rec.get('no', 0)} – {rec['symbol']} – {'BUY' if s.up else 'SELL'} – 15DK</b>\n\n"
+            f"📍 Giriş: {px(s.entry)}\n"
+            f"🛑 Stop: {px(s.stop)} (%{100 * risk / s.entry:.2f})\n\n"
+            + tps +
+            f"\nHer TP'de 1/4 kapat, TP2'de stopu girişe çek.\n"
+            f"Günlük trend + BTC aynı yönde · 15m dürbün · stop son {cfg.mtf_stop_mum} adet {cfg.mtf_stop_tf} mumunun "
+            f"{'dibi' if s.up else 'tepesi'}\n"
+            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
+
+
 def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     set_tick(rec['symbol'])
     up = s.up
+    if cfg.p.model == "mtf":
+        return msg_mtf_giris(rec, s, cfg)
     if cfg.p.model == "kutu":
         return msg_kutu_giris(rec, s, cfg)
     if cfg.p.model in ("hemen", "test"):
@@ -522,7 +578,11 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
     icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU",
             "KAYDIRMA": "✅ KAYDIRMALI STOP" if s.r > 0 else "➖ GİRİŞTE KAPANDI"}.get(
         s.stage, f"✅ KAPANDI ({s.stage} görüldü)")
-    if cfg.p.exit == "mustafa" and s.stage.startswith("TP"):
+    if cfg.p.model == "mtf" and s.stage.startswith("TP"):
+        icon = ("🎉 TP – İŞLEM BAŞARILI (TP4)" if s.stage == "TP4"
+                else f"✅ {s.stage} görüldü, kalanı girişte kapandı" if s.stage in ("TP2", "TP3")
+                else "➖ TP1 görüldü, kalanı stop oldu")
+    elif cfg.p.exit == "mustafa" and s.stage.startswith("TP"):
         k = int(s.stage[2:] or 0)
         icon = (f"✅ {s.stage} — tamamı kapandı" if k >= len(cfg.p.hedefler)
                 else f"✅ {s.stage} görüldü, kalanı girişte kapandı")
@@ -562,6 +622,12 @@ class Live:
         if now_ms() - self.st["last_scan"] < self.cfg.scan_ms and not yeni_mum:
             return
         self.st["htf_bucket"] = buckets
+        if self.cfg.model == "mtf":
+            try:
+                self._btc_yon = gunluk_yon(data.fetch("binance", "BTCUSDT", "1d", limit=120))
+            except Exception as ex:
+                log.error("BTC günlük verisi alınamadı: %s", ex)
+                self._btc_yon = 0
         if self.cfg.p.kalite:
             self._btc = {}
             for h in self.cfg.htfs:
@@ -608,8 +674,52 @@ class Live:
         if self.cfg.scan_notify:
             self.tg.send(f"🔎 <b>Tarama #{self.st['scan_count']}</b> · {summary}")
 
+    def _scan_mtf(self, symbol: str):
+        """MTF modeli: günlük trend (coin ve BTC aynı yönde) + son kapanan 15m'de trend yönünde dürbün.
+        Stop son N adet 4h mumunun tepesi/dibi ötesi. (yeni sinyal, 0, 0) döner."""
+        yon = getattr(self, "_btc_yon", 0)
+        if yon == 0:
+            return 0, 0, 0
+        try:
+            m = data.fetch("binance", symbol, "15m", limit=10)
+            if len(m) < 4 or now_ms() - (m[-1].time + 900_000) > 30 * 60_000:
+                return 0, 0, 0  # son kapanan mum eski (veri gecikmesi)
+            sig = detect(m[-4:], strict_wicks=self.cfg.strict)
+            if not sig or (1 if sig.direction == "UP" else -1) != yon:
+                return 0, 0, 0
+            if gunluk_yon(data.fetch("binance", symbol, "1d", limit=120)) != yon:
+                return 0, 0, 0
+            h4 = data.fetch("binance", symbol, self.cfg.mtf_stop_tf, limit=self.cfg.mtf_stop_mum + 2)[-self.cfg.mtf_stop_mum:]
+        except Exception as e:
+            with self._lock:
+                self._errors.append(f"{symbol} mtf: {str(e)[:120]}")
+            return 0, 0, 0
+        up = yon > 0
+        stop = min(c.low for c in h4) * 0.999 if up else max(c.high for c in h4) * 1.001
+        t_son = m[-1].time
+        key = f"mtf:{symbol}:{t_son}"
+        with self._lock:
+            son = self.st.setdefault("mtf_son", {}).get(symbol, 0)
+            if key in self.st["seen"] or t_son - son < self.cfg.mtf_bekle_ms:
+                return 0, 0, 0
+            acik = [r for r in self.st["setups"].values()]
+            if len(acik) >= self.cfg.mtf_max or any(r["symbol"] == symbol for r in acik):
+                return 0, 0, 0  # en fazla MTF_MAX_ACIK pozisyon, coin başına bir
+            self.st["seen"][key] = t_son
+            self.st["mtf_son"][symbol] = t_son
+            self.st["mtf_no"] = self.st.get("mtf_no", 0) + 1
+            s = Setup(direction=sig.direction, htf_step=900_000, start=t_son + 900_000,
+                      invalid=stop, height=0.0, line=m[-1].close, stop=stop)
+            self.st["setups"][key] = {
+                "symbol": symbol, "htf": "15m", "ltf": "15m", "formasyon": "durbun", "no": self.st["mtf_no"],
+                "durbun": t_son, "notified": [], "last": 0, "setup": to_dict(s)}
+            log.info("MTF %s %s stop %s", symbol, sig.direction, fmt(stop))
+        return 1, 0, 0
+
     def _scan_symbol(self, symbol: str, htf: str):
         """(yeni dürbün, yeni at nalı, kutuya dönen) sayıları."""
+        if self.cfg.model == "mtf":
+            return self._scan_mtf(symbol)
         look = self.cfg.p.expire_bars  # süresi dolmamış son dürbünleri de yakala
         try:
             need = look + 4 + max(25, 3 * self.cfg.p.trend, 300 if self.cfg.p.kalite else 0)  # göstergeler için geçmiş
@@ -764,7 +874,16 @@ class Live:
         if s.stage != POZISYONDA:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height, line=s.line)
-            if p.model == "kutu":
+            if p.model == "mtf":
+                base.stop = s.stop
+                s = mtf_entry(base, m, p)
+                if s.stage == POZISYONDA:
+                    neden = too_tight(rec["symbol"], s.entry, s.stop, cfg.min_risk)
+                    if neden:
+                        log.info("%s atlandı: %s", key, neden)
+                        del self.st["setups"][key]
+                        return
+            elif p.model == "kutu":
                 s = kutu_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, stop_tipi=cfg.kutu_stop)
                 if s.stage == CHOCH_BEKLENIYOR and "dokunus" not in rec["notified"]:
                     rec["notified"].append("dokunus")
@@ -821,7 +940,7 @@ class Live:
                     del self.st["setups"][key]
                     return
                 self.tg.send(msg_entry(rec, s, cfg))
-                rec["last"] = s.entry_time
+                rec["last"] = s.entry_time - (1 if p.model == "mtf" else 0)  # mtf: giriş mumu da izlenir
                 if p.entry == "limit":
                     pass  # limitte giriş mumu stop kontrolü advance_to_entry içinde yapıldı
             elif s.stage not in ACTIVE and s.stage not in (HEDEF, STOP):
@@ -887,7 +1006,7 @@ def _dosyalar() -> None:
     """.env okunduktan sonra modele göre durum/işlem dosyalarını seç."""
     global MODEL_ADI, STATE_FILE, TRADES_FILE
     MODEL_ADI = os.getenv("MODEL", "").strip().lower()
-    ek = "_kutu" if MODEL_ADI == "kutu" else ""
+    ek = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf") else ""
     STATE_FILE = HERE / f"canli_state{ek}.json"
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
@@ -936,7 +1055,13 @@ def main() -> None:
         print(live.summary())
         return
 
-    if cfg.model == "kutu":
+    if cfg.model == "mtf":
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MTF modeli</b> (altın botlarının mantığı)\n"
+                f"Yön: günlük trend + BTC aynı yönde · giriş: 15m dürbün · stop: son {cfg.mtf_stop_mum} adet "
+                f"{cfg.mtf_stop_tf} mumunun tepesi/dibi\n"
+                f"TP 0.5/1/1.5/2R, her TP'de 1/4 kapat, TP2'de stop girişe · tarama 15 dk'da bir\n"
+                f"📊 {stats_line()}")
+    elif cfg.model == "kutu":
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>KUTU modeli</b>\n"
                 f"{', '.join(cfg.htfs)} {', '.join(AD[f] for f in cfg.formasyonlar)} (kalite filtresi) → "
                 f"kutuya dönüş → {cfg.ltf_map[cfg.htfs[0]]} ChoCh → giriş\n"
