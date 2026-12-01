@@ -336,12 +336,13 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
     s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
     s.stage = KUTU_BEKLENIYOR
     times = [c.time for c in m]
+    adim = (m[1].time - m[0].time) if len(m) > 1 else 900_000
     i0 = bisect.bisect_left(times, s.start)
     son = s.start + dokunus_ms
     k = next((i for i in range(i0, len(m)) if m[i].time < son and
               ((m[i].low <= yakin) if up else (m[i].high >= yakin))), None)
     if k is None:
-        if m and m[-1].time + 900_000 >= son:
+        if m and m[-1].time + adim >= son:
             s.stage = KUTU_YOK
         return s
     if k < aralik_mum:

@@ -280,7 +280,10 @@ class Cfg:
             # Geri test TP 1/2/3R (ilk 100 / yeni 100 coin): 30m..1d SHORT +0.13/+0.13R, LONG +0.03/+0.01R;
             # sadece 30m/45m/1h SHORT +0.11/+0.12R. 1w test edilmedi (kullanıcı isteğiyle eklendi).
             self.mus_tfs = csv("MUSTAFA_TFS", "30m,45m,1h,2h,4h,6h,12h,1d,1w")
-            self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"  # 📌 plan mesajları (200 coinde günde ~35)
+            self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"
+            # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
+            # 1w -> 4h); 15m = hepsi 15 dk. Dokunuş/tetik/geri test süreleri confirme mumu sayısıyla ölçülür.
+            self.mus_conf = os.getenv("MUSTAFA_CONF", "orantili").lower()  # 📌 plan mesajları (200 coinde günde ~35)
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
             self.formasyonlar = ["durbun", "nal"]
@@ -435,6 +438,22 @@ def boyut_satiri(s: Setup, cfg: "Cfg") -> str:
             f"(kasanın %{cfg.risk_yuzde:g}'i) · en az {max(1, poz / cfg.kasa):.1f}x kaldıraç")
 
 
+_TF_MS = {"30m": 1_800_000, "45m": 2_700_000, "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000,
+          "6h": 21_600_000, "12h": 43_200_000, "1d": 86_400_000, "1w": 604_800_000}
+
+
+def mus_conf_tf(tfa: str, tfb: str, mod: str) -> str:
+    """Mustafa modeli: confirme zaman dilimi, çakışan iki formasyondan büyüğüne göre."""
+    if mod != "orantili":
+        return "15m"
+    big = max(_TF_MS.get(tfa, 0), _TF_MS.get(tfb, 0))
+    if big <= 14_400_000:
+        return "15m"   # 30m, 45m, 1h, 2h, 4h
+    if big <= 86_400_000:
+        return "1h"    # 6h, 12h, 1d
+    return "4h"        # 1w
+
+
 def topla(m: list, step: int) -> list:
     """Kısa mumları step uzunluğunda (epoch'a hizalı) mumlara toplar; sadece tam (kapanmış) mumlar."""
     from pattern import Candle
@@ -549,7 +568,7 @@ def msg_mustafa_plan(rec: dict, s: Setup, cfg: "Cfg") -> str:
     yon = "SHORT" if not s.up else "LONG"
     return (f"📌 <b>#{rec['symbol']}.P {yon} planı</b>\n"
             f"{rec.get('tfler', '')} formasyon kutuları çakışıyor: bölge {px(lo)}–{px(hi)}$ (fiyat bölgeye geldi)\n"
-            f"15 dk'da <b>{px(s.H)}$ {'altında' if not s.up else 'üstünde'}</b> kapanış verir ve PULLBACK gelirse "
+            f"{rec.get('ltf', '15m')}'de <b>{px(s.H)}$ {'altında' if not s.up else 'üstünde'}</b> kapanış verir ve PULLBACK gelirse "
             f"{'short' if not s.up else 'long'}lanacak. Alarm: {px(s.H)}$\n"
             f"{tv(rec['symbol'])} · <i>henüz işlem yok</i>")
 
@@ -563,8 +582,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} (bölgenin {'altı' if s.up else 'üstü'})\n"
             + _mus_tps(s, cfg, s.H) +
             f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
-            f"\n{label(rec)} · 15m kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi\n"
-            f"⏱ 6 saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
+            f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi\n"
+            f"⏱ {24 * data.INTERVAL_MS.get(rec.get('ltf', '15m'), 900_000) // 3_600_000} saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
             f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
@@ -914,8 +933,9 @@ class Live:
                     if tfb == tfa or db != da or da not in self.cfg.directions:
                         continue
                     zl, zu = max(la, lb), min(ua, ub)
+                    cf = mus_conf_tf(tfa, tfb, self.cfg.mus_conf)
                     # son tetikten önce kurulan bölgeler geçersiz (aynı hareketi ikinci kez saymamak için)
-                    if zu <= zl or simdi - tb > 48 * 3_600_000 or tb <= tetik:
+                    if zu <= zl or simdi - tb > 192 * data.INTERVAL_MS[cf] or tb <= tetik:
                         continue
                     key = f"mus:{symbol}:{tb}:{tfa}:{tfb}"
                     if key in self.st["seen"]:
@@ -925,7 +945,7 @@ class Live:
                     s = Setup(direction=da, htf_step=900_000, start=tb, invalid=zl if up else zu,
                               height=zu - zl, line=zu if up else zl)
                     self.st["setups"][key] = {
-                        "symbol": symbol, "htf": f"{tfa}+{tfb}", "ltf": "15m", "formasyon": fb, "tfler": f"{tfa}+{tfb}",
+                        "symbol": symbol, "htf": f"{tfa}+{tfb}", "ltf": cf, "formasyon": fb, "tfler": f"{tfa}+{tfb}",
                         "durbun": tb, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s bölge %s-%s (%s+%s)", symbol, da, fmt(zl), fmt(zu), tfa, tfb)
                     yeni += 1
@@ -1096,7 +1116,7 @@ class Live:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height, line=s.line)
             if p.model == "cakisma":
-                s = cakisma_entry(base, m, p)
+                s = cakisma_entry(base, m, p, dokunus_ms=192 * ltf_ms)
                 if s.stage == CHOCH_BEKLENIYOR and "plan" not in rec["notified"]:
                     rec["notified"].append("plan")
                     if cfg.notify_plan:
