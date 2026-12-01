@@ -200,7 +200,7 @@ class Cfg:
             self.kutu_stop = os.getenv("KUTU_STOP", "kutu").lower()
             # tüm zaman dilimleri: formasyon -> confirme (ChoCh) zaman dilimi
             self.htfs = csv("KUTU_HTFS", "1h,2h,4h,6h,12h,1d,1w")
-            self.formasyonlar = [f for f in csv("KUTU_FORMASYON", "durbun") if f in AD]
+            self.formasyonlar = [f for f in csv("KUTU_FORMASYON", "durbun,nal") if f in AD]
             for h in self.htfs:
                 if h not in data.INTERVAL_MS:
                     sys.exit(f"Desteklenmeyen zaman dilimi: {h}")
