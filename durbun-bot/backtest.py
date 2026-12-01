@@ -41,7 +41,8 @@ from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, adva
                       manage_choch_exit, manage_hedefler, manage_kademeli, manage_position, manage_yarim, manage_trail, mfe_r, new_setup, risk_pct)
 from structure import structure_events
 
-H4 = 4 * 3600 * 1000
+H4 = 4 * 3600 * 1000  # formasyon zaman dilimi (--htf ile değişir; adı tarihsel)
+HTF_AD = ["4h"]
 M15 = 15 * 60 * 1000
 
 
@@ -87,7 +88,7 @@ def compute_breadth(root: Path, n: int) -> dict:
     """Her üst TF mumu için: coinlerin kaçta kaçı kapanışta EMA(n)'nin altında."""
     tot: dict = {}
     below: dict = {}
-    for f in sorted((root / "4h").glob("*.parquet")):
+    for f in sorted((root / HTF_AD[0]).glob("*.parquet")):
         cs = load(f)
         if len(cs) <= n:
             continue
@@ -103,7 +104,7 @@ def compute_breadth(root: Path, n: int) -> dict:
 
 
 def compute_btc(root: Path) -> dict:
-    cs = load(root / "4h" / "BTC.parquet")
+    cs = load(root / HTF_AD[0] / "BTC.parquet")
     out, e, a = {}, cs[0].close, 2 / 201
     for i, c in enumerate(cs):
         e = c.close if i == 0 else e + a * (c.close - e)
@@ -356,6 +357,7 @@ def main() -> None:
     ap.add_argument("--boy", type=float, default=2.0, help="exit=boy için dürbün boyu katı")
     ap.add_argument("--last", type=int, default=100, help="özet için son N işlem")
     ap.add_argument("--csv", help="tüm işlemleri CSV'ye yaz")
+    ap.add_argument("--htf", default="4h", help="formasyon zaman dilimi; veri {klasör}/{htf}/COIN.parquet")
     ap.add_argument("--coins", help="virgülle; boşsa klasördeki hepsi")
     args = ap.parse_args()
 
@@ -370,6 +372,9 @@ def main() -> None:
                max_risk=args.max_risk, stop_kapanis=args.stop_kapanis, acil_stop=args.acil_stop,
                stop_buffer=args.stop_buffer)
     root = Path(args.data_dir)
+    global H4
+    HTF_AD[0] = args.htf
+    H4 = {"1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "1d": 24}[args.htf] * 3600 * 1000
     if p.rejim:
         BREADTH.update(compute_breadth(root, p.rejim_ema))
     if p.kalite:
@@ -379,7 +384,7 @@ def main() -> None:
                            "geri_test_yok", "geri_test_bozuldu", "acik", "islem"], 0)
     trades: list[Trade] = []
     for coin in coins:
-        h4, m15 = load(root / "4h" / f"{coin}.parquet"), load(root / "15m" / f"{coin}.parquet")
+        h4, m15 = load(root / HTF_AD[0] / f"{coin}.parquet"), load(root / "15m" / f"{coin}.parquet")
         t = simulate(coin, h4, m15, p, stats)
         print(f"{coin}: {len(t)} işlem")
         trades += t
