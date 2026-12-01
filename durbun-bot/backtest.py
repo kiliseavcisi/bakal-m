@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from filters import cmf, key_levels, near_level, rsi, volume_ratio
-from pattern import Candle, detect, detect_nal, is_star, nal_box
+from pattern import Candle, Signal, detect, detect_nal, is_star, nal_box
 from strategy import (ACTIVE, POZISYONDA, SURE, Params, advance_test_entry, advance_to_entry, box_setup, close_trade,
                       market_entry,
                       manage_choch_exit, manage_hedefler, manage_kademeli, manage_position, manage_yarim, manage_trail, mfe_r, new_setup, risk_pct)
@@ -80,6 +80,7 @@ def fmt_t(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M")
 
 
+_RNG = __import__("random").Random(7)
 BREADTH: dict = {}
 BTC_UP: dict = {}  # zaman -> BTC 4h kapanışı EMA200 üstünde mi  # zaman -> 100 coinin EMA altındaki oranı (genel piyasa düşüş genişliği)
 
@@ -147,7 +148,16 @@ def simulate(coin: str, h4: list[Candle], m15: list[Candle], p: Params, stats: d
     cmfs = cmf(h4) if p.denge >= 0 else None
 
     for i in range(3, len(h4)):
-        sig = detect_nal(h4[i - 3:i + 1]) if p.formasyon == "nal" else detect(h4[i - 3:i + 1])
+        if p.formasyon == "rastgele":
+            # karşılaştırma: renk/gövde şartı olmayan rastgele 4 mum, rastgele yön; çizgi dürbündeki gibi
+            if _RNG.random() >= 0.05:
+                continue
+            w = h4[i - 3:i + 1]
+            up = _RNG.random() < 0.5
+            line = min(w[0].body_top, w[3].body_top) if up else max(w[0].body_bottom, w[3].body_bottom)
+            sig = Signal("UP" if up else "DOWN", line, tuple(w))
+        else:
+            sig = detect_nal(h4[i - 3:i + 1]) if p.formasyon == "nal" else detect(h4[i - 3:i + 1])
         if not sig:
             continue
         if p.yildiz and not is_star(h4[max(0, i - 13):i + 1], sig):
@@ -322,7 +332,7 @@ def main() -> None:
                     help="hedef = sabit R hedef, choch = hedef yok, ters ChoCh/BOS'ta çık, "
                          "boy = hedef dürbün boyunun --boy katı")
     ap.add_argument("--yildiz", action="store_true", help="Sabah/Akşam Yıldızı filtresi")
-    ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal"],
+    ap.add_argument("--formasyon", default="durbun", choices=["durbun", "nal", "rastgele"],
                     help="durbun ya da nal (at nalı kutusuna dönüşte ChoCh + geri test)")
     ap.add_argument("--nal-mod", default="kutu", choices=["kutu", "hemen"],
                     help="kutu = kutuya dönüşte ChoCh, hemen = oluşur oluşmaz ChoCh (dürbün gibi)")

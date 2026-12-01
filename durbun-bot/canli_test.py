@@ -104,7 +104,10 @@ class Cfg:
         self.formasyonlar = [f for f in csv("FORMASYONLAR", "durbun,nal") if f in AD]
         self.nal_gun = int(os.getenv("NAL_GUN", "60"))
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
-        self.scan_notify = os.getenv("SCAN_NOTIFY", "1") == "1"
+        # tarama özeti: hata = sadece veri alınamazsa (+ açılıştaki ilk tarama), 1 = her taramada, 0 = hiç
+        self.scan_notify = os.getenv("SCAN_NOTIFY", "hata").strip().lower()
+        self.notify_kutu = os.getenv("NOTIFY_KUTU", "0") == "1"  # kutu modeli: 📦 kutuya dönüş mesajları
+        self.gunluk = os.getenv("GUNLUK_OZET", "1") == "1"        # her gece önceki günün özeti
         self.directions = {d.upper() for d in csv("DIRECTIONS", "UP,DOWN")}
         self.strict = os.getenv("STRICT_WICKS", "0") == "1"
         self.every = int(os.getenv("CHECK_EVERY_SECONDS", "60"))
@@ -686,8 +689,15 @@ class Live:
             log.error("Verilerin çoğu alınamadı. Binance bağlantısını kontrol et "
                       "(.env içine BINANCE_BASE=https://data-api.binance.vision eklemeyi dene). Örnek: %s",
                       self._errors[0])
-        if self.cfg.scan_notify:
+        ilk = not getattr(self, "_ilk_tarama_bildirildi", False)
+        cok_hata = errs > len(jobs) // 2
+        if (self.cfg.scan_notify in ("1", "evet") or ilk
+                or (self.cfg.scan_notify == "hata" and cok_hata
+                    and now_ms() - self.st.get("hata_bildirim", 0) > 3_600_000)):
+            if cok_hata:
+                self.st["hata_bildirim"] = now_ms()
             self.tg.send(f"🔎 <b>Tarama #{self.st['scan_count']}</b> · {summary}")
+            self._ilk_tarama_bildirildi = True
 
     def _scan_mtf(self, symbol: str):
         """MTF modeli: günlük trend (coin ve BTC aynı yönde) + son kapanan 15m'de trend yönünde dürbün.
@@ -906,7 +916,7 @@ class Live:
                                bekle_mum=cfg.kutu_bekle(rec.get("htf", "4h")))
                 if s.stage == CHOCH_BEKLENIYOR and "dokunus" not in rec["notified"]:
                     rec["notified"].append("dokunus")
-                    if cfg.notify_choch:
+                    if cfg.notify_choch and cfg.notify_kutu:
                         self.tg.send(msg_kutu_dokunus(rec, s, cfg))
             elif p.model == "hemen":
                 s = market_entry(base, m, p, rec.get("atr", 0.0))
@@ -1035,7 +1045,28 @@ class Live:
     def tick(self) -> None:
         self.scan()
         self.update()
+        self.gunluk_ozet()
         save_state(self.st)
+
+    def gunluk_ozet(self) -> None:
+        """Yerel saatle gün değişince önceki günün kapanan işlemlerini ve açık işlemleri gönder."""
+        if not self.cfg.gunluk:
+            return
+        bugun = datetime.now(self.cfg.tz).date()
+        onceki = self.st.get("gun")
+        self.st["gun"] = bugun.isoformat()
+        if onceki is None or onceki == bugun.isoformat():
+            return
+        dun = datetime.fromisoformat(onceki).strftime("%d.%m")
+        rows = [r for r in read_trades() if (r.get("cikis_zamani") or "").startswith(dun)]
+        acik = [r for r in self.st["setups"].values() if r["setup"].get("stage") == POZISYONDA]
+        satir = "".join(f"  {r['sembol']} {r.get('periyot', '')} {'LONG' if r['yon'] == 'UP' else 'SHORT'}: "
+                        f"{r['sonuc']} {float(r['r']):+.2f}R\n" for r in rows) or "  kapanan işlem yok\n"
+        acik_txt = ", ".join(f"{r['symbol']} {'L' if r['setup']['direction'] == 'UP' else 'S'}" for r in acik) or "yok"
+        top = sum(float(r["r"]) for r in rows)
+        self.tg.send(f"🗓 <b>Günlük özet {dun}</b> · {MODEL_ADI or 'kalite'} modeli\n"
+                     f"Kapanan {len(rows)} işlem, toplam <b>{top:+.2f}R</b>\n{satir}"
+                     f"Açık işlemler ({len(acik)}): {acik_txt}\n📊 {stats_line()}")
 
     def summary(self) -> str:
         by = {}

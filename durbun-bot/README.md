@@ -122,6 +122,7 @@ python canli_test.py --rapor    # sonuç özeti
 2. Bu klasörde **KURULUM.bat** dosyasına çift tıkla. Token'ı yapıştır, Telegram'da botuna Başlat'a bas, Enter'a bas.
 3. **BASLAT.bat** dosyasına çift tıkla. Açılan siyah pencere açık kaldıkça bot çalışır.
 4. Sonuç özeti için **RAPOR.bat** dosyasına çift tıkla.
+   Üç modeli birden açmak için **HEPSINI_BASLAT.bat** (kalite, kutu ve MTF ayrı pencerelerde).
 5. Kutu modelini de denemek için **BASLAT_KUTU.bat** dosyasına çift tıkla. İkinci bir pencere açılır; iki model aynı anda çalışabilir. Kutu modeli kendi dosyalarını kullanır (`canli_state_kutu.json`, `canli_islemler_kutu.csv`).
 
 ## At nalı
@@ -175,6 +176,7 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 - **Zamanlama:** bot her dakika başının 3 saniye sonrasında çalışır; sadece kapanmış mumlara bakar. Formasyon/ChoCh kararı mum kapanışından en geç ~1 dakika sonra gelir.
 - **TP/stop takibi:** açık işlemler 1 dakikalık mumlarla izlenir; TP/stop mesajı en geç ~1 dakika gecikir (kayıtlar yine iğneye göre doğru).
 - **Geç kalan sinyal:** bilgisayar uykudaysa ya da internet yoksa ve sinyal 20 dakikadan geç fark edilirse işleme alınmaz (bayat fiyattan giriş yok).
+- **Mesajlar:** tarama özeti sadece açılışta ve veri alınamazsa gelir (`SCAN_NOTIFY`); kutu modelinin 📦 ara mesajları kapalı (`NOTIFY_KUTU=1` ile açılır); her gece 🗓 günlük özet gelir.
 - **Sınırlar:** model başına en fazla 20 açık işlem, coin başına bir.
 - **Durum dosyası** güvenli yazılır (elektrik kesilse de bozulmaz). Telegram sınırına takılan mesajlar bekleyip tekrar gönderilir.
 
@@ -205,6 +207,8 @@ python formasyon_kutu_test.py VERI --htf 4h --stop kutu --kalite
 ```
 
 ## Kalite modeli (`MODEL=kalite`): araştırmayla bulunan model
+
+**Sağlamlık sınaması:** aynı filtreler ve aynı geri test girişiyle dürbün yerine rastgele 4 mum kullanıldığında da sonuç artıda (2× boy hedef: rastgele +0,16R, dürbün +0,22R; 2024-26: +0,17R / +0,19R). Kârın çoğu trend + BTC + geri çekilme + hacim + gövde çizgisine geri test girişinden geliyor; dürbün üstüne ~0,05R ekliyor. `python backtest.py VERI --model test --entry kapanis --kalite --formasyon rastgele`
 
 `arastirma.py` 2020'den beri 100 coinde oluşan her dürbün ve at nalının oluştuğu andaki özelliklerini ve sonucunu çıkarır. Kurallar sadece 2020–2023 verisine bakılarak seçildi, 2024–2026'da dokunulmadan sınandı.
 
