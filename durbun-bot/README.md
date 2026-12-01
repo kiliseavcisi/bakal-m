@@ -116,6 +116,14 @@ python canli_test.py --rapor    # sonuç özeti
 - Her zaman diliminin kendi alt zaman dilimi var: 1h→5m, 2h→15m, 4h→15m, 6h→30m, 12h→1h, 1d→1h.
 - `RAPOR.bat` sonuçları zaman dilimine göre de ayırır.
 
+## Oracle Cloud'da 7/24 çalıştırma (ücretsiz sunucu)
+
+Bilgisayarın kapalıyken de çalışsın diye bot Oracle Cloud'un ücretsiz sunucusuna kurulabilir. Ayrıntılı adımlar: [sunucu/ORACLE.md](sunucu/ORACLE.md). Sunucuda tek komut:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/kiliseavcisi/bakal-m/ccr-d745af46-qu42aj/durbun-bot/sunucu/kurulum.sh)
+```
+
 ## Windows'ta en kolay kurulum (komut yazmadan)
 
 1. python.org'dan Python'u kur. Kurarken **"Add Python to PATH"** kutusunu işaretle.

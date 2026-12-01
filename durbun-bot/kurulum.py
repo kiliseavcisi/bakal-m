@@ -85,13 +85,14 @@ def main() -> None:
     print("\n3) Ayarlar kaydedildi (.env dosyası).")
 
     sent = api(token, "sendMessage", chat_id=chat_id,
-               text="✅ Kurulum tamam! Botu başlatmak için BASLAT.bat dosyasına çift tıkla.")
+               text="✅ Kurulum tamam! " + ("Botu başlatmak için BASLAT.bat dosyasına çift tıkla."
+                                          if sys.platform.startswith("win") else "Bot sunucuda başlatılıyor."))
     if sent.get("ok"):
         print("   Telegram'a deneme mesajı gönderildi, kontrol et.")
     else:
         print(f"   Deneme mesajı gönderilemedi: {sent}")
     print("\n" + "=" * 50)
-    print("   KURULUM BİTTİ. Şimdi BASLAT.bat'a çift tıkla.")
+    print("   KURULUM BİTTİ." + (" Şimdi BASLAT.bat'a çift tıkla." if sys.platform.startswith("win") else ""))
     print("=" * 50)
 
 
