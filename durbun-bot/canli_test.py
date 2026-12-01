@@ -139,6 +139,9 @@ class Cfg:
         self.model = os.getenv("MODEL", "").strip().lower() or "kalite"
         self.min_risk = float(os.getenv("MIN_RISK", "0.004"))
         self.kalite_hacim = True
+        self.max_acik = int(os.getenv("MAX_ACIK", "20"))       # aynı anda en fazla açık pozisyon
+        self.gec_dk = int(os.getenv("GEC_KALMA_DK", "20"))     # sinyal bundan geç fark edilirse işleme alınmaz
+        self.yonetim_1m = os.getenv("YONETIM_1M", "1") == "1"  # pozisyon TP/stop takibi 1 dakikalık mumlarla
         self.kutu_stop = "kutu"
         if self.model == "kalite":
             # Araştırmayla bulunan model (100 coin, 2020-2026, her yıl artıda):
@@ -277,7 +280,9 @@ def save_state(st: dict) -> None:
     st["used_choch"] = st["used_choch"][-5000:]
     old = now_ms() - 30 * 86_400_000
     st["seen"] = {k: v for k, v in st["seen"].items() if v > old}
-    STATE_FILE.write_text(json.dumps(st, indent=1))
+    tmp = STATE_FILE.with_suffix(".tmp")  # yarım yazılmış dosya kalmasın (elektrik/çökme)
+    tmp.write_text(json.dumps(st, indent=1))
+    os.replace(tmp, STATE_FILE)
 
 
 def to_dict(s: Setup) -> dict:
@@ -303,9 +308,10 @@ def stats_line() -> str:
         return "Henüz kapanan işlem yok."
     n = len(rows)
     w = sum(basarili(r) for r in rows)
+    kar = sum(float(r["r"]) > 0 for r in rows)
     tot = sum(float(r["r"]) for r in rows)
-    return (f"Toplam {n} işlem · Başarılı {w} · Stop {n - w} · Başarı %{100 * w / n:.1f} · "
-            f"Toplam {tot:+.2f}R (işlem başı {tot / n:+.2f}R)")
+    return (f"Toplam {n} işlem · <b>{tot:+.2f}R</b> (işlem başı {tot / n:+.2f}R) · "
+            f"kârda kapanan %{100 * kar / n:.0f} · TP1 gören %{100 * w / n:.0f} (grubun başarı tanımı)")
 
 
 def basarili(r: dict) -> bool:
@@ -846,7 +852,10 @@ class Live:
             return
         for _, rec in items:
             rec.setdefault("htf", "4h"), rec.setdefault("ltf", "15m")
-        need = sorted({(rec["symbol"], rec["ltf"]) for _, rec in items})
+        need = {(rec["symbol"], rec["ltf"]) for _, rec in items}
+        if self.cfg.yonetim_1m:
+            need |= {(rec["symbol"], "1m") for _, rec in items if rec["setup"].get("stage") == POZISYONDA}
+        need = sorted(need)
         with ThreadPoolExecutor(self.cfg.workers) as ex:
             got = dict(zip(need, ex.map(lambda j: self._fetch_ltf(*j), need)))
         for key, rec in items:
@@ -854,7 +863,7 @@ class Live:
             if candles is None:
                 continue
             try:
-                self._step(key, rec, candles)
+                self._step(key, rec, candles, got.get((rec["symbol"], "1m")))
             except Exception:
                 log.exception("%s işlenemedi", key)
 
@@ -865,7 +874,7 @@ class Live:
             log.debug("%s %s alınamadı: %s", symbol, ltf, e)
             return None
 
-    def _step(self, key: str, rec: dict, m: list) -> None:
+    def _step(self, key: str, rec: dict, m: list, m1: list | None = None) -> None:
         cfg = self.cfg
         p = cfg.params(rec["ltf"], rec.get("htf", ""))
         s = from_dict(rec["setup"])
@@ -949,8 +958,26 @@ class Live:
                     log.info("%s atlandı: %s", key, neden)
                     del self.st["setups"][key]
                     return
+                acilis = p.model in ("mtf", "hemen")  # giriş mumun açılışında mı (yoksa kapanışında mı)
+                sinyal_ani = s.entry_time + ltf_ms  # girişin fark edilebileceği an (mum kapanışı)
+                if now_ms() - sinyal_ani > cfg.gec_dk * 60_000:
+                    log.info("%s: sinyal %d dk geç fark edildi (bot kapalı/bağlantı yok), işleme alınmadı",
+                             key, (now_ms() - sinyal_ani) // 60_000)
+                    del self.st["setups"][key]
+                    return
+                acik = [r for k2, r in self.st["setups"].items()
+                        if k2 != key and r["setup"].get("stage") == POZISYONDA]
+                if any(r["symbol"] == rec["symbol"] for r in acik):
+                    log.info("%s: %s'de zaten açık işlem var, atlandı", key, rec["symbol"])
+                    del self.st["setups"][key]
+                    return
+                if len(acik) >= cfg.max_acik:
+                    log.info("%s: en fazla %d açık işlem sınırı, atlandı", key, cfg.max_acik)
+                    del self.st["setups"][key]
+                    return
                 self.tg.send(msg_entry(rec, s, cfg))
-                rec["last"] = s.entry_time - (1 if p.model == "mtf" else 0)  # mtf: giriş mumu da izlenir
+                # pozisyon takibi girişten itibaren: açılış girişlerinde giriş mumunun kendisi de izlenir
+                rec["last"] = s.entry_time - 1 if acilis else s.entry_time + ltf_ms - 1
                 if p.entry == "limit":
                     pass  # limitte giriş mumu stop kontrolü advance_to_entry içinde yapıldı
             elif s.stage not in ACTIVE and s.stage not in (HEDEF, STOP):
@@ -961,7 +988,14 @@ class Live:
                 return
 
         if s.stage == POZISYONDA:
-            new = [c for c in m if c.time > rec["last"]]
+            if m1:
+                # 1 dakikalık mumlar: TP/stop en geç ~1 dk içinde görülür. 1m verisinin kapsamadığı
+                # eski kısım (bot kapalıydıysa) alt TF mumlarıyla tamamlanır.
+                bas = m1[0].time
+                new = [c for c in m if c.time > rec["last"] and c.time + ltf_ms <= bas] + \
+                      [c for c in m1 if c.time > rec["last"]]
+            else:
+                new = [c for c in m if c.time > rec["last"]]
             if p.exit in ("kademeli", "mustafa"):
                 for k in (manage_hedefler if p.exit == "mustafa" else manage_kademeli)(s, new, p):
                     self.tg.send(msg_tp(rec, s, k, cfg))
@@ -1099,7 +1133,8 @@ def main() -> None:
             live.tick()
         except Exception:
             log.exception("Tur hatası")
-        time.sleep(cfg.every)
+        # bir sonraki dakika başının 3 sn sonrasına hizalan: mum kapanışları gecikmeden görülür
+        time.sleep(cfg.every - (time.time() % cfg.every) + 3)
 
 
 if __name__ == "__main__":

@@ -49,18 +49,31 @@ class Telegram:
         self.chat_ids = chat_ids
 
     def send(self, text: str) -> None:
+        """Gönder; Telegram sınırına (429) takılırsa bekleyip, ağ hatasında birkaç kez tekrar dener.
+        4096 karakterden uzun mesajlar bölünür."""
+        parcalar = [text[i:i + 4000] for i in range(0, len(text), 4000)] or [""]
         for cid in self.chat_ids:
-            try:
-                r = requests.post(
-                    f"{self.base}/sendMessage",
-                    json={"chat_id": cid, "text": text, "parse_mode": "HTML",
-                          "disable_web_page_preview": True},
-                    timeout=15,
-                )
-                if not r.ok:
-                    log.error("Telegram hatası (%s): %s", cid, r.text)
-            except requests.RequestException as e:
-                log.error("Telegram'a ulaşılamadı: %s", e)
+            for parca in parcalar:
+                for deneme in range(4):
+                    try:
+                        r = requests.post(
+                            f"{self.base}/sendMessage",
+                            json={"chat_id": cid, "text": parca, "parse_mode": "HTML",
+                                  "disable_web_page_preview": True},
+                            timeout=15,
+                        )
+                        if r.status_code == 429:
+                            bekle = r.json().get("parameters", {}).get("retry_after", 5)
+                            time.sleep(min(int(bekle) + 1, 60))
+                            continue
+                        if not r.ok:
+                            log.error("Telegram hatası (%s): %s", cid, r.text)
+                        break
+                    except requests.RequestException as e:
+                        if deneme == 3:
+                            log.error("Telegram'a ulaşılamadı: %s", e)
+                        else:
+                            time.sleep(3 * (deneme + 1))
 
     def print_chat_ids(self) -> None:
         r = requests.get(f"{self.base}/getUpdates", timeout=15)

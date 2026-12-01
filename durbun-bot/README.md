@@ -169,6 +169,15 @@ Gruptaki mesajlardan çıkarılan tarif:
 
 Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
+## Canlı çalışma ayrıntıları
+
+- **Veri:** mumlar Binance **vadeli** (USDT süresiz) piyasasından alınır, mesajlardaki `.P` paritelerle aynı fiyat. Vadeli API'ye ulaşılamazsa bot kendiliğinden spot veriye geçer (`BINANCE_PIYASA=spot` ile baştan spot).
+- **Zamanlama:** bot her dakika başının 3 saniye sonrasında çalışır; sadece kapanmış mumlara bakar. Formasyon/ChoCh kararı mum kapanışından en geç ~1 dakika sonra gelir.
+- **TP/stop takibi:** açık işlemler 1 dakikalık mumlarla izlenir; TP/stop mesajı en geç ~1 dakika gecikir (kayıtlar yine iğneye göre doğru).
+- **Geç kalan sinyal:** bilgisayar uykudaysa ya da internet yoksa ve sinyal 20 dakikadan geç fark edilirse işleme alınmaz (bayat fiyattan giriş yok).
+- **Sınırlar:** model başına en fazla 20 açık işlem, coin başına bir.
+- **Durum dosyası** güvenli yazılır (elektrik kesilse de bozulmaz). Telegram sınırına takılan mesajlar bekleyip tekrar gönderilir.
+
 ## Mustafa'nın yönetimi (varsayılan çıkış)
 
 İki modelde de (kalite ve kutu) pozisyon Mustafa'nın yönetimiyle izlenir: TP1 1R, TP2 2R, TP3 3R; her TP'de üçte bir kapatılır, TP1 gelince stop girişe çekilir (`HEDEFLER=1,2,3`). Geri test (kalite, 100 coin 2020-2026): başarı %53, işlem başı +0,08R. Eski hedef için `KALITE_CIKIS=boy` (başarı %34, +0,22R) ya da kutu modelinde `KUTU_CIKIS=boy`.

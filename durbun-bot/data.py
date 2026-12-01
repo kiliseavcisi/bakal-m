@@ -13,6 +13,55 @@ from pattern import Candle
 def _base() -> str:
     return os.getenv("BINANCE_BASE", "https://api.binance.com").rstrip("/")
 
+
+def _fbase() -> str:
+    return os.getenv("BINANCE_FUTURES_BASE", "https://fapi.binance.com").rstrip("/")
+
+
+# Sinyaller vadeli (.P) paritelere göre yazılır; veri de vadeliden alınır.
+# BINANCE_PIYASA=spot ile spot veriye dönülür. Vadeli API'ye arka arkaya ulaşılamazsa
+# otomatik olarak spot veriye geçilir (log'a yazılır).
+_PIYASA = [os.getenv("BINANCE_PIYASA", "futures").strip().lower()]
+_FUT_HATA = [0]
+
+
+def piyasa() -> str:
+    return _PIYASA[0]
+
+
+def _get(url: str, params: dict | None = None, timeout: int = 15):
+    """İstek + Binance hız sınırı (429/418) için bekleyip bir kez daha deneme."""
+    for deneme in range(3):
+        r = requests.get(url, params=params, timeout=timeout)
+        if r.status_code in (429, 418) and deneme < 2:
+            time.sleep(min(60, int(r.headers.get("Retry-After", "5") or 5)))
+            continue
+        r.raise_for_status()
+        return r.json()
+    r.raise_for_status()
+
+
+def _vadeli_dene(f_fut, f_spot):
+    """Vadeli kaynağı dene; ulaşılamazsa (3 hata üst üste) spota geç."""
+    if _PIYASA[0] != "futures":
+        return f_spot()
+    try:
+        out = f_fut()
+        _FUT_HATA[0] = 0
+        return out
+    except requests.HTTPError as e:
+        if e.response is not None and e.response.status_code == 400:
+            raise  # parite vadelide yok vb.: spota düşme
+        hata = e
+    except requests.RequestException as e:
+        hata = e
+    _FUT_HATA[0] += 1
+    if _FUT_HATA[0] >= 3:
+        import logging
+        logging.getLogger("data").warning("Vadeli API'ye ulaşılamıyor (%s); SPOT veriye geçildi.", hata)
+        _PIYASA[0] = "spot"
+    return f_spot()
+
 STABLES = {"USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "EUR", "EURI", "AEUR",
            "USDE", "XUSD", "USD1", "BFUSD", "PAXG", "WBTC", "WBETH"}
 
@@ -42,7 +91,22 @@ def _only_closed(candles: List[Candle], interval: str) -> List[Candle]:
 
 
 def binance_universe(quote: str = "USDT", top_n: int = 100) -> List[str]:
-    """İşlem gören QUOTE paritelerini 24s hacme göre sırala, ilk top_n'i al."""
+    """İşlem gören QUOTE paritelerini 24s hacme göre sırala, ilk top_n'i al
+    (vadelide: süresiz USDT kontratları)."""
+    return _vadeli_dene(lambda: _universe_fut(quote, top_n), lambda: _universe_spot(quote, top_n))
+
+
+def _universe_fut(quote: str, top_n: int) -> List[str]:
+    info = _get(f"{_fbase()}/fapi/v1/exchangeInfo", timeout=30)
+    ok = {s["symbol"] for s in info["symbols"]
+          if s.get("contractType") == "PERPETUAL" and s.get("status") == "TRADING"
+          and s.get("quoteAsset") == quote and s.get("baseAsset") not in STABLES}
+    tickers = _get(f"{_fbase()}/fapi/v1/ticker/24hr", timeout=30)
+    vols = sorted(((float(t["quoteVolume"]), t["symbol"]) for t in tickers if t["symbol"] in ok), reverse=True)
+    return [s for _, s in vols[:top_n]]
+
+
+def _universe_spot(quote: str, top_n: int) -> List[str]:
     info = requests.get(f"{_base()}/api/v3/exchangeInfo",
                         params={"permissions": "SPOT"}, timeout=30).json()
     ok = set()
@@ -60,7 +124,8 @@ def binance_universe(quote: str = "USDT", top_n: int = 100) -> List[str]:
 
 def binance_ticks() -> dict:
     """Her parite için en küçük fiyat adımı (PRICE_FILTER tickSize)."""
-    info = requests.get(f"{_base()}/api/v3/exchangeInfo", timeout=30).json()
+    info = _vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/exchangeInfo", timeout=30),
+                        lambda: requests.get(f"{_base()}/api/v3/exchangeInfo", timeout=30).json())
     out = {}
     for s in info.get("symbols", []):
         for f in s.get("filters", []):
@@ -70,15 +135,12 @@ def binance_ticks() -> dict:
 
 
 def fetch_binance(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
-    r = requests.get(
-        f"{_base()}/api/v3/klines",
-        params={"symbol": symbol.upper(), "interval": interval, "limit": limit},
-        timeout=15,
-    )
-    r.raise_for_status()
+    params = {"symbol": symbol.upper(), "interval": interval, "limit": limit}
+    rows = _vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/klines", params),
+                        lambda: _get(f"{_base()}/api/v3/klines", params))
     candles = [
         Candle(int(k[0]), float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5]))
-        for k in r.json()
+        for k in rows
     ]
     return _only_closed(candles, interval)
 
