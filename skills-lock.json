@@ -155,6 +155,13 @@
       "skillPath": "skills/pricing/SKILL.md",
       "computedHash": "9bea1819645df0b2d95429ecb64745ef5d2940b0bb161a40131eae3db8222813"
     },
+    "reverse-api-engineer": {
+      "source": "kalil0321/reverse-api-engineer",
+      "commit": "5868caea31f0f50442a716a6a1a993f049a525a6",
+      "sourceType": "github",
+      "skillPath": "skills/reverse-api-engineer/SKILL.md",
+      "computedHash": "37d2215b77b9e66ffab6937d8d76289651825fd086428a84d336250d9242bc5a"
+    },
     "seo-audit": {
       "source": "coreyhaines31/marketingskills",
       "commit": "8fd2fcade2fd6629026e9dfe6d133b55b36968b9",
