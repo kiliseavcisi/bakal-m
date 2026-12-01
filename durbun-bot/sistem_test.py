@@ -98,7 +98,7 @@ def cikislar(d, e, stop, s, h, l, c, boy, ufuk, dolum):
 
 
 def coin(args):
-    path, htf, ltf, bekle, giris = args
+    path, htf, ltf, bekle, giris, pay = args
     df = pd.read_parquet(path, columns=["date", "open", "high", "low", "close"]).set_index("date").sort_index()
     btc = pd.read_parquet(path.parent / "BTC.parquet", columns=["date", "close", "open", "high", "low"]).set_index("date").sort_index()
     t, o, h, l, c = ornek(df, ltf)
@@ -111,6 +111,8 @@ def coin(args):
     ufuk = int(10 * 86_400_000 / ltf_ms) if htf != "1w" else int(30 * 86_400_000 / ltf_ms)
     tr, btr = gunluk_trend(df), gunluk_trend(btc)
     gun = lambda ms, s: s.asof(pd.Timestamp(ms, unit="ms", tz="UTC")) if len(s) else 0
+    pc = np.r_[c[0], c[:-1]]
+    A = pd.Series(np.maximum(h - l, np.maximum(abs(h - pc), abs(l - pc)))).ewm(alpha=1 / 14, adjust=False).mean().values
     cs = [Candle(int(t[i]), o[i], h[i], l[i], c[i]) for i in range(n)]
     ev = structure_events(cs, 5, 5, "close")
     ev_idx = np.array([e.index for e in ev])
@@ -159,10 +161,11 @@ def coin(args):
                     k_alt, k_ust = min(o[q], c[q]), h[q]
                 if k_ust - k_alt < 0.002 * c[j]:  # gövde çok ince: mumun tamamı
                     k_alt, k_ust = l[q], h[q]
-                stop = k_alt * 0.999 if d > 0 else k_ust * 1.001
+                # nefes payı: alt TF ATR'sinin "pay" katı kadar kutunun ötesi
+                stop = (k_alt - pay * A[j]) * 0.999 if d > 0 else (k_ust + pay * A[j]) * 1.001
                 lim = k_ust if d > 0 else k_alt
             else:
-                stop = (min(alt, ara) * 0.999) if d > 0 else (max(ust, ara) * 1.001)
+                stop = ((min(alt, ara) - pay * A[j]) * 0.999) if d > 0 else ((max(ust, ara) + pay * A[j]) * 1.001)
                 lim = yakin if giris == "ust" else (alt + ust) / 2
             if d * (lim - stop) <= 0:
                 continue
@@ -204,17 +207,18 @@ def main():
     ap.add_argument("--ltf", default="1h")
     ap.add_argument("--bekle", type=int, default=10)
     ap.add_argument("--giris", default="ust", choices=["ust", "orta", "ltf"])
+    ap.add_argument("--pay", type=float, default=0.0, help="stop nefes payı: alt TF ATR katı")
     ap.add_argument("--csv", default="")
     a = ap.parse_args()
     files = sorted((Path(a.veri) / "15m").glob("*.parquet"))
     rows = []
     with ProcessPoolExecutor() as ex:
-        for r in ex.map(coin, [(f, a.htf, a.ltf, a.bekle, a.giris) for f in files]):
+        for r in ex.map(coin, [(f, a.htf, a.ltf, a.bekle, a.giris, a.pay) for f in files]):
             rows += r
     D = pd.DataFrame(rows)
     if a.csv:
         D.to_csv(a.csv, index=False)
-    print(f"\n=== {a.htf} formasyon -> {a.ltf} confirme -> kutudan limit ({a.giris}) ===")
+    print(f"\n=== {a.htf} formasyon -> {a.ltf} confirme -> kutudan limit ({a.giris}), stop payı {a.pay:g} ATR ===")
     EX = ("r2", "b2", "m123", "grup")
     for ad, x in (("dürbün", D[D.form == "durbun"]), ("at nalı", D[D.form == "nal"]),
                   ("dürbün+nal, T+B (trend)", D[(D.form != "rastgele") & (D["T"] == 1) & (D.B == 1)]),
