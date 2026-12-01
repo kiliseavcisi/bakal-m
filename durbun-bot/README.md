@@ -201,7 +201,14 @@ Geri test (`cakisma.py`, ilk 100 coin + kuralları görmemiş 100 coin daha, 202
 | SHORT (TP 1/2/3R) | +0,09R | +0,11R |
 | LONG (3R hedef) | +0,02R (rastgele long -0,07) | 0,00R (rastgele long -0,09) |
 
-İki dönemde de (2020-23 / 2024-26) tutarlı. Long tarafı kendi başına sıfır olduğu için varsayılan sadece SHORT.
+İki dönemde de (2020-23 / 2024-26) tutarlı. Yön formasyondan gelir: yukarı formasyon long, aşağı formasyon short. Long'lar ancak BTC de yükselişteyken (4h kapanış EMA200 üstünde) kazandırıyor; bu yüzden long için BTC şartı var (`MUSTAFA_BTC_LONG=1`).
+
+| 30m/45m/1h, TP 1/2/3R | İlk 100 coin | Yeni 100 coin |
+|---|---|---|
+| LONG, BTC yükselişte | +0,08R (2020-23 +0,06 / 2024-26 +0,09) | +0,04R (+0,04 / +0,05) |
+| LONG, BTC düşüşte (alınmaz) | -0,05R | -0,06R |
+| SHORT (hepsi) | +0,11R | +0,12R |
+| Aynı yönde rastgele long / short | -0,06 / 0,00R | -0,09 / +0,02R |
 
 30m/45m/1h formasyonlarla (gruptaki kripto botunun sinyal zaman dilimleri) SHORT daha iyi: ilk 100 coin TP 1/2/3R +0,11R, 3R hedef +0,15R; yeni 100 coin +0,12R / +0,17R (aynı yönde rastgele +0,01..+0,04R). Tek TP 0,5R (`MUSTAFA_CIKIS=bot`, gruptaki botun yönetimi) başarı ~%71 ama işlem başı yalnızca +0,03R.
 

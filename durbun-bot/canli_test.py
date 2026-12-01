@@ -145,6 +145,7 @@ class Cfg:
         self.kutu_ic = False
         self.kutu_kalite_tf: set = set()
         self.notify_plan = False
+        self.mus_btc_long = False
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         # pozisyon büyüklüğü: KASA (USDT) verilirse giriş mesajına işlem başı RISK_YUZDE riskle miktar yazılır
         self.kasa = float(os.getenv("KASA", "0") or 0)
@@ -270,7 +271,10 @@ class Cfg:
             self.p.stop_kapanis = 0
             self.min_risk = float(os.getenv("MIN_RISK", "0.003"))
             self.kutu_gun = float(os.getenv("MUSTAFA_GUN", "10"))
-            yon = os.getenv("MUSTAFA_YON", "short").lower()
+            # yön formasyondan gelir (yukarı formasyon long, aşağı formasyon short). Long için BTC de
+            # yükselişte olmalı (4h kapanış EMA200 üstünde): geri testte BTC ters yöndeki longlar zararda.
+            yon = os.getenv("MUSTAFA_YON", "ikisi").lower()
+            self.mus_btc_long = os.getenv("MUSTAFA_BTC_LONG", "1") == "1"
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
             # formasyon zaman dilimleri: 30/45/60 dk (gruptaki kripto botunun sinyalleri gibi).
             # Geri test SHORT, TP 1/2/3R: 30m/45m/1h +0.11..+0.12R; 1h..1d +0.09..+0.11R
@@ -750,6 +754,15 @@ class Live:
         if now_ms() - self.st["last_scan"] < self.cfg.scan_ms and not yeni_mum:
             return
         self.st["htf_bucket"] = buckets
+        if self.cfg.model == "mustafa":
+            try:
+                b = data.fetch("binance", "BTCUSDT", "4h", limit=600)
+                e, a = b[0].close, 2 / 201
+                for c in b:
+                    e = e + a * (c.close - e)
+                self._btc_up = b[-1].close > e
+            except Exception as ex:
+                log.error("BTC 4h verisi alınamadı: %s", ex)
         if self.cfg.model == "mtf":
             try:
                 self._btc_yon = gunluk_yon(data.fetch("binance", "BTCUSDT", "1d", limit=120))
@@ -1093,6 +1106,12 @@ class Live:
                     log.info("%s: aynı coinde başka bir bölge zaten tetiklendi, atlandı", key)
                     del self.st["setups"][key]
                     return
+                if (s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]
+                        and s.up and cfg.mus_btc_long and not getattr(self, "_btc_up", False)):
+                    log.info("%s: BTC düşüşte (4h EMA200 altı), long emri verilmedi", key)
+                    self.st["mus_tetik"][rec["symbol"]] = tt
+                    del self.st["setups"][key]
+                    return
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]:
                     acik = [r for k2, r in self.st["setups"].items()
                             if k2 != key and r["setup"].get("stage") == POZISYONDA]
@@ -1342,7 +1361,9 @@ def main() -> None:
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MUSTAFA modeli</b> (çakışma + kırılım)\n"
                 f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
                 f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n"
-                f"Yön: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'} · stop bölgenin öbür ucu · "
+                f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
+                + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
+                + " · stop bölgenin öbür ucu · "
                 f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
     elif cfg.model == "mtf":
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MTF modeli</b> (altın botlarının mantığı)\n"

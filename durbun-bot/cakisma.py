@@ -33,9 +33,18 @@ def cik(d, e, stop, s, h, l, c, dolum=True):
         if k == 3: res = kar; break
     out["m123"] = (res if res is not None else kar + (3 - k) / 3 * son) - cost
     return out
+_btc = None
 def coin(path):
+    global _btc
     df = pd.read_parquet(path).set_index("date").sort_index()
     if len(df) < 20000: return []
+    if _btc is None:
+        b = pd.read_parquet(path.parent / "BTC.parquet").set_index("date").sort_index().resample("4h").agg(AGG).dropna()
+        _btc = (b.close > b.close.ewm(span=200, adjust=False).mean()).shift(1)
+    c4 = df.resample("4h").agg(AGG).dropna()
+    e50 = c4.close.ewm(span=50, adjust=False).mean()
+    coin_up = ((c4.close > e50) & (e50 > e50.shift(10))).shift(1)
+    coin_dn = ((c4.close < e50) & (e50 < e50.shift(10))).shift(1)
     t = (df.index.astype("int64") // 10**6).values
     o, h, l, c = (df[k].values for k in ("open", "high", "low", "close"))
     n = len(c)
@@ -94,7 +103,10 @@ def coin(path):
                 if (h[mm] >= stop) if d < 0 else (l[mm] <= stop): res = {k_: -1 - FEE * seviye / risk for k_ in ("r0.5","r1","r2","r3","m123")}
                 else: res = cik(d, seviye, stop, mm, h, l, c)
                 if not res: continue
-                ozel = dict(coin=path.stem, yon=d, stop_tipi=st_ad, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
+                ts_ = pd.Timestamp(t[j], unit="ms", tz="UTC")
+                bu = _btc.asof(ts_); cu = coin_up.asof(ts_); cd = coin_dn.asof(ts_)
+                ozel = dict(btc_ayni=int(bool(bu) == (d > 0)), coin_ayni=int(bool(cu) if d > 0 else bool(cd)),
+                            coin=path.stem, yon=d, stop_tipi=st_ad, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
                 rows.append(dict(form="mustafa", **ozel, **res))
                 rr = int(rng.integers(500, n - 1000)); rd = 1 if rng.random() < 0.5 else -1; re_ = o[rr]
                 rres = cik(rd, re_, re_ * (1 - rd * risk / seviye), rr, h, l, c, dolum=False)
