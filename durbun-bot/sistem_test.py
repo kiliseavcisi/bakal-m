@@ -7,6 +7,8 @@
      Bu arada fiyat kutunun 0.5 boy ötesine giderse iptal.
   4. ChoCh'tan sonra kutuya limit emir: "ust" = kutunun yakın kenarı, "orta" = kutunun ortası (meq).
      Emir 96 alt-TF mumu geçerli; dolmadan fiyat 3R kaçarsa iptal.
+     "ltf" = alt TF kutusu: confirme hareketinin başladığı dip/tepe mumu; limit üst kenarında,
+     stop altında (küçük stop).
   5. Stop = kutunun uzak kenarı ile dokunuştan sonraki en uç iğnenin ötesi (%0.1 pay).
 Çıkışlar (R, %0.1 komisyon): r1/r2/r3, b2 (girişten 2x formasyon boyu), m123 (Mustafa: 1/2/3R
 üçte bir, TP1'de stop girişe), grup (0.5/1/1.5/2R dörtte bir, TP2'de stop girişe).
@@ -148,8 +150,20 @@ def coin(args):
             ara = l[k:j + 1].min() if d > 0 else h[k:j + 1].max()
             if (ara < alt - 0.5 * boy) if d > 0 else (ara > ust + 0.5 * boy):
                 continue
-            stop = (min(alt, ara) * 0.999) if d > 0 else (max(ust, ara) * 1.001)
-            lim = yakin if giris == "ust" else (alt + ust) / 2
+            if giris == "ltf":
+                # alt TF kutusu: confirme hareketinin başladığı dip mumu (dokunuştan ChoCh'a kadarki en uç mum)
+                q = k + int(np.argmin(l[k:j + 1]) if d > 0 else np.argmax(h[k:j + 1]))
+                if d > 0:
+                    k_alt, k_ust = l[q], max(o[q], c[q])
+                else:
+                    k_alt, k_ust = min(o[q], c[q]), h[q]
+                if k_ust - k_alt < 0.002 * c[j]:  # gövde çok ince: mumun tamamı
+                    k_alt, k_ust = l[q], h[q]
+                stop = k_alt * 0.999 if d > 0 else k_ust * 1.001
+                lim = k_ust if d > 0 else k_alt
+            else:
+                stop = (min(alt, ara) * 0.999) if d > 0 else (max(ust, ara) * 1.001)
+                lim = yakin if giris == "ust" else (alt + ust) / 2
             if d * (lim - stop) <= 0:
                 continue
             risk = abs(lim - stop)
@@ -189,7 +203,7 @@ def main():
     ap.add_argument("--htf", default="1d")
     ap.add_argument("--ltf", default="1h")
     ap.add_argument("--bekle", type=int, default=10)
-    ap.add_argument("--giris", default="ust", choices=["ust", "orta"])
+    ap.add_argument("--giris", default="ust", choices=["ust", "orta", "ltf"])
     ap.add_argument("--csv", default="")
     a = ap.parse_args()
     files = sorted((Path(a.veri) / "15m").glob("*.parquet"))
