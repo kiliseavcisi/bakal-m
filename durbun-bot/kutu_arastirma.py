@@ -171,6 +171,38 @@ def coin(args):
             if res is None:
                 continue
             vol20 = V[i - 23:i - 3].mean()
+            # Mustafa: kutu içi confirme (kırılan seviye ve ChoCh kapanışı kutunun içinde)
+            kh = ust - alt
+            seviye_ic = int(alt - 0.1 * kh <= ch.level <= ust + 0.1 * kh)
+            kap_konum = d * (c[j] - (ust if d > 0 else alt)) / kh  # <=0: kapanış kutunun içinde
+            # fib 0.5: formasyonun ucu önceki 50 üst-mum dalgasının 0.4-0.6 geri çekilmesinde
+            w50 = slice(max(0, i - 53), i - 3)
+            fhi, flo = Hh[w50].max(), Ll[w50].min()
+            fib05 = 0
+            if fhi > flo:
+                ih, il = int(np.argmax(Hh[w50])), int(np.argmin(Ll[w50]))
+                if d > 0 and il < ih:
+                    fib05 = int(0.4 <= (fhi - lo) / (fhi - flo) <= 0.6)
+                elif d < 0 and ih < il:
+                    fib05 = int(0.4 <= (hi - flo) / (fhi - flo) <= 0.6)
+            # Mustafa: "kapanış ve testinden basacağız" -> kırılan seviyeye geri testte limit giriş
+            tres = None
+            lv = ch.level
+            if d * (lv - stop) > 0:
+                trisk = abs(lv - stop)
+                m1 = min(j + 21, n)
+                dol = (l[j + 1:m1] <= lv) if d > 0 else (h[j + 1:m1] >= lv)
+                kac = (h[j + 1:m1] >= lv + trisk) if d > 0 else (l[j + 1:m1] <= lv - trisk)
+                jd, jk = ilk(dol), ilk(kac)
+                if jd < len(dol) and jd <= jk and trisk >= 0.003 * lv:
+                    mm = j + 1 + jd
+                    if (l[mm] <= stop) if d > 0 else (h[mm] >= stop):
+                        tres = {k_: -1.0 - FEE * lv / trisk for k_ in ("m123", "b2", "r2")}
+                    else:
+                        r_ = cikislar(d, lv, stop, mm + 1, h, l, c, boy)
+                        if r_:
+                            tres = {k_: r_[k_] for k_ in ("m123", "b2", "r2")}
+            test = {f"t_{k_}": (tres[k_] if tres else np.nan) for k_ in ("m123", "b2", "r2")}
             ozellik = dict(
                 coin=path.stem, yon=d, t=int(t[j]), yil=datetime.fromtimestamp(t[j] / 1000, tz=timezone.utc).year,
                 T=int(d * (c4[q] - e50[q]) > 0 and d * (e50[q] - e50[q - 10]) > 0),
@@ -182,8 +214,9 @@ def coin(args):
                 derin=round(derin, 2), risk_pct=round(100 * risk / e, 2),
                 boy_atr=round(boy / Ah[i], 2), boy_R=round(boy / risk, 2),
                 kutu_boy=round((ust - alt) / boy, 2),
+                seviye_ic=seviye_ic, kap_konum=round(kap_konum, 2), fib05=fib05,
             )
-            rows.append(dict(form=form, **ozellik, **res))
+            rows.append(dict(form=form, **ozellik, **res, **test))
             rr = int(rng.integers(1000, n - 10))
             rd = 1 if rng.random() < 0.5 else -1
             re_ = o[rr]

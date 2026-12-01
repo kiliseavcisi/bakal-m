@@ -190,21 +190,26 @@ Gruptaki altın botlarının (LEO 5dk / ORION 15dk) mantığı kriptoya uyarland
 
 Geri test (100 coin 2020-26, `mtf_test.py`): TP1'e ulaşma ~%67 (grubun oranı) ama işlem başı ~-0,03R; aynı kurallarla rastgele giriş de aynı sonucu veriyor. Altında (2025-12 → 2026-11) +0,03R. Karşılaştırma için çalıştırılır.
 
-## Kutu modeli (`MODEL=kutu`)
+## Kutu modeli (`MODEL=kutu`): Mustafa'nın yöntemi
 
-Grubun akışı: formasyon → kutu → fiyat kutuya döner → alt zaman diliminde ChoCh → giriş.
+Video ve grup mesajlarındaki kurallar:
 
-1. Tüm zaman dilimlerinde dürbün ve at nalı: 1h, 2h, 4h, 6h, 12h, 1d (confirme 15m'de) ve 1w (confirme 4h'de); `KUTU_HTFS` ve `KUTU_FORMASYON` ile değiştirilebilir. At nalı kutusu: 4 mumun en düşük iğnesi → ortadaki mumların gövde üstü. Kalite filtresinin ilk üç şartı: coin trendi, BTC yönü, ılımlı geri çekilme.
-2. Kutu: yükselişte 4 mumun en düşük iğnesinden gövde çizgisine kadar, düşüşte tersi.
-3. Fiyat en fazla 12 adet 4h mumu içinde kutuya döner. Dönünce 📦 mesajı gelir.
-4. Dokunuştan sonra en fazla 12 saat içinde 15m'de formasyon yönünde ChoCh. Bu arada fiyat kutunun yarım formasyon boyu ötesine giderse iptal.
-5. Giriş ChoCh mumunun kapanışından. Stop kutunun dibi ya da dokunuştan sonraki en dip iğne (hangisi daha aşağıdaysa). Hedef girişten 2× formasyon boyu. En fazla 10 gün tutulur.
+1. 4h ve 1d'de dürbün veya at nalı (gövde ihlali yok) → kutu: yükselişte en düşük iğne → gövde çizgisi, düşüşte tersi. 4h'de ayrıca trend + BTC aynı yönde + ılımlı geri çekilme.
+2. Fiyat kutuya geri döner (4h: 12 mum, 1d: 10 gün içinde).
+3. **Confirme kutunun içinde:** 15m'de formasyon yönünde ChoCh; kırılan seviye kutunun içinde ve ChoCh mumu kutunun içinde kapanmalı. İlk ChoCh kutunun dışında gelirse kurulum iptal.
+4. Giriş ChoCh mumunun kapanışı. Safe stop: kutunun dibi ya da dokunuştan sonraki en dip iğne (manipülasyon iğnesi) hangisi aşağıdaysa.
+5. Hedef grubun kuralı: **TP1 = girişten 1× formasyon boyu** (%50 kapat, stop girişe), **TP2 = 2× formasyon boyu**.
 
-Geri test (100 coin, 2020–2026, %0,1 komisyon dahil): 2.127 işlem, işlem başı +0,09R (2020–23: +0,14R, 2024–26: +0,07R). Aynı stop mesafesiyle rastgele girişler −0,01R. Stop ChoCh mumuna konursa sonuç rastgeleden kötü çıkıyor, bu yüzden stop kutuda.
+Geri test (100 coin, 2020-2026, `kutu_arastirma.py`):
 
-```bash
-python formasyon_kutu_test.py VERI --htf 4h --stop kutu --kalite
-```
+| | İşlem | Tamamı 2× boyda | TP1 1× / TP2 2× boy | Mustafa 1/2/3R | Rastgele |
+|---|---|---|---|---|---|
+| 4h + filtre + kutu içi confirme | 529 | +0,19R (2020-23 +0,22 / 2024-26 +0,17) | +0,12R | +0,03R | +0,02R |
+| 1d + kutu içi confirme | 925 | +0,19R (+0,32 / +0,12) | +0,11R | -0,01R | +0,08R |
+| Kutu içi şartı olmadan (4h + filtre) | 2.363 | +0,06R | | -0,02R | |
+| 1h / 2h / 6h kutu içi | | -0,07 / -0,07 / -0,18R | | | |
+
+Kutu içi confirme şartı 4h ve 1d'de sonucu belirgin iyileştiriyor; 1h-6h'de iyileştirmiyor. Fib 0.5 ve hacim onayı ek şart olarak denendi, işlem sayısını çok düşürüyor ve tutarlı fark yaratmıyor (eklenmedi).
 
 ## Kalite modeli (`MODEL=kalite`): araştırmayla bulunan model
 

@@ -142,6 +142,8 @@ class Cfg:
         self.model = os.getenv("MODEL", "").strip().lower() or "kalite"
         self.min_risk = float(os.getenv("MIN_RISK", "0.004"))
         self.kalite_hacim = True
+        self.kutu_ic = False
+        self.kutu_kalite_tf: set = set()
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))       # aynı anda en fazla açık pozisyon
         self.gec_dk = int(os.getenv("GEC_KALMA_DK", "20"))     # sinyal bundan geç fark edilirse işleme alınmaz
         self.yonetim_1m = os.getenv("YONETIM_1M", "1") == "1"  # pozisyon TP/stop takibi 1 dakikalık mumlarla
@@ -192,8 +194,14 @@ class Cfg:
             self.p.model = "kutu"
             self.p.kalite = True
             self.kalite_hacim = False  # test T+B+P ile yapıldı (hacim şartı yok)
-            # varsayılan Mustafa'nın yönetimi; KUTU_CIKIS=boy ile 2x formasyon boyu hedefi
-            self.p.exit = "boy" if os.getenv("KUTU_CIKIS", "mustafa").lower() == "boy" else "mustafa"
+            # çıkış: boyyarim (varsayılan, grubun "formasyon boyunun 2 katı" kuralı + Mustafa'nın yönetimi):
+            #   TP1 = girişten 1x formasyon boyu (%50 kapat, stop girişe), TP2 = 2x formasyon boyu
+            # boy = tamamı 2x boyda; mustafa = 1/2/3R'de üçte bir
+            # Geri test (4h T+B+P ve 1d, kutu içi confirme): boy +0.19R, boyyarim +0.11..+0.12R, mustafa ~0R
+            cik = os.getenv("KUTU_CIKIS", "boyyarim").lower()
+            self.p.exit = {"boy": "boy", "mustafa": "mustafa"}.get(cik, "boyhedef")
+            self.kutu_ic = os.getenv("KUTU_IC_CONFIRME", "1") == "1"   # confirme kutunun içinde
+            self.kutu_kalite_tf = set(csv("KUTU_KALITE_TF", "4h"))      # T+B+P filtresi bu TF'lerde
             self.p.boy_kat = float(os.getenv("BOY_KAT", "2"))
             self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
             self.p.stop_kapanis = 0
@@ -205,7 +213,8 @@ class Cfg:
             # geri testte işlem başı R aynı: +0.09R, başarı %35 yerine %25)
             self.kutu_stop = os.getenv("KUTU_STOP", "kutu").lower()
             # tüm zaman dilimleri: formasyon -> confirme (ChoCh) zaman dilimi
-            self.htfs = csv("KUTU_HTFS", "1h,2h,4h,6h,12h,1d,1w")
+            # geri testte kutu içi confirme 4h (T+B+P ile) ve 1d'de artıda; 1h/2h/6h ekside
+            self.htfs = csv("KUTU_HTFS", "4h,1d")
             self.formasyonlar = [f for f in csv("KUTU_FORMASYON", "durbun,nal") if f in AD]
             for h in self.htfs:
                 if h not in data.INTERVAL_MS:
@@ -452,12 +461,15 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
             + ("".join(f"TP {k} 🟢 {px(tp_price(s, r))}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
                + f"Her TP'de 1/{len(cfg.p.hedefler)} kapat, TP1 gelince stopu girişe çek\n"
                if cfg.p.exit == "mustafa" else
+               f"TP1 🟢 {px(s.entry + (1 if s.up else -1) * s.height)}$ (1× formasyon boyu ≈ {s.height / risk:.1f}R): %50 kapat, stopu girişe çek\n"
+               f"TP2 🟢 {px(s.entry + (1 if s.up else -1) * cfg.p.boy_kat * s.height)}$ ({cfg.p.boy_kat:g}× formasyon boyu): kalanı kapat\n"
+               if cfg.p.exit == "boyhedef" else
                f"Hedef 🟢 {px(s.target)}$ (formasyon boyunun {cfg.p.boy_kat:g} katı ≈ {abs(s.target - s.entry) / risk:.1f}R)\n"
                f"+1R: {px(tp_price(s, 1))}$ · +2R: {px(tp_price(s, 2))}$\n") +
-            f"\n{label(rec)} kutusu {px(alt)}–{px(ust)}$ → kutuya dönüş → {rec['ltf']} ChoCh "
+            f"\n{label(rec)} kutusu {px(alt)}–{px(ust)}$ → kutuya dönüş → kutu içinde {rec['ltf']} confirme (ChoCh) "
             f"({cfg.when(s.entry_time)})\n"
-            f"trend yönünde, BTC aynı yönde, geri çekilme sonrası\n"
-            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
+            + ("trend yönünde, BTC aynı yönde, geri çekilme sonrası\n" if rec.get("htf") in cfg.kutu_kalite_tf else "")
+            + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
 def msg_mtf_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
@@ -600,9 +612,9 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
         icon = ("🎉 TP – İŞLEM BAŞARILI (TP4)" if s.stage == "TP4"
                 else f"✅ {s.stage} görüldü, kalanı girişte kapandı" if s.stage in ("TP2", "TP3")
                 else "➖ TP1 görüldü, kalanı stop oldu")
-    elif cfg.p.exit == "mustafa" and s.stage.startswith("TP"):
+    elif cfg.p.exit in ("mustafa", "boyhedef") and s.stage.startswith("TP"):
         k = int(s.stage[2:] or 0)
-        icon = (f"✅ {s.stage} — tamamı kapandı" if k >= len(cfg.p.hedefler)
+        icon = (f"✅ {s.stage} — tamamı kapandı" if k >= (2 if cfg.p.exit == "boyhedef" else len(cfg.p.hedefler))
                 else f"✅ {s.stage} görüldü, kalanı girişte kapandı")
     return (f"{icon} — <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · {s.r:+.2f}R\n"
             f"Giriş <code>{fmt(s.entry)}</code> → çıkış <code>{fmt(s.exit_price)}</code> ({cfg.when(s.exit_time)})\n"
@@ -787,7 +799,8 @@ class Live:
             def uygun(sig, i):
                 """Alıcı/satıcı dengesi ve trend işlem yönünde mi? (i = 4. mumun sırası)"""
                 up = sig.direction == "UP"
-                if self.cfg.p.kalite and not kalite(sig, i):
+                if self.cfg.p.kalite and not (self.cfg.model == "kutu" and htf not in self.cfg.kutu_kalite_tf) \
+                        and not kalite(sig, i):
                     return False
                 if flow is not None and ((flow[i] <= self.cfg.p.denge) if up else (flow[i] >= -self.cfg.p.denge)):
                     return False
@@ -913,7 +926,7 @@ class Live:
                         return
             elif p.model == "kutu":
                 s = kutu_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, stop_tipi=cfg.kutu_stop,
-                               bekle_mum=cfg.kutu_bekle(rec.get("htf", "4h")))
+                               bekle_mum=cfg.kutu_bekle(rec.get("htf", "4h")), ic_confirme=cfg.kutu_ic)
                 if s.stage == CHOCH_BEKLENIYOR and "dokunus" not in rec["notified"]:
                     rec["notified"].append("dokunus")
                     if cfg.notify_choch and cfg.notify_kutu:
@@ -1142,7 +1155,10 @@ def main() -> None:
                 f"kutuya dönüş → {cfg.ltf_map[cfg.htfs[0]]} ChoCh → giriş\n"
                 f"Stop {'dönüşün dibi' if cfg.kutu_stop == 'dip' else 'kutunun dibi'}, "
                 + (f"Mustafa yönetimi: TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe"
-                   if cfg.p.exit == "mustafa" else f"hedef {cfg.p.boy_kat:g}× formasyon boyu") + f" · tarama {cfg.scan_ms // 60000} dk'da bir\n"
+                   if cfg.p.exit == "mustafa" else
+                   f"TP1 1× formasyon boyu (%50, stop girişe), TP2 {cfg.p.boy_kat:g}× formasyon boyu"
+                   if cfg.p.exit == "boyhedef" else f"hedef {cfg.p.boy_kat:g}× formasyon boyu")
+                + (" · confirme kutu içinde" if cfg.kutu_ic else "") + f" · tarama {cfg.scan_ms // 60000} dk'da bir\n"
                 f"📊 {stats_line()}")
     else:
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı\n"

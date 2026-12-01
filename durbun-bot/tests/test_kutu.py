@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pattern import Candle, detect  # noqa: E402
-from strategy import (KUTU_BEKLENIYOR, KUTU_YOK, POZISYONDA, Params,  # noqa: E402
+from strategy import (KUTU_BEKLENIYOR, KUTU_DISI, KUTU_YOK, POZISYONDA, Params,  # noqa: E402
                       kutu_entry, kutu_kenarlari, new_setup)
 from structure import structure_events  # noqa: E402
 from test_structure import leg  # noqa: E402
@@ -29,13 +29,13 @@ def ltf(start, pts):
     return out
 
 
-def kur(pts):
+def kur(pts, ic=False):
     sig = detect(dürbün())
     s = new_setup(sig, H4)
     m = ltf(s.start, pts)
     p = Params()
     p.max_risk = 0.5
-    return kutu_entry(s, m, structure_events(m, 5, 5, "close"), p), m
+    return kutu_entry(s, m, structure_events(m, 5, 5, "close"), p, ic_confirme=ic), m
 
 
 def test_kutu_kenarlari():
@@ -62,3 +62,13 @@ def test_sure_doldu():
     pts = [11.0, 11.5] * 40  # 12 adet 4h mumundan uzun süre kutuya dönmez
     s, _ = kur(pts)
     assert s.stage == KUTU_YOK
+
+
+def test_kutu_ici_confirme():
+    # aynı yol: ChoCh kapanışı (10.1) kutunun üstünde (9.8) -> Mustafa kuralına göre geçersiz
+    s, _ = kur([11.0, 10.6, 11.2, 9.5, 10.2, 9.2, 9.9, 9.4, 10.8, 10.5], ic=True)
+    assert s.stage == KUTU_DISI
+    # kutunun içinde yapı: dokunuş, daha düşük dip, kutu içinde kırılım ve kapanış -> giriş
+    s, m = kur([11.0, 10.6, 11.2, 9.0, 9.4, 8.6, 9.1, 8.8, 9.6, 9.3], ic=True)
+    assert s.stage == POZISYONDA
+    assert 7.0 <= s.choch.level <= 9.8 and m[s.entry_index].close <= 9.8

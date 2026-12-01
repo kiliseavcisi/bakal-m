@@ -86,6 +86,7 @@ GERI_TEST_BOZULDU = "geri_test_bozuldu"
 HEDEF, STOP, SURE, CHOCH_CIKIS = "HEDEF", "STOP", "SURE", "CHOCH_CIKIS"
 KUTU_BEKLENIYOR = "kutu_bekleniyor"  # model="kutu": fiyatın formasyon kutusuna dönmesi bekleniyor
 KUTU_YOK = "kutu_yok"  # süre içinde kutuya dönmedi
+KUTU_DISI = "kutu_disi"  # confirme kutunun dışında geldi (Mustafa: confirme kutu içinde aranır)
 ACTIVE = {KUTU_BEKLENIYOR, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, POZISYONDA}
 
 
@@ -232,7 +233,7 @@ def kutu_kenarlari(s: Setup) -> tuple:
 
 def kutu_entry(s: Setup, m: Sequence[Candle], events: Sequence[StructureEvent], p: Params,
                bekle_mum: int = 12, choch_mum: int = 48, gecersiz_kat: float = 0.5,
-               stop_pay: float = 0.001, stop_tipi: str = "kutu") -> Setup:
+               stop_pay: float = 0.001, stop_tipi: str = "kutu", ic_confirme: bool = False) -> Setup:
     """Kutu modeli (formasyon_kutu_test.py ile aynı kurallar):
       1. Formasyon kapanışından sonra en fazla bekle_mum üst-TF mumu içinde fiyat kutuya döner
          (yükselişte iğne kutunun üst kenarına iner).
@@ -270,6 +271,15 @@ def kutu_entry(s: Setup, m: Sequence[Candle], events: Sequence[StructureEvent], 
         return s
     j = ch.index
     c = m[j]
+    if ic_confirme:
+        # Mustafa: confirme kutunun İÇİNDE aranır. Kırılan seviye kutunun içinde (±%10 kutu boyu) ve
+        # ChoCh mumu kutunun içinde kapanmalı; ilk ChoCh kutu dışındaysa kurulum iptal.
+        kh = ust - alt
+        seviye_ic = alt - 0.1 * kh <= ch.level <= ust + 0.1 * kh
+        kapanis_ic = (c.close <= ust) if up else (c.close >= alt)
+        if not (seviye_ic and kapanis_ic):
+            s.stage = KUTU_DISI
+            return s
     s.choch = ch
     s.H = ch.level
     s.entry = c.close
