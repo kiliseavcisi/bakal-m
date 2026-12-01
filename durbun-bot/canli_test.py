@@ -274,7 +274,7 @@ class Cfg:
             # yön formasyondan gelir (yukarı formasyon long, aşağı formasyon short). Long için BTC de
             # yükselişte olmalı (4h kapanış EMA200 üstünde): geri testte BTC ters yöndeki longlar zararda.
             yon = os.getenv("MUSTAFA_YON", "ikisi").lower()
-            self.mus_btc_long = os.getenv("MUSTAFA_BTC_LONG", "1") == "1"
+            self.mus_btc_long = os.getenv("MUSTAFA_BTC_LONG", "0") == "1"
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
             # formasyon zaman dilimleri: 30/45/60 dk (gruptaki kripto botunun sinyalleri gibi).
             # Geri test SHORT, TP 1/2/3R: 30m/45m/1h +0.11..+0.12R; 1h..1d +0.09..+0.11R

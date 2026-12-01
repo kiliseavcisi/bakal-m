@@ -201,7 +201,7 @@ Geri test (`cakisma.py`, ilk 100 coin + kuralları görmemiş 100 coin daha, 202
 | SHORT (TP 1/2/3R) | +0,09R | +0,11R |
 | LONG (3R hedef) | +0,02R (rastgele long -0,07) | 0,00R (rastgele long -0,09) |
 
-İki dönemde de (2020-23 / 2024-26) tutarlı. Yön formasyondan gelir: yukarı formasyon long, aşağı formasyon short. Long'lar ancak BTC de yükselişteyken (4h kapanış EMA200 üstünde) kazandırıyor; bu yüzden long için BTC şartı var (`MUSTAFA_BTC_LONG=1`).
+İki dönemde de (2020-23 / 2024-26) tutarlı. Yön formasyondan gelir: yukarı formasyon long, aşağı formasyon short. Long'lar ancak BTC de yükselişteyken (4h kapanış EMA200 üstünde) kazandırıyor; varsayılan olarak yön sadece formasyondan alınır; istenirse long için BTC şartı açılabilir (`MUSTAFA_BTC_LONG=1`).
 
 | 30m/45m/1h, TP 1/2/3R | İlk 100 coin | Yeni 100 coin |
 |---|---|---|
