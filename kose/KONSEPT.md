@@ -32,8 +32,16 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
 - Sipariş: alıcı ≠ gönderen, teslim tarihi/saat, kart mesajı.
 - Veri modeli baştan **satıcı** alanıyla kurulacak (Faz 2'de çiçekçiler satıcı olacak).
 
-## Kritik açık sorular
-1. **Hediyede kapıda ödeme kimden alınacak?** Alıcıdan para istemek hediyede uygun değil. Seçenekler: kurye önce göndericiden tahsil eder · gönderici mağazaya/kuryeye öder · ilk etapta banka havalesi · yalnızca kendine siparişte kapıda ödeme.
-2. **Teslimat alanı:** ilk etapta sadece Priştine (aynı gün/ertesi gün) mi, tüm Kosova mı? Lokum ve kuru meyve dayanıklı ama çiçek ve çikolata değil.
-3. **Renk dili:** mavi-beyaz (bayrak) mı kalsın, yoksa görsellerdeki hediye dünyasına (bordo, şampanya, altın, mermer beyazı) mı geçelim?
-4. **Gıda mevzuatı:** Kosova'da gıda satışı için Gıda ve Veteriner Ajansı (AUV) kaydı/izni gerekebilir; doğrulanmadı, işletme açılışında kontrol edilmeli.
+## Kararlar (01.12.2026)
+- **Teslimat:** Wolt'un olduğu şehirlerde Wolt (şu an Priştine ve Ferizaj; şehir listesi admin'den), Kosova'nın diğer şehirleri kuryeyle 1–3 gün, Balkanlar (Arnavutluk, Kuzey Makedonya, Karadağ) 3–5 gün.
+- **Ödeme:** şimdilik kapıda ödeme; banka API'leri gelince kart. Kart seçeneği "yakında" olarak görünüyor.
+- **Lansman alanı:** Priştine + büyük şehirler.
+- **Renk dili:** hediye dünyası (bordo, şampanya, altın). Ayrıntı `DESIGN.md`.
+- **Oluşturucu:** hazır şablon + düzenle. Boş başlangıç da mümkün ("Krijo tabakanë").
+
+## Hâlâ açık
+1. **Hediyede kapıda ödeme:** prototipte gönderici uyarılıyor ("ödemeyi alıcı yapar"). Diaspora (Almanya, İsviçre vb.) büyük müşteri kitlesi olabilir ve nakit ödeyemez; kart ödemesi bu yüzden öncelikli olmalı.
+2. **Wolt Drive:** Kosova'da mağaza teslimat API'sinin açık olup olmadığı ve Wolt kuryesinin nakit tahsil edip edemediği Wolt'tan teyit edilmeli. API, teklif vermeden önce adresin teslimat alanında ve çalışma saatinde olduğunu kontrol etmeyi gerektiriyor.
+3. **Balkanlar'a gıda gönderimi:** gümrük ve gıda belgeleri; para birimleri (ALL, MKD) ve fiyatlar.
+4. **Gıda mevzuatı:** Kosova'da AUV kaydı/izni gerekebilir; doğrulanmadı.
+5. **Fiyatlar ve kargo ücretleri prototipte örnek:** tepsi 10–24 €, bölme 3–5,50 €, çiçek 2,50 €, Wolt 2,50 €, kurye 2 € (30 € üstü bedava), Balkan 6 €.

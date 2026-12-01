@@ -1,39 +1,39 @@
 # Kose — Tasarım Kararları
 
-Durum: onaylandı (renk yönü C "Qiell", geçici logo). Yazı tipi: önerilen eşleşme varsayıldı.
+Durum: hediye platformu konseptine geçildi (01.12.2026). Geçici logo korunuyor.
 
 ## Dil
 - Ana dil: Arnavutça (sq)
 - Ek diller: İngilizce (en), Türkçe (tr), Sırpça (sr — Latin/Kiril kararı açık)
 - Para birimi: EUR, biçim `49,90 €`
 
-## Renk (yön C — Qiell)
+## Renk (hediye dünyası — 01.12.2026'da C yönünün yerini aldı)
+Referans: `arastirma/referans/` görselleri (bordo kurdele, şampanya, altın tepsi, mermer).
+
 | Token | Değer | Kullanım |
 |---|---|---|
-| `--brand` | `#244aa5` | Bayrak mavisi. Butonlar, linkler, aktif durumlar |
-| `--ink` | `#0e1a33` | Metin, üst duyuru bandı |
-| `--ice` | `#eaf1fd` | Yumuşak zemin, ürün görsel arka planı |
-| `--white` | `#ffffff` | Sayfa zemini |
-| `--glow` | `linear-gradient(135deg, #244aa5, #5aa0ea)` | Sadece ana bant ışığı ve kampanya alanları |
-| `--gold` | `#c9a24a` | Çok küçük vurgu (ör. "E re" rozeti) |
+| `--brand` | `#6e1a2a` | Bordo. **Yalnızca aksiyon:** ana buton, link, seçili durum, üst bant |
+| `--ink` | `#2a1d20` | Metin |
+| `--white` | `#fffdf9` | Sayfa zemini (sıcak beyaz) |
+| `--ice` / `--ice-2` | `#f5ece1` / `#fbf7f1` | Şampanya yüzeyler, tepsi önizleme zemini |
+| `--gold` / `--gold-t` / `--gold-l` | `#a8812f` / `#76561a` / `#e3c98e` | Altın detay · altın **metin** (kontrastlı) · açık altın rozet |
+| `--line` | `#ebe1d6` | Çizgiler |
 
-Kural: gradyan yalnızca hero ve kampanya bloklarında. Butonlar düz mavi.
+Kurdele renkleri (ürün verisi, admin'den yönetilir): bordo `#6e1a2a`, şampanya `#d9bf93`, pudra `#d9a3a6`, fildişi `#efe6d6`.
 
-### Anlamsal renkler (Hepsiburada disiplininden uyarlandı)
-Mavi **yalnızca aksiyon** içindir (ana buton, link, aktif sekme, adet rozeti). Diğer anlamlar sabit renklerle:
-
-| Anlam | Token | Değer | Örnek |
-|---|---|---|---|
-| Kazanç, bedava kargo, başarı, doğrulandı | `--ok` | `#1f7a4d` | "Kursen 25,40 €", "Falas", "I verifikuar" |
-| Hata | `--err` | `#b42318` | form hataları |
-| Az stok, sipariş durumu | metin `#8a4b00`, zemin `#fff4e0` | — | "Vetëm 3 copë", "Në përgatitje" |
-| Favori | `--heart` | `#d6336c` | dolu kalp |
-| Puan yıldızı / "E re" rozeti | `--gold` | `#c9a24a` | ★ 4,6 |
+### Anlamsal renkler
+| Anlam | Token | Değer |
+|---|---|---|
+| Kazanç, bedava, doğrulandı | `--ok` | `#1f7a4d` |
+| Hata | `--err` | `#b42318` |
+| Uyarı / durum | metin `#7a4300`, zemin `#fff4e0` | — |
+| Favori | `--heart` | `#c2255c` |
 
 ## Yazı tipi
-- Başlık: Geologica (600/700)
-- Metin: Onest (400/500/600)
-- Gerekli alt kümeler: latin, latin-ext, cyrillic
+- Başlık: Playfair Display (500–700)
+- Metin: Onest (400–600)
+- Etiket / kart el yazısı: Great Vibes
+- Üçü de latin-ext ve kiril alt kümeleriyle yükleniyor.
 
 ## Logo (geçici)
 - Küçük harf "kose" + çanta işareti; sap = altı nokta (bayraktaki altı yıldız)
