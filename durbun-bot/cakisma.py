@@ -1,0 +1,111 @@
+"""Mustafa modeli (BCH örneği): çok zaman dilimli formasyon kutusu çakışması -> bölgeye dokunuş ->
+aralık dibinin/tepesinin 15m kapanışla kırılması -> kırılan seviyeye pullback'te limit giriş.
+  Kurulum: aynı yönde, farklı TF'lerde (1h,2h,4h,6h,12h,1d) 72 saat içinde oluşmuş iki formasyonun kutuları kesişir.
+  Dokunuş: kesişim bölgesine 48 saat içinde ilk dönüş (short: fiyat bölgenin altından gelip alt kenara değer).
+  Aralık seviyesi: dokunuştan önceki 24 saatin en düşük iğnesi (short) / en yüksek iğnesi (long).
+  Tetik: dokunuştan sonra 24 saat içinde 15m kapanış aralık seviyesinin ötesinde (bu arada bölgenin üstü kırılırsa iptal).
+  Giriş: 24 mum içinde kırılan seviyeye geri test (limit). Kaçarsa (1R) iptal.
+  Stop: A = bölge üstü (+%0.1), B = dokunuştan tetiğe kadarki en yüksek iğne (+%0.1).
+  Çıkış: r1/r2/r3 ve m123 (1/2/3R üçte bir, TP1'de stop girişe)."""
+import sys, numpy as np, pandas as pd
+from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
+sys.path.insert(0, str(Path(__file__).parent))
+from pattern import Candle, detect, detect_nal, nal_box
+FEE = 0.001; M = 900_000
+AGG = dict(open="first", high="max", low="min", close="last")
+TFS = {"1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 43200_000, "1D": 86400_000}
+def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
+def cik(d, e, stop, s, h, l, c, dolum=True):
+    risk = abs(e - stop); end = min(s + 960, len(c)); H, L = h[s:end], l[s:end]
+    if len(H) < 2: return None
+    fav = d * ((H if d > 0 else L) - e) / risk; adv = d * ((L if d > 0 else H) - e) / risk
+    if dolum: fav = fav.copy(); fav[0] = -np.inf
+    son = d * (c[end-1] - e) / risk; js = ilk(adv <= -1); cost = FEE * e / risk; out = {}
+    for r in (1.0, 2.0, 3.0):
+        jt = ilk(fav >= r); out[f"r{int(r)}"] = (r if jt < js else (-1 if js < len(H) else son)) - cost
+    kar, k, st, res = 0.0, 0, -1.0, None
+    for j in range(len(H)):
+        if adv[j] <= st: res = kar + (3 - k) / 3 * st; break
+        while k < 3 and fav[j] >= k + 1: k += 1; kar += k / 3; st = 0.0
+        if k == 3: res = kar; break
+    out["m123"] = (res if res is not None else kar + (3 - k) / 3 * son) - cost
+    return out
+def coin(path):
+    df = pd.read_parquet(path).set_index("date").sort_index()
+    if len(df) < 20000: return []
+    t = (df.index.astype("int64") // 10**6).values
+    o, h, l, c = (df[k].values for k in ("open", "high", "low", "close"))
+    n = len(c)
+    forms = []
+    for tf, step in TFS.items():
+        x = df.resample(tf).agg(AGG).dropna()
+        T = (x.index.astype("int64") // 10**6).values
+        cs = [Candle(int(T[i]), r.open, r.high, r.low, r.close) for i, (_, r) in enumerate(x.iterrows())]
+        for i in range(3, len(cs)):
+            w = cs[i-3:i+1]
+            for sig in (detect(w), detect_nal(w)):
+                if not sig: continue
+                lo, hi = min(q.low for q in w), max(q.high for q in w)
+                if sig in (detect_nal(w),) and detect_nal(w): a_, u_ = nal_box(sig)
+                else: a_, u_ = (lo, sig.line) if sig.direction == "UP" else (sig.line, hi)
+                forms.append((int(T[i]) + step, tf, 1 if sig.direction == "UP" else -1, a_, u_))
+    forms.sort()
+    rows = []; rng = np.random.default_rng(abs(hash(path.stem)) % 2**32); son_kur = -1
+    for a in range(len(forms)):
+        ta, tfa, da, la, ua = forms[a]
+        b = a + 1
+        while b < len(forms) and forms[b][0] - ta <= 72 * 3600_000:
+            tb, tfb, db, lb, ub = forms[b]; b += 1
+            if tfb == tfa or db != da: continue
+            zl, zu = max(la, lb), min(ua, ub)
+            if zu <= zl: continue
+            d = da
+            k0 = int(np.searchsorted(t, tb)); k1 = min(k0 + 192, n)
+            if k0 <= son_kur or k0 >= n - 300: continue
+            # dokunuş: short -> bölgenin alt kenarına (zl) yukarı doğru değme; long -> üst kenara (zu)
+            yakin = zl if d < 0 else zu
+            tk = ilk((h[k0:k1] >= yakin) if d < 0 else (l[k0:k1] <= yakin))
+            if tk >= k1 - k0: continue
+            k = k0 + tk
+            if k < 100: continue
+            seviye = l[k-96:k].min() if d < 0 else h[k-96:k].max()
+            if (seviye >= yakin) if d < 0 else (seviye <= yakin): continue
+            uzak = zu if d < 0 else zl
+            # tetik
+            j = None; ekst = h[k] if d < 0 else l[k]
+            for q in range(k, min(k + 96, n - 30)):
+                ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
+                if (c[q] > uzak) if d < 0 else (c[q] < uzak): break   # bölge kırıldı: iptal
+                if (c[q] < seviye) if d < 0 else (c[q] > seviye): j = q; break
+            if j is None: continue
+            son_kur = j
+            for st_ad, stop in (("A", uzak * (1.001 if d < 0 else 0.999)), ("B", ekst * (1.001 if d < 0 else 0.999))):
+                risk = abs(seviye - stop)
+                if risk < 0.003 * seviye or risk > 0.12 * seviye: continue
+                seg = slice(j + 1, min(j + 25, n))
+                dol = (h[seg] >= seviye) if d < 0 else (l[seg] <= seviye)
+                kac = (l[seg] <= seviye - risk) if d < 0 else (h[seg] >= seviye + risk)
+                jd, jk = ilk(dol), ilk(kac)
+                if jd >= len(dol) or jk < jd: continue
+                mm = j + 1 + jd
+                if (h[mm] >= stop) if d < 0 else (l[mm] <= stop): res = {k_: -1 - FEE * seviye / risk for k_ in ("r1","r2","r3","m123")}
+                else: res = cik(d, seviye, stop, mm, h, l, c)
+                if not res: continue
+                ozel = dict(coin=path.stem, yon=d, stop_tipi=st_ad, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
+                rows.append(dict(form="mustafa", **ozel, **res))
+                rr = int(rng.integers(500, n - 1000)); rd = 1 if rng.random() < 0.5 else -1; re_ = o[rr]
+                rres = cik(rd, re_, re_ * (1 - rd * risk / seviye), rr, h, l, c, dolum=False)
+                if rres: rows.append(dict(form="rastgele", **{**ozel, "yon": rd, "yil": int(pd.Timestamp(t[rr], unit="ms").year)}, **rres))
+            break
+    return rows
+if __name__ == "__main__":
+    rows = []
+    with ProcessPoolExecutor() as ex:
+        for r in ex.map(coin, sorted((Path(sys.argv[1]) / "15m").glob("*.parquet"))): rows += r
+    D = pd.DataFrame(rows); D.to_csv(sys.argv[2], index=False)
+    for st in ("A", "B"):
+        for f in ("mustafa", "rastgele"):
+            x = D[(D.stop_tipi == st) & (D.form == f)]
+            print(f"stop {st} {f:8s} n={len(x):5d} risk %{100*x.risk.median():.2f} | " + " ".join(
+                f"{k} {x[k].mean():+.3f}({x[x.yil<=2023][k].mean():+.2f}/{x[x.yil>=2024][k].mean():+.2f})" for k in ("r1","r2","r3","m123")))

@@ -5,6 +5,12 @@ set PY=python
 %PY% --version >nul 2>&1 || set PY=py
 echo KALITE modeli:
 %PY% canli_test.py --rapor
+if exist canli_islemler_mustafa.csv (
+  echo.
+  echo MUSTAFA modeli:
+  set MODEL=mustafa
+  %PY% canli_test.py --rapor
+)
 if exist canli_islemler_kutu.csv (
   echo.
   echo KUTU modeli:

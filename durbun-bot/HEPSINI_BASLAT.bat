@@ -6,8 +6,10 @@ if not exist .env (
   pause
   exit /b 1
 )
-echo Uc model ayri pencerelerde baslatiliyor: KALITE, KUTU, MTF.
+echo Dort model ayri pencerelerde baslatiliyor: KALITE, MUSTAFA, KUTU, MTF.
 start "KALITE modeli" cmd /c BASLAT.bat
+timeout /t 5 /nobreak >nul
+start "MUSTAFA modeli" cmd /c BASLAT_MUSTAFA.bat
 timeout /t 5 /nobreak >nul
 start "KUTU modeli" cmd /c BASLAT_KUTU.bat
 timeout /t 5 /nobreak >nul

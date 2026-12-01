@@ -184,6 +184,25 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
 İki modelde de (kalite ve kutu) pozisyon Mustafa'nın yönetimiyle izlenir: TP1 1R, TP2 2R, TP3 3R; her TP'de üçte bir kapatılır, TP1 gelince stop girişe çekilir (`HEDEFLER=1,2,3`). Geri test (kalite, 100 coin 2020-2026): başarı %53, işlem başı +0,08R. Eski hedef için `KALITE_CIKIS=boy` (başarı %34, +0,22R) ya da kutu modelinde `KUTU_CIKIS=boy`.
 
+## Mustafa modeli (`MODEL=mustafa`, BASLAT_MUSTAFA.bat): çakışma + kırılım
+
+Mustafa'nın paylaştığı kurulumlardan (ör. BCH 15mmeq): üst zaman dilimlerindeki formasyonların üst üste bindiği bölgeden dönüş ve aralık kırılımında pullback.
+
+1. 1h, 2h, 4h, 6h, 12h, 1d'de dürbün / at nalı. Farklı iki zaman diliminde, 72 saat içinde oluşmuş aynı yönlü iki formasyonun kutuları kesişirse bölge kurulur.
+2. Fiyat 48 saat içinde bölgeye döner (short: aşağıdan bölgenin alt kenarına).
+3. Aralık seviyesi: dokunuştan önceki 24 saatin en düşük iğnesi (short). 15m'de bu seviyenin altında kapanış = tetik (önce bölgenin üstünde kapanış olursa iptal).
+4. Kırılan seviyeye pullback'te limit emir (6 saat içinde dolmalı, 1R kaçarsa iptal). Stop bölgenin üstü. TP 1/2/3R, TP1'de stop girişe.
+
+Geri test (`cakisma.py`, ilk 100 coin + kuralları görmemiş 100 coin daha, 2020-2026; aynı yönde rastgele girişle karşılaştırma):
+
+| | İlk 100 coin | Yeni 100 coin |
+|---|---|---|
+| SHORT (3R hedef) | +0,12R (rastgele short +0,00) | +0,16R (rastgele short +0,04) |
+| SHORT (TP 1/2/3R) | +0,09R | +0,11R |
+| LONG (3R hedef) | +0,02R (rastgele long -0,07) | 0,00R (rastgele long -0,09) |
+
+İki dönemde de (2020-23 / 2024-26) tutarlı. Long tarafı kendi başına sıfır olduğu için varsayılan sadece SHORT.
+
 ## MTF modeli (`MODEL=mtf`, BASLAT_MTF.bat)
 
 Gruptaki altın botlarının (LEO 5dk / ORION 15dk) mantığı kriptoya uyarlandı: yön günlük trendden (coin ve BTC aynı yönde), giriş 15m dürbünden (sonraki mumun açılışı), stop son 6 adet 4h mumunun tepesi/dibi ötesi, TP 0,5/1/1,5/2R (her birinde 1/4), TP2'de stop girişe. En fazla 10 açık pozisyon, coin başına bir. Mesajlar botların biçiminde (`MTF #N – SEMBOL – SELL – 15DK`).

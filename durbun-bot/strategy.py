@@ -319,6 +319,79 @@ def mtf_entry(s: Setup, m: Sequence[Candle], p: Params) -> Setup:
     return s
 
 
+def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48 * 3_600_000,
+                  aralik_mum: int = 96, tetik_mum: int = 96, test_mum: int = 24) -> Setup:
+    """Mustafa modeli (çok zaman dilimli çakışma + kırılım), sistem_test/cakisma.py ile aynı kurallar.
+    Kurulum: farklı TF'lerdeki aynı yönlü iki formasyonun kutuları kesişir -> bölge.
+      s.start = ikinci formasyonun kapanışı; s.line = bölgenin yakın kenarı; s.invalid = uzak kenarı.
+    1. 48 saat içinde fiyat bölgenin yakın kenarına değer (short: aşağıdan yukarı).
+    2. Aralık seviyesi = dokunuştan önceki 96 mumun (24 saat) en düşük iğnesi (short) / en yüksek (long).
+    3. Dokunuştan sonra 96 mum içinde 15m kapanış seviyenin ötesinde = tetik. Önce bölgenin uzak kenarı
+       kapanışla kırılırsa iptal.
+    4. Kırılan seviyeye limit emir (stop = bölgenin uzak kenarı %0.1 ötesi). 24 mum içinde dolmalı;
+       dolmadan fiyat 1R kaçarsa iptal. Dolum mumunda stop görülürse STOP.
+    Hedef bilgi amaçlı 3R; yönetim manage_hedefler ile (TP 1/2/3R)."""
+    up = s.up
+    yakin, uzak = s.line, s.invalid
+    s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
+    s.stage = KUTU_BEKLENIYOR
+    times = [c.time for c in m]
+    i0 = bisect.bisect_left(times, s.start)
+    son = s.start + dokunus_ms
+    k = next((i for i in range(i0, len(m)) if m[i].time < son and
+              ((m[i].low <= yakin) if up else (m[i].high >= yakin))), None)
+    if k is None:
+        if m and m[-1].time + 900_000 >= son:
+            s.stage = KUTU_YOK
+        return s
+    if k < aralik_mum:
+        s.stage = IPTAL
+        return s
+    s.extra["dokunus"] = m[k].time
+    seviye = max(c.high for c in m[k - aralik_mum:k]) if up else min(c.low for c in m[k - aralik_mum:k])
+    if (seviye <= yakin) if up else (seviye >= yakin):
+        s.stage = IPTAL
+        return s
+    s.H = seviye
+    s.stage = CHOCH_BEKLENIYOR  # tetik (aralık kırılımı) bekleniyor
+    j = None
+    for q in range(k, min(k + tetik_mum, len(m))):
+        c = m[q]
+        if (c.close < uzak) if up else (c.close > uzak):
+            s.stage = IPTAL  # bölge kırıldı
+            return s
+        if (c.close > seviye) if up else (c.close < seviye):
+            j = q
+            break
+    if j is None:
+        if len(m) > k + tetik_mum:
+            s.stage = CHOCH_YOK
+        return s
+    s.extra["tetik"] = m[j].time
+    s.stop = uzak * (0.999 if up else 1.001)
+    risk = (seviye - s.stop) if up else (s.stop - seviye)
+    if risk < 0.003 * seviye or risk > p.max_risk * seviye:
+        s.stage = RISK_BUYUK
+        return s
+    s.stage = GERI_TEST_BEKLENIYOR
+    for q in range(j + 1, min(j + 1 + test_mum, len(m))):
+        c = m[q]
+        if (c.low <= seviye) if up else (c.high >= seviye):
+            s.entry = seviye
+            s.entry_time, s.entry_index = c.time, q
+            s.target = seviye + p.tp_r * risk if up else seviye - p.tp_r * risk
+            s.stage = POZISYONDA
+            if (c.low <= s.stop) if up else (c.high >= s.stop):
+                close_trade(s, STOP, s.stop, c.time, p)
+            return s
+        if (c.high >= seviye + risk) if up else (c.low <= seviye - risk):
+            s.stage = GERI_TEST_YOK
+            return s
+    if len(m) > j + test_mum:
+        s.stage = GERI_TEST_YOK
+    return s
+
+
 def advance_to_entry(s: Setup, m15: Sequence[Candle], events: Sequence[StructureEvent],
                      p: Params, step_ms: int) -> Setup:
     """Kurulumu giriş anına kadar ilerletir (ya da bitirir/bekletir).

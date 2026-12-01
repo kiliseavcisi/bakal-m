@@ -35,7 +35,7 @@ from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
 from pattern import detect, detect_nal, nal_box
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
-                      STOP, SURE, Params, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
+                      STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
@@ -44,7 +44,7 @@ log = logging.getLogger("canli")
 HERE = Path(__file__).parent
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower()
-_EK = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf") else ""
+_EK = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf", "mustafa") else ""
 STATE_FILE = HERE / f"canli_state{_EK}.json"
 TRADES_FILE = HERE / f"canli_islemler{_EK}.csv"
 FIELDS = ["sembol", "yon", "durbun_zamani", "giris_zamani", "giris", "stop", "hedef",
@@ -144,6 +144,7 @@ class Cfg:
         self.kalite_hacim = True
         self.kutu_ic = False
         self.kutu_kalite_tf: set = set()
+        self.notify_plan = False
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         # pozisyon büyüklüğü: KASA (USDT) verilirse giriş mesajına işlem başı RISK_YUZDE riskle miktar yazılır
         self.kasa = float(os.getenv("KASA", "0") or 0)
@@ -248,13 +249,30 @@ class Cfg:
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
             self.formasyonlar = ["durbun"]
-        if os.getenv("MODEL", "").lower() == "mustafa":
-            # Mustafa'nın tarifi: onay hareketinin Fibonacci geri çekilmesinden limit giriş,
-            # stop alıcıların (hareketin dibinin) altı, 1R'de stop girişe, hedefler 1-2-3R
-            self.p.fib = float(os.getenv("FIB", "0.618"))
-            self.p.stop = "dip"
+        if self.model == "mustafa":
+            # Mustafa modeli (BCH örneği): farklı zaman dilimlerindeki (1h..1d) aynı yönlü iki formasyonun
+            # kutuları kesişir -> fiyat bölgeye döner -> son 24 saatin dibi/tepesi 15m kapanışla kırılır ->
+            # kırılan seviyeye PULLBACK'te limit emir; stop bölgenin öbür ucu; TP 1/2/3R, TP1'de stop girişe.
+            # Geri test (200 coin 2020-26, aynı yönde rastgeleye göre): SHORT +0.09..+0.11R (rastgele ~0),
+            # LONG ~0R. Varsayılan sadece SHORT (MUSTAFA_YON=ikisi ile long da).
+            self.p.model = "cakisma"
             self.p.exit = "mustafa"
-            self.p.entry = "limit"
+            self.p.hedefler = tuple(float(x) for x in os.getenv("HEDEFLER", "1,2,3").split(","))
+            self.p.tp_r = 3.0
+            self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
+            self.p.kalite = False
+            self.p.denge = -1.0
+            self.p.trend = 0
+            self.p.stop_kapanis = 0
+            self.min_risk = float(os.getenv("MIN_RISK", "0.003"))
+            self.kutu_gun = float(os.getenv("MUSTAFA_GUN", "10"))
+            yon = os.getenv("MUSTAFA_YON", "short").lower()
+            self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
+            self.mus_tfs = csv("MUSTAFA_TFS", "1h,2h,4h,6h,12h,1d")
+            self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"  # 📌 plan mesajları (200 coinde günde ~35)
+            self.htfs = ["15m"]
+            self.ltf_map["15m"] = "15m"
+            self.formasyonlar = ["durbun", "nal"]
 
     def kutu_bekle(self, htf: str) -> int:
         """Kutuya dönüş için beklenen üst-TF mum sayısı (1d: 10 gün, 1w: 6 hafta, diğerleri 12 mum)."""
@@ -263,7 +281,7 @@ class Cfg:
     def params(self, ltf: str, htf: str = "") -> Params:
         """Alt zaman dilimine göre parametreler (en fazla 30 gün pozisyonda kalınır)."""
         p = Params(**{**self.p.__dict__})
-        gun = self.kutu_gun if self.model in ("kutu", "mtf") else 30
+        gun = self.kutu_gun if self.model in ("kutu", "mtf", "mustafa") else 30
         if self.model == "kutu":  # büyük zaman diliminde pozisyon daha uzun tutulur
             gun = {"1d": max(gun, 30), "3d": max(gun, 45), "1w": max(gun, 60)}.get(htf, gun)
         p.max_hold_bars = int(gun * 86_400_000 / data.INTERVAL_MS[ltf])
@@ -338,6 +356,8 @@ def basarili(r: dict) -> bool:
 
 # ---------------------------------------------------------------- mesajlar
 def label(rec: dict) -> str:
+    if MODEL_ADI == "mustafa":
+        return f"{rec.get('tfler', '')} çakışma"
     if MODEL_ADI == "mtf":
         return f"MTF #{rec.get('no', 0)}"
     return f"{rec.get('htf', '4h')} {AD[rec.get('formasyon', 'durbun')]}" + (" [kutu]" if MODEL_ADI == "kutu" else "")
@@ -488,6 +508,38 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
             + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
+def _mus_tps(s: Setup, cfg: "Cfg", giris: float) -> str:
+    risk = abs(giris - s.stop)
+    d = 1 if s.up else -1
+    return "".join(f"TP {k} 🟢 {px(giris + d * r * risk)}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
+
+
+def msg_mustafa_plan(rec: dict, s: Setup, cfg: "Cfg") -> str:
+    """Bölgeye dokunuldu: Mustafa'nın paylaşım biçiminde plan + alarm seviyesi."""
+    set_tick(rec["symbol"])
+    lo, hi = s.extra.get("bolge", [0, 0])
+    yon = "SHORT" if not s.up else "LONG"
+    return (f"📌 <b>#{rec['symbol']}.P {yon} planı</b>\n"
+            f"{rec.get('tfler', '')} formasyon kutuları çakışıyor: bölge {px(lo)}–{px(hi)}$ (fiyat bölgeye geldi)\n"
+            f"15 dk'da <b>{px(s.H)}$ {'altında' if not s.up else 'üstünde'}</b> kapanış verir ve PULLBACK gelirse "
+            f"{'short' if not s.up else 'long'}lanacak. Alarm: {px(s.H)}$\n"
+            f"{tv(rec['symbol'])} · <i>henüz işlem yok</i>")
+
+
+def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
+    set_tick(rec["symbol"])
+    risk = abs(s.H - s.stop)
+    yon = "LONG 🟢" if s.up else "SHORT 🔴"
+    return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
+            f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n"
+            f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} (bölgenin {'altı' if s.up else 'üstü'})\n"
+            + _mus_tps(s, cfg, s.H) +
+            f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
+            f"\n{label(rec)} · 15m kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi\n"
+            f"⏱ 6 saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
+            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
+
+
 def msg_mtf_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
     """Gruptaki altın botlarıyla aynı biçim."""
     yon = "🟢" if s.up else "🔴"
@@ -508,6 +560,13 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
     up = s.up
     if cfg.p.model == "mtf":
         return msg_mtf_giris(rec, s, cfg)
+    if cfg.p.model == "cakisma":
+        risk = abs(s.entry - s.stop)
+        return (f"🎯 <b>#{rec['symbol']}.P {'LONG 🟢' if up else 'SHORT 🔴'} limit emir doldu</b>\n"
+                f"Giriş {px(s.entry)}$ · Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f}\n"
+                + _mus_tps(s, cfg, s.entry) +
+                f"TP1 gelince stopu girişe çek\n{label(rec)}\n"
+                f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
     if cfg.p.model == "kutu":
         return msg_kutu_giris(rec, s, cfg)
     if cfg.p.model in ("hemen", "test"):
@@ -769,8 +828,64 @@ class Live:
             log.info("MTF %s %s stop %s", symbol, sig.direction, fmt(stop))
         return 1, 0, 0
 
+    def _scan_mustafa(self, symbol: str):
+        """Mustafa modeli: son 120 saatte farklı TF'lerde oluşan aynı yönlü iki formasyonun kutuları
+        kesişiyorsa (72 saat içinde) bölge kurulumu açılır. Coin başına tek kurulum."""
+        with self._lock:
+            if any(r["symbol"] == symbol for r in self.st["setups"].values()):
+                return 0, 0, 0
+        forms = []
+        try:
+            for tf in self.cfg.mus_tfs:
+                step = data.INTERVAL_MS[tf]
+                hc = data.fetch("binance", symbol, tf, limit=min(200, 120 * 3_600_000 // step + 8))
+                for i in range(3, len(hc)):
+                    w = hc[i - 3:i + 1]
+                    for ad, sig in (("durbun", detect(w, strict_wicks=self.cfg.strict)), ("nal", detect_nal(w))):
+                        if not sig:
+                            continue
+                        lo, hi = min(q.low for q in w), max(q.high for q in w)
+                        if ad == "nal":
+                            a_, u_ = nal_box(sig)
+                        else:
+                            a_, u_ = (lo, sig.line) if sig.direction == "UP" else (sig.line, hi)
+                        forms.append((w[-1].time + step, tf, sig.direction, a_, u_, ad))
+        except Exception as e:
+            with self._lock:
+                self._errors.append(f"{symbol} mustafa: {str(e)[:120]}")
+            return 0, 0, 0
+        forms.sort()
+        simdi = now_ms()
+        for a in range(len(forms)):
+            ta, tfa, da, la, ua, fa = forms[a]
+            for b in range(a + 1, len(forms)):
+                tb, tfb, db, lb, ub, fb = forms[b]
+                if tb - ta > 72 * 3_600_000:
+                    break
+                if tfb == tfa or db != da or da not in self.cfg.directions:
+                    continue
+                zl, zu = max(la, lb), min(ua, ub)
+                if zu <= zl or simdi - tb > 48 * 3_600_000:
+                    continue
+                key = f"mus:{symbol}:{tb}:{tfa}:{tfb}"
+                with self._lock:
+                    if key in self.st["seen"] or any(r["symbol"] == symbol for r in self.st["setups"].values()):
+                        return 0, 0, 0
+                    self.st["seen"][key] = tb
+                    up = da == "UP"
+                    s = Setup(direction=da, htf_step=900_000, start=tb, invalid=zl if up else zu,
+                              height=zu - zl, line=zu if up else zl)
+                    self.st["setups"][key] = {
+                        "symbol": symbol, "htf": f"{tfa}+{tfb}", "ltf": "15m", "formasyon": fb, "tfler": f"{tfa}+{tfb}",
+                        "durbun": tb, "notified": [], "last": 0, "setup": to_dict(s)}
+                    log.info("MUSTAFA %s %s bölge %s-%s (%s+%s)", symbol, da, fmt(zl), fmt(zu), tfa, tfb)
+                return 1, 0, 0
+        return 0, 0, 0
+
     def _scan_symbol(self, symbol: str, htf: str):
         """(yeni dürbün, yeni at nalı, kutuya dönen) sayıları."""
+        if self.cfg.model == "mustafa":
+            return self._scan_mustafa(symbol)
         if self.cfg.model == "mtf":
             return self._scan_mtf(symbol)
         look = self.cfg.p.expire_bars  # süresi dolmamış son dürbünleri de yakala
@@ -931,7 +1046,21 @@ class Live:
         if s.stage != POZISYONDA:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height, line=s.line)
-            if p.model == "mtf":
+            if p.model == "cakisma":
+                s = cakisma_entry(base, m, p)
+                if s.stage == CHOCH_BEKLENIYOR and "plan" not in rec["notified"]:
+                    rec["notified"].append("plan")
+                    if cfg.notify_plan:
+                        self.tg.send(msg_mustafa_plan(rec, s, cfg))
+                if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
+                    neden = too_tight(rec["symbol"], s.H, s.stop, cfg.min_risk)
+                    if neden:
+                        log.info("%s atlandı: %s", key, neden)
+                        del self.st["setups"][key]
+                        return
+                    rec["notified"].append("emir")
+                    self.tg.send(msg_mustafa_emir(rec, s, cfg))
+            elif p.model == "mtf":
                 base.stop = s.stop
                 s = mtf_entry(base, m, p)
                 if s.stage == POZISYONDA:
@@ -1110,7 +1239,7 @@ def _dosyalar() -> None:
     """.env okunduktan sonra modele göre durum/işlem dosyalarını seç."""
     global MODEL_ADI, STATE_FILE, TRADES_FILE
     MODEL_ADI = os.getenv("MODEL", "").strip().lower()
-    ek = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf") else ""
+    ek = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf", "mustafa") else ""
     STATE_FILE = HERE / f"canli_state{ek}.json"
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
@@ -1159,7 +1288,13 @@ def main() -> None:
         print(live.summary())
         return
 
-    if cfg.model == "mtf":
+    if cfg.model == "mustafa":
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MUSTAFA modeli</b> (çakışma + kırılım)\n"
+                f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
+                f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n"
+                f"Yön: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'} · stop bölgenin öbür ucu · "
+                f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
+    elif cfg.model == "mtf":
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MTF modeli</b> (altın botlarının mantığı)\n"
                 f"Yön: günlük trend + BTC aynı yönde · giriş: 15m dürbün · stop: son {cfg.mtf_stop_mum} adet "
                 f"{cfg.mtf_stop_tf} mumunun tepesi/dibi\n"
