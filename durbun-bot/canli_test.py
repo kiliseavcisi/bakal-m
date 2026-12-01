@@ -198,10 +198,13 @@ class Cfg:
             # kutu = kutunun dibi (varsayılan); dip = dokunuştan sonraki en dip iğne (stop ~%40 daha kısa,
             # geri testte işlem başı R aynı: +0.09R, başarı %35 yerine %25)
             self.kutu_stop = os.getenv("KUTU_STOP", "kutu").lower()
-            self.htfs = csv("KUTU_HTFS", "4h")
+            # tüm zaman dilimleri: formasyon -> confirme (ChoCh) zaman dilimi
+            self.htfs = csv("KUTU_HTFS", "1h,2h,4h,6h,12h,1d,1w")
             self.formasyonlar = [f for f in csv("KUTU_FORMASYON", "durbun") if f in AD]
             for h in self.htfs:
-                self.ltf_map[h] = os.getenv("KUTU_LTF", "15m")
+                if h not in data.INTERVAL_MS:
+                    sys.exit(f"Desteklenmeyen zaman dilimi: {h}")
+                self.ltf_map[h] = "4h" if h in ("1w", "3d") else os.getenv("KUTU_LTF", "15m")
         if self.model == "mtf":
             # Altın botlarının (LEO/ORION) mantığı, kriptoda: yön günlük trendden (coin + BTC aynı yönde),
             # giriş 15m dürbünden, stop son MTF_STOP_MUM adet 4h mumunun tepesi/dibi ötesi,
@@ -233,10 +236,16 @@ class Cfg:
             self.p.exit = "mustafa"
             self.p.entry = "limit"
 
-    def params(self, ltf: str) -> Params:
+    def kutu_bekle(self, htf: str) -> int:
+        """Kutuya dönüş için beklenen üst-TF mum sayısı (1d: 10 gün, 1w: 6 hafta, diğerleri 12 mum)."""
+        return {"1d": 10, "3d": 8, "1w": 6}.get(htf, 12)
+
+    def params(self, ltf: str, htf: str = "") -> Params:
         """Alt zaman dilimine göre parametreler (en fazla 30 gün pozisyonda kalınır)."""
         p = Params(**{**self.p.__dict__})
         gun = self.kutu_gun if self.model in ("kutu", "mtf") else 30
+        if self.model == "kutu":  # büyük zaman diliminde pozisyon daha uzun tutulur
+            gun = {"1d": max(gun, 30), "3d": max(gun, 45), "1w": max(gun, 60)}.get(htf, gun)
         p.max_hold_bars = int(gun * 86_400_000 / data.INTERVAL_MS[ltf])
         p.ltf_ms = data.INTERVAL_MS[ltf]
         return p
@@ -858,7 +867,7 @@ class Live:
 
     def _step(self, key: str, rec: dict, m: list) -> None:
         cfg = self.cfg
-        p = cfg.params(rec["ltf"])
+        p = cfg.params(rec["ltf"], rec.get("htf", ""))
         s = from_dict(rec["setup"])
         ltf_ms = data.INTERVAL_MS[rec["ltf"]]
 
@@ -884,7 +893,8 @@ class Live:
                         del self.st["setups"][key]
                         return
             elif p.model == "kutu":
-                s = kutu_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, stop_tipi=cfg.kutu_stop)
+                s = kutu_entry(base, m, structure_events(m, p.lb, p.rb, "close"), p, stop_tipi=cfg.kutu_stop,
+                               bekle_mum=cfg.kutu_bekle(rec.get("htf", "4h")))
                 if s.stage == CHOCH_BEKLENIYOR and "dokunus" not in rec["notified"]:
                     rec["notified"].append("dokunus")
                     if cfg.notify_choch:

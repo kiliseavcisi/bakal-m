@@ -183,7 +183,7 @@ Geri test (100 coin 2020-26, `mtf_test.py`): TP1'e ulaşma ~%67 (grubun oranı) 
 
 Grubun akışı: formasyon → kutu → fiyat kutuya döner → alt zaman diliminde ChoCh → giriş.
 
-1. 4h dürbün (ya da `KUTU_FORMASYON=durbun,nal` ile at nalı da). Kalite filtresinin ilk üç şartı: coin trendi, BTC yönü, ılımlı geri çekilme.
+1. Tüm zaman dilimlerinde dürbün: 1h, 2h, 4h, 6h, 12h, 1d (confirme 15m'de) ve 1w (confirme 4h'de); `KUTU_HTFS` ile değiştirilebilir (`KUTU_FORMASYON=durbun,nal` ile at nalı da). Kalite filtresinin ilk üç şartı: coin trendi, BTC yönü, ılımlı geri çekilme.
 2. Kutu: yükselişte 4 mumun en düşük iğnesinden gövde çizgisine kadar, düşüşte tersi.
 3. Fiyat en fazla 12 adet 4h mumu içinde kutuya döner. Dönünce 📦 mesajı gelir.
 4. Dokunuştan sonra en fazla 12 saat içinde 15m'de formasyon yönünde ChoCh. Bu arada fiyat kutunun yarım formasyon boyu ötesine giderse iptal.
