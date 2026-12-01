@@ -14,7 +14,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from pattern import Candle, detect, detect_nal, nal_box
 FEE = 0.001; M = 900_000
 AGG = dict(open="first", high="max", low="min", close="last")
+import os
 TFS = {"1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 43200_000, "1D": 86400_000}
+if os.getenv("TFS"): TFS = {k: {"30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000}[k] for k in os.getenv("TFS").split(",")}
 def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
 def cik(d, e, stop, s, h, l, c, dolum=True):
     risk = abs(e - stop); end = min(s + 960, len(c)); H, L = h[s:end], l[s:end]
@@ -22,8 +24,8 @@ def cik(d, e, stop, s, h, l, c, dolum=True):
     fav = d * ((H if d > 0 else L) - e) / risk; adv = d * ((L if d > 0 else H) - e) / risk
     if dolum: fav = fav.copy(); fav[0] = -np.inf
     son = d * (c[end-1] - e) / risk; js = ilk(adv <= -1); cost = FEE * e / risk; out = {}
-    for r in (1.0, 2.0, 3.0):
-        jt = ilk(fav >= r); out[f"r{int(r)}"] = (r if jt < js else (-1 if js < len(H) else son)) - cost
+    for r in (0.5, 1.0, 2.0, 3.0):
+        jt = ilk(fav >= r); out[f"r{r:g}"] = (r if jt < js else (-1 if js < len(H) else son)) - cost
     kar, k, st, res = 0.0, 0, -1.0, None
     for j in range(len(H)):
         if adv[j] <= st: res = kar + (3 - k) / 3 * st; break
@@ -89,7 +91,7 @@ def coin(path):
                 jd, jk = ilk(dol), ilk(kac)
                 if jd >= len(dol) or jk < jd: continue
                 mm = j + 1 + jd
-                if (h[mm] >= stop) if d < 0 else (l[mm] <= stop): res = {k_: -1 - FEE * seviye / risk for k_ in ("r1","r2","r3","m123")}
+                if (h[mm] >= stop) if d < 0 else (l[mm] <= stop): res = {k_: -1 - FEE * seviye / risk for k_ in ("r0.5","r1","r2","r3","m123")}
                 else: res = cik(d, seviye, stop, mm, h, l, c)
                 if not res: continue
                 ozel = dict(coin=path.stem, yon=d, stop_tipi=st_ad, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
@@ -108,4 +110,4 @@ if __name__ == "__main__":
         for f in ("mustafa", "rastgele"):
             x = D[(D.stop_tipi == st) & (D.form == f)]
             print(f"stop {st} {f:8s} n={len(x):5d} risk %{100*x.risk.median():.2f} | " + " ".join(
-                f"{k} {x[k].mean():+.3f}({x[x.yil<=2023][k].mean():+.2f}/{x[x.yil>=2024][k].mean():+.2f})" for k in ("r1","r2","r3","m123")))
+                f"{k} {x[k].mean():+.3f}({x[x.yil<=2023][k].mean():+.2f}/{x[x.yil>=2024][k].mean():+.2f})" for k in ("r0.5","r1","r3","m123")))

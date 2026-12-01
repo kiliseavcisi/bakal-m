@@ -257,8 +257,12 @@ class Cfg:
             # LONG ~0R. Varsayılan sadece SHORT (MUSTAFA_YON=ikisi ile long da).
             self.p.model = "cakisma"
             self.p.exit = "mustafa"
-            self.p.hedefler = tuple(float(x) for x in os.getenv("HEDEFLER", "1,2,3").split(","))
-            self.p.tp_r = 3.0
+            # çıkış: mustafa = TP 1/2/3R üçte bir (varsayılan), bot = tek TP 0.5R (gruptaki kripto botu gibi,
+            # başarı ~%71 ama işlem başı ~+0.03R)
+            self.mus_cikis = os.getenv("MUSTAFA_CIKIS", "mustafa").lower()
+            self.p.hedefler = (0.5,) if self.mus_cikis == "bot" else \
+                tuple(float(x) for x in os.getenv("HEDEFLER", "1,2,3").split(","))
+            self.p.tp_r = max(self.p.hedefler)
             self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
             self.p.kalite = False
             self.p.denge = -1.0
@@ -268,7 +272,9 @@ class Cfg:
             self.kutu_gun = float(os.getenv("MUSTAFA_GUN", "10"))
             yon = os.getenv("MUSTAFA_YON", "short").lower()
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
-            self.mus_tfs = csv("MUSTAFA_TFS", "1h,2h,4h,6h,12h,1d")
+            # formasyon zaman dilimleri: 30/45/60 dk (gruptaki kripto botunun sinyalleri gibi).
+            # Geri test SHORT, TP 1/2/3R: 30m/45m/1h +0.11..+0.12R; 1h..1d +0.09..+0.11R
+            self.mus_tfs = csv("MUSTAFA_TFS", "30m,45m,1h")
             self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"  # 📌 plan mesajları (200 coinde günde ~35)
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
@@ -422,6 +428,23 @@ def boyut_satiri(s: Setup, cfg: "Cfg") -> str:
     poz = risk_usdt / stop_orani
     return (f"\n💰 Pozisyon: {poz:,.0f} USDT ({poz / s.entry:.6g} adet) · stop olursa kayıp ≈ {risk_usdt:,.0f} USDT "
             f"(kasanın %{cfg.risk_yuzde:g}'i) · en az {max(1, poz / cfg.kasa):.1f}x kaldıraç")
+
+
+def topla(m: list, step: int) -> list:
+    """Kısa mumları step uzunluğunda (epoch'a hizalı) mumlara toplar; sadece tam (kapanmış) mumlar."""
+    from pattern import Candle
+    out, grup = [], []
+    for c in m:
+        if grup and c.time // step != grup[0].time // step:
+            out.append(grup)
+            grup = []
+        grup.append(c)
+    if grup:
+        out.append(grup)
+    adim = (m[1].time - m[0].time) if len(m) > 1 else step
+    tam = [g for g in out if len(g) == step // adim]  # eksik (başı kesik ya da henüz bitmemiş) mumları at
+    return [Candle(g[0].time // step * step, g[0].open, max(x.high for x in g), min(x.low for x in g), g[-1].close,
+                   sum(x.volume for x in g)) for g in tam]
 
 
 def gunluk_yon(d: list) -> int:
@@ -831,14 +854,23 @@ class Live:
     def _scan_mustafa(self, symbol: str):
         """Mustafa modeli: son 120 saatte farklı TF'lerde oluşan aynı yönlü iki formasyonun kutuları
         kesişiyorsa (72 saat içinde) bölge kurulumu açılır. Coin başına tek kurulum."""
+        bekleyen = lambda: any(r["symbol"] == symbol and r["setup"].get("stage") != POZISYONDA
+                               for r in self.st["setups"].values())
         with self._lock:
-            if any(r["symbol"] == symbol for r in self.st["setups"].values()):
+            if bekleyen():  # coin başına tek bekleyen kurulum (açık pozisyon yeni kurulumu engellemez)
                 return 0, 0, 0
         forms = []
         try:
+            m15 = None
             for tf in self.cfg.mus_tfs:
-                step = data.INTERVAL_MS[tf]
-                hc = data.fetch("binance", symbol, tf, limit=min(200, 120 * 3_600_000 // step + 8))
+                if tf == "45m":  # Binance'te 45 dk yok: 15 dk mumlardan üretilir (gün başına hizalı)
+                    step = 2_700_000
+                    if m15 is None:
+                        m15 = data.fetch("binance", symbol, "15m", limit=500)
+                    hc = topla(m15, step)
+                else:
+                    step = data.INTERVAL_MS[tf]
+                    hc = data.fetch("binance", symbol, tf, limit=min(250, 120 * 3_600_000 // step + 8))
                 for i in range(3, len(hc)):
                     w = hc[i - 3:i + 1]
                     for ad, sig in (("durbun", detect(w, strict_wicks=self.cfg.strict)), ("nal", detect_nal(w))):
@@ -856,21 +888,24 @@ class Live:
             return 0, 0, 0
         forms.sort()
         simdi = now_ms()
-        for a in range(len(forms)):
-            ta, tfa, da, la, ua, fa = forms[a]
-            for b in range(a + 1, len(forms)):
-                tb, tfb, db, lb, ub, fb = forms[b]
-                if tb - ta > 72 * 3_600_000:
-                    break
-                if tfb == tfa or db != da or da not in self.cfg.directions:
-                    continue
-                zl, zu = max(la, lb), min(ua, ub)
-                if zu <= zl or simdi - tb > 48 * 3_600_000:
-                    continue
-                key = f"mus:{symbol}:{tb}:{tfa}:{tfb}"
-                with self._lock:
-                    if key in self.st["seen"] or any(r["symbol"] == symbol for r in self.st["setups"].values()):
-                        return 0, 0, 0
+        yeni = 0
+        with self._lock:
+            tetik = self.st.setdefault("mus_tetik", {}).get(symbol, 0)
+            for a in range(len(forms)):
+                ta, tfa, da, la, ua, fa = forms[a]
+                for b in range(a + 1, len(forms)):
+                    tb, tfb, db, lb, ub, fb = forms[b]
+                    if tb - ta > 72 * 3_600_000:
+                        break
+                    if tfb == tfa or db != da or da not in self.cfg.directions:
+                        continue
+                    zl, zu = max(la, lb), min(ua, ub)
+                    # son tetikten önce kurulan bölgeler geçersiz (aynı hareketi ikinci kez saymamak için)
+                    if zu <= zl or simdi - tb > 48 * 3_600_000 or tb <= tetik:
+                        continue
+                    key = f"mus:{symbol}:{tb}:{tfa}:{tfb}"
+                    if key in self.st["seen"]:
+                        continue
                     self.st["seen"][key] = tb
                     up = da == "UP"
                     s = Setup(direction=da, htf_step=900_000, start=tb, invalid=zl if up else zu,
@@ -879,8 +914,8 @@ class Live:
                         "symbol": symbol, "htf": f"{tfa}+{tfb}", "ltf": "15m", "formasyon": fb, "tfler": f"{tfa}+{tfb}",
                         "durbun": tb, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s bölge %s-%s (%s+%s)", symbol, da, fmt(zl), fmt(zu), tfa, tfb)
-                return 1, 0, 0
-        return 0, 0, 0
+                    yeni += 1
+        return yeni, 0, 0
 
     def _scan_symbol(self, symbol: str, htf: str):
         """(yeni dürbün, yeni at nalı, kutuya dönen) sayıları."""
@@ -1052,7 +1087,22 @@ class Live:
                     rec["notified"].append("plan")
                     if cfg.notify_plan:
                         self.tg.send(msg_mustafa_plan(rec, s, cfg))
+                tt = s.extra.get("tetik")
+                onceki = self.st.setdefault("mus_tetik", {}).get(rec["symbol"], 0)
+                if "emir" not in rec["notified"] and (s.start <= onceki or (tt and tt <= onceki)):
+                    log.info("%s: aynı coinde başka bir bölge zaten tetiklendi, atlandı", key)
+                    del self.st["setups"][key]
+                    return
+                if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]:
+                    acik = [r for k2, r in self.st["setups"].items()
+                            if k2 != key and r["setup"].get("stage") == POZISYONDA]
+                    if any(r["symbol"] == rec["symbol"] for r in acik) or len(acik) >= cfg.max_acik:
+                        log.info("%s: açık işlem sınırı / aynı coinde açık işlem, emir verilmedi", key)
+                        self.st["mus_tetik"][rec["symbol"]] = tt
+                        del self.st["setups"][key]
+                        return
                 if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
+                    self.st["mus_tetik"][rec["symbol"]] = tt
                     neden = too_tight(rec["symbol"], s.H, s.stop, cfg.min_risk)
                     if neden:
                         log.info("%s atlandı: %s", key, neden)
