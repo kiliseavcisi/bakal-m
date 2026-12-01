@@ -196,7 +196,7 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
 Mustafa'nın paylaştığı kurulumlardan (ör. BCH 15mmeq): üst zaman dilimlerindeki formasyonların üst üste bindiği bölgeden dönüş ve aralık kırılımında pullback.
 
-1. 30m, 45m ve 1h'de dürbün / at nalı (`MUSTAFA_TFS`; 45m 15 dakikalık mumlardan üretilir). Farklı iki zaman diliminde, 72 saat içinde oluşmuş aynı yönlü iki formasyonun kutuları kesişirse bölge kurulur.
+1. 30m, 45m, 1h, 2h, 4h, 6h, 12h, 1d ve 1w'de dürbün / at nalı (`MUSTAFA_TFS`; 45m 15 dakikalık mumlardan üretilir). Farklı iki zaman diliminde, 72 saat içinde oluşmuş aynı yönlü iki formasyonun kutuları kesişirse bölge kurulur.
 2. Fiyat 48 saat içinde bölgeye döner (short: aşağıdan bölgenin alt kenarına).
 3. Aralık seviyesi: dokunuştan önceki 24 saatin en düşük iğnesi (short). 15m'de bu seviyenin altında kapanış = tetik (önce bölgenin üstünde kapanış olursa iptal).
 4. Kırılan seviyeye pullback'te limit emir (6 saat içinde dolmalı, 1R kaçarsa iptal). Stop bölgenin üstü. TP 1/2/3R, TP1'de stop girişe.
@@ -218,7 +218,7 @@ Geri test (`cakisma.py`, ilk 100 coin + kuralları görmemiş 100 coin daha, 202
 | SHORT (hepsi) | +0,11R | +0,12R |
 | Aynı yönde rastgele long / short | -0,06 / 0,00R | -0,09 / +0,02R |
 
-30m/45m/1h formasyonlarla (gruptaki kripto botunun sinyal zaman dilimleri) SHORT daha iyi: ilk 100 coin TP 1/2/3R +0,11R, 3R hedef +0,15R; yeni 100 coin +0,12R / +0,17R (aynı yönde rastgele +0,01..+0,04R). Tek TP 0,5R (`MUSTAFA_CIKIS=bot`, gruptaki botun yönetimi) başarı ~%71 ama işlem başı yalnızca +0,03R.
+Tüm zaman dilimleri birlikte (30m..1d) en iyisi: SHORT ilk 100 coin +0,13R, yeni 100 coin +0,13R; LONG +0,03 / +0,01R; toplam R sadece 30m/45m/1h'ye göre ~%37 daha fazla. Sadece 30m/45m/1h (gruptaki kripto botunun sinyal zaman dilimleri) ile SHORT: ilk 100 coin TP 1/2/3R +0,11R, 3R hedef +0,15R; yeni 100 coin +0,12R / +0,17R (aynı yönde rastgele +0,01..+0,04R). Tek TP 0,5R (`MUSTAFA_CIKIS=bot`, gruptaki botun yönetimi) başarı ~%71 ama işlem başı yalnızca +0,03R.
 
 ## MTF modeli (`MODEL=mtf`, BASLAT_MTF.bat)
 

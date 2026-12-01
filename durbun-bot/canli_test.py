@@ -276,9 +276,10 @@ class Cfg:
             yon = os.getenv("MUSTAFA_YON", "ikisi").lower()
             self.mus_btc_long = os.getenv("MUSTAFA_BTC_LONG", "0") == "1"
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
-            # formasyon zaman dilimleri: 30/45/60 dk (gruptaki kripto botunun sinyalleri gibi).
-            # Geri test SHORT, TP 1/2/3R: 30m/45m/1h +0.11..+0.12R; 1h..1d +0.09..+0.11R
-            self.mus_tfs = csv("MUSTAFA_TFS", "30m,45m,1h")
+            # formasyon zaman dilimleri: 30 dk'dan haftalığa kadar hepsi (her çift birbiriyle çakışabilir).
+            # Geri test TP 1/2/3R (ilk 100 / yeni 100 coin): 30m..1d SHORT +0.13/+0.13R, LONG +0.03/+0.01R;
+            # sadece 30m/45m/1h SHORT +0.11/+0.12R. 1w test edilmedi (kullanıcı isteğiyle eklendi).
+            self.mus_tfs = csv("MUSTAFA_TFS", "30m,45m,1h,2h,4h,6h,12h,1d,1w")
             self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"  # 📌 plan mesajları (200 coinde günde ~35)
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
