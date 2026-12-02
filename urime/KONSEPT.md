@@ -1,4 +1,4 @@
-# Kose — Konsept (taslak)
+# Urime — Konsept (taslak)
 
 **Tek cümle:** Kosova'da insanların kendi hediye tepsisini tasarlayıp sevdiklerine gönderebildiği, zamanla çiçek ve diğer hediyelerle büyüyen bir hediye platformu.
 
@@ -19,7 +19,7 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
    - Adım adım oluşturucu: tepsi → bölme içerikleri → kurdele → çiçek süsü → etiket metni → kart mesajı. Canlı önizleme ve canlı fiyat.
    - Hazır tepsiler (ör. "Fejesë", "Bajram", "Faleminderit", "Lindje"), tek tıkla sepete ya da "bunu düzenle".
    - Hediye teslimatı: alıcı adı/telefonu/adresi, teslim günü ve saat aralığı, kart mesajı, "göndereni gizle".
-2. **Çiçek** — önce Kose'nin kendi çiçek seçkisi ya da tepsiye çiçek eklentisi; sonra şehir bazlı çiçekçi ortakları (pazaryeri).
+2. **Çiçek** — önce Urime'nin kendi çiçek seçkisi ya da tepsiye çiçek eklentisi; sonra şehir bazlı çiçekçi ortakları (pazaryeri).
 3. **Diğer hediyeler** — giyim, aksesuar vb. Mevcut çok kategorili vitrin altyapısı bunu taşıyor.
 
 ## Mevcut prototipten ne kalıyor

@@ -1,6 +1,12 @@
-# Kose — Tasarım Kararları
+# Urime — Tasarım Kararları
 
 Durum: hediye platformu konseptine geçildi (01.12.2026). Geçici logo korunuyor.
+
+## İsim
+- **Urime** (02.12.2026'da "Kose"nin yerini aldı). Arnavutçada "tebrikler"; her hediye vesilesinde söylenen kelime.
+- "Kose" bırakıldı: Arnavutçada "kosë" tırpan, Sırpçada "kose" saç, Türkçede "köse" sakalsız erkek anlamına geliyor.
+- Yazımı: logoda küçük harf "urime", metin içinde "Urime".
+- Açık: alan adı (urime.com / .shop / .al), Kosova'da marka tescili, sosyal medya kullanıcı adları.
 
 ## Dil
 - Ana dil: Arnavutça (sq)
@@ -36,7 +42,7 @@ Kurdele renkleri (ürün verisi, admin'den yönetilir): bordo `#6e1a2a`, şampan
 - Üçü de latin-ext ve kiril alt kümeleriyle yükleniyor.
 
 ## Logo (geçici)
-- Küçük harf "kose" + çanta işareti; sap = altı nokta (bayraktaki altı yıldız)
+- Küçük harf "urime" + çanta işareti; sap = altı nokta (bayraktaki altı yıldız)
 - Admin panelinden yüklenen logo bunun yerini alır
 
-Referans pano: `kose/tasarim/yon-tahtasi.html`
+Referans pano: `urime/tasarim/yon-tahtasi.html`

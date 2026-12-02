@@ -32,8 +32,8 @@ Kaynak: kullanıcının 25.11.2026 tarihli 41 sn ekran kaydı (mobil tarayıcı,
 - Anlamsal renkler ayrı ve tutarlı: **yeşil** = kazanç / bedava kargo / başarı, **mor** = taksit, **kırmızı** = aciliyet ("en düşük fiyat"), **sarı** = yıldız.
 - Renkli kampanya görselleri bu disiplinin dışında kalıyor ve sayfayı kalabalıklaştırıyor.
 
-## Kose'ye alındı
-| Hepsiburada | Kose uyarlaması | Neden |
+## Urime'ye alındı
+| Hepsiburada | Urime uyarlaması | Neden |
 |---|---|---|
 | Ödeme öncesi giriş kapısı + "Üye olmadan devam et" | Kapı ekranı; **üyeliksiz devam en üstte, büyük buton** | Baymard: misafir seçeneği en görünür olmalı; Hepsiburada'da küçük metin link |
 | Telefon öncelikli giriş | +383 telefon + SMS kodu, **şifresiz** | Kapıda ödemede telefon zaten doğrulanıyor |
@@ -47,7 +47,7 @@ Kaynak: kullanıcının 25.11.2026 tarihli 41 sn ekran kaydı (mobil tarayıcı,
 | "Sıklıkla birlikte alınanlar" | "Blihen shpesh bashkë" sepette | Sepet tutarı |
 | Adet sınırında "maks" | Stok sınırında + pasif (mevcut) | — |
 
-## Kose'ye alınmadı
+## Urime'ye alınmadı
 - **Taksit etiketleri:** kart ödemesi yok.
 - **Satıcı gruplama:** tek satıcı.
 - **Uygulama indirme bandı ve kupon bandı:** uygulama yok; dikkat dağıtıyor.

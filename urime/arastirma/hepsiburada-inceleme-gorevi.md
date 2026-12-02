@@ -1,10 +1,10 @@
-# Görev: Hepsiburada UX incelemesi (Kose için)
+# Görev: Hepsiburada UX incelemesi (Urime için)
 
 Bu metni, kendi bilgisayarında tarayıcıyı kullanabilen bir Claude oturumuna (Claude in Chrome eklentisi ya da Claude Desktop) olduğu gibi yapıştır.
 
 ---
 
-Hepsiburada.com'u bir e-ticaret tasarımcısı gözüyle incelemeni istiyorum. Amaç, Kosova'da açılacak, kapıda ödemeli, çok kategorili "Kose" adlı mağaza için örnek almak.
+Hepsiburada.com'u bir e-ticaret tasarımcısı gözüyle incelemeni istiyorum. Amaç, Kosova'da açılacak, kapıda ödemeli, çok kategorili "Urime" adlı mağaza için örnek almak.
 
 **Kurallar**
 - Sipariş verme, ödeme yapma, hesap oluşturma, kupon kullanma. Sepete ürün eklemek ve ödeme adımının **giriş ekranına kadar** ilerlemek serbest. Ondan sonra dur.
@@ -24,7 +24,7 @@ Hepsiburada.com'u bir e-ticaret tasarımcısı gözüyle incelemeni istiyorum. A
 
 **Rapor biçimi (Türkçe)**
 - Her ekran için: 3–6 madde gözlem, ekrandaki **birebir etiket metinleri** tırnak içinde.
-- "Kose'ye alınmalı" ve "Kose'ye alınmamalı" diye iki kısa liste, her maddenin gerekçesiyle.
+- "Urime'ye alınmalı" ve "Urime'ye alınmamalı" diye iki kısa liste, her maddenin gerekçesiyle.
 - Renk tablosu: öğe → renk (hex) → kullanım.
 - Doğrulayamadığın her şeyi "doğrulanamadı" diye işaretle; tahmin yürütme.
 
