@@ -1,6 +1,6 @@
 # Urime Vitrin Prototipi — Bağımsız Denetim
 
-Tarih: 2026-11-25 · Hedef: `urime/prototip/index.html`
+Tarih: 2026-11-25 · Hedef: `kose/prototip/index.html`
 Yöntem: axe-core (WCAG 2.1 AA + best-practice), Playwright ile 375 / 768 / 1280 / 1600 px, dokunma alanı ölçümü, uçtan uca sipariş akışı, klavye gezintisi, Impeccable detector, kod incelemesi.
 
 ## Puan

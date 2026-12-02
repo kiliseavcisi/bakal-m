@@ -6,6 +6,7 @@ Durum: hediye platformu konseptine geçildi (01.12.2026). Geçici logo korunuyor
 - **Urime** (02.12.2026'da "Kose"nin yerini aldı). Arnavutçada "tebrikler"; her hediye vesilesinde söylenen kelime.
 - "Kose" bırakıldı: Arnavutçada "kosë" tırpan, Sırpçada "kose" saç, Türkçede "köse" sakalsız erkek anlamına geliyor.
 - Yazımı: logoda küçük harf "urime", metin içinde "Urime".
+- Repo klasörü bilerek `kose/` olarak kaldı: Netlify otomatik yayını bu klasöre bağlı. Klasör adı değişirse Netlify ayarı da güncellenmeli.
 - Açık: alan adı (urime.com / .shop / .al), Kosova'da marka tescili, sosyal medya kullanıcı adları.
 
 ## Dil
@@ -45,4 +46,4 @@ Kurdele renkleri (ürün verisi, admin'den yönetilir): bordo `#6e1a2a`, şampan
 - Küçük harf "urime" + çanta işareti; sap = altı nokta (bayraktaki altı yıldız)
 - Admin panelinden yüklenen logo bunun yerini alır
 
-Referans pano: `urime/tasarim/yon-tahtasi.html`
+Referans pano: `kose/tasarim/yon-tahtasi.html`
