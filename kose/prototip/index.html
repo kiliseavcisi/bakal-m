@@ -626,6 +626,15 @@ textarea:focus{border-color:var(--brand)}
 .wa .demo{justify-self:start}
 
 .pill.bad{background:#fde8e6;color:var(--err)}
+
+/* Normal ürünler */
+.prod-im{background:radial-gradient(circle at 50% 40%,#fffaf3 0%,var(--ice) 100%);overflow:hidden}
+.prod-im .pimg{width:78%;height:auto;max-height:100%;object-fit:contain}
+.prod-im img.pimg{width:100%;height:100%;object-fit:cover}
+.gal .main.prod-im{aspect-ratio:1/1;display:grid;place-items:center;border-radius:var(--r-lg)}
+.gal .main.prod-im .pimg.big{width:70%}
+.gal .main.prod-im img.pimg.big{width:100%;height:100%}
+.it .im img,.mini .im img{width:100%;height:100%;object-fit:cover}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -909,6 +918,27 @@ const SLOTS=["10:00–13:00","13:00–16:00","16:00–19:00","19:00–21:00"];
 const RESEND=30;
 
 
+
+/* Normal ürünler (tepsi dışı) ve stok */
+Object.assign(T.sq,{resultsP:"{n} produkte",resultsP1:"1 produkt"});Object.assign(T.en,{resultsP:"{n} products",resultsP1:"1 product"});Object.assign(T.tr,{resultsP:"{n} ürün"});Object.assign(T.sr,{resultsP:"{n} proizvoda",resultsP1:"1 proizvod"});
+Object.assign(T.sq,{allP:"Të gjitha produktet",moreT:"Dhurata të tjera",moreS:"Për çdo rast, gati për t'u dërguar.",noStock:"{x}: nuk ka mjaftueshëm në stok.",descT:"Përshkrimi",lowS:"Vetëm {n} copë në stok",outS:"Ky produkt nuk është në stok tani.",saveX:"Kursen {x}",vat:"Çmimi përfshin TVSH-në"});
+Object.assign(T.en,{allP:"All products",moreT:"More gifts",moreS:"For every occasion, ready to send.",noStock:"{x}: not enough in stock.",descT:"Description",lowS:"Only {n} left in stock",outS:"This product is out of stock right now.",saveX:"Save {x}",vat:"Price includes VAT"});
+Object.assign(T.tr,{allP:"Tüm ürünler",moreT:"Diğer hediyeler",moreS:"Her vesileye, gönderime hazır.",noStock:"{x}: stokta yeterli yok.",descT:"Açıklama",lowS:"Stokta sadece {n} adet",outS:"Bu ürün şu anda stokta yok.",saveX:"{x} tasarruf",vat:"Fiyata KDV dahildir"});
+Object.assign(T.sr,{allP:"Svi proizvodi",moreT:"Ostali pokloni",moreS:"Za svaku priliku, spremno za slanje.",noStock:"{x}: nema dovoljno na stanju.",descT:"Opis",lowS:"Na stanju još samo {n} kom.",outS:"Ovog proizvoda trenutno nema na stanju.",saveX:"Ušteda {x}",vat:"Cena uključuje PDV"});
+Object.assign(T.sq.cOcc,{kutite:"Kuti dhuratash"});Object.assign(T.en.cOcc,{kutite:"Gift boxes"});Object.assign(T.tr.cOcc,{kutite:"Hediye kutuları"});Object.assign(T.sr.cOcc,{kutite:"Poklon kutije"});
+OCC.push("kutite");
+let PROD=[
+ {id:"pr-llokum",cat:"kutite",price:12.5,old:0,pop:88,nw:1,icon:"box",on:true,
+  n:{sq:"Kuti llokumi të përzier 500 g",en:"Mixed lokum box 500 g",tr:"Karışık lokum kutusu 500 g",sr:"Kutija mešanog ratluka 500 g"},
+  d:{sq:"Llokum trëndafili, me fëstëk dhe me kokos, në kuti dhuratë me shirit.",en:"Rose, pistachio and coconut lokum in a ribboned gift box.",tr:"Gül, fıstıklı ve hindistan cevizli lokum, kurdeleli hediye kutusunda.",sr:"Ratluk od ruže, s pistaćima i kokosom, u poklon kutiji s mašnom."}},
+ {id:"pr-hurma",cat:"kutite",price:15,old:18,pop:72,icon:"box",on:true,
+  n:{sq:"Hurma Medjool 400 g",en:"Medjool dates 400 g",tr:"Medjool hurma 400 g",sr:"Medjool urme 400 g"},
+  d:{sq:"Hurma të mëdha dhe të buta, në kuti druri.",en:"Large, soft dates in a wooden box.",tr:"İri ve yumuşak hurmalar, ahşap kutuda.",sr:"Krupne, mekane urme u drvenoj kutiji."}},
+ {id:"pr-lule",cat:"kutite",price:9.5,old:0,pop:64,icon:"flower",on:true,
+  n:{sq:"Buqetë me lule të thata",en:"Dried flower bouquet",tr:"Kuru çiçek buketi",sr:"Buket suvog cveća"},
+  d:{sq:"Gjipsofila e thatë e lidhur me shirit, shoqëruese e bukur për çdo tabaka.",en:"Dried gypsophila tied with ribbon, a lovely companion to any tray.",tr:"Kurdeleyle bağlanmış kuru cipsofil; her tepsiye yakışır.",sr:"Suva gipsofila vezana mašnom, lep dodatak svakom poslužavniku."}}
+];
+const STOCK_DEF={tray:{rect9:15,round7:20,round4:25},item:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,40])),prod:{"pr-llokum":20,"pr-hurma":12,"pr-lule":6}};
 /* ================= Panel ayarları (admin.html ile ortak hafıza) ================= */
 Object.assign(T.sq,{out:"E shitur"});Object.assign(T.en,{out:"Sold out"});Object.assign(T.tr,{out:"Tükendi"});Object.assign(T.sr,{out:"Rasprodato"});
 Object.assign(T.sq,{stS:"Në rrugë",stD:"U dorëzua",stR:"Nuk u pranua",stK:"Anuluar",blockedMsg:"Për këtë numër nuk mund të pranojmë porosi me pagesë në dorëzim. Na shkruaj në WhatsApp: {p}.",admin:"Paneli i administrimit"});
@@ -918,7 +948,7 @@ Object.assign(T.sr,{stS:"Na putu",stD:"Isporučeno",stR:"Nije preuzeto",stK:"Otk
 const LANGS=["sq","en","tr","sr"];
 const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
 let BRAND={name:"Urime",color:"#6e1a2a",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@urime.example",hours:"09:00–21:00",soonFlowers:true,card:true};
-let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[];
+let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
 (function applyCfg(){
   const ls=k=>{try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):null}catch(e){return null}};
   const per=f=>Object.fromEntries(LANGS.map(l=>[l,f(l)]));
@@ -926,7 +956,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[];
     tags:[...TAGS],flower:FLOWER,tpl:JSON.parse(JSON.stringify(TPL)),occ:OCC.map(id=>({id,on:true,n:per(l=>T[l].cOcc[id])})),
     names:{tray:per(l=>({...T[l].cTray})),item:per(l=>({...T[l].cItem})),tpl:per(l=>({...T[l].tpl})),country:per(l=>({...T[l].cCountry}))},
     delivery:{fees:{...FEE},free:FREE,wolt:[...WOLT_CITIES],countries:Object.keys(COUNTRIES)},muni:MUNI,
-    text:per(l=>Object.fromEntries(TEXT_KEYS.map(k=>[k,JSON.parse(JSON.stringify(T[l][k]))]))),brand:{...BRAND}};
+    text:per(l=>Object.fromEntries(TEXT_KEYS.map(k=>[k,JSON.parse(JSON.stringify(T[l][k]))]))),brand:{...BRAND},products:JSON.parse(JSON.stringify(PROD)),stock:STOCK_DEF,low:5};
   try{localStorage.setItem("urime:defaults",JSON.stringify(defaults))}catch(e){}
   const c=ls("cfg");if(!c)return;
   try{
@@ -940,21 +970,31 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[];
     if(Array.isArray(c.occ)&&c.occ.length){OCC=c.occ.filter(o=>o.on!==false).map(o=>o.id);c.occ.forEach(o=>LANGS.forEach(l=>{T[l].cOcc[o.id]=(o.n&&o.n[l])||(o.n&&o.n.sq)||o.id}))}
     if(Array.isArray(c.tpl)&&c.tpl.length){TPL=c.tpl.map(x=>({id:x.id,occ:x.occ,pop:+x.pop||0,best:x.best?1:0,nw:x.nw?1:0,on:x.on!==false,cfg:x.cfg}));
       c.tpl.forEach(x=>LANGS.forEach(l=>{T[l].tpl[x.id]=(x.n&&x.n[l])||(x.n&&x.n.sq)||x.id}));TPL_OFF=TPL.filter(x=>!x.on).map(x=>x.id)}
+    if(Array.isArray(c.products))PROD=c.products.map(x=>({...x,price:+x.price||0,old:+x.old||0,pop:+x.pop||0}));
+    if(c.lowStock!=null)LOWSTOCK=+c.lowStock;
     if(c.delivery){const d=c.delivery;if(d.fees)Object.assign(FEE,d.fees);if(d.free!=null)FREE=+d.free;if(Array.isArray(d.wolt))WOLT_CITIES=d.wolt;
       if(Array.isArray(d.countries)&&d.countries.length){COUNTRIES={};["XK",...d.countries.filter(x=>x!=="XK")].forEach(k=>COUNTRIES[k]={})}}
     if(c.text)LANGS.forEach(l=>{const o=c.text[l];if(o)for(const k in o)if(TEXT_KEYS.includes(k)&&o[k]!==""&&o[k]!=null)T[l][k]=o[k]});
   }catch(err){console.warn("cfg",err)}
 })();
-const itemOn=k=>!ITEM_OFF.includes(k)&&k in ITEMS;
-const trayOn=k=>!TRAY_OFF.includes(k);
+let STK=(()=>{let s={};try{s=JSON.parse(localStorage.getItem("urime:stock")||"{}")||{}}catch(e){}return {tray:{...STOCK_DEF.tray,...(s.tray||{})},item:{...STOCK_DEF.item,...(s.item||{})},prod:{...STOCK_DEF.prod,...(s.prod||{})}}})();
+const saveStock=()=>{try{localStorage.setItem("urime:stock",JSON.stringify(STK))}catch(e){}};
+const stk=(k,id)=>Math.max(0,+((STK[k]||{})[id]??0));
+const itemOn=k=>!ITEM_OFF.includes(k)&&k in ITEMS&&stk("item",k)>0;
+const trayOn=k=>!TRAY_OFF.includes(k)&&stk("tray",k)>0;
+const prodById=id=>PROD.find(x=>x.id===id);
+const prodVisible=p=>p&&p.on!==false&&OCC.includes(p.cat);
+const prodInStock=p=>stk("prod",p.id)>0;
+const pnm=p=>p?((p.n&&(p.n[S.lang]||p.n.sq))||p.id):"";
+const pdesc=p=>(p&&p.d&&(p.d[S.lang]||p.d.sq))||"";
 const tplVisible=tp=>!TPL_OFF.includes(tp.id)&&trayOn(tp.cfg.tray)&&OCC.includes(tp.occ);
 const tplInStock=tp=>tp.cfg.slots.every(k=>!k||itemOn(k));
-const pushEv=(type,no)=>{try{const k="urime:events",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({type,no,at:Date.now()});localStorage.setItem(k,JSON.stringify(a.slice(-300)))}catch(e){}};
+const pushEv=(type,no,extra)=>{try{const k="urime:events",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({type,no,at:Date.now(),...(extra||{})});localStorage.setItem(k,JSON.stringify(a.slice(-300)))}catch(e){}};
 const blockedList=()=>{try{return JSON.parse(localStorage.getItem("urime:blocked")||"[]")}catch(e){return []}};
-window.addEventListener("storage",e=>{if(e.key&&/^urime:(cfg|orders|blocked)$/.test(e.key))location.reload()});
+window.addEventListener("storage",e=>{if(e.key&&/^urime:(cfg|orders|blocked|stock)$/.test(e.key))location.reload()});
 /* ================= Durum ================= */
 const store={get(k,d){try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("urime:"+k,JSON.stringify(v))}catch(e){}}};
-const S={lang:store.get("lang","sq"),cart:store.get("cart",[]).filter(i=>i&&i.cfg&&TRAYS[i.cfg.tray]&&trayOn(i.cfg.tray)&&i.cfg.slots.every(k=>k&&itemOn(k))&&(!i.tpl||TPL.some(x=>x.id===i.tpl))),fav:store.get("fav",[]),user:store.get("user",null),orders:store.get("orders",[]),
+const S={lang:store.get("lang","sq"),cart:store.get("cart",[]).filter(i=>i&&(i.prod?PROD.some(x=>x.id===i.prod&&x.on!==false):i.cfg&&TRAYS[i.cfg.tray]&&!TRAY_OFF.includes(i.cfg.tray)&&i.cfg.slots.every(k=>k&&k in ITEMS&&!ITEM_OFF.includes(k))&&(!i.tpl||TPL.some(x=>x.id===i.tpl)))),fav:store.get("fav",[]),user:store.get("user",null),orders:store.get("orders",[]),
   guest:false,q:"",sort:"pop",code:"",sentAt:0,otpFor:"order",pending:null,after:"#checkout",gateTab:"login",order:null,b:null,bKey:"",
   v3d:store.get("v3d",true),
   form:{ch:"wa",name:"",pre:"XK",phone:"",gift:false,rName:"",rPre:"XK",rPhone:"",hide:false,country:"XK",city:"",addr:"",note:"",method:"",when:"asap",day:0,slot:SLOTS[1]}};
@@ -972,7 +1012,13 @@ const cfgPrice=c=>TRAYS[c.tray].base+c.slots.reduce((a,k)=>a+(k?ITEMS[k]:0),0)+(
 const tplName=tp=>L().tpl[tp.id];
 const lineName=i=>i.tpl&&sameCfg(i.cfg,tplById(i.tpl).cfg)?L().tpl[i.tpl]:(i.tpl?`${L().tpl[i.tpl]} (${t("pers")})`:t("customName"));
 const sameCfg=(a,b)=>JSON.stringify({...a,msg:undefined})===JSON.stringify({...b,msg:undefined});
-const sub=()=>S.cart.reduce((a,i)=>a+cfgPrice(i.cfg)*i.qty,0);
+const isP=i=>!!i.prod;
+const lineUnit=i=>isP(i)?((prodById(i.prod)||{}).price??i.price??0):cfgPrice(i.cfg);
+const lineThumb=i=>isP(i)?prodArt(prodById(i.prod)||{id:i.prod,icon:"box"}):traySVG(i.cfg,{label:""});
+const lineTitle=i=>isP(i)?(pnm(prodById(i.prod))||i.name):lineName(i);
+function needs(lines){const n={tray:{},item:{},prod:{}};lines.forEach(i=>{if(i.prod){n.prod[i.prod]=(n.prod[i.prod]||0)+i.qty}else{n.tray[i.cfg.tray]=(n.tray[i.cfg.tray]||0)+i.qty;i.cfg.slots.forEach(k=>{if(k)n.item[k]=(n.item[k]||0)+i.qty})}});return n}
+function lack(lines){const n=needs(lines);for(const k in n)for(const id in n[k])if(n[k][id]>stk(k,id))return k==="prod"?pnm(prodById(id)):k==="tray"?L().cTray[id]:L().cItem[id];return null}
+const sub=()=>S.cart.reduce((a,i)=>a+lineUnit(i)*i.qty,0);
 const count=()=>S.cart.reduce((a,i)=>a+i.qty,0);
 const isFav=id=>S.fav.includes(id);
 const DN={sq:[["e diel","e hënë","e martë","e mërkurë","e enjte","e premte","e shtunë"],["janar","shkurt","mars","prill","maj","qershor","korrik","gusht","shtator","tetor","nëntor","dhjetor"]],
@@ -1103,6 +1149,45 @@ const iWa=ic(`<path d="M20.5 11.6a8.6 8.6 0 0 1-12.7 7.6L3.5 20.5l1.3-4.2a8.6 8.
 const iSms=ic(`<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 7 8.4 6 8.4-6"/>`,20);
 const chName=()=>S.form.ch==="sms"?"SMS":"WhatsApp";
 const chanPick=()=>`<div class="fld"><span class="lbl" id="lbl-ch">${t("chT")}</span><div class="chans" role="radiogroup" aria-labelledby="lbl-ch"><button type="button" role="radio" aria-checked="${S.form.ch!=="sms"}" data-ch="wa">${iWa}WhatsApp</button><button type="button" role="radio" aria-checked="${S.form.ch==="sms"}" data-ch="sms">${iSms}SMS</button></div></div>`;
+function prodArt(p,cls){
+  if(p&&p.img)return `<img src="${p.img}" alt="" class="${cls||"pimg"}" loading="lazy">`;
+  const b=BRAND.color||"#6e1a2a",g="#c9a24a";
+  const box=`<rect x="44" y="84" width="112" height="78" rx="8" fill="#f1e3cd"/><rect x="38" y="66" width="124" height="26" rx="6" fill="#f7ecdb"/><rect x="92" y="66" width="16" height="96" fill="${b}"/><rect x="38" y="74" width="124" height="10" fill="${b}" opacity=".9"/>
+    <path d="M100 66C84 44 58 46 62 62c3 12 26 8 38 4zM100 66c16-22 42-20 38-4-3 12-26 8-38 4z" fill="${b}"/><circle cx="100" cy="66" r="7" fill="${g}"/>`;
+  const fl=`<path d="M70 104 100 176 130 104z" fill="#f1e3cd"/><path d="M82 112h36" stroke="${b}" stroke-width="7" stroke-linecap="round"/><g stroke="#7d8f50" stroke-width="2.2">${[-34,-22,-10,2,14,26,36].map((dx,i)=>`<path d="M100 110 Q${100+dx*.4} ${80-i%3*4} ${100+dx} ${52+(i%3)*10}"/>`).join("")}</g>
+    <g fill="#fffaf0" stroke="#e2d4bb" stroke-width=".8">${[[-34,52],[-26,44],[-22,62],[-10,40],[-4,54],[2,34],[10,46],[14,60],[22,40],[26,52],[34,46],[36,62],[-14,30],[18,30]].map(([dx,y],i)=>`<circle cx="${100+dx}" cy="${y}" r="${i%3?5:6.5}"/>`).join("")}</g>`;
+  return `<svg viewBox="0 0 200 200" class="${cls||"pimg"}" aria-hidden="true">${p&&p.icon==="flower"?fl:box}</svg>`;
+}
+function pcard(p){
+  const nm=pnm(p),ins=prodInStock(p);
+  return `<article class="card">
+    <div class="im prod-im">${!ins?`<span class="badge out">${t("out")}</span>`:p.old?`<span class="badge sale">−${Math.round((1-p.price/p.old)*100)}%</span>`:p.nw?`<span class="badge new">${t("nw")}</span>`:""}${prodArt(p)}${favBtn(p.id,nm)}
+      ${ins?`<button class="quick" data-qp="${p.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${ic(`<path d="M12 5v14M5 12h14"/>`,18,' stroke-width="2.2"')}</button>`:""}</div>
+    <a class="nm lnk" href="#${p.id}">${esc(nm)}</a><span class="meta">${esc(L().cOcc[p.cat]||"")}</span>
+    <span class="price"><b>${eur(p.price)}</b>${p.old?`<s>${eur(p.old)}</s>`:""}</span></article>`;
+}
+function vProduct(id){
+  const p=prodById(id);if(!prodVisible(p))return vNotFound();
+  const st=stk("prod",p.id),inC=S.cart.filter(i=>i.prod===p.id).reduce((a,i)=>a+i.qty,0),room=Math.max(0,Math.min(10,st-inC));
+  S.pq=S.pq||{};const q=Math.max(1,Math.min(S.pq[id]||1,room||1));S.pq[id]=q;
+  const rel=PROD.filter(x=>x.id!==p.id&&prodVisible(x)).sort((a,b)=>(a.cat===p.cat?-1:1)-(b.cat===p.cat?-1:1)).slice(0,4);
+  return `<div class="view" style="gap:0">
+  <nav class="crumbs" aria-label="breadcrumb"><a href="#home">${esc(BRAND.name)}</a><span aria-hidden="true">/</span><a href="#c-${p.cat}">${esc(L().cOcc[p.cat]||"")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(pnm(p))}</span></nav>
+  <div class="pd">
+    <div class="gal"><div class="main prod-im">${!st?`<span class="badge out">${t("out")}</span>`:p.old?`<span class="badge sale">−${Math.round((1-p.price/p.old)*100)}%</span>`:""}${prodArt(p,"pimg big")}</div></div>
+    <div class="pinfo">
+      <div style="display:grid;gap:10px"><h1>${esc(pnm(p))}</h1>
+        <div class="price"><b>${eur(p.price)}</b>${p.old?`<s>${eur(p.old)}</s><span class="save">${t("saveX",{x:eur(p.old-p.price)})}</span>`:""}${favBtn(p.id,pnm(p),"favb lg")}</div>
+        <span class="vat">${t("vat")}</span></div>
+      ${!st?`<p class="stock out">${t("outS")}</p>`:st<=LOWSTOCK?`<p class="stock">${t("lowS",{n:st})}</p>`:""}
+      <div class="buyrow">${room?`<div class="step" role="group" aria-label="${t("qty")}"><button data-pq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-pq="1" aria-label="+" ${q>=room?"disabled":""}>+</button></div>`:""}
+        <button class="btn p" id="pAdd"${room?"":" disabled"}>${room?t("add"):t("out")}</button></div>
+      ${pdesc(p)?`<div style="display:grid;gap:8px"><h2 style="font-size:1.1rem">${t("descT")}</h2><p style="color:var(--muted);max-width:60ch">${esc(pdesc(p))}</p></div>`:""}
+      <div class="info"><div>${iBolt}<p><b>${t("iDelT")}</b><span>${t("iDel1")} ${t("iDel2")}</span></p></div><div>${iCash}<p><b>${t("iCod")}</b><span>${t("iCodS")}</span></p></div></div>
+    </div></div>
+  ${rel.length?`<section style="margin-top:56px" aria-labelledby="h-relp"><div class="sh"><h2 id="h-relp">${t("moreT")}</h2></div><div class="grid">${rel.map(pcard).join("")}</div></section>`:""}
+  </div>`;
+}
 function emptyState(icon,h,p,btn){return `<div class="view"><div class="center"><div class="okc soft">${icon}</div><h1>${h}</h1><p>${p}</p>${btn||""}</div></div>`}
 
 /* ================= Görünümler ================= */
@@ -1121,8 +1206,9 @@ function vHome(){
     <div>${iHand}<p><b>${t("tr4")}</b><span>${t("tr4s")}</span></p></div>
   </section>
   <section aria-labelledby="h-occ"><div class="sh"><h2 id="h-occ">${t("occT")}</h2></div>
-    <div class="occs">${OCC.map(o=>{const tp=TPL.find(x=>x.occ===o&&tplVisible(x))||{cfg:{tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""}};return `<a class="occ" href="#c-${o}"><span class="occ-im">${traySVG(tp.cfg,{label:""})}</span><span>${L().cOcc[o]}</span></a>`}).join("")}</div></section>
+    <div class="occs">${OCC.map(o=>{const tp=TPL.find(x=>x.occ===o&&tplVisible(x)),pr=!tp&&PROD.find(x=>x.cat===o&&prodVisible(x));const art=tp?traySVG(tp.cfg,{label:""}):pr?prodArt(pr):traySVG({tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""},{label:""});return `<a class="occ" href="#c-${o}"><span class="occ-im">${art}</span><span>${L().cOcc[o]}</span></a>`}).join("")}</div></section>
   <section aria-labelledby="h-ready"><div class="sh"><div><h2 id="h-ready">${t("readyT")}</h2><p class="cnt">${t("readyS")}</p></div><a href="#shop">${t("seeAll")} →</a></div><div class="grid">${ready.map(card).join("")}</div></section>
+  ${(()=>{const pr=PROD.filter(prodVisible).sort((a,b)=>prodInStock(b)-prodInStock(a)||(b.pop||0)-(a.pop||0)).slice(0,4);return pr.length?`<section aria-labelledby="h-more"><div class="sh"><div><h2 id="h-more">${t("moreT")}</h2><p class="cnt">${t("moreS")}</p></div><a href="#shop">${t("seeAll")} →</a></div><div class="grid">${pr.map(pcard).join("")}</div></section>`:""})()}
   <section class="how" aria-labelledby="h-how"><div class="how-text"><h2 id="h-how">${t("howT")}</h2><ol>${L().how.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol><a class="btn p" href="#b-new">${t("heroB")}</a></div>
     <figure class="how-photo"><img src="img/tepsi-kristal.jpg" alt="" width="1000" height="1000" loading="lazy"></figure></section>
   <section class="soon" aria-labelledby="h-soon"><div><h2 id="h-soon">${t("soonT")}</h2><p>${t("soonS")}</p></div>
@@ -1130,17 +1216,19 @@ function vHome(){
   </div>`;
 }
 function vList(occ){
-  let list=TPL.filter(x=>tplVisible(x)&&(!occ||x.occ===occ));
+  let tl=TPL.filter(x=>tplVisible(x)&&(!occ||x.occ===occ)),pl=PROD.filter(x=>prodVisible(x)&&(!occ||x.cat===occ));
   const q=S.q.trim().toLowerCase();
-  if(q) list=list.filter(tp=>Object.values(T).some(Lx=>Lx.tpl[tp.id].toLowerCase().includes(q)||Lx.cOcc[tp.occ].toLowerCase().includes(q)||tp.cfg.slots.some(k=>Lx.cItem[k].toLowerCase().includes(q))));
-  list.sort((a,b)=>S.sort==="low"?cfgPrice(a.cfg)-cfgPrice(b.cfg):S.sort==="high"?cfgPrice(b.cfg)-cfgPrice(a.cfg):b.pop-a.pop);
-  const title=q?t("searchFor",{q:esc(S.q.trim())}):occ?L().cOcc[occ]:t("readyT");
+  if(q){tl=tl.filter(tp=>Object.values(T).some(Lx=>(Lx.tpl[tp.id]||"").toLowerCase().includes(q)||(Lx.cOcc[tp.occ]||"").toLowerCase().includes(q)||tp.cfg.slots.some(k=>(Lx.cItem[k]||"").toLowerCase().includes(q))));
+    pl=pl.filter(p=>[...Object.values(p.n||{}),...Object.values(p.d||{}),...Object.values(T).map(Lx=>Lx.cOcc[p.cat]||"")].some(v=>String(v).toLowerCase().includes(q)))}
+  let list=[...tl.map(x=>({k:"t",x,pr:cfgPrice(x.cfg),pop:x.pop,ok:tplInStock(x)})),...pl.map(x=>({k:"p",x,pr:x.price,pop:x.pop||0,ok:prodInStock(x)}))];
+  list.sort((a,b)=>(b.ok-a.ok)||(S.sort==="low"?a.pr-b.pr:S.sort==="high"?b.pr-a.pr:b.pop-a.pop));
+  const title=q?t("searchFor",{q:esc(S.q.trim())}):occ?L().cOcc[occ]:t("allP");
   return `<div class="view" style="gap:0">
-  <div class="lhead"><div><h1>${title}</h1><p class="cnt" aria-live="polite">${tn("results",list.length)}</p></div>
+  <div class="lhead"><div><h1>${title}</h1><p class="cnt" aria-live="polite">${tn(pl.length?"resultsP":"results",list.length)}</p></div>
     <div><label class="sr" for="sort">${t("sort")}</label><select id="sort">
       <option value="pop"${S.sort==="pop"?" selected":""}>${t("sPop")}</option><option value="low"${S.sort==="low"?" selected":""}>${t("sLow")}</option><option value="high"${S.sort==="high"?" selected":""}>${t("sHigh")}</option></select></div></div>
   <div class="chips" role="group" aria-label="${esc(t("occT"))}"><a class="chip" href="#shop"${!occ?' aria-current="page"':""}>${t("all")}</a>${OCC.map(o=>`<a class="chip" href="#c-${o}"${occ===o?' aria-current="page"':""}>${L().cOcc[o]}</a>`).join("")}</div>
-  ${list.length?`<div class="grid">${list.map(card).join("")}<a class="card mk" href="#b-new"><span class="mk-in">${iPlus}<b>${t("heroB")}</b><span>${t("bTpl")}</span></span></a></div>`:`<p class="emptyres">${t("noRes")}</p>`}
+  ${list.length?`<div class="grid">${list.map(e=>e.k==="t"?card(e.x):pcard(e.x)).join("")}${tl.length||!occ?`<a class="card mk" href="#b-new"><span class="mk-in">${iPlus}<b>${t("heroB")}</b><span>${t("bTpl")}</span></span></a>`:""}</div>`:`<p class="emptyres">${t("noRes")}</p>`}
   </div>`;
 }
 function bInit(key){
@@ -1229,7 +1317,7 @@ function shipCost(s){if(!S.cart.length)return 0;const m=method();return m==="cou
 function summary(withItems){
   const s=sub(),sh=shipCost(s),m=method(),left=Math.max(0,FREE-s),pr=Math.min(100,Math.round(s/FREE*100));
   return `<aside class="sum" aria-labelledby="h-sum"><h2 id="h-sum">${t("summary")}</h2>
-   ${withItems?`<div class="mini">${S.cart.map(i=>`<div><span class="im">${traySVG(i.cfg,{label:""})}</span><span>${esc(lineName(i))} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur(cfgPrice(i.cfg)*i.qty)}</b></div>`).join("")}</div>`:""}
+   ${withItems?`<div class="mini">${S.cart.map(i=>`<div><span class="im">${lineThumb(i)}</span><span>${esc(lineTitle(i))} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur(lineUnit(i)*i.qty)}</b></div>`).join("")}</div>`:""}
    <div class="row"><span>${t("subtotal")}</span><span>${eur(s)}</span></div>
    <div class="row"><span>${t("ship")} · ${t(m==="wolt"?"wolt":m==="balkan"?"balkan":"courier")}</span><span${sh?"":' class="good"'}>${sh?eur(sh):t("free")}</span></div>
    ${m==="courier"?`<div class="free${left>0?"":" ok"}"><span id="freeTxt">${left>0?t("toFree",{x:eur(left)}):t("gotFree")}</span><div class="bar" role="progressbar" aria-labelledby="freeTxt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pr}"><i style="width:${pr}%"></i></div></div>`:""}
@@ -1241,6 +1329,9 @@ function vCart(){
   if(!S.cart.length) return emptyState(ibag(34),t("emptyC"),t("emptyCS"),`<div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#shop">${t("heroB2")}</a></div>`);
   const s=sub(),sh=shipCost(s);
   return `<div class="view"><div class="two"><div>${steps(1)}<h1>${t("cart")} <span class="cnt-inline">(${tn("items",count())})</span></h1><ul class="items-list">${S.cart.map((i,ix)=>{const c=i.cfg;
+    if(isP(i)){const pp=prodById(i.prod)||{},mx=Math.min(10,stk("prod",i.prod));return `<li class="it"><a class="im" href="#${i.prod}" tabindex="-1" aria-hidden="true">${lineThumb(i)}</a>
+      <div style="display:grid;gap:4px;min-width:0"><a class="nm" href="#${i.prod}">${esc(lineTitle(i))}</a><span class="vr">${esc(L().cOcc[pp.cat]||"")}</span><span class="price"><b>${eur(lineUnit(i))}</b>${pp.old?`<s>${eur(pp.old)}</s>`:""}</span>${stk("prod",i.prod)<=LOWSTOCK?`<span class="stock">${t("lowS",{n:stk("prod",i.prod)})}</span>`:""}</div>
+      <div class="rt"><div class="step" role="group" aria-label="${t("qty")}: ${esc(lineTitle(i))}"><button data-cq="${ix}" data-d="-1" aria-label="−" ${i.qty<=1?"disabled":""}>−</button><output aria-live="polite">${i.qty}</output><button data-cq="${ix}" data-d="1" aria-label="+" ${i.qty>=mx?"disabled":""}>+</button></div><button class="rm" data-rm="${ix}">${t("remove")}<span class="sr">: ${esc(lineTitle(i))}</span></button></div></li>`}
     return `<li class="it"><span class="im">${traySVG(c,{label:""})}</span>
       <div style="display:grid;gap:4px;min-width:0"><b class="nm">${esc(lineName(i))}</b><span class="vr">${L().cTray[c.tray]} · ${t("ribbon")}: ${L().cRib[c.rib]}${c.fl?" · "+t("pFlowers"):""}</span><span class="vr">${t("tag")}: <i class="script">${esc(c.tag||"—")}</i>${c.msg?` · ${t("card")}: “${esc(c.msg.slice(0,40))}${c.msg.length>40?"…":""}”`:""}</span>
         <span class="price"><b>${eur(cfgPrice(c))}</b></span><a class="editl" href="#b-edit-${ix}">${t("edit")}<span class="sr">: ${esc(lineName(i))}</span></a></div>
@@ -1325,10 +1416,10 @@ function vVerify(){
       <a href="${login?(S.after==="#account"?"#account":"#gate"):"#checkout"}" class="linkbtn">${t("back")}</a>
     </form></div></div>`;
 }
-function orderMini(items){return `<div class="mini">${items.map(i=>`<div><span class="im">${traySVG(i.cfg,{label:""})}</span><span>${esc(i.name)} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur(cfgPrice(i.cfg)*i.qty)}</b></div>`).join("")}</div>`}
+function orderMini(items){return `<div class="mini">${items.map(i=>`<div><span class="im">${i.prod?prodArt(prodById(i.prod)||{icon:"box"}):traySVG(i.cfg,{label:""})}</span><span>${esc(i.name)} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur((i.price??cfgPrice(i.cfg))*i.qty)}</b></div>`).join("")}</div>`}
 function whenText(o){return o.method==="wolt"?(o.when==="asap"?`${t("wolt")} · ${t("asap")} (${t("asapS")})`:`${t("wolt")} · ${dayLabel(o.day)} · ${o.slot}`):o.method==="balkan"?`${t("balkan")} · ${t("balkanS")}`:`${t("courier")} · ${t("courierS")}`}
 function stPill(o){const st=o.status||"confirmed",M={pending:["stP",""],confirmed:["st","ok"],preparing:["st","ok"],shipped:["stS","ok"],delivered:["stD","ok"],change:["stX",""],refused:["stR","bad"],cancelled:["stK","bad"]},m=M[st]||M.confirmed;return `<span class="pill ${m[1]}">${t(m[0])}</span>`}
-function waText(o){const items=o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur(cfgPrice(i.cfg)*i.qty)}`).join("\n");
+function waText(o){const items=o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur((i.price??cfgPrice(i.cfg))*i.qty)}`).join("\n");
   return t("waMsg",{n:o.first,no:o.no,items,d:whenText(o),a:`${o.addr}, ${o.city}`,t:eur(o.total)})}
 function waBlock(o){
   const st=o.status||"confirmed",tm=new Date(o.at),hh=String(tm.getHours()).padStart(2,"0")+":"+String(tm.getMinutes()).padStart(2,"0");
@@ -1373,9 +1464,9 @@ function vAccount(){
     </div></div></div>`;
 }
 function vFav(){
-  const list=S.fav.map(tplById).filter(Boolean);
+  const list=S.fav.map(id=>tplById(id)?{k:"t",x:tplById(id)}:prodById(id)&&prodVisible(prodById(id))?{k:"p",x:prodById(id)}:null).filter(Boolean);
   if(!list.length) return emptyState(iHeart(32),t("favEmpty"),t("favEmptyS"),`<a class="btn p" href="#shop">${t("heroB2")}</a>`);
-  return `<div class="view" style="gap:0"><div class="lhead"><div><h1>${t("fav")}</h1><p class="cnt">${tn("results",list.length)}</p></div></div><div class="grid">${list.map(card).join("")}</div></div>`;
+  return `<div class="view" style="gap:0"><div class="lhead"><div><h1>${t("fav")}</h1><p class="cnt">${tn("results",list.length)}</p></div></div><div class="grid">${list.map(e=>e.k==="t"?card(e.x):pcard(e.x)).join("")}</div></div>`;
 }
 function vHelp(){
   return `<div class="view"><div class="help"><h1>${t("helpT")}</h1><p class="note">${t("helpS")}</p>
@@ -1617,7 +1708,8 @@ function route(opts){
   const h=(location.hash||"#home").slice(1);
   let html,cur="",title="",tab="";
   clearInterval(timer);
-  if(h==="shop"){html=vList();cur="shop";tab="shop";title=S.q.trim()?t("searchFor",{q:S.q.trim()}):t("readyT")}
+  if(h==="shop"){html=vList();cur="shop";tab="shop";title=S.q.trim()?t("searchFor",{q:S.q.trim()}):t("allP")}
+  else if(h.startsWith("pr-")){const pp=prodById(h);html=vProduct(h);cur=pp?pp.cat:"";tab="shop";title=pp?pnm(pp):t("nf")}
   else if(h.startsWith("c-")&&OCC.includes(h.slice(2))){if(!opts||!opts.keepQ){S.q="";qIn.value=""}html=vList(h.slice(2));cur=h.slice(2);tab="shop";title=L().cOcc[cur]}
   else if(h.startsWith("b-")){html=vBuilder(h.slice(2));cur="make";tab=h==="b-new"?"make":"shop";title=S.b?(S.b.tpl?L().tpl[S.b.tpl]:t("bT")):t("nf")}
   else if(h==="cart"){html=vCart();title=t("cart");tab="cart"}
@@ -1669,12 +1761,18 @@ function startTimer(){timer=setInterval(()=>{const b=document.getElementById("re
 let toastT;
 function toast(msg,link,href){const to=document.getElementById("toast"),a=document.getElementById("toastLink");document.getElementById("toastTxt").textContent=msg;a.textContent=link||"";a.href=href||"#cart";a.hidden=!link;to.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>to.classList.remove("on"),3200)}
 function addCfg(tpl,cfg){
+  const x=lack([...S.cart,{cfg,qty:1}]);if(x){toast(t("noStock",{x}));return false}
   const ex=S.cart.find(i=>i.tpl===tpl&&JSON.stringify(i.cfg)===JSON.stringify(cfg));
   if(ex)ex.qty=Math.min(10,ex.qty+1);else S.cart.push({tpl,cfg:clone(cfg),qty:1});
-  save();updCount();
+  save();updCount();return true;
+}
+function addProd(id,q){
+  const p=prodById(id);if(!p)return false;const x=lack([...S.cart,{prod:id,qty:q}]);if(x){toast(t("noStock",{x}));return false}
+  const ex=S.cart.find(i=>i.prod===id);if(ex)ex.qty=Math.min(10,ex.qty+q);else S.cart.push({prod:id,qty:q});
+  save();updCount();toast(`${t("added")}: ${pnm(p)}`,t("view"),"#cart");return true;
 }
 function toggleFav(id){
-  const on=isFav(id),nm=L().tpl[id];S.fav=on?S.fav.filter(x=>x!==id):[...S.fav,id];save();
+  const on=isFav(id),nm=L().tpl[id]||pnm(prodById(id));S.fav=on?S.fav.filter(x=>x!==id):[...S.fav,id];save();
   document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{b.setAttribute("aria-pressed",!on);b.setAttribute("aria-label",`${on?t("favAdd"):t("favRm")}: ${nm}`)});
   toast(on?t("favRemoved"):t("favAdded"),on?"":t("viewFav"),"#favorites");
   if(location.hash==="#favorites"&&on)route({keepFocus:true});
@@ -1682,8 +1780,10 @@ function toggleFav(id){
 function placeOrder(){
   const f=S.form,s=sub(),sh=shipCost(s),m=method();
   S.order={no:"KS-"+String(Date.now()).slice(-6),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
-    country:f.country,city:f.city,addr:f.addr,method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineName(i)})),ship:sh,total:s+sh,status:"pending",lang:S.lang};
+    country:f.country,city:f.city,addr:f.addr,method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i)})),ship:sh,total:s+sh,status:"pending",lang:S.lang};
   S.orders.push(S.order);pushEv("new",S.order.no);
+  {const n=needs(S.cart);for(const k in n)for(const id in n[k]){const before=stk(k,id),after=Math.max(0,before-n[k][id]);STK[k][id]=after;
+    if(before>LOWSTOCK&&after<=LOWSTOCK||after===0&&before>0)pushEv("low","",{kind:k,id,qty:after,name:k==="prod"?pnm(prodById(id)):k==="tray"?T.sq.cTray[id]:T.sq.cItem[id]})}saveStock()}
   if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
   S.cart=[];S.code="";S.guest=false;save();updCount();go("#done");
 }
@@ -1694,7 +1794,10 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#altch")){S.form.ch=S.form.ch==="sms"?"wa":"sms";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
   const wb=e.target.closest("[data-wa]");if(wb&&S.order){S.order.status=wb.dataset.wa==="yes"?"confirmed":"change";S.order.waReplied=true;pushEv(S.order.status,S.order.no);const ix=S.orders.findIndex(x=>x.no===S.order.no);if(ix>=0)S.orders[ix]=S.order;save();route({keepFocus:true});document.getElementById("h-wa")?.focus();return}
   const fb=e.target.closest("[data-fav]");if(fb){e.preventDefault();toggleFav(fb.dataset.fav);return}
-  const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;addCfg(tp.id,{...clone(tp.cfg),msg:""});toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart");return}
+  const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;if(addCfg(tp.id,{...clone(tp.cfg),msg:""}))toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart");return}
+  const qp=e.target.closest("[data-qp]");if(qp){e.preventDefault();addProd(qp.dataset.qp,1);return}
+  {const hh=(location.hash||"").slice(1);if(hh.startsWith("pr-")){const pq=e.target.closest("[data-pq]");if(pq){S.pq[hh]=Math.max(1,(S.pq[hh]||1)+ +pq.dataset.pq);route({keepFocus:true});app.querySelector(`[data-pq="${pq.dataset.pq}"]:not([disabled])`)?.focus();return}
+    if(e.target.closest("#pAdd")){if(addProd(hh,S.pq[hh]||1)){S.pq[hh]=1;route({keepFocus:true});app.querySelector("#pAdd")?.focus()}return}}}
   const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();route({keepFocus:true,keepQ:true});lb.focus();return}
   if(e.target.closest("[data-guest]")){S.guest=true;go("#checkout");return}
   const tb=e.target.closest("[data-tab]");if(tb){S.gateTab=tb.dataset.tab;route({keepFocus:true});document.getElementById("tab-"+S.gateTab)?.focus();return}
@@ -1713,9 +1816,9 @@ document.addEventListener("click",e=>{
     const tg=e.target.closest("[data-tag]");if(tg){c.tag=tg.dataset.tag;refocus(`[data-tag="${CSS.escape(c.tag)}"]`);return}
     if(e.target.closest("#bAdd,#bAdd2")){if(c.slots.some(x=>!x))return;
       if(b.edit>=0){S.cart[b.edit].cfg=clone(c);save();toast(t("updated"),t("view"),"#cart");S.bKey="";go("#cart");return}
-      addCfg(b.tpl,c);toast(`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")}`,t("view"),"#cart");return}
+      if(addCfg(b.tpl,c))toast(`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")}`,t("view"),"#cart");return}
   }
-  const cq=e.target.closest("[data-cq]");if(cq){const ix=+cq.dataset.cq,it=S.cart[ix];it.qty=Math.max(1,Math.min(10,it.qty+ +cq.dataset.d));save();route({keepFocus:true});app.querySelector(`[data-cq="${ix}"][data-d="${cq.dataset.d}"]:not([disabled])`)?.focus();return}
+  const cq=e.target.closest("[data-cq]");if(cq){const ix=+cq.dataset.cq,it=S.cart[ix],d=+cq.dataset.d;if(d>0){const tmp=S.cart.map((x,j)=>j===ix?{...x,qty:x.qty+1}:x),x=lack(tmp);if(x){toast(t("noStock",{x}));return}}it.qty=Math.max(1,Math.min(10,it.qty+d));save();route({keepFocus:true});app.querySelector(`[data-cq="${ix}"][data-d="${cq.dataset.d}"]:not([disabled])`)?.focus();return}
   const rm=e.target.closest("[data-rm]");if(rm){S.cart.splice(+rm.dataset.rm,1);save();route({keepFocus:true});(app.querySelector("[data-rm]")||app.querySelector("h1"))?.focus();return}
   const wh=e.target.closest("[data-when]");if(wh){S.form.when=wh.dataset.when;route({keepFocus:true});app.querySelector(`[data-when="${S.form.when}"]`)?.focus();return}
   if(e.target.closest("#resend")){S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
@@ -1761,6 +1864,7 @@ document.addEventListener("submit",e=>{
     readForm();const f=S.form;
     const bad={name:f.name.split(/\s+/).filter(Boolean).length<2,phone:!S.user&&!okPhone(f.pre,f.phone),rName:f.gift&&f.rName.length<2,rPhone:f.gift&&!okPhone(f.rPre,f.rPhone),city:!f.city,addr:f.addr.length<5};
     if(!markBad(bad))return;
+    {const x=lack(S.cart);if(x){toast(t("noStock",{x}));return}}
     f.phoneFull=S.user?S.user.phone:fmtPhone(f.pre,f.phone);f.rPhoneFull=f.gift?fmtPhone(f.rPre,f.rPhone):"";
     if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:BRAND.phone});if(S.user){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
     if(S.user){placeOrder();return}

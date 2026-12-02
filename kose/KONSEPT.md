@@ -45,6 +45,12 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
 - **Yönetim paneli (prototip, 02.12.2026):** `prototip/admin.html` (Türkçe). Gösterge paneli, siparişler (durum, WhatsApp onayı, teslim alınmadı), müşteriler (engelleme, not), tepsi/içerik fiyat ve stok, kurdele, etiket, hazır tepsiler, vesileler ve menü, teslimat ücretleri, Wolt şehirleri, teslimat ülkeleri, dört dilde site metinleri ve SSS, marka adı, logo, ana görsel, renkler, iletişim; ayar yedeği. Site ile aynı tarayıcı hafızasını kullanır; değişiklik siteye anında yansır.
 - **Panel girişi ve dil:** ilk açılışta yönetici hesabı oluşturulur; şifre PBKDF2 (150.000 tur, rastgele tuz) ile tarayıcıda saklanır, 5 yanlış denemede 60 sn kilit, oturum 8 saat (istenirse 7 gün). Panel Türkçe ve Arnavutça (TR | SQ). Bildirim paneli: yeni sipariş, WhatsApp onayı, değişiklik isteği, 30 dakikadır onay bekleyen; site açıkken anında uyarı.
 
+## Ürünler, kategoriler ve stok (02.12.2026)
+- **Ürünler** (panel → Ürünler): tepsi dışında satılan her şey (hediye kutusu, çiçek, aksesuar, ileride giyim). Dört dilde ad ve açıklama, kategori, fiyat, eski fiyat, fotoğraf (en çok 300 KB), stok, "Yeni" ve görünürlük.
+- **Kategoriler** (panel → Kategoriler ve menü): eski "vesileler". Bir kategoride hem hazır tepsi hem ürün olabilir; içi dolu kategori silinemez.
+- **Stok** (panel → Stok): tepsi, bölme içeriği (birim = 1 bölme) ve ürün adetleri. Sipariş verilince düşer; iptal edilen veya kapıda reddedilen siparişte geri eklenir. Sıfırlanan kalem sitede "Tükendi" olur. Az stok sınırının altına inince panele "Stok azaldı" bildirimi gelir.
+- Prototipte stok tarayıcıda tutulur; gerçek sitede iki kişi aynı son ürünü aynı anda alamasın diye sunucuda tutulmalı.
+
 ## Hâlâ açık
 1. **Hediyede kapıda ödeme:** prototipte gönderici uyarılıyor ("ödemeyi alıcı yapar"). Diaspora (Almanya, İsviçre vb.) büyük müşteri kitlesi olabilir ve nakit ödeyemez; kart ödemesi bu yüzden öncelikli olmalı.
 2. **Wolt Drive:** Kosova'da mağaza teslimat API'sinin açık olup olmadığı ve Wolt kuryesinin nakit tahsil edip edemediği Wolt'tan teyit edilmeli. API, teklif vermeden önce adresin teslimat alanında ve çalışma saatinde olduğunu kontrol etmeyi gerektiriyor.
