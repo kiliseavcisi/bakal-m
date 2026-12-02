@@ -927,6 +927,8 @@ Object.assign(T.tr,{allP:"Tüm ürünler",moreT:"Diğer hediyeler",moreS:"Her ve
 Object.assign(T.sr,{allP:"Svi proizvodi",moreT:"Ostali pokloni",moreS:"Za svaku priliku, spremno za slanje.",noStock:"{x}: nema dovoljno na stanju.",descT:"Opis",lowS:"Na stanju još samo {n} kom.",outS:"Ovog proizvoda trenutno nema na stanju.",saveX:"Ušteda {x}",vat:"Cena uključuje PDV"});
 Object.assign(T.sq.cOcc,{kutite:"Kuti dhuratash"});Object.assign(T.en.cOcc,{kutite:"Gift boxes"});Object.assign(T.tr.cOcc,{kutite:"Hediye kutuları"});Object.assign(T.sr.cOcc,{kutite:"Poklon kutije"});
 OCC.push("kutite");
+Object.assign(T.sq.cOcc,{embelsira:"Çokollata dhe ëmbëlsira"});Object.assign(T.en.cOcc,{embelsira:"Chocolate & sweets"});Object.assign(T.tr.cOcc,{embelsira:"Çikolata ve tatlılar"});Object.assign(T.sr.cOcc,{embelsira:"Čokolada i slatkiši"});
+OCC.push("embelsira");
 let PROD=[
  {id:"pr-llokum",cat:"kutite",price:12.5,old:0,pop:88,nw:1,icon:"box",on:true,
   n:{sq:"Kuti llokumi të përzier 500 g",en:"Mixed lokum box 500 g",tr:"Karışık lokum kutusu 500 g",sr:"Kutija mešanog ratluka 500 g"},
@@ -936,9 +938,21 @@ let PROD=[
   d:{sq:"Hurma të mëdha dhe të buta, në kuti druri.",en:"Large, soft dates in a wooden box.",tr:"İri ve yumuşak hurmalar, ahşap kutuda.",sr:"Krupne, mekane urme u drvenoj kutiji."}},
  {id:"pr-lule",cat:"kutite",price:9.5,old:0,pop:64,icon:"flower",on:true,
   n:{sq:"Buqetë me lule të thata",en:"Dried flower bouquet",tr:"Kuru çiçek buketi",sr:"Buket suvog cveća"},
-  d:{sq:"Gjipsofila e thatë e lidhur me shirit, shoqëruese e bukur për çdo tabaka.",en:"Dried gypsophila tied with ribbon, a lovely companion to any tray.",tr:"Kurdeleyle bağlanmış kuru cipsofil; her tepsiye yakışır.",sr:"Suva gipsofila vezana mašnom, lep dodatak svakom poslužavniku."}}
+  d:{sq:"Gjipsofila e thatë e lidhur me shirit, shoqëruese e bukur për çdo tabaka.",en:"Dried gypsophila tied with ribbon, a lovely companion to any tray.",tr:"Kurdeleyle bağlanmış kuru cipsofil; her tepsiye yakışır.",sr:"Suva gipsofila vezana mašnom, lep dodatak svakom poslužavniku."}},
+ {id:"pr-hurci-beyaz",cat:"embelsira",price:5.5,old:0,pop:82,nw:1,icon:"box",on:true,img:"img/hurci-beyaz.jpg",
+  n:{sq:"Hurci hurma me çokollatë të bardhë 250 g",en:"Hurci white chocolate dates 250 g",tr:"Hurci beyaz çikolatalı hurma 250 g",sr:"Hurci urme u beloj čokoladi 250 g"},
+  d:{sq:"Hurma me bajame brenda, të veshura me çokollatë të bardhë. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in white chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, beyaz çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u beloj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
+ {id:"pr-hurci-bitter",cat:"embelsira",price:5.5,old:0,pop:86,nw:1,icon:"box",on:true,img:"img/hurci-bitter.jpg",
+  n:{sq:"Hurci hurma me çokollatë bitter 250 g",en:"Hurci dark chocolate dates 250 g",tr:"Hurci bitter çikolatalı hurma 250 g",sr:"Hurci urme u crnoj čokoladi 250 g"},
+  d:{sq:"Hurma me bajame brenda, të veshura me çokollatë të zezë (bitter). Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in dark chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, bitter çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u crnoj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
+ {id:"pr-hurci-frambuaz",cat:"embelsira",price:5.5,old:0,pop:78,nw:1,icon:"box",on:true,img:"img/hurci-frambuaz.jpg",
+  n:{sq:"Hurci hurma me çokollatë mjedre 250 g",en:"Hurci raspberry chocolate dates 250 g",tr:"Hurci frambuaz çikolatalı hurma 250 g",sr:"Hurci urme u čokoladi s malinom 250 g"},
+  d:{sq:"Hurma me bajame brenda, të veshura me çokollatë me shije mjedre. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in raspberry-flavoured chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, frambuaz aromalı çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u čokoladi s ukusom maline. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
+ {id:"pr-hurci-sutlu",cat:"embelsira",price:5.5,old:0,pop:90,nw:1,icon:"box",on:true,img:"img/hurci-sutlu.jpg",
+  n:{sq:"Hurci hurma me çokollatë qumështi 250 g",en:"Hurci milk chocolate dates 250 g",tr:"Hurci sütlü çikolatalı hurma 250 g",sr:"Hurci urme u mlečnoj čokoladi 250 g"},
+  d:{sq:"Hurma me bajame brenda, të veshura me çokollatë qumështi. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in milk chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, sütlü çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u mlečnoj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}}
 ];
-const STOCK_DEF={tray:{rect9:15,round7:20,round4:25},item:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,40])),prod:{"pr-llokum":20,"pr-hurma":12,"pr-lule":6}};
+const STOCK_DEF={tray:{rect9:15,round7:20,round4:25},item:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,40])),prod:{"pr-llokum":20,"pr-hurma":12,"pr-lule":6,"pr-hurci-beyaz":24,"pr-hurci-bitter":24,"pr-hurci-frambuaz":24,"pr-hurci-sutlu":24}};
 /* ================= Panel ayarları (admin.html ile ortak hafıza) ================= */
 Object.assign(T.sq,{out:"E shitur"});Object.assign(T.en,{out:"Sold out"});Object.assign(T.tr,{out:"Tükendi"});Object.assign(T.sr,{out:"Rasprodato"});
 Object.assign(T.sq,{stS:"Në rrugë",stD:"U dorëzua",stR:"Nuk u pranua",stK:"Anuluar",blockedMsg:"Për këtë numër nuk mund të pranojmë porosi me pagesë në dorëzim. Na shkruaj në WhatsApp: {p}.",admin:"Paneli i administrimit"});
