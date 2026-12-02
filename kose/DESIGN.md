@@ -42,8 +42,9 @@ Kurdele renkleri (ürün verisi, admin'den yönetilir): bordo `#6e1a2a`, şampan
 - Etiket / kart el yazısı: Great Vibes
 - Üçü de latin-ext ve kiril alt kümeleriyle yükleniyor.
 
-## Logo (geçici)
-- Küçük harf "urime" + çanta işareti; sap = altı nokta (bayraktaki altı yıldız)
-- Admin panelinden yüklenen logo bunun yerini alır
+## Logo
+- **Tepsi-çiçek simgesi + "urime" yazısı** (02.12.2026). Altı yapraklı çiçek = üstten bakılan bölmeli tepsi; tepedeki yaprak altın.
+- Dosyalar ve kurallar: `kose/tasarim/logo/` (`KULLANIM.md`).
+- Sitede: header ve footer'da simge + yazı; favicon `kose/prototip/favicon.svg`. Sepet ikonları ayrı bir çanta ikonu kullanır (logoyla karışmasın).
 
 Referans pano: `kose/tasarim/yon-tahtasi.html`
