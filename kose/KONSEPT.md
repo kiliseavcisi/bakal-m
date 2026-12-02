@@ -42,6 +42,8 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
 - **Doğrulama (02.12.2026):** telefon kodu varsayılan olarak WhatsApp ile, istenirse SMS. 21 ülke kodu (Kosova, Balkanlar, Türkiye, diaspora ülkeleri), her biri kendi numara kuralıyla.
 - **Sipariş onayı:** sipariş oluşunca müşteriye WhatsApp'tan özet + "Po, e konfirmoj / Dua të ndryshoj" düğmeleri. Onaylanan sipariş hazırlanır; "değiştir" diyene ekip 15 dakika içinde döner. Hesabımda durum: Pret konfirmimin → Në përgatitje / Do të të telefonojmë.
 
+- **Yönetim paneli (prototip, 02.12.2026):** `prototip/admin.html` (Türkçe). Gösterge paneli, siparişler (durum, WhatsApp onayı, teslim alınmadı), müşteriler (engelleme, not), tepsi/içerik fiyat ve stok, kurdele, etiket, hazır tepsiler, vesileler ve menü, teslimat ücretleri, Wolt şehirleri, teslimat ülkeleri, dört dilde site metinleri ve SSS, marka adı, logo, ana görsel, renkler, iletişim; ayar yedeği. Site ile aynı tarayıcı hafızasını kullanır; değişiklik siteye anında yansır.
+
 ## Hâlâ açık
 1. **Hediyede kapıda ödeme:** prototipte gönderici uyarılıyor ("ödemeyi alıcı yapar"). Diaspora (Almanya, İsviçre vb.) büyük müşteri kitlesi olabilir ve nakit ödeyemez; kart ödemesi bu yüzden öncelikli olmalı.
 2. **Wolt Drive:** Kosova'da mağaza teslimat API'sinin açık olup olmadığı ve Wolt kuryesinin nakit tahsil edip edemediği Wolt'tan teyit edilmeli. API, teklif vermeden önce adresin teslimat alanında ve çalışma saatinde olduğunu kontrol etmeyi gerektiriyor.
@@ -49,4 +51,6 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
 4. **Gıda mevzuatı:** Kosova'da AUV kaydı/izni gerekebilir; doğrulanmadı.
 5. **WhatsApp Business API (Meta Cloud API):** doğrulanmış işletme hesabı, onaylı mesaj şablonları (kod için "authentication", sipariş onayı için düğmeli "utility" şablonu) ve mesaj başı ücret gerekir. SMS yedeği için ayrı bir SMS sağlayıcısı gerekir.
 6. **Sırbistan'a gönderim:** Kosova–Sırbistan arasında gümrük ve ticaret kısıtlamaları zaman zaman değişiyor; kurye ve gıda belgeleri ayrıca teyit edilmeli. Sırbistan'ın para birimi dinar (RSD).
-7. **Fiyatlar ve kargo ücretleri prototipte örnek:** tepsi 10–24 €, bölme 3–5,50 €, çiçek 2,50 €, Wolt 2,50 €, kurye 2 € (30 € üstü bedava), Balkan 6 €.
+7. **Gerçek panel için:** sunucu ve veritabanı, şifreli giriş ve roller (sahip, sipariş personeli), sipariş bildirimleri, WhatsApp ve kurye entegrasyonları. Prototipte veriler sadece o tarayıcıda durur, giriş yoktur.
+8. **Panel dili:** şimdilik Türkçe; Kosovalı personel için Arnavutça eklenebilir.
+9. **Fiyatlar ve kargo ücretleri prototipte örnek:** tepsi 10–24 €, bölme 3–5,50 €, çiçek 2,50 €, Wolt 2,50 €, kurye 2 € (30 € üstü bedava), Balkan 6 €.

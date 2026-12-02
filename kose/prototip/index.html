@@ -1,4 +1,11 @@
+<!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Krijo tabakanë tënde të dhuratës: llokum, fruta të thata dhe çokollata. Dërgesë me Wolt në Prishtinë dhe Ferizaj, pagesa në dorëzim në Kosovë dhe Ballkan.">
+<meta property="og:title" content="Urime · Tabaka dhuratash">
+<meta property="og:description" content="Krijo tabakanë tënde të dhuratës dhe dërgoje kudo në Kosovë dhe Ballkan.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#6e1a2a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Urime Hediye Tepsileri</title>
@@ -617,6 +624,8 @@ textarea:focus{border-color:var(--brand)}
 .wa-btns button{border:1px solid var(--line);background:var(--ice-2);border-radius:10px;padding:10px;font-weight:600;color:var(--brand);cursor:pointer;min-height:44px}
 .wa-btns button:hover{border-color:var(--brand)}
 .wa .demo{justify-self:start}
+
+.pill.bad{background:#fde8e6;color:var(--err)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -864,12 +873,12 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  waYes:"Da, potvrđujem",waNo:"Želim izmenu",waOk:"Hvala! Porudžbina {no} je potvrđena i priprema se.",waChg:"U redu. Pozvaćemo te u roku od 15 minuta da izmenimo porudžbinu.",
  stP:"Čeka potvrdu",stX:"Pozvaćemo te",waFrom:"Urime · poslovni nalog"});
 /* ================= Katalog ================= */
-const TRAYS={rect9:{slots:9,base:24,size:"40 × 30 cm"},round7:{slots:7,base:18,size:"Ø 36 cm"},round4:{slots:4,base:10,size:"Ø 26 cm"}};
-const ITEMS={sarma:5.5,rose:3.5,plain:3,coco:4,apricot:3.5,dates:3.5,choco:4.5,pist:5,almond:4,walnut:4,hazel:3.5,fig:3.5};
-const RIB={bordo:"#6e1a2a",champ:"#d9bf93",blush:"#d9a3a6",ivory:"#efe6d6"};
-const TAGS=["Faleminderit","Urime","Me dashuri","Ju bëftë mirë","Gëzuar","Afiyet olsun","Thank you"];
-const FLOWER=2.5, TAGMAX=22, MSGMAX=200;
-const TPL=[
+let TRAYS={rect9:{slots:9,base:24,size:"40 × 30 cm"},round7:{slots:7,base:18,size:"Ø 36 cm"},round4:{slots:4,base:10,size:"Ø 26 cm"}};
+let ITEMS={sarma:5.5,rose:3.5,plain:3,coco:4,apricot:3.5,dates:3.5,choco:4.5,pist:5,almond:4,walnut:4,hazel:3.5,fig:3.5};
+let RIB={bordo:"#6e1a2a",champ:"#d9bf93",blush:"#d9a3a6",ivory:"#efe6d6"};
+let TAGS=["Faleminderit","Urime","Me dashuri","Ju bëftë mirë","Gëzuar","Afiyet olsun","Thank you"];
+let FLOWER=2.5;const TAGMAX=22, MSGMAX=200;
+let TPL=[
  {id:"fejese",occ:"fejese",pop:99,best:1,cfg:{tray:"rect9",slots:["sarma","rose","almond","pist","coco","walnut","dates","choco","apricot"],rib:"bordo",fl:true,tag:"Urime"}},
  {id:"bajram",occ:"bajram",pop:93,cfg:{tray:"rect9",slots:["pist","rose","plain","dates","sarma","almond","apricot","choco","walnut"],rib:"champ",fl:true,tag:"Ju bëftë mirë"}},
  {id:"faleminderit",occ:"faleminderit",pop:90,cfg:{tray:"round7",slots:["rose","sarma","almond","walnut","apricot","choco","coco"],rib:"bordo",fl:true,tag:"Faleminderit"}},
@@ -877,9 +886,9 @@ const TPL=[
  {id:"lindje",occ:"lindje",pop:80,nw:1,cfg:{tray:"round4",slots:["plain","rose","choco","apricot"],rib:"blush",fl:true,tag:"Me dashuri"}},
  {id:"mini",occ:"faleminderit",pop:76,cfg:{tray:"round4",slots:["sarma","almond","apricot","choco"],rib:"champ",fl:false,tag:"Faleminderit"}}
 ];
-const OCC=["fejese","bajram","ditelindje","lindje","faleminderit"];
+let OCC=["fejese","bajram","ditelindje","lindje","faleminderit"];
 const RATE={fejese:[4.9,86],bajram:[4.8,61],faleminderit:[4.8,47],ditelindje:[4.7,22],lindje:[4.9,15],mini:[4.6,38]};
-const COUNTRIES={XK:{},AL:{},MK:{},ME:{},RS:{}};
+let COUNTRIES={XK:{},AL:{},MK:{},ME:{},RS:{}};
 const PH=[
  {c:"XK",p:"+383",re:/^4[3-9]\d{6}$/,ex:"44 123 456",g:[2,3,3]},{c:"AL",p:"+355",re:/^6[7-9]\d{7}$/,ex:"69 123 4567",g:[2,3,4]},
  {c:"MK",p:"+389",re:/^7\d{7}$/,ex:"70 123 456",g:[2,3,3]},{c:"ME",p:"+382",re:/^6\d{7}$/,ex:"67 123 456",g:[2,3,3]},
@@ -894,14 +903,57 @@ const PH=[
  {c:"US",p:"+1",re:/^\d{10}$/,ex:"201 555 0123",g:[3,3,4]}];
 const phOf=c=>PH.find(x=>x.c===c)||PH[0];
 const MUNI=["Deçan","Dragash","Drenas","Ferizaj","Fushë Kosovë","Gjakovë","Gjilan","Graçanicë","Hani i Elezit","Istog","Junik","Kaçanik","Kamenicë","Klinë","Kllokot","Leposaviq","Lipjan","Malishevë","Mamushë","Mitrovicë e Jugut","Mitrovicë e Veriut","Novobërdë","Obiliq","Partesh","Pejë","Podujevë","Prishtinë","Prizren","Rahovec","Ranillug","Shtërpcë","Shtime","Skënderaj","Suharekë","Viti","Vushtrri","Zubin Potok","Zveçan"];
-const WOLT_CITIES=["Prishtinë","Ferizaj"];
-const FEE={wolt:2.5,courier:2,balkan:6}, FREE=30;
+let WOLT_CITIES=["Prishtinë","Ferizaj"];
+const FEE={wolt:2.5,courier:2,balkan:6};let FREE=30;
 const SLOTS=["10:00–13:00","13:00–16:00","16:00–19:00","19:00–21:00"];
 const RESEND=30;
 
+
+/* ================= Panel ayarları (admin.html ile ortak hafıza) ================= */
+Object.assign(T.sq,{out:"E shitur"});Object.assign(T.en,{out:"Sold out"});Object.assign(T.tr,{out:"Tükendi"});Object.assign(T.sr,{out:"Rasprodato"});
+Object.assign(T.sq,{stS:"Në rrugë",stD:"U dorëzua",stR:"Nuk u pranua",stK:"Anuluar",blockedMsg:"Për këtë numër nuk mund të pranojmë porosi me pagesë në dorëzim. Na shkruaj në WhatsApp: {p}.",admin:"Paneli i administrimit"});
+Object.assign(T.en,{stS:"On the way",stD:"Delivered",stR:"Not accepted",stK:"Cancelled",blockedMsg:"We can't accept cash-on-delivery orders for this number. Message us on WhatsApp: {p}.",admin:"Admin panel"});
+Object.assign(T.tr,{stS:"Yolda",stD:"Teslim edildi",stR:"Teslim alınmadı",stK:"İptal edildi",blockedMsg:"Bu numara için kapıda ödemeli sipariş alamıyoruz. WhatsApp'tan yaz: {p}.",admin:"Yönetim paneli"});
+Object.assign(T.sr,{stS:"Na putu",stD:"Isporučeno",stR:"Nije preuzeto",stK:"Otkazano",blockedMsg:"Za ovaj broj ne možemo da primimo porudžbinu pouzećem. Piši nam na WhatsApp: {p}.",admin:"Admin panel"});
+const LANGS=["sq","en","tr","sr"];
+const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
+let BRAND={name:"Urime",color:"#6e1a2a",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@urime.example",hours:"09:00–21:00",soonFlowers:true,card:true};
+let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[];
+(function applyCfg(){
+  const ls=k=>{try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):null}catch(e){return null}};
+  const per=f=>Object.fromEntries(LANGS.map(l=>[l,f(l)]));
+  const defaults={v:1,trays:JSON.parse(JSON.stringify(TRAYS)),items:{...ITEMS},ribbons:Object.keys(RIB).map(id=>({id,color:RIB[id],n:per(l=>T[l].cRib[id])})),
+    tags:[...TAGS],flower:FLOWER,tpl:JSON.parse(JSON.stringify(TPL)),occ:OCC.map(id=>({id,on:true,n:per(l=>T[l].cOcc[id])})),
+    names:{tray:per(l=>({...T[l].cTray})),item:per(l=>({...T[l].cItem})),tpl:per(l=>({...T[l].tpl})),country:per(l=>({...T[l].cCountry}))},
+    delivery:{fees:{...FEE},free:FREE,wolt:[...WOLT_CITIES],countries:Object.keys(COUNTRIES)},muni:MUNI,
+    text:per(l=>Object.fromEntries(TEXT_KEYS.map(k=>[k,JSON.parse(JSON.stringify(T[l][k]))]))),brand:{...BRAND}};
+  try{localStorage.setItem("urime:defaults",JSON.stringify(defaults))}catch(e){}
+  const c=ls("cfg");if(!c)return;
+  try{
+    if(c.brand)BRAND={...BRAND,...c.brand};
+    if(c.trays)for(const k in c.trays){if(!TRAYS[k])continue;if(c.trays[k].base!=null)TRAYS[k].base=+c.trays[k].base;if(c.trays[k].on===false)TRAY_OFF.push(k)}
+    if(c.items)for(const k in c.items){if(!(k in ITEMS))continue;const it=c.items[k];if(it.price!=null)ITEMS[k]=+it.price;if(it.on===false)ITEM_OFF.push(k);if(it.n)LANGS.forEach(l=>{if(it.n[l])T[l].cItem[k]=it.n[l]})}
+    if(c.trayNames)for(const k in c.trayNames)LANGS.forEach(l=>{if(c.trayNames[k][l])T[l].cTray[k]=c.trayNames[k][l]});
+    if(Array.isArray(c.ribbons)&&c.ribbons.length){RIB={};c.ribbons.forEach(r=>{RIB[r.id]=r.color;LANGS.forEach(l=>T[l].cRib[r.id]=(r.n&&r.n[l])||r.n.sq||r.id)})}
+    if(Array.isArray(c.tags)&&c.tags.length)TAGS=c.tags.filter(Boolean);
+    if(c.flower!=null)FLOWER=+c.flower;
+    if(Array.isArray(c.occ)&&c.occ.length){OCC=c.occ.filter(o=>o.on!==false).map(o=>o.id);c.occ.forEach(o=>LANGS.forEach(l=>{T[l].cOcc[o.id]=(o.n&&o.n[l])||(o.n&&o.n.sq)||o.id}))}
+    if(Array.isArray(c.tpl)&&c.tpl.length){TPL=c.tpl.map(x=>({id:x.id,occ:x.occ,pop:+x.pop||0,best:x.best?1:0,nw:x.nw?1:0,on:x.on!==false,cfg:x.cfg}));
+      c.tpl.forEach(x=>LANGS.forEach(l=>{T[l].tpl[x.id]=(x.n&&x.n[l])||(x.n&&x.n.sq)||x.id}));TPL_OFF=TPL.filter(x=>!x.on).map(x=>x.id)}
+    if(c.delivery){const d=c.delivery;if(d.fees)Object.assign(FEE,d.fees);if(d.free!=null)FREE=+d.free;if(Array.isArray(d.wolt))WOLT_CITIES=d.wolt;
+      if(Array.isArray(d.countries)&&d.countries.length){COUNTRIES={};["XK",...d.countries.filter(x=>x!=="XK")].forEach(k=>COUNTRIES[k]={})}}
+    if(c.text)LANGS.forEach(l=>{const o=c.text[l];if(o)for(const k in o)if(TEXT_KEYS.includes(k)&&o[k]!==""&&o[k]!=null)T[l][k]=o[k]});
+  }catch(err){console.warn("cfg",err)}
+})();
+const itemOn=k=>!ITEM_OFF.includes(k)&&k in ITEMS;
+const trayOn=k=>!TRAY_OFF.includes(k);
+const tplVisible=tp=>!TPL_OFF.includes(tp.id)&&trayOn(tp.cfg.tray)&&OCC.includes(tp.occ);
+const tplInStock=tp=>tp.cfg.slots.every(k=>!k||itemOn(k));
+const blockedList=()=>{try{return JSON.parse(localStorage.getItem("urime:blocked")||"[]")}catch(e){return []}};
+window.addEventListener("storage",e=>{if(e.key&&/^urime:(cfg|orders|blocked)$/.test(e.key))location.reload()});
 /* ================= Durum ================= */
 const store={get(k,d){try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("urime:"+k,JSON.stringify(v))}catch(e){}}};
-const S={lang:store.get("lang","sq"),cart:store.get("cart",[]),fav:store.get("fav",[]),user:store.get("user",null),orders:store.get("orders",[]),
+const S={lang:store.get("lang","sq"),cart:store.get("cart",[]).filter(i=>i&&i.cfg&&TRAYS[i.cfg.tray]&&trayOn(i.cfg.tray)&&i.cfg.slots.every(k=>k&&itemOn(k))&&(!i.tpl||TPL.some(x=>x.id===i.tpl))),fav:store.get("fav",[]),user:store.get("user",null),orders:store.get("orders",[]),
   guest:false,q:"",sort:"pop",code:"",sentAt:0,otpFor:"order",pending:null,after:"#checkout",gateTab:"login",order:null,b:null,bKey:"",
   v3d:store.get("v3d",true),
   form:{ch:"wa",name:"",pre:"XK",phone:"",gift:false,rName:"",rPre:"XK",rPhone:"",hide:false,country:"XK",city:"",addr:"",note:"",method:"",when:"asap",day:0,slot:SLOTS[1]}};
@@ -1018,6 +1070,11 @@ const iChat=ic(`<path d="M4 5h16v11H9l-5 4z"/>`);
 const iFlower=ic(`<circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c0-2.5 3-3 3-.6 2.4 0 2 3-.6 3 2.6 0 3 3 .6 3 0 2.4-3 2-3-.6 0 2.6-3 3-3 .6-2.4 0-2-3 .6-3-2.6 0-3-3-.6-3 0-2.4 3-2 3 .6zM12 11.2V21M12 17c-2-2-4-2-5.5-1.5M12 18c2-2 4-2 5.5-1.5"/>`);
 const iShirt=ic(`<path d="M8 4 4 6.5 5.5 10 7 9.3V20h10V9.3l1.5.7L20 6.5 16 4c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>`);
 const kmark=s=>`<svg width="${s}" height="${s}" aria-hidden="true"><use href="#kmark"/></svg>`;
+const logoMark=s=>BRAND.logo?`<img src="${BRAND.logo}" alt="" width="${s}" height="${s}" style="object-fit:contain">`:kmark(s);
+function applyBrand(){const r=document.documentElement.style;r.setProperty("--brand",BRAND.color);r.setProperty("--brand-hover",BRAND.color);
+  document.querySelectorAll("header .logo").forEach(a=>{a.setAttribute("aria-label",BRAND.name);const sp=a.querySelector("span");if(sp)sp.textContent=BRAND.name.toLowerCase();
+    if(BRAND.logo&&!a.querySelector("img")){const sv=a.querySelector("svg");if(sv)sv.outerHTML=logoMark(34)}});
+  document.querySelectorAll(".logo").forEach(a=>a.style.setProperty("--logo-accent",BRAND.accent))}
 const ibag=s=>`<svg width="${s}" height="${s}" aria-hidden="true"><use href="#ibag"/></svg>`;
 
 /* ================= Parçalar ================= */
@@ -1026,8 +1083,8 @@ const favBtn=(id,name,cls)=>`<button class="${cls||"favb"}" data-fav="${id}" ari
 function card(tp){
   const nm=tplName(tp),pr=cfgPrice(tp.cfg);
   return `<article class="card">
-    <div class="im tray-im">${tp.best?`<span class="badge sale">${t("best")}</span>`:tp.nw?`<span class="badge new">${t("nw")}</span>`:""}${traySVG(tp.cfg,{label:nm})}${favBtn(tp.id,nm)}
-      <button class="quick" data-quick="${tp.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${ic(`<path d="M12 5v14M5 12h14"/>`,18,' stroke-width="2.2"')}</button></div>
+    <div class="im tray-im">${!tplInStock(tp)?`<span class="badge out">${t("out")}</span>`:tp.best?`<span class="badge sale">${t("best")}</span>`:tp.nw?`<span class="badge new">${t("nw")}</span>`:""}${traySVG(tp.cfg,{label:nm})}${favBtn(tp.id,nm)}
+      ${!tplInStock(tp)?"":`<button class="quick" data-quick="${tp.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${ic(`<path d="M12 5v14M5 12h14"/>`,18,' stroke-width="2.2"')}</button>`}</div>
     <a class="nm lnk" href="#b-${tp.id}">${esc(nm)}</a>
     <span class="meta">${L().cOcc[tp.occ]} · ${L().cTray[tp.cfg.tray]}</span>${rate(tp.id)}
     <span class="price"><b>${eur(pr)}</b></span></article>`;
@@ -1049,12 +1106,12 @@ function emptyState(icon,h,p,btn){return `<div class="view"><div class="center">
 
 /* ================= Görünümler ================= */
 function vHome(){
-  const ready=[...TPL].sort((a,b)=>b.pop-a.pop).slice(0,4);
+  const ready=TPL.filter(tplVisible).sort((a,b)=>tplInStock(b)-tplInStock(a)||b.pop-a.pop).slice(0,4);
   return `<div class="view">
   <section class="hero"><div class="hgrid">
     <div class="htext"><h1>${t("heroT")}</h1><p>${t("heroS")}</p>
       <div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#shop">${t("heroB2")}</a></div></div>
-    <figure class="hphoto"><img src="img/tepsi-altin.jpg" alt="" width="1000" height="914" fetchpriority="high"></figure>
+    <figure class="hphoto"><img src="${BRAND.hero||"img/tepsi-altin.jpg"}" alt="" width="1000" height="914" fetchpriority="high"></figure>
   </div></section>
   <section class="trust" aria-label="${esc(t("iDelT"))}">
     <div>${iBolt}<p><b>${t("tr1")}</b><span>${t("tr1s")}</span></p></div>
@@ -1063,7 +1120,7 @@ function vHome(){
     <div>${iHand}<p><b>${t("tr4")}</b><span>${t("tr4s")}</span></p></div>
   </section>
   <section aria-labelledby="h-occ"><div class="sh"><h2 id="h-occ">${t("occT")}</h2></div>
-    <div class="occs">${OCC.map(o=>{const tp=TPL.find(x=>x.occ===o);return `<a class="occ" href="#c-${o}"><span class="occ-im">${traySVG(tp.cfg,{label:""})}</span><span>${L().cOcc[o]}</span></a>`}).join("")}</div></section>
+    <div class="occs">${OCC.map(o=>{const tp=TPL.find(x=>x.occ===o&&tplVisible(x))||{cfg:{tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""}};return `<a class="occ" href="#c-${o}"><span class="occ-im">${traySVG(tp.cfg,{label:""})}</span><span>${L().cOcc[o]}</span></a>`}).join("")}</div></section>
   <section aria-labelledby="h-ready"><div class="sh"><div><h2 id="h-ready">${t("readyT")}</h2><p class="cnt">${t("readyS")}</p></div><a href="#shop">${t("seeAll")} →</a></div><div class="grid">${ready.map(card).join("")}</div></section>
   <section class="how" aria-labelledby="h-how"><div class="how-text"><h2 id="h-how">${t("howT")}</h2><ol>${L().how.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol><a class="btn p" href="#b-new">${t("heroB")}</a></div>
     <figure class="how-photo"><img src="img/tepsi-kristal.jpg" alt="" width="1000" height="1000" loading="lazy"></figure></section>
@@ -1072,7 +1129,7 @@ function vHome(){
   </div>`;
 }
 function vList(occ){
-  let list=TPL.filter(x=>!occ||x.occ===occ);
+  let list=TPL.filter(x=>tplVisible(x)&&(!occ||x.occ===occ));
   const q=S.q.trim().toLowerCase();
   if(q) list=list.filter(tp=>Object.values(T).some(Lx=>Lx.tpl[tp.id].toLowerCase().includes(q)||Lx.cOcc[tp.occ].toLowerCase().includes(q)||tp.cfg.slots.some(k=>Lx.cItem[k].toLowerCase().includes(q))));
   list.sort((a,b)=>S.sort==="low"?cfgPrice(a.cfg)-cfgPrice(b.cfg):S.sort==="high"?cfgPrice(b.cfg)-cfgPrice(a.cfg):b.pop-a.pop);
@@ -1088,10 +1145,12 @@ function vList(occ){
 function bInit(key){
   if(S.bKey===key&&S.b)return;
   S.bKey=key;
-  if(key==="new"){S.b={tpl:null,edit:-1,sel:0,cfg:{tray:"rect9",slots:Array(9).fill(null),rib:"bordo",fl:true,tag:"Faleminderit",msg:""}};return}
+  const firstTray=Object.keys(TRAYS).find(trayOn)||"rect9";
+  if(key==="new"){S.b={tpl:null,edit:-1,sel:0,cfg:{tray:firstTray,slots:Array(TRAYS[firstTray].slots).fill(null),rib:Object.keys(RIB)[0],fl:true,tag:TAGS[0]||"",msg:""}};return}
   if(key.startsWith("edit-")){const ix=+key.slice(5),it=S.cart[ix];if(it){S.b={tpl:it.tpl,edit:ix,sel:0,cfg:clone(it.cfg)};return}}
   const tp=tplById(key);
-  S.b=tp?{tpl:tp.id,edit:-1,sel:0,cfg:{...clone(tp.cfg),msg:""}}:null;
+  S.b=tp&&tplVisible(tp)?{tpl:tp.id,edit:-1,sel:0,cfg:{...clone(tp.cfg),msg:""}}:null;
+  if(S.b){const c=S.b.cfg;c.slots=c.slots.map(k=>k&&itemOn(k)?k:null);if(!RIB[c.rib])c.rib=Object.keys(RIB)[0];const e=c.slots.findIndex(x=>!x);if(e>=0)S.b.sel=e}
 }
 function bPrice(){const c=S.b.cfg,fill=c.slots.reduce((a,k)=>a+(k?ITEMS[k]:0),0);return {tray:TRAYS[c.tray].base,fill,fl:c.fl?FLOWER:0,total:cfgPrice(c)}}
 function bFooter(){
@@ -1106,7 +1165,7 @@ function vBuilder(key){
   const b=S.b,c=b.cfg,tp=b.tpl&&tplById(b.tpl),nm=tp?tplName(tp):t("bT"),p=bPrice(),left=c.slots.filter(x=>!x).length;
   const msgLen=(c.msg||"").length, presetTag=TAGS.includes(c.tag);
   return `<div class="view" style="gap:0">
-  <nav class="crumbs" aria-label="breadcrumb"><a href="#home">Urime</a><span aria-hidden="true">/</span><a href="#shop">${t("readyT")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(nm)}</span></nav>
+  <nav class="crumbs" aria-label="breadcrumb"><a href="#home">${esc(BRAND.name)}</a><span aria-hidden="true">/</span><a href="#shop">${t("readyT")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(nm)}</span></nav>
   <div class="bld">
     <div class="bprev-col"><div class="bprev" id="bprev"><div class="b3d" id="b3d"></div><div class="b2d" id="b2d">${traySVG(c,{interactive:true,sel:b.sel,label:nm,cls:"big"})}</div>
         <div class="bpbar"><span class="b3dhint" id="b3dHint" aria-live="polite"></span>${K3.supported()?`<button type="button" class="vtog" id="vtog">${S.v3d?t("v2"):t("v3")}</button>`:""}</div></div>
@@ -1117,10 +1176,10 @@ function vBuilder(key){
       <div class="bhead"><h1>${esc(nm)}</h1>${tp?rate(tp.id):""}<p class="cnt">${tp?t("bTpl"):t("heroS")}</p>
         <div class="price"><b id="bprice">${eur(p.total)}</b>${tp?favBtn(tp.id,nm,"favb lg"):""}</div></div>
       <section class="bsec" aria-labelledby="bs1"><h2 id="bs1"><span class="n">1</span>${t("b1")}</h2>
-        <div class="trays" role="radiogroup" aria-labelledby="bs1">${Object.keys(TRAYS).map(k=>`<button role="radio" aria-checked="${c.tray===k}" data-tray="${k}" class="trayopt">${traySVG({tray:k,slots:Array(TRAYS[k].slots).fill(null),rib:c.rib,fl:false,tag:""},{label:""})}<b>${L().cTray[k]}</b><span>${TRAYS[k].size} · ${TRAYS[k].slots} ${t("per")}</span><span class="from">${eur(TRAYS[k].base)}</span></button>`).join("")}</div></section>
+        <div class="trays" role="radiogroup" aria-labelledby="bs1">${Object.keys(TRAYS).filter(trayOn).map(k=>`<button role="radio" aria-checked="${c.tray===k}" data-tray="${k}" class="trayopt">${traySVG({tray:k,slots:Array(TRAYS[k].slots).fill(null),rib:c.rib,fl:false,tag:""},{label:""})}<b>${L().cTray[k]}</b><span>${TRAYS[k].size} · ${TRAYS[k].slots} ${t("per")}</span><span class="from">${eur(TRAYS[k].base)}</span></button>`).join("")}</div></section>
       <section class="bsec" aria-labelledby="bs2"><h2 id="bs2"><span class="n">2</span>${t("b2")}</h2><p class="cnt">${t("b2s")}</p>
         <div class="slotlist" role="radiogroup" aria-label="${esc(t("b2"))}">${c.slots.map((k,i)=>`<button role="radio" aria-checked="${b.sel===i}" data-sel="${i}" class="slotbtn${k?"":" empty"}"><span class="sn">${i+1}</span>${k?L().cItem[k]:t("empty")}</button>`).join("")}</div>
-        <div class="itemgrid" role="group" aria-label="${esc(t("slot",{n:b.sel+1}))}">${Object.keys(ITEMS).map(k=>`<button data-item="${k}" aria-pressed="${c.slots[b.sel]===k}" class="itembtn"><span class="sw-im">${swatch(k)}</span><span class="in">${L().cItem[k]}</span><span class="ip">${eur(ITEMS[k])}</span></button>`).join("")}</div></section>
+        <div class="itemgrid" role="group" aria-label="${esc(t("slot",{n:b.sel+1}))}">${Object.keys(ITEMS).filter(itemOn).map(k=>`<button data-item="${k}" aria-pressed="${c.slots[b.sel]===k}" class="itembtn"><span class="sw-im">${swatch(k)}</span><span class="in">${L().cItem[k]}</span><span class="ip">${eur(ITEMS[k])}</span></button>`).join("")}</div></section>
       <section class="bsec" aria-labelledby="bs3"><h2 id="bs3"><span class="n">3</span>${t("b3")}</h2>
         <div class="ribs" role="radiogroup" aria-label="${esc(t("ribbon"))}">${Object.keys(RIB).map(k=>`<button role="radio" aria-checked="${c.rib===k}" data-rib="${k}"><i style="background:${RIB[k]}" aria-hidden="true"></i>${L().cRib[k]}</button>`).join("")}</div>
         <label class="check"><input type="checkbox" id="bFl"${c.fl?" checked":""}><span>${t("flowers")}</span><b>+${eur(FLOWER)}</b></label></section>
@@ -1243,7 +1302,7 @@ function vCheckout(){
     </fieldset>
     <fieldset class="grp"><legend>${t("pay")}</legend>
       <div class="opts"><label class="opt on"><input type="radio" name="pay" value="cod" checked><span class="oi">${iCash}</span><span><b>${t("cod")}</b><span>${t("codS",{t:eur(tot)})}</span></span></label>
-      <label class="opt off" aria-disabled="true"><input type="radio" name="pay" value="card" disabled><span class="oi">${iCard}</span><span><b>${t("cardPay")}</b><span>${t("cardS")}</span></span></label></div>
+      ${BRAND.card===false?"":`<label class="opt off" aria-disabled="true"><input type="radio" name="pay" value="card" disabled><span class="oi">${iCard}</span><span><b>${t("cardPay")}</b><span>${t("cardS")}</span></span></label>`}</div>
       ${f.gift?`<p class="warn">${t("codGift")}</p>`:""}</fieldset>
     <button class="btn p w" type="submit">${t("place")} · ${eur(tot)}</button>
     <p class="terms">${t("terms")}</p>
@@ -1267,7 +1326,7 @@ function vVerify(){
 }
 function orderMini(items){return `<div class="mini">${items.map(i=>`<div><span class="im">${traySVG(i.cfg,{label:""})}</span><span>${esc(i.name)} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur(cfgPrice(i.cfg)*i.qty)}</b></div>`).join("")}</div>`}
 function whenText(o){return o.method==="wolt"?(o.when==="asap"?`${t("wolt")} · ${t("asap")} (${t("asapS")})`:`${t("wolt")} · ${dayLabel(o.day)} · ${o.slot}`):o.method==="balkan"?`${t("balkan")} · ${t("balkanS")}`:`${t("courier")} · ${t("courierS")}`}
-function stPill(o){const st=o.status||"confirmed";return st==="pending"?`<span class="pill">${t("stP")}</span>`:st==="change"?`<span class="pill">${t("stX")}</span>`:`<span class="pill ok">${t("st")}</span>`}
+function stPill(o){const st=o.status||"confirmed",M={pending:["stP",""],confirmed:["st","ok"],preparing:["st","ok"],shipped:["stS","ok"],delivered:["stD","ok"],change:["stX",""],refused:["stR","bad"],cancelled:["stK","bad"]},m=M[st]||M.confirmed;return `<span class="pill ${m[1]}">${t(m[0])}</span>`}
 function waText(o){const items=o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur(cfgPrice(i.cfg)*i.qty)}`).join("\n");
   return t("waMsg",{n:o.first,no:o.no,items,d:whenText(o),a:`${o.addr}, ${o.city}`,t:eur(o.total)})}
 function waBlock(o){
@@ -1320,7 +1379,7 @@ function vFav(){
 function vHelp(){
   return `<div class="view"><div class="help"><h1>${t("helpT")}</h1><p class="note">${t("helpS")}</p>
     <div class="faq">${L().faq.map(([q,a],i)=>`<details${i===0?" open":""}><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
-    <div class="info" style="margin-top:8px"><div>${iChat}<p><b>${t("f4")}</b><span>+383 44 000 000 · info@urime.example · 09:00–21:00</span></p></div></div></div></div>`;
+    <div class="info" style="margin-top:8px"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div></div></div>`;
 }
 
 /* ================= 3D tepsi önizlemesi (Three.js r147, ihtiyaç olunca yüklenir) ================= */
@@ -1573,7 +1632,7 @@ function route(opts){
   if(!h.startsWith("b-")){S.bKey="";S.b=null;K3.unmount()}
   app.innerHTML=html;
   document.body.classList.toggle("has-cartbar",(h==="cart"&&S.cart.length>0)||(h.startsWith("b-")&&!!S.b));
-  document.title=title==="Urime"?"Urime":title+" · Urime";
+  document.title=title==="Urime"?BRAND.name:title+" · "+BRAND.name;
   chrome(cur,tab);
   if(h==="verify")startTimer();
   if(h.startsWith("b-")&&S.b)attach3D();
@@ -1591,15 +1650,16 @@ function chrome(cur,tab){
   document.getElementById("hAcc").setAttribute("aria-label",t("account"));
   document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===S.lang));
   const nav=document.getElementById("catnav");nav.setAttribute("aria-label",t("occT"));
-  nav.innerHTML=`<a class="mkl" href="#b-new"${cur==="make"?' aria-current="page"':""}>${iPlus}${t("heroB")}</a><a href="#shop"${cur==="shop"?' aria-current="page"':""}>${t("readyT")}</a>`+OCC.map(o=>`<a href="#c-${o}"${cur===o?' aria-current="page"':""}>${L().cOcc[o]}</a>`).join("")+`<span class="soonl">${t("flowersCat")} <small>${t("soon")}</small></span>`;
+  nav.innerHTML=`<a class="mkl" href="#b-new"${cur==="make"?' aria-current="page"':""}>${iPlus}${t("heroB")}</a><a href="#shop"${cur==="shop"?' aria-current="page"':""}>${t("readyT")}</a>`+OCC.map(o=>`<a href="#c-${o}"${cur===o?' aria-current="page"':""}>${L().cOcc[o]}</a>`).join("")+`${BRAND.soonFlowers?`<span class="soonl">${t("flowersCat")} <small>${t("soon")}</small></span>`:""}`;
   const tb=[["home","#home",iHome,t("tabHome")],["shop","#shop",iGrid,t("tabShop")],["make","#b-new",iPlus,t("tabMake")],["cart","#cart",ibag(22),t("cart")],["acc","#account",iUser,t("tabAcc")]];
   document.getElementById("tabbar").innerHTML=tb.map(([k,href,icn,lb])=>`<a href="${href}"${tab===k?' aria-current="page"':""}>${icn}<span>${lb}</span>${k==="cart"?`<span class="n" id="tabN"${count()?"":" hidden"}>${count()}</span>`:""}</a>`).join("");
   updCount();
   const L_=L();
-  document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="Urime">${kmark(26)}<span style="font-size:1.35rem">urime</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
+  document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(26)}<span style="font-size:1.35rem">${esc(BRAND.name.toLowerCase())}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
    <nav aria-labelledby="fh2"><h2 id="fh2">${t("f2")}</h2><ul>${L_.fl.map(x=>`<li><a href="#help">${x}</a></li>`).join("")}</ul></nav>
    <nav aria-labelledby="fh3"><h2 id="fh3">${t("f3")}</h2><ul>${L_.fc.map(x=>`<li><a href="#help">${x}</a></li>`).join("")}</ul></nav>
-   <div><h2>${t("f4")}</h2><ul><li>+383 44 000 000</li><li>info@urime.example</li><li>09:00–21:00</li></ul></div>`;
+   <div><h2>${t("f4")}</h2><ul><li>${esc(BRAND.phone)}</li><li>${esc(BRAND.email)}</li><li>${esc(BRAND.hours)}</li><li><a href="admin.html">${t("admin")}</a></li></ul></div>`;
+  applyBrand();
 }
 function updCount(){const n=count();document.getElementById("cartN").textContent=n;document.getElementById("cartBtn").setAttribute("aria-label",tn("cartA",n));const tb=document.getElementById("tabN");if(tb){tb.textContent=n;tb.hidden=!n}}
 function startTimer(){timer=setInterval(()=>{const b=document.getElementById("resend");if(!b){clearInterval(timer);return}const left=Math.max(0,RESEND-Math.floor((Date.now()-S.sentAt)/1000));b.disabled=left>0;b.textContent=left?t("resendIn",{s:left}):t("resend");if(!left)clearInterval(timer)},1000)}
@@ -1633,7 +1693,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#altch")){S.form.ch=S.form.ch==="sms"?"wa":"sms";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
   const wb=e.target.closest("[data-wa]");if(wb&&S.order){S.order.status=wb.dataset.wa==="yes"?"confirmed":"change";S.order.waReplied=true;const ix=S.orders.findIndex(x=>x.no===S.order.no);if(ix>=0)S.orders[ix]=S.order;save();route({keepFocus:true});document.getElementById("h-wa")?.focus();return}
   const fb=e.target.closest("[data-fav]");if(fb){e.preventDefault();toggleFav(fb.dataset.fav);return}
-  const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);addCfg(tp.id,{...clone(tp.cfg),msg:""});toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart");return}
+  const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;addCfg(tp.id,{...clone(tp.cfg),msg:""});toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart");return}
   const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();route({keepFocus:true,keepQ:true});lb.focus();return}
   if(e.target.closest("[data-guest]")){S.guest=true;go("#checkout");return}
   const tb=e.target.closest("[data-tab]");if(tb){S.gateTab=tb.dataset.tab;route({keepFocus:true});document.getElementById("tab-"+S.gateTab)?.focus();return}
@@ -1701,6 +1761,7 @@ document.addEventListener("submit",e=>{
     const bad={name:f.name.split(/\s+/).filter(Boolean).length<2,phone:!S.user&&!okPhone(f.pre,f.phone),rName:f.gift&&f.rName.length<2,rPhone:f.gift&&!okPhone(f.rPre,f.rPhone),city:!f.city,addr:f.addr.length<5};
     if(!markBad(bad))return;
     f.phoneFull=S.user?S.user.phone:fmtPhone(f.pre,f.phone);f.rPhoneFull=f.gift?fmtPhone(f.rPre,f.rPhone):"";
+    if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:BRAND.phone});if(S.user){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
     if(S.user){placeOrder();return}
     S.otpFor="order";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();go("#verify");
   }

@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Urime Yönetim Paneli</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Onest:wght@400;500;600&display=swap&subset=latin-ext,cyrillic">
+<style>
+/* Layout: sol menü (bölümler) + içerik alanı. Operate modu: taranabilir tablolar, net durum etiketleri, marka rengi yalnızca aksiyonda. */
+:root{
+  --brand:#6e1a2a; --brand-h:#561320; --ink:#2a1d20; --muted:#6c5d60; --line:#e8dfd5; --bg:#faf7f2; --card:#ffffff; --soft:#f5ece1;
+  --ok:#1f7a4d; --ok-bg:#e7f4ec; --warn:#7a4300; --warn-bg:#fff4e0; --err:#b42318; --err-bg:#fde8e6; --info:#1d4e89; --info-bg:#e8f0fb; --gold:#c9a24a;
+  --f-d:"Playfair Display",Georgia,serif; --f-b:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif; --r:12px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-b);-webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,0px)}
+h1,h2,h3{font-family:var(--f-d);font-weight:600;margin:0;letter-spacing:-.01em;line-height:1.15}
+h1{font-size:1.7rem}h2{font-size:1.2rem}h3{font-size:1rem;font-family:var(--f-b)}
+p{margin:0}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+::selection{background:#f0d9dd}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
+.brandrow{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;text-decoration:none;color:var(--ink)}
+.brandrow svg{color:var(--brand);--logo-accent:var(--gold)}
+.brandrow b{font-family:var(--f-d);font-size:1.3rem}
+.brandrow small{display:block;font-size:.72rem;color:var(--muted);font-family:var(--f-b);font-weight:500}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;min-height:40px}
+.nav a:hover{background:var(--soft)}
+.nav a[aria-current="page"]{background:var(--brand);color:#fff}
+.nav a .cnt{margin-left:auto;font-size:.72rem;background:var(--warn-bg);color:var(--warn);border-radius:99px;padding:1px 8px;font-weight:600}
+.nav a[aria-current="page"] .cnt{background:#fff;color:var(--brand)}
+.nav .grp{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:14px 12px 4px}
+.side .foot{margin-top:auto;padding:12px;font-size:.78rem;color:var(--muted);display:grid;gap:8px}
+.side .foot a{font-weight:600}
+main{padding:28px max(20px,env(safe-area-inset-right,0px)) 60px max(28px,env(safe-area-inset-left,0px));min-width:0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.top p{color:var(--muted);margin-top:4px;max-width:70ch}
+.proto{font-size:.78rem;background:var(--warn-bg);color:var(--warn);padding:6px 12px;border-radius:99px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:14px;min-width:0}
+.card+.card{margin-top:16px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.card-h p{color:var(--muted);font-size:.88rem}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:2px}
+.kpi span{font-size:.8rem;color:var(--muted)}
+.kpi b{font-size:1.6rem;font-variant-numeric:tabular-nums;font-weight:600}
+.kpi.warn{border-color:#f0c98a;background:var(--warn-bg)}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;min-height:40px;text-decoration:none;font-size:.9rem;white-space:nowrap}
+.btn.p{background:var(--brand);color:#fff}.btn.p:hover{background:var(--brand-h)}
+.btn.g{background:#fff;border-color:var(--line);color:var(--ink)}.btn.g:hover{border-color:var(--brand)}
+.btn.d{background:#fff;border-color:#f1c4bf;color:var(--err)}.btn.d:hover{background:var(--err-bg)}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:.82rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.tbl-wrap{position:relative;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:#fcfaf7;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .sub{display:block;font-size:.78rem;color:var(--muted)}
+tr.click{cursor:pointer}tr.click:hover td{background:#fcfaf7}
+tr.open td{background:#fbf6ef}
+.pill{display:inline-flex;align-items:center;font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pill.pending,.pill.change{background:var(--warn-bg);color:var(--warn)}
+.pill.confirmed,.pill.preparing{background:var(--info-bg);color:var(--info)}
+.pill.shipped{background:#efe8fb;color:#5b3a99}
+.pill.delivered{background:var(--ok-bg);color:var(--ok)}
+.pill.refused,.pill.cancelled,.pill.blocked{background:var(--err-bg);color:var(--err)}
+.pill.sample{background:var(--soft);color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.15);vertical-align:-1px;margin-right:6px}
+
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;background:none;padding:10px 12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;min-height:42px}
+.tabs button[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+.tabs .c{font-size:.72rem;background:var(--soft);border-radius:99px;padding:1px 7px;margin-left:4px;color:var(--muted)}
+
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.f{display:grid;gap:5px;min-width:0}
+.f label,.f .lb{font-size:.8rem;font-weight:600;color:var(--ink)}
+.f small{font-size:.76rem;color:var(--muted)}
+input[type=text],input[type=number],input[type=tel],input[type=email],input[type=search],select,textarea{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;width:100%;min-height:38px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+textarea{resize:vertical;min-height:70px}
+input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-radius:9px;padding:3px;background:#fff;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
+.chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;min-height:32px}
+.money{position:relative}.money input{padding-right:28px;text-align:right;font-variant-numeric:tabular-nums}.money::after{content:"€";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem}
+.l4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.l4 .f label{font-weight:500;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.savebar{display:flex;justify-content:flex-end;gap:8px;align-items:center;padding-top:6px}
+.savebar .note{margin-right:auto;font-size:.8rem;color:var(--muted)}
+.grid-check{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px}
+.detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:6px 2px}
+.detail .h3{margin-bottom:6px;font-family:var(--f-b);font-size:1rem}
+.nob{border:0;background:none;padding:0;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.detail .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:.86rem}
+.detail .kv dt{color:var(--muted)}.detail .kv dd{margin:0}
+.lines{margin:0;padding-left:18px;font-size:.86rem;display:grid;gap:6px}
+.empty{padding:30px;text-align:center;color:var(--muted);display:grid;gap:12px;justify-items:center}
+.swatches{display:flex;gap:3px;flex-wrap:wrap}
+.swatches i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.1)}
+.tplrow{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.tplrow:last-child{border-bottom:0}
+.slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.preview-h{border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;gap:12px;background:#fff}
+.preview-h .pl{font-family:var(--f-d);font-weight:700;font-size:1.4rem}
+.preview-h .pb{margin-left:auto;border-radius:99px;padding:8px 14px;color:#fff;font-weight:600;font-size:.85rem}
+.imgprev{width:120px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--soft)}
+.logoprev{width:48px;height:48px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff}
+.toast{max-width:calc(100% - 32px);text-align:center;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:.9rem;opacity:0;visibility:hidden;transition:.2s;z-index:50}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.warnbox{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:.86rem}
+.mobnav{display:none}
+.ono{white-space:nowrap}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}.detail{grid-template-columns:minmax(0,1fr)}.tplrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.l4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  aside.side{display:none}
+  .mobnav{display:flex;position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left,0px));gap:10px;align-items:center}
+  .mobnav select{flex:1}
+  main{padding:18px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tbl-wrap:has(table.resp){border:0;background:none}
+  table.resp thead{display:none}
+  table.resp,table.resp tbody{display:block}
+  table.resp tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px}
+  table.resp tr.det{display:block;margin-top:-14px;border-top:0;border-radius:0 0 var(--r) var(--r)}
+  table.resp tr.open:not(.det){border-bottom-left-radius:0;border-bottom-right-radius:0}
+  table.resp td{border:0;padding:0;display:block;min-width:0;background:none!important}
+  table.resp td[data-l]::before{content:attr(data-l);display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+  table.resp td.num{text-align:left}
+  table.resp td.wide,table.resp td[data-l="Durum"]{grid-column:1/-1}
+  table.resp td input{min-width:0!important}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="kmark" viewBox="0 0 256 256"><path d="M91.18,52.5C80.66,30.93 83.49,23.05 106.4,16.07A114,114 0 0 1 149.6,16.07C172.51,23.05 175.34,30.93 164.82,52.5L146.85,89.35Q144.66,93.85 140.03,91.96A38,38 0 0 0 115.97,91.96Q111.34,93.85 109.15,89.35Z" style="fill:var(--logo-accent,currentColor)"/><path d="M174.97,58.36C188.39,38.46 196.63,36.97 214.14,53.33A114,114 0 0 1 235.74,90.74C241.15,114.08 235.74,120.47 211.8,122.14L170.9,125Q165.91,125.35 165.23,120.4A38,38 0 0 0 153.2,99.56Q149.25,96.5 152.05,92.35Z" fill="currentColor"/><path d="M211.8,133.86C235.74,135.53 241.15,141.92 235.74,165.26A114,114 0 0 1 214.14,202.67C196.63,219.03 188.39,217.54 174.97,197.64L152.05,163.65Q149.25,159.5 153.2,156.44A38,38 0 0 0 165.23,135.6Q165.91,130.65 170.9,131Z" fill="currentColor"/><path d="M164.82,203.5C175.34,225.07 172.51,232.95 149.6,239.93A114,114 0 0 1 106.4,239.93C83.49,232.95 80.66,225.07 91.18,203.5L109.15,166.65Q111.34,162.15 115.97,164.04A38,38 0 0 0 140.03,164.04Q144.66,162.15 146.85,166.65Z" fill="currentColor"/><path d="M81.03,197.64C67.61,217.54 59.37,219.03 41.86,202.67A114,114 0 0 1 20.26,165.26C14.85,141.92 20.26,135.53 44.2,133.86L85.1,131Q90.09,130.65 90.77,135.6A38,38 0 0 0 102.8,156.44Q106.75,159.5 103.95,163.65Z" fill="currentColor"/><path d="M44.2,122.14C20.26,120.47 14.85,114.08 20.26,90.74A114,114 0 0 1 41.86,53.33C59.37,36.97 67.61,38.46 81.03,58.36L103.95,92.35Q106.75,96.5 102.8,99.56A38,38 0 0 0 90.77,120.4Q90.09,125.35 85.1,125Z" fill="currentColor"/><circle cx="128" cy="128" r="26" fill="currentColor"/></symbol></defs></svg>
+<nav class="mobnav" aria-label="Bölümler"><svg width="26" height="26" aria-hidden="true" style="color:var(--brand);--logo-accent:var(--gold)"><use href="#kmark"/></svg><label class="sr" for="mnav">Bölüm</label><select id="mnav"></select></nav>
+<div class="shell">
+  <aside class="side" aria-label="Yönetim menüsü">
+    <a class="brandrow" href="#dash"><svg width="30" height="30" aria-hidden="true"><use href="#kmark"/></svg><span><b id="bName">urime</b><small>Yönetim paneli</small></span></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot"><a href="index.html">Siteyi aç →</a><span>Prototip: giriş yok. Veriler bu tarayıcıda saklanır ve siteyle ortaktır.</span></div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+/* ---------- veri ---------- */
+const EMBED={"v":1,"trays":{"rect9":{"slots":9,"base":24,"size":"40 × 30 cm"},"round7":{"slots":7,"base":18,"size":"Ø 36 cm"},"round4":{"slots":4,"base":10,"size":"Ø 26 cm"}},"items":{"sarma":5.5,"rose":3.5,"plain":3,"coco":4,"apricot":3.5,"dates":3.5,"choco":4.5,"pist":5,"almond":4,"walnut":4,"hazel":3.5,"fig":3.5},"ribbons":[{"id":"bordo","color":"#6e1a2a","n":{"sq":"Bordo","en":"Burgundy","tr":"Bordo","sr":"Bordo"}},{"id":"champ","color":"#d9bf93","n":{"sq":"Shampanjë","en":"Champagne","tr":"Şampanya","sr":"Šampanj"}},{"id":"blush","color":"#d9a3a6","n":{"sq":"Rozë pudër","en":"Blush pink","tr":"Pudra pembe","sr":"Puder roze"}},{"id":"ivory","color":"#efe6d6","n":{"sq":"Fildish","en":"Ivory","tr":"Fildişi","sr":"Slonovača"}}],"tags":["Faleminderit","Urime","Me dashuri","Ju bëftë mirë","Gëzuar","Afiyet olsun","Thank you"],"flower":2.5,"tpl":[{"id":"fejese","occ":"fejese","pop":99,"best":1,"cfg":{"tray":"rect9","slots":["sarma","rose","almond","pist","coco","walnut","dates","choco","apricot"],"rib":"bordo","fl":true,"tag":"Urime"}},{"id":"bajram","occ":"bajram","pop":93,"cfg":{"tray":"rect9","slots":["pist","rose","plain","dates","sarma","almond","apricot","choco","walnut"],"rib":"champ","fl":true,"tag":"Ju bëftë mirë"}},{"id":"faleminderit","occ":"faleminderit","pop":90,"cfg":{"tray":"round7","slots":["rose","sarma","almond","walnut","apricot","choco","coco"],"rib":"bordo","fl":true,"tag":"Faleminderit"}},{"id":"ditelindje","occ":"ditelindje","pop":84,"nw":1,"cfg":{"tray":"round7","slots":["choco","rose","coco","hazel","apricot","plain","almond"],"rib":"blush","fl":true,"tag":"Gëzuar"}},{"id":"lindje","occ":"lindje","pop":80,"nw":1,"cfg":{"tray":"round4","slots":["plain","rose","choco","apricot"],"rib":"blush","fl":true,"tag":"Me dashuri"}},{"id":"mini","occ":"faleminderit","pop":76,"cfg":{"tray":"round4","slots":["sarma","almond","apricot","choco"],"rib":"champ","fl":false,"tag":"Faleminderit"}}],"occ":[{"id":"fejese","on":true,"n":{"sq":"Fejesë","en":"Engagement","tr":"Nişan","sr":"Veridba"}},{"id":"bajram","on":true,"n":{"sq":"Bajram","en":"Eid","tr":"Bayram","sr":"Bajram"}},{"id":"ditelindje","on":true,"n":{"sq":"Ditëlindje","en":"Birthday","tr":"Doğum günü","sr":"Rođendan"}},{"id":"lindje","on":true,"n":{"sq":"Lindje","en":"New baby","tr":"Yeni bebek","sr":"Nova beba"}},{"id":"faleminderit","on":true,"n":{"sq":"Faleminderit","en":"Thank you","tr":"Teşekkür","sr":"Hvala"}}],"names":{"tray":{"sq":{"rect9":"Tabaka e artë drejtkëndëshe","round7":"Tabaka kristali e rrumbullakët","round4":"Tabaka e vogël kristali"},"en":{"rect9":"Gold rectangular tray","round7":"Round crystal tray","round4":"Small crystal tray"},"tr":{"rect9":"Altın dikdörtgen tepsi","round7":"Yuvarlak kristal tepsi","round4":"Küçük kristal tepsi"},"sr":{"rect9":"Zlatni pravougaoni poslužavnik","round7":"Okrugli kristalni poslužavnik","round4":"Mali kristalni poslužavnik"}},"item":{"sq":{"sarma":"Llokum rrotull me fëstëk","rose":"Llokum trëndafili","plain":"Llokum klasik","coco":"Llokum me kokos","apricot":"Kajsi të thata","dates":"Hurma","choco":"Topa çokollate","pist":"Fëstëk","almond":"Bajame","walnut":"Arra","hazel":"Lajthi","fig":"Fiq të thatë"},"en":{"sarma":"Pistachio roll lokum","rose":"Rose lokum","plain":"Classic lokum","coco":"Coconut lokum","apricot":"Dried apricots","dates":"Dates","choco":"Chocolate truffles","pist":"Pistachios","almond":"Almonds","walnut":"Walnuts","hazel":"Hazelnuts","fig":"Dried figs"},"tr":{"sarma":"Fıstıklı sarma lokum","rose":"Gül lokum","plain":"Sade lokum","coco":"Hindistan cevizli lokum","apricot":"Kuru kayısı","dates":"Hurma","choco":"Çikolata topları","pist":"Antep fıstığı","almond":"Badem","walnut":"Ceviz","hazel":"Fındık","fig":"Kuru incir"},"sr":{"sarma":"Rolat ratluk s pistaćima","rose":"Ratluk od ruže","plain":"Klasični ratluk","coco":"Ratluk s kokosom","apricot":"Suve kajsije","dates":"Urme","choco":"Čokoladne kuglice","pist":"Pistaći","almond":"Bademi","walnut":"Orasi","hazel":"Lešnici","fig":"Suve smokve"}},"tpl":{"sq":{"fejese":"Tabaka e fejesës","bajram":"Tabaka e Bajramit","faleminderit":"Faleminderit, kristal","ditelindje":"Gëzuar ditëlindjen","lindje":"Mirë se erdhe, bebe","mini":"Faleminderit, e vogël"},"en":{"fejese":"Engagement tray","bajram":"Eid tray","faleminderit":"Thank you, crystal","ditelindje":"Happy birthday","lindje":"Welcome, baby","mini":"Thank you, small"},"tr":{"fejese":"Nişan tepsisi","bajram":"Bayram tepsisi","faleminderit":"Teşekkürler, kristal","ditelindje":"Mutlu yıllar","lindje":"Hoş geldin bebek","mini":"Teşekkürler, küçük"},"sr":{"fejese":"Poslužavnik za veridbu","bajram":"Bajramski poslužavnik","faleminderit":"Hvala, kristal","ditelindje":"Srećan rođendan","lindje":"Dobro došla, bebo","mini":"Hvala, mali"}},"country":{"sq":{"XK":"Kosovë","AL":"Shqipëri","MK":"Maqedoni e Veriut","ME":"Mal i Zi","RS":"Serbi"},"en":{"XK":"Kosovo","AL":"Albania","MK":"North Macedonia","ME":"Montenegro","RS":"Serbia"},"tr":{"XK":"Kosova","AL":"Arnavutluk","MK":"Kuzey Makedonya","ME":"Karadağ","RS":"Sırbistan"},"sr":{"XK":"Kosovo","AL":"Albanija","MK":"Severna Makedonija","ME":"Crna Gora","RS":"Srbija"}}},"delivery":{"fees":{"wolt":2.5,"courier":2,"balkan":6},"free":30,"wolt":["Prishtinë","Ferizaj"],"countries":["XK","AL","MK","ME","RS"]},"muni":["Deçan","Dragash","Drenas","Ferizaj","Fushë Kosovë","Gjakovë","Gjilan","Graçanicë","Hani i Elezit","Istog","Junik","Kaçanik","Kamenicë","Klinë","Kllokot","Leposaviq","Lipjan","Malishevë","Mamushë","Mitrovicë e Jugut","Mitrovicë e Veriut","Novobërdë","Obiliq","Partesh","Pejë","Podujevë","Prishtinë","Prizren","Rahovec","Ranillug","Shtërpcë","Shtime","Skënderaj","Suharekë","Viti","Vushtrri","Zubin Potok","Zveçan"],"text":{"sq":{"strip":"<b>Me Wolt sot<\/b> në Prishtinë dhe Ferizaj · Pagesa në dorëzim në Kosovë dhe Ballkan","heroT":"Tabakaja e dhuratës, ashtu siç e do ti.","heroS":"Zgjidh tabakanë, mbushe me llokum, fruta të thata dhe çokollata, shto shiritin dhe mesazhin tënd. Ne e përgatisim dhe e dërgojmë.","heroB":"Krijo tabakanë","heroB2":"Tabakatë e gatshme","tr1":"Sot me Wolt","tr1s":"Prishtinë dhe Ferizaj","tr2":"Pagesa në dorëzim","tr2s":"Në Kosovë dhe Ballkan","tr3":"Kartolinë falas","tr3s":"Me mesazhin tënd","tr4":"Përgatitur me dorë","tr4s":"Ditën e dërgesës","occT":"Për çdo rast","readyT":"Tabakatë e gatshme","readyS":"Të përgatitura për rastin. Mund t'i ndryshosh para se t'i porositësh.","howT":"Si funksionon","soonT":"Së shpejti në Urime","soonS":"Lule të freskëta nga lulishtet partnere dhe më shumë dhurata.","f1s":"Tabaka dhuratash të përgatitura me dorë në Prishtinë. Dërgesë në Kosovë dhe Ballkan.","helpS":"Tekst shembull. Teksti përfundimtar shkruhet nga paneli i administrimit.","faq":[["Si e krijoj tabakanë?","Zgjidh një tabaka, mbush çdo ndarje me atë që do, zgjidh shiritin, etiketën dhe shkruaj mesazhin e kartolinës. Çmimi ndryshon menjëherë sa herë që ndryshon diçka."],["Ku dërgoni?","Në Prishtinë dhe Ferizaj me Wolt, edhe brenda ditës. Në qytetet e tjera të Kosovës me korrier për 1–3 ditë, në Shqipëri, Maqedoni të Veriut, Mal të Zi dhe Serbi për 3–5 ditë."],["Si paguaj?","Me para në dorë kur të vjen porosia. Pagesa me kartë vjen së shpejti. Nëse e dërgon si dhuratë, pagesën në dorëzim e bën marrësi."],["Sa zgjat freskia?","Llokumi, frutat e thata dhe arrat qëndrojnë disa javë në vend të freskët. Çokollatat i mban larg nxehtësisë."],["A mund ta shoh tabakanë para dërgesës?","Ky është plan për versionin e ardhshëm: foto e tabakasë para se të niset."]],"waMsg":"Përshëndetje {n}! Kjo është porosia jote te Urime ({no}):\n{items}\nDërgesa: {d}\nAdresa: {a}\nTotali: {t} (pagesa në dorëzim)\n\nA është gjithçka në rregull?","waOk":"Faleminderit! Porosia {no} u konfirmua dhe po përgatitet.","waChg":"Në rregull. Do të të telefonojmë brenda 15 minutave për ta ndryshuar porosinë."},"en":{"strip":"<b>Same-day with Wolt<\/b> in Prishtina and Ferizaj · Cash on delivery in Kosovo and the Balkans","heroT":"The gift tray, exactly the way you want it.","heroS":"Pick a tray, fill it with lokum, dried fruit and chocolates, add a ribbon and your message. We prepare it and deliver it.","heroB":"Build your tray","heroB2":"Ready-made trays","tr1":"Today with Wolt","tr1s":"Prishtina and Ferizaj","tr2":"Cash on delivery","tr2s":"Kosovo and the Balkans","tr3":"Free card","tr3s":"With your message","tr4":"Made by hand","tr4s":"On the day of delivery","occT":"For every occasion","readyT":"Ready-made trays","readyS":"Prepared for the occasion. You can change them before ordering.","howT":"How it works","soonT":"Coming soon to Urime","soonS":"Fresh flowers from partner florists, and more gifts.","f1s":"Gift trays made by hand in Prishtina. Delivery across Kosovo and the Balkans.","helpS":"Sample text. The final text is written from the admin panel.","faq":[["How do I build a tray?","Pick a tray, fill each section with what you like, choose the ribbon and tag, and write the card message. The price updates as you go."],["Where do you deliver?","Prishtina and Ferizaj with Wolt, even the same day. Other cities in Kosovo by courier in 1–3 days; Albania, North Macedonia, Montenegro and Serbia in 3–5 days."],["How do I pay?","In cash when the order arrives. Card payments are coming soon. If you send it as a gift, the recipient pays on delivery."],["How long does it stay fresh?","Lokum, dried fruit and nuts keep for several weeks in a cool place. Keep chocolates away from heat."],["Can I see the tray before it ships?","That's planned for a future version: a photo of your tray before it leaves."]],"waMsg":"Hi {n}! Here is your Urime order ({no}):\n{items}\nDelivery: {d}\nAddress: {a}\nTotal: {t} (cash on delivery)\n\nIs everything correct?","waOk":"Thank you! Order {no} is confirmed and being prepared.","waChg":"Okay. We'll call you within 15 minutes to change the order."},"tr":{"strip":"<b>Wolt ile bugün<\/b> Priştine ve Ferizaj'da · Kosova ve Balkanlar'da kapıda ödeme","heroT":"Hediye tepsisi, tam istediğin gibi.","heroS":"Tepsini seç, lokum, kuru meyve ve çikolatayla doldur, kurdeleni ve mesajını ekle. Biz hazırlar, teslim ederiz.","heroB":"Tepsini oluştur","heroB2":"Hazır tepsiler","tr1":"Wolt ile bugün","tr1s":"Priştine ve Ferizaj","tr2":"Kapıda ödeme","tr2s":"Kosova ve Balkanlar","tr3":"Ücretsiz kart","tr3s":"Senin mesajınla","tr4":"El yapımı","tr4s":"Teslimat günü hazırlanır","occT":"Her vesileye","readyT":"Hazır tepsiler","readyS":"Vesileye göre hazırlandı. Sipariş vermeden önce değiştirebilirsin.","howT":"Nasıl çalışır","soonT":"Yakında Urime'de","soonS":"Anlaşmalı çiçekçilerden taze çiçekler ve daha fazla hediye.","f1s":"Priştine'de elle hazırlanan hediye tepsileri. Kosova ve Balkanlar'a teslimat.","helpS":"Örnek metin. Son metin admin panelinden yazılacak.","faq":[["Tepsimi nasıl oluştururum?","Bir tepsi seç, her bölmeyi istediğinle doldur, kurdeleyi ve etiketi seç, kart mesajını yaz. Her değişiklikte fiyat anında güncellenir."],["Nereye teslim ediyorsunuz?","Priştine ve Ferizaj'a Wolt ile, aynı gün bile. Kosova'nın diğer şehirlerine kuryeyle 1–3 günde; Arnavutluk, Kuzey Makedonya, Karadağ ve Sırbistan'a 3–5 günde."],["Nasıl öderim?","Sipariş gelince nakit. Kartla ödeme yakında. Hediye olarak gönderirsen kapıda ödemeyi alıcı yapar."],["Ne kadar taze kalır?","Lokum, kuru meyve ve kuruyemiş serin yerde birkaç hafta dayanır. Çikolataları sıcaktan uzak tut."],["Tepsiyi gönderilmeden görebilir miyim?","Sonraki sürüm için planlandı: tepsin yola çıkmadan önce fotoğrafı."]],"waMsg":"Merhaba {n}! Urime siparişin ({no}):\n{items}\nTeslimat: {d}\nAdres: {a}\nToplam: {t} (kapıda ödeme)\n\nHer şey doğru mu?","waOk":"Teşekkürler! {no} numaralı siparişin onaylandı ve hazırlanıyor.","waChg":"Tamam. Siparişi değiştirmek için 15 dakika içinde seni arayacağız."},"sr":{"strip":"<b>Danas uz Wolt<\/b> u Prištini i Uroševcu · Plaćanje pouzećem na Kosovu i Balkanu","heroT":"Poklon poslužavnik, baš onakav kakav želiš.","heroS":"Izaberi poslužavnik, napuni ga ratlukom, suvim voćem i čokoladom, dodaj mašnu i svoju poruku. Mi ga pripremamo i dostavljamo.","heroB":"Napravi poslužavnik","heroB2":"Gotovi poslužavnici","tr1":"Danas uz Wolt","tr1s":"Priština i Uroševac","tr2":"Plaćanje pouzećem","tr2s":"Kosovo i Balkan","tr3":"Besplatna čestitka","tr3s":"Sa tvojom porukom","tr4":"Ručno pravljeno","tr4s":"Na dan dostave","occT":"Za svaku priliku","readyT":"Gotovi poslužavnici","readyS":"Pripremljeni za priliku. Možeš ih promeniti pre porudžbine.","howT":"Kako funkcioniše","soonT":"Uskoro na Urime","soonS":"Sveže cveće od partnerskih cvećara i još poklona.","f1s":"Poklon poslužavnici ručno pravljeni u Prištini. Dostava na Kosovu i Balkanu.","helpS":"Primer teksta. Konačan tekst se piše iz admin panela.","faq":[["Kako da napravim poslužavnik?","Izaberi poslužavnik, napuni svaku pregradu po želji, izaberi mašnu i etiketu i napiši poruku za čestitku. Cena se menja odmah."],["Gde dostavljate?","U Prištinu i Uroševac uz Wolt, i istog dana. U ostale gradove Kosova kurirom za 1–3 dana; u Albaniju, Severnu Makedoniju, Crnu Goru i Srbiju za 3–5 dana."],["Kako plaćam?","Gotovinom kad porudžbina stigne. Plaćanje karticom stiže uskoro. Ako šalješ kao poklon, pouzećem plaća primalac."],["Koliko dugo ostaje sveže?","Ratluk, suvo voće i orašasti plodovi traju nekoliko nedelja na hladnom mestu. Čokoladu drži dalje od toplote."],["Mogu li da vidim poslužavnik pre slanja?","Planirano za sledeću verziju: fotografija poslužavnika pre nego što krene."]],"waMsg":"Zdravo {n}! Tvoja Urime porudžbina ({no}):\n{items}\nDostava: {d}\nAdresa: {a}\nUkupno: {t} (plaćanje pouzećem)\n\nDa li je sve u redu?","waOk":"Hvala! Porudžbina {no} je potvrđena i priprema se.","waChg":"U redu. Pozvaćemo te u roku od 15 minuta da izmenimo porudžbinu."}},"brand":{"name":"Urime","color":"#6e1a2a","accent":"#c9a24a","logo":null,"hero":null,"phone":"+383 44 000 000","email":"info@urime.example","hours":"09:00–21:00","soonFlowers":true,"card":true}};
+const K=k=>"urime:"+k;
+const get=(k,d)=>{try{const v=localStorage.getItem(K(k));return v?JSON.parse(v):d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(K(k),JSON.stringify(v));return true}catch(e){toast("Kaydedilemedi: tarayıcı hafızası dolu olabilir (büyük görselleri küçültün).");return false}};
+const D=get("defaults",null)||EMBED;
+const clone=o=>JSON.parse(JSON.stringify(o));
+let CFG=get("cfg",{});
+const LANGS=["sq","en","tr","sr"],LN={sq:"Arnavutça",en:"İngilizce",tr:"Türkçe",sr:"Sırpça"};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur=n=>(+n).toFixed(2).replace(".",",")+" €";
+const ST={pending:"Onay bekliyor",confirmed:"Onaylandı",preparing:"Hazırlanıyor",shipped:"Yolda",delivered:"Teslim edildi",change:"Değişiklik istendi",refused:"Teslim alınmadı",cancelled:"İptal"};
+const ST_ORDER=["pending","change","confirmed","preparing","shipped","delivered","refused","cancelled"];
+const METHOD={wolt:"Wolt",courier:"Kurye (Kosova)",balkan:"Uluslararası kurye"};
+const COUNTRY={XK:"Kosova",AL:"Arnavutluk",MK:"K. Makedonya",ME:"Karadağ",RS:"Sırbistan"};
+
+/* etkin değerler (varsayılan + panel ayarı) */
+const E={
+  trays(){const t=clone(D.trays);for(const k in t){const c=(CFG.trays||{})[k]||{};if(c.base!=null)t[k].base=+c.base;t[k].on=c.on!==false;t[k].n={};LANGS.forEach(l=>t[k].n[l]=((CFG.trayNames||{})[k]||{})[l]||D.names.tray[l][k])}return t},
+  items(){const o={};for(const k in D.items){const c=(CFG.items||{})[k]||{};o[k]={price:c.price!=null?+c.price:D.items[k],on:c.on!==false,n:Object.fromEntries(LANGS.map(l=>[l,(c.n||{})[l]||D.names.item[l][k]]))}}return o},
+  ribbons(){return clone(CFG.ribbons&&CFG.ribbons.length?CFG.ribbons:D.ribbons)},
+  tags(){return clone(CFG.tags&&CFG.tags.length?CFG.tags:D.tags)},
+  flower(){return CFG.flower!=null?+CFG.flower:D.flower},
+  occ(){return clone(CFG.occ&&CFG.occ.length?CFG.occ:D.occ)},
+  tpl(){if(CFG.tpl&&CFG.tpl.length)return clone(CFG.tpl);return D.tpl.map(x=>({...clone(x),on:true,n:Object.fromEntries(LANGS.map(l=>[l,D.names.tpl[l][x.id]]))}))},
+  delivery(){const d=clone(D.delivery),c=CFG.delivery||{};return {fees:{...d.fees,...(c.fees||{})},free:c.free!=null?+c.free:d.free,wolt:c.wolt||d.wolt,countries:c.countries||d.countries}},
+  brand(){return {...D.brand,...(CFG.brand||{})}},
+  text(l,k){const o=((CFG.text||{})[l]||{});return o[k]!=null&&o[k]!==""?o[k]:D.text[l][k]}
+};
+const saveCfg=msg=>{if(set("cfg",CFG))toast(msg||"Kaydedildi. Site güncellendi.")};
+const orders=()=>get("orders",[]);
+const saveOrders=o=>set("orders",o);
+const blocked=()=>get("blocked",[]);
+const notes=()=>get("notes",{});
+const priceOf=cfg=>{const T=E.trays(),I=E.items();return (T[cfg.tray]?T[cfg.tray].base:0)+cfg.slots.reduce((a,k)=>a+(k&&I[k]?I[k].price:0),0)+(cfg.fl?E.flower():0)};
+const fmtDT=ts=>{const d=new Date(ts);return d.toLocaleDateString("tr-TR",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})};
+const deliveryText=o=>o.method==="wolt"?`Wolt · ${o.when==="asap"?"hemen":(["bugün","yarın"][o.day]||("+"+o.day+" gün"))+" "+(o.slot||"")}`:METHOD[o.method]||o.method;
+
+/* ---------- arayüz yardımcıları ---------- */
+const main=document.getElementById("main");
+let toastT;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)}
+const pill=st=>`<span class="pill ${st}">${ST[st]||st}</span>`;
+const money=(id,val,label)=>`<div class="f"><label for="${id}">${label}</label><div class="money"><input type="number" step="0.1" min="0" id="${id}" value="${val}"></div></div>`;
+const l4=(prefix,obj,label)=>`<div class="f"><span class="lb">${label}</span><div class="l4">${LANGS.map(l=>`<div class="f"><label for="${prefix}-${l}">${l.toUpperCase()}</label><input type="text" id="${prefix}-${l}" value="${esc(obj[l]||"")}"></div>`).join("")}</div></div>`;
+const read4=prefix=>Object.fromEntries(LANGS.map(l=>[l,(document.getElementById(prefix+"-"+l)||{}).value||""]));
+const val=id=>(document.getElementById(id)||{}).value;
+const chk=id=>!!(document.getElementById(id)||{}).checked;
+const slug=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||("x"+Date.now().toString(36));
+
+/* ---------- sayfalar ---------- */
+const PAGES=[
+ ["dash","Gösterge paneli","Genel"],["orders","Siparişler","Genel"],["customers","Müşteriler","Genel"],
+ ["products","Tepsiler ve içerikler","Katalog"],["templates","Hazır tepsiler","Katalog"],["occasions","Vesileler ve menü","Katalog"],
+ ["delivery","Teslimat ve ödeme","Site"],["content","İçerik ve metinler","Site"],["brand","Marka ve görünüm","Site"],["settings","Ayarlar ve yedek","Site"]
+];
+const UI={ordTab:"all",open:null,q:"",tplEdit:null,lang:"sq"};
+
+function vDash(){
+  const o=orders(),now=new Date(),today=o.filter(x=>new Date(x.at).toDateString()===now.toDateString());
+  const week=o.filter(x=>Date.now()-x.at<7*864e5&&!["cancelled","refused"].includes(x.status));
+  const pend=o.filter(x=>x.status==="pending"),chg=o.filter(x=>x.status==="change");
+  const rev=week.reduce((a,x)=>a+x.total,0),avg=week.length?rev/week.length:0;
+  const recent=o.slice().sort((a,b)=>b.at-a.at).slice(0,6);
+  const byTpl={};o.forEach(x=>x.items.forEach(i=>{const n=i.name||"Özel tepsi";byTpl[n]=(byTpl[n]||0)+i.qty}));
+  const top=Object.entries(byTpl).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return `<div class="top"><div><h1>Gösterge paneli</h1><p>Bugünün özeti ve bekleyen işler.</p></div>${o.some(x=>x.sample)?`<span class="proto">Örnek siparişler gösteriliyor</span>`:""}</div>
+  <div class="kpis">
+    <div class="kpi"><span>Bugünkü siparişler</span><b>${today.length}</b></div>
+    <div class="kpi${pend.length?" warn":""}"><span>WhatsApp onayı bekleyen</span><b>${pend.length}</b></div>
+    <div class="kpi"><span>Son 7 gün ciro</span><b>${eur(rev)}</b></div>
+    <div class="kpi"><span>Ortalama sipariş</span><b>${eur(avg)}</b></div>
+  </div>
+  <div class="cols">
+    <section class="card"><div class="card-h"><h2>Son siparişler</h2><a class="btn g sm" href="#orders">Tümü</a></div>
+      ${recent.length?`<div class="tbl-wrap"><table class="resp"><thead><tr><th>No</th><th>Müşteri</th><th>Teslimat</th><th class="num">Tutar</th><th>Durum</th></tr></thead><tbody>
+      ${recent.map(x=>`<tr class="click" data-go="${x.no}"><td data-l="No"><b class="ono">${x.no}</b><span class="sub">${fmtDT(x.at)}</span></td><td data-l="Müşteri">${esc(x.name)}<span class="sub">${esc(x.city)}</span></td><td data-l="Teslimat">${deliveryText(x)}</td><td class="num" data-l="Tutar">${eur(x.total)}</td><td data-l="Durum">${pill(x.status||"confirmed")}</td></tr>`).join("")}</tbody></table></div>`:emptyOrders()}
+    </section>
+    <div>
+      <section class="card"><h2>Yapılacaklar</h2>
+        <ul class="lines">
+          ${pend.length?`<li><b>${pend.length}</b> sipariş WhatsApp onayı bekliyor. 30 dakikada yanıt gelmezse müşteriyi arayın.</li>`:""}
+          ${chg.length?`<li><b>${chg.length}</b> müşteri değişiklik istedi: <b>15 dakika içinde</b> arayın.</li>`:""}
+          <li>Engelli numara: <b>${blocked().length}</b></li>
+          ${!pend.length&&!chg.length?`<li>Bekleyen iş yok.</li>`:""}
+        </ul></section>
+      <section class="card"><h2>En çok satanlar</h2>${top.length?`<ol class="lines">${top.map(([n,q])=>`<li>${esc(n)} · <b>${q}</b> adet</li>`).join("")}</ol>`:`<p class="sub" style="color:var(--muted)">Henüz satış yok.</p>`}</section>
+    </div>
+  </div>`;
+}
+const emptyOrders=()=>`<div class="empty"><p>Henüz sipariş yok. Sitede bir sipariş verin ya da örnek siparişleri yükleyin.</p><button class="btn g" data-act="seed">Örnek siparişleri yükle</button></div>`;
+
+function vOrders(){
+  let o=orders().slice().sort((a,b)=>b.at-a.at);
+  const counts=Object.fromEntries(ST_ORDER.map(s=>[s,o.filter(x=>(x.status||"confirmed")===s).length]));
+  const tabs=[["all","Tümü",o.length],["pending","Onay bekliyor",counts.pending],["change","Değişiklik",counts.change],["confirmed","Onaylandı",counts.confirmed+counts.preparing],["shipped","Yolda",counts.shipped],["delivered","Teslim",counts.delivered],["refused","Teslim alınmadı",counts.refused],["cancelled","İptal",counts.cancelled]];
+  if(UI.ordTab!=="all")o=o.filter(x=>{const s=x.status||"confirmed";return UI.ordTab==="confirmed"?["confirmed","preparing"].includes(s):s===UI.ordTab});
+  const q=UI.q.trim().toLowerCase();if(q)o=o.filter(x=>[x.no,x.name,x.phone,x.rName,x.city].join(" ").toLowerCase().includes(q));
+  const bl=blocked();
+  return `<div class="top"><div><h1>Siparişler</h1><p>Satıra tıklayınca ayrıntılar açılır. Durum değişikliği müşterinin "Hesabım" sayfasına hemen yansır.</p></div>
+    <div class="btns"><label class="sr" for="oq">Ara</label><input type="search" id="oq" placeholder="No, ad, telefon, şehir…" value="${esc(UI.q)}" style="width:240px"></div></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,n,c])=>`<button role="tab" aria-selected="${UI.ordTab===k}" data-otab="${k}">${n}<span class="c">${c}</span></button>`).join("")}</div>
+  ${orders().length?(o.length?`<div class="tbl-wrap"><table class="resp"><thead><tr><th>No / tarih</th><th>Gönderen</th><th>Alıcı / adres</th><th>Teslimat</th><th class="num">Tutar</th><th>Durum</th></tr></thead><tbody>
+  ${o.map(x=>{const st=x.status||"confirmed",open=UI.open===x.no;return `<tr class="click${open?" open":""}" data-row="${x.no}"><td data-l="No"><button type="button" class="nob" data-open="${x.no}" aria-expanded="${open}" aria-label="${x.no} ayrıntıları"><b class="ono">${x.no}</b></button>${x.sample?` <span class="pill sample">örnek</span>`:""}<span class="sub">${fmtDT(x.at)}</span></td>
+    <td data-l="Gönderen">${esc(x.name)}${bl.includes(x.phone)?` <span class="pill blocked">engelli</span>`:""}<span class="sub">${esc(x.phone)}</span></td>
+    <td data-l="Alıcı / adres">${x.gift?`<b>Hediye:</b> ${esc(x.rName)}`:esc(x.name)}<span class="sub">${esc(x.addr)}, ${esc(x.city)} · ${COUNTRY[x.country]||x.country}</span></td>
+    <td data-l="Teslimat">${deliveryText(x)}</td><td class="num" data-l="Tutar"><b>${eur(x.total)}</b><span class="sub">kapıda ödeme</span></td>
+    <td data-l="Durum"><label class="sr" for="st-${x.no}">Durum</label><select id="st-${x.no}" data-st="${x.no}">${ST_ORDER.map(s=>`<option value="${s}"${s===st?" selected":""}>${ST[s]}</option>`).join("")}</select></td></tr>
+    ${open?`<tr class="open det"><td colspan="6">${orderDetail(x)}</td></tr>`:""}`}).join("")}</tbody></table></div>`:`<div class="card empty"><p>Bu filtrede sipariş yok.</p></div>`):`<div class="card">${emptyOrders()}</div>`}`;
+}
+function orderDetail(x){
+  const bl=blocked().includes(x.phone);
+  return `<div class="detail">
+    <div><h2 class="h3">Ürünler</h2><ul class="lines">${x.items.map(i=>`<li><b>${i.qty} × ${esc(i.name)}</b> · ${eur(priceOf(i.cfg)*i.qty)}<br><span style="color:var(--muted)">${esc(E.trays()[i.cfg.tray]?.n.tr||i.cfg.tray)} · kurdele: ${esc(i.cfg.rib)}${i.cfg.fl?" · çiçekli":""} · etiket: “${esc(i.cfg.tag)}”${i.cfg.msg?`<br>Kart: “${esc(i.cfg.msg)}”`:""}<br>Bölmeler: ${i.cfg.slots.map(k=>esc((E.items()[k]||{n:{tr:k}}).n.tr)).join(", ")}</span></li>`).join("")}</ul></div>
+    <div><h2 class="h3">Teslimat</h2><dl class="kv"><dt>Yöntem</dt><dd>${deliveryText(x)}</dd><dt>Alıcı</dt><dd>${esc(x.gift?x.rName:x.name)}</dd><dt>Telefon</dt><dd>${esc(x.gift?x.rPhone:x.phone)}</dd><dt>Adres</dt><dd>${esc(x.addr)}, ${esc(x.city)}, ${COUNTRY[x.country]||x.country}</dd>${x.gift?`<dt>Gönderen</dt><dd>${esc(x.name)}${x.hide?" (kartta gizli)":""}</dd>`:""}<dt>Kargo</dt><dd>${x.ship?eur(x.ship):"Ücretsiz"}</dd><dt>Dil</dt><dd>${(x.lang||"sq").toUpperCase()}</dd></dl></div>
+    <div><h2 class="h3">WhatsApp ve işlemler</h2><p style="font-size:.86rem;color:var(--muted);margin-bottom:10px">${x.status==="pending"?"Onay mesajı gönderildi, yanıt bekleniyor.":x.status==="change"?"Müşteri değişiklik istedi: arayın.":x.waReplied?"Müşteri WhatsApp'tan onayladı.":"Onay durumu: "+ST[x.status||"confirmed"]}</p>
+      <div class="btns">
+        <button class="btn g sm" data-act="wa-resend" data-no="${x.no}">Onay mesajını tekrar gönder</button>
+        <button class="btn g sm" data-act="next" data-no="${x.no}">Sonraki duruma geçir</button>
+        <button class="btn d sm" data-act="refused" data-no="${x.no}">Teslim alınmadı</button>
+        <button class="btn ${bl?"g":"d"} sm" data-act="block" data-phone="${esc(x.phone)}">${bl?"Engeli kaldır":"Numarayı engelle"}</button>
+      </div></div></div>`;
+}
+
+function customersData(){
+  const m={};orders().forEach(x=>{const c=m[x.phone]||(m[x.phone]={phone:x.phone,name:x.name,orders:0,spent:0,refused:0,last:0,cities:new Set()});c.orders++;if(!["cancelled","refused"].includes(x.status))c.spent+=x.total;if(x.status==="refused")c.refused++;c.last=Math.max(c.last,x.at);c.cities.add(x.city);c.name=x.name});
+  const u=get("user",null);if(u&&!m[u.phone])m[u.phone]={phone:u.phone,name:u.name||"—",orders:0,spent:0,refused:0,last:0,cities:new Set([u.city].filter(Boolean)),member:true};else if(u&&m[u.phone])m[u.phone].member=true;
+  return Object.values(m).sort((a,b)=>b.last-a.last);
+}
+function vCustomers(){
+  const c=customersData(),bl=blocked(),nt=notes();
+  return `<div class="top"><div><h1>Müşteriler</h1><p>Siparişlerden ve üyeliklerden toplanır. Engellenen numaralar kapıda ödemeyle sipariş veremez; sitede "WhatsApp'tan yazın" mesajı görürler.</p></div></div>
+  ${c.length?`<div class="tbl-wrap"><table class="resp"><thead><tr><th>Müşteri</th><th class="num">Sipariş</th><th class="num">Harcama</th><th class="num">Teslim almadı</th><th>Son sipariş</th><th>Not</th><th>Durum</th></tr></thead><tbody>
+  ${c.map((x,i)=>`<tr><td data-l="Müşteri" class="wide"><b>${esc(x.name)}</b>${x.member?` <span class="pill confirmed">üye</span>`:""}<span class="sub">${esc(x.phone)} · ${[...x.cities].map(esc).join(", ")}</span></td><td class="num" data-l="Sipariş">${x.orders}</td><td class="num" data-l="Harcama">${eur(x.spent)}</td>
+    <td class="num" data-l="Teslim almadı">${x.refused?`<span class="pill refused">${x.refused}</span>`:"0"}</td><td data-l="Son sipariş">${x.last?fmtDT(x.last):"—"}</td>
+    <td data-l="Not" class="wide"><label class="sr" for="nt-${i}">Not</label><input type="text" id="nt-${i}" data-note="${esc(x.phone)}" value="${esc(nt[x.phone]||"")}" placeholder="Not ekle…" style="min-width:150px"></td>
+    <td class="wide">${bl.includes(x.phone)?`<button class="btn g sm" data-act="block" data-phone="${esc(x.phone)}">Engeli kaldır</button>`:`<button class="btn d sm" data-act="block" data-phone="${esc(x.phone)}">Engelle</button>`}</td></tr>`).join("")}</tbody></table></div>`:`<div class="card empty"><p>Henüz müşteri yok.</p></div>`}
+  ${bl.length?`<section class="card" style="margin-top:16px"><h2>Engelli numaralar</h2><div class="btns">${bl.map(p=>`<span class="pill blocked">${esc(p)}</span><button class="btn g sm" data-act="block" data-phone="${esc(p)}">Kaldır</button>`).join("")}</div></section>`:""}`;
+}
+
+function vProducts(){
+  const T=E.trays(),I=E.items(),R=E.ribbons(),G=E.tags();
+  return `<div class="top"><div><h1>Tepsiler ve içerikler</h1><p>Fiyatlar ve stok durumu sitede ve tepsi oluşturucuda hemen değişir. Stokta olmayan içerik oluşturucuda gizlenir; onu kullanan hazır tepsiler "Tükendi" görünür.</p></div></div>
+  <section class="card"><div class="card-h"><h2>Tepsi tipleri</h2><p>Bölme sayısı tepsinin çizimine bağlı olduğu için sabit.</p></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Tepsi</th><th>Ölçü</th><th class="num">Bölme</th><th>Ad (4 dil)</th><th class="num">Tepsi + ambalaj</th><th>Satışta</th></tr></thead><tbody>
+    ${Object.keys(T).map(k=>`<tr><td><b>${esc(T[k].n.tr)}</b></td><td>${esc(T[k].size)}</td><td class="num">${T[k].slots}</td><td style="min-width:320px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${k} ${l}" id="tn-${k}-${l}" value="${esc(T[k].n[l])}">`).join("")}</div></td>
+      <td class="num"><div class="money" style="width:110px;margin-left:auto"><input type="number" step="0.5" min="0" id="tb-${k}" aria-label="${esc(T[k].n.tr)} fiyat" value="${T[k].base}"></div></td><td><label class="chk"><input type="checkbox" id="to-${k}"${T[k].on?" checked":""}> Satışta</label></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="savebar"><button class="btn p" data-act="save-trays">Tepsileri kaydet</button></div></section>
+  <section class="card"><div class="card-h"><h2>Bölme içerikleri</h2><p>Fiyat, bir bölme dolusu içindir.</p></div>
+    <div class="tbl-wrap"><table><thead><tr><th>İçerik</th><th>Ad (SQ · EN · TR · SR)</th><th class="num">Bölme fiyatı</th><th>Stok</th></tr></thead><tbody>
+    ${Object.keys(I).map(k=>`<tr><td><b>${esc(I[k].n.tr)}</b><span class="sub">${k}</span></td><td style="min-width:420px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${k} ${l}" id="in-${k}-${l}" value="${esc(I[k].n[l])}">`).join("")}</div></td>
+      <td class="num"><div class="money" style="width:100px;margin-left:auto"><input type="number" step="0.1" min="0" id="ip-${k}" aria-label="${esc(I[k].n.tr)} fiyat" value="${I[k].price}"></div></td><td><label class="chk"><input type="checkbox" id="io-${k}"${I[k].on?" checked":""}> Var</label></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="savebar"><button class="btn p" data-act="save-items">İçerikleri kaydet</button></div></section>
+  <section class="card"><div class="card-h"><h2>Kurdeleler</h2><button class="btn g sm" data-act="add-rib">+ Kurdele ekle</button></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Renk</th><th>Ad (SQ · EN · TR · SR)</th><th><span class="sr">İşlem</span></th></tr></thead><tbody id="ribs">
+    ${R.map((r,i)=>ribRow(r,i)).join("")}</tbody></table></div>
+    <div class="savebar"><button class="btn p" data-act="save-ribs">Kurdeleleri kaydet</button></div></section>
+  <div class="cols">
+  <section class="card"><div class="card-h"><h2>Hazır etiket metinleri</h2><button class="btn g sm" data-act="add-tag">+ Etiket</button></div>
+    <div class="fgrid" id="tags">${G.map((g,i)=>tagRow(g,i)).join("")}</div>
+    <small style="color:var(--muted)">Müşteri ayrıca kendi metnini yazabilir (en çok 22 karakter).</small>
+    <div class="savebar"><button class="btn p" data-act="save-tags">Etiketleri kaydet</button></div></section>
+  <section class="card"><h2>Kuru çiçek eklentisi</h2>${money("flw",E.flower(),"Çiçek fiyatı")}<div class="savebar"><button class="btn p" data-act="save-flower">Kaydet</button></div></section>
+  </div>`;
+}
+const ribRow=(r,i)=>`<tr data-rib="${i}"><td><input type="color" id="rc-${i}" value="${esc(r.color)}" aria-label="Renk ${i+1}"><input type="hidden" id="ri-${i}" value="${esc(r.id)}"></td><td style="min-width:420px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="Kurdele ${i+1} ${l}" id="rn-${i}-${l}" value="${esc((r.n||{})[l]||"")}">`).join("")}</div></td><td><button class="btn d sm" data-act="del-rib" data-i="${i}" aria-label="Kurdeleyi sil">Sil</button></td></tr>`;
+const tagRow=(g,i)=>`<div class="f" data-tag="${i}"><label for="tg-${i}">Etiket ${i+1}</label><div class="btns" style="flex-wrap:nowrap"><input type="text" id="tg-${i}" maxlength="22" value="${esc(g)}"><button class="btn d sm" data-act="del-tag" data-i="${i}" aria-label="Etiketi sil">Sil</button></div></div>`;
+
+function vTemplates(){
+  const L=E.tpl(),T=E.trays(),I=E.items(),R=E.ribbons(),O=E.occ();
+  const ed=UI.tplEdit;
+  return `<div class="top"><div><h1>Hazır tepsiler</h1><p>Sitede "Tabakatë e gatshme" altında görünür. Müşteri açınca oluşturucuda düzenleyebilir. Sıralama "popülerlik" puanına göre.</p></div><button class="btn p" data-act="tpl-new">+ Yeni hazır tepsi</button></div>
+  ${ed!=null?tplForm(ed===-1?{id:"",occ:O[0]?.id,pop:50,on:true,n:{},cfg:{tray:"round7",slots:Array(7).fill(Object.keys(I)[0]),rib:R[0]?.id,fl:true,tag:E.tags()[0]||""}}:L[ed],ed):""}
+  <section class="card"><h2>Liste</h2>
+  ${L.map((x,i)=>{const out=x.cfg.slots.some(k=>!I[k]||!I[k].on)||!(T[x.cfg.tray]||{}).on;return `<div class="tplrow"><div><b>${esc(x.n.tr||x.n.sq||x.id)}</b><span class="sub" style="display:block;color:var(--muted);font-size:.8rem">${esc(x.n.sq||"")} · ${esc((O.find(o=>o.id===x.occ)||{n:{tr:x.occ}}).n.tr)}</span></div>
+    <div><span class="swatches">${x.cfg.slots.map(k=>`<i title="${esc((I[k]||{n:{tr:k}}).n.tr)}" style="background:${colorOf(k)}"></i>`).join("")}</span><span class="sub" style="display:block;color:var(--muted);font-size:.78rem">${esc((T[x.cfg.tray]||{n:{tr:x.cfg.tray}}).n.tr)}</span></div>
+    <div><span class="dot" style="background:${(R.find(r=>r.id===x.cfg.rib)||{}).color||"#ccc"}"></span>${esc(x.cfg.tag)}${x.cfg.fl?" · çiçekli":""}</div>
+    <div class="num"><b>${eur(priceOf(x.cfg))}</b> ${x.on===false?pill("cancelled").replace("İptal","Gizli"):out?`<span class="pill refused">Tükendi</span>`:x.best?`<span class="pill confirmed">Öne çıkan</span>`:x.nw?`<span class="pill shipped">Yeni</span>`:""}</div>
+    <div class="btns"><button class="btn g sm" data-act="tpl-edit" data-i="${i}">Düzenle</button><button class="btn d sm" data-act="tpl-del" data-i="${i}">Sil</button></div></div>`}).join("")}
+  </section>`;
+}
+const COLORS={sarma:"#a9b75a",rose:"#e9a6ae",plain:"#f3eadb",coco:"#fffdf8",apricot:"#ee8b34",dates:"#4b2218",choco:"#3b2117",pist:"#dfc794",almond:"#b26b34",walnut:"#bb8b52",hazel:"#985f2f",fig:"#7b4a3a"};
+const colorOf=k=>COLORS[k]||"#ccc";
+function tplForm(x,i){
+  const T=E.trays(),I=E.items(),R=E.ribbons(),O=E.occ(),G=E.tags(),n=x.cfg.slots.length;
+  return `<section class="card" id="tplform" aria-labelledby="tf-h"><div class="card-h"><h2 id="tf-h">${i===-1?"Yeni hazır tepsi":"Düzenle: "+esc(x.n.tr||x.id)}</h2><button class="btn g sm" data-act="tpl-cancel">Kapat</button></div>
+    ${l4("tfn",x.n||{},"Ad (sitede görünen)")}
+    <div class="fgrid">
+      <div class="f"><label for="tf-occ">Vesile</label><select id="tf-occ">${O.map(o=>`<option value="${o.id}"${o.id===x.occ?" selected":""}>${esc(o.n.tr||o.n.sq)}</option>`).join("")}</select></div>
+      <div class="f"><label for="tf-tray">Tepsi</label><select id="tf-tray">${Object.keys(T).map(k=>`<option value="${k}"${k===x.cfg.tray?" selected":""}>${esc(T[k].n.tr)} (${T[k].slots} bölme)</option>`).join("")}</select></div>
+      <div class="f"><label for="tf-rib">Kurdele</label><select id="tf-rib">${R.map(r=>`<option value="${r.id}"${r.id===x.cfg.rib?" selected":""}>${esc(r.n.tr||r.n.sq)}</option>`).join("")}</select></div>
+      <div class="f"><label for="tf-tag">Etiket</label><input type="text" id="tf-tag" list="tf-tags" maxlength="22" value="${esc(x.cfg.tag)}"><datalist id="tf-tags">${G.map(g=>`<option value="${esc(g)}">`).join("")}</datalist></div>
+      <div class="f"><label for="tf-pop">Popülerlik (0–100)</label><input type="number" id="tf-pop" min="0" max="100" value="${x.pop||0}"></div>
+    </div>
+    <div class="f"><span class="lb">Bölmeler</span><div class="slotgrid">${Array.from({length:n},(_,s)=>`<div class="f"><label for="tf-s${s}">Bölme ${s+1}</label><select id="tf-s${s}">${Object.keys(I).map(k=>`<option value="${k}"${k===x.cfg.slots[s]?" selected":""}>${esc(I[k].n.tr)}${I[k].on?"":" (stokta yok)"}</option>`).join("")}</select></div>`).join("")}</div></div>
+    <div class="btns"><label class="chk"><input type="checkbox" id="tf-fl"${x.cfg.fl?" checked":""}> Kuru çiçekli</label><label class="chk"><input type="checkbox" id="tf-best"${x.best?" checked":""}> Öne çıkan</label><label class="chk"><input type="checkbox" id="tf-nw"${x.nw?" checked":""}> Yeni</label><label class="chk"><input type="checkbox" id="tf-on"${x.on!==false?" checked":""}> Sitede görünsün</label></div>
+    <div class="savebar"><span class="note" id="tf-price">Fiyat: ${eur(priceOf(x.cfg))}</span><button class="btn p" data-act="tpl-save" data-i="${i}">Kaydet</button></div></section>`;
+}
+
+function vOccasions(){
+  const O=E.occ(),b=E.brand();
+  return `<div class="top"><div><h1>Vesileler ve menü</h1><p>Üst menüdeki ve ana sayfadaki vesileler. Sıra, menüdeki sıradır. Kapalı vesile ve ona ait hazır tepsiler sitede görünmez.</p></div><button class="btn g" data-act="occ-add">+ Vesile ekle</button></div>
+  <section class="card"><div class="tbl-wrap"><table><thead><tr><th>Sıra</th><th>Kod</th><th>Ad (SQ · EN · TR · SR)</th><th>Menüde</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>
+  ${O.map((o,i)=>`<tr><td><div class="btns" style="flex-wrap:nowrap"><button class="btn g sm" data-act="occ-up" data-i="${i}" aria-label="Yukarı"${i===0?" disabled":""}>↑</button><button class="btn g sm" data-act="occ-down" data-i="${i}" aria-label="Aşağı"${i===O.length-1?" disabled":""}>↓</button></div></td>
+    <td><code>${esc(o.id)}</code></td><td style="min-width:420px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${o.id} ${l}" id="on-${i}-${l}" value="${esc((o.n||{})[l]||"")}">`).join("")}</div></td>
+    <td><label class="chk"><input type="checkbox" id="oo-${i}"${o.on!==false?" checked":""}> Göster</label></td><td><button class="btn d sm" data-act="occ-del" data-i="${i}">Sil</button></td></tr>`).join("")}
+  </tbody></table></div>
+  <label class="chk"><input type="checkbox" id="soonF"${b.soonFlowers!==false?" checked":""}> Menüde "Çiçek · yakında" etiketini göster</label>
+  <div class="savebar"><button class="btn p" data-act="save-occ">Kaydet</button></div></section>`;
+}
+
+function vDelivery(){
+  const d=E.delivery(),b=E.brand();
+  return `<div class="top"><div><h1>Teslimat ve ödeme</h1><p>Wolt şehirlerinde müşteriye Wolt (hemen ya da saat seçerek) ve kurye seçenekleri çıkar; diğer şehirlerde kurye, Kosova dışında uluslararası kurye.</p></div></div>
+  <section class="card"><h2>Ücretler</h2><div class="fgrid">${money("fw",d.fees.wolt,"Wolt teslimat")}${money("fc",d.fees.courier,"Kurye (Kosova)")}${money("fb",d.fees.balkan,"Uluslararası kurye")}${money("ff",d.free,"Kosova'da ücretsiz kurye sınırı")}</div></section>
+  <section class="card"><div class="card-h"><h2>Wolt şehirleri</h2><p>Wolt'un hizmet verdiği belediyeleri seçin. Wolt'a mağaza teslimat entegrasyonu (Wolt Drive) teyit edilmeli.</p></div>
+    <div class="grid-check">${D.muni.map((m,i)=>`<label class="chk"><input type="checkbox" id="wc-${i}" data-muni="${esc(m)}"${d.wolt.includes(m)?" checked":""}> ${esc(m)}</label>`).join("")}</div></section>
+  <section class="card"><h2>Teslimat ülkeleri</h2><div class="btns">${Object.keys(COUNTRY).map(k=>`<label class="chk"><input type="checkbox" id="dc-${k}"${d.countries.includes(k)?" checked":""}${k==="XK"?" disabled":""}> ${COUNTRY[k]}</label>`).join("")}</div>
+    <small style="color:var(--muted)">Kosova her zaman açık. Sırbistan'a gıda gönderiminde gümrük ve belge şartları ayrıca teyit edilmeli.</small></section>
+  <section class="card"><h2>Ödeme</h2>
+    <label class="chk"><input type="checkbox" checked disabled> Kapıda ödeme (her zaman açık)</label>
+    <label class="chk"><input type="checkbox" id="cardSoon"${b.card!==false?" checked":""}> Kart ödemesini "yakında" olarak göster</label>
+    <div class="warnbox">Kartla ödeme, banka API'si bağlanınca açılacak. Hediye siparişlerinde kapıda ödemeyi alıcı yapar; müşteri sipariş ekranında uyarılıyor.</div></section>
+  <div class="savebar"><button class="btn p" data-act="save-delivery">Teslimat ve ödemeyi kaydet</button></div>`;
+}
+
+const TXT=[["strip","Üst bant (kalın için <b>…</b>)","t"],["heroT","Ana başlık","t"],["heroS","Ana başlık altı","a"],["heroB","Ana buton","t"],["heroB2","İkinci buton","t"],
+ ["tr1","Güven 1 başlık","t"],["tr1s","Güven 1 alt","t"],["tr2","Güven 2 başlık","t"],["tr2s","Güven 2 alt","t"],["tr3","Güven 3 başlık","t"],["tr3s","Güven 3 alt","t"],["tr4","Güven 4 başlık","t"],["tr4s","Güven 4 alt","t"],
+ ["occT","Vesileler başlığı","t"],["readyT","Hazır tepsiler başlığı","t"],["readyS","Hazır tepsiler açıklaması","a"],["howT","Nasıl çalışır başlığı","t"],["soonT","Yakında başlığı","t"],["soonS","Yakında açıklaması","a"],["f1s","Footer açıklaması","a"],["helpS","Yardım sayfası notu","a"],
+ ["waMsg","WhatsApp onay mesajı ({n} ad, {no} sipariş no, {items} ürünler, {d} teslimat, {a} adres, {t} toplam)","a"],["waOk","WhatsApp: onaylandı yanıtı ({no})","a"],["waChg","WhatsApp: değişiklik yanıtı","a"]];
+function vContent(){
+  const l=UI.lang,faq=E.text(l,"faq");
+  return `<div class="top"><div><h1>İçerik ve metinler</h1><p>Sitedeki metinleri dile göre düzenleyin. Boş bıraktığınız alan varsayılan metne döner.</p></div></div>
+  <div class="tabs" role="tablist">${LANGS.map(x=>`<button role="tab" aria-selected="${x===l}" data-lang="${x}">${LN[x]}</button>`).join("")}</div>
+  <section class="card"><h2>Sayfa metinleri · ${LN[l]}</h2><div class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+  ${TXT.map(([k,lb,ty])=>`<div class="f"><label for="tx-${k}">${esc(lb)}</label>${ty==="a"?`<textarea id="tx-${k}" rows="${k==="waMsg"?7:3}">${esc(E.text(l,k))}</textarea>`:`<input type="text" id="tx-${k}" value="${esc(E.text(l,k))}">`}</div>`).join("")}
+  </div></section>
+  <section class="card"><div class="card-h"><h2>Sık sorulan sorular · ${LN[l]}</h2><button class="btn g sm" data-act="faq-add">+ Soru</button></div>
+    <div id="faqs" style="display:grid;gap:12px">${faq.map((qa,i)=>faqRow(qa,i)).join("")}</div></section>
+  <div class="savebar"><button class="btn g" data-act="text-reset">${LN[l]} metinleri varsayılana döndür</button><button class="btn p" data-act="save-text">Kaydet</button></div>`;
+}
+const faqRow=(qa,i)=>`<div class="card" style="margin:0" data-faq="${i}"><div class="f"><label for="fq-${i}">Soru ${i+1}</label><input type="text" id="fq-${i}" value="${esc(qa[0])}"></div><div class="f"><label for="fa-${i}">Cevap</label><textarea id="fa-${i}" rows="2">${esc(qa[1])}</textarea></div><div class="btns"><button class="btn d sm" data-act="faq-del" data-i="${i}">Soruyu sil</button></div></div>`;
+
+function vBrand(){
+  const b=E.brand();
+  return `<div class="top"><div><h1>Marka ve görünüm</h1><p>Ad, logo, ana görsel, renkler ve iletişim bilgileri. Değişiklik sitede hemen görünür.</p></div></div>
+  <section class="card"><h2>Önizleme</h2><div class="preview-h" id="bprev"><img class="logoprev" id="bpLogo" alt="" src="${b.logo||"favicon.svg"}"><span class="pl" id="bpName" style="color:#2a1d20">${esc(b.name.toLowerCase())}</span><span class="pb" id="bpBtn" style="background:${b.color}">Krijo tabakanë</span></div></section>
+  <div class="cols">
+  <section class="card"><h2>Kimlik</h2><div class="fgrid">
+    <div class="f"><label for="bn">Marka adı</label><input type="text" id="bn" value="${esc(b.name)}"></div>
+    <div class="f"><label for="bc">Ana renk (butonlar, bağlantılar)</label><div class="btns" style="flex-wrap:nowrap"><input type="color" id="bc" value="${esc(b.color)}"><input type="text" id="bct" value="${esc(b.color)}" aria-label="Ana renk kodu"></div></div>
+    <div class="f"><label for="ba">Vurgu rengi (logodaki altın yaprak)</label><div class="btns" style="flex-wrap:nowrap"><input type="color" id="ba" value="${esc(b.accent)}"><input type="text" id="bat" value="${esc(b.accent)}" aria-label="Vurgu rengi kodu"></div></div>
+  </div>
+  <div class="fgrid">
+    <div class="f"><label for="bl">Logo (PNG/SVG, en çok 200 KB)</label><input type="file" id="bl" accept="image/png,image/svg+xml,image/jpeg,image/webp"><small>${b.logo?"Özel logo yüklü.":"Varsayılan tepsi-çiçek logosu kullanılıyor."}</small>${b.logo?`<button class="btn g sm" data-act="logo-reset">Varsayılan logoya dön</button>`:""}</div>
+    <div class="f"><label for="bh">Ana sayfa görseli (en çok 1,5 MB)</label><input type="file" id="bh" accept="image/jpeg,image/png,image/webp"><img class="imgprev" alt="" src="${b.hero||"img/tepsi-altin.jpg"}">${b.hero?`<button class="btn g sm" data-act="hero-reset">Varsayılan görsele dön</button>`:""}</div>
+  </div></section>
+  <section class="card"><h2>İletişim</h2><div class="fgrid">
+    <div class="f"><label for="bp">Telefon / WhatsApp</label><input type="tel" id="bp" value="${esc(b.phone)}"></div>
+    <div class="f"><label for="be">E-posta</label><input type="email" id="be" value="${esc(b.email)}"></div>
+    <div class="f"><label for="bo">Çalışma saatleri</label><input type="text" id="bo" value="${esc(b.hours)}"></div></div>
+    <small style="color:var(--muted)">Footer'da, yardım sayfasında ve engelli numara mesajında görünür.</small></section>
+  </div>
+  <div class="savebar"><button class="btn g" data-act="brand-reset">Varsayılana döndür</button><button class="btn p" data-act="save-brand">Markayı kaydet</button></div>`;
+}
+
+function vSettings(){
+  const dump=JSON.stringify({cfg:CFG,blocked:blocked(),notes:notes()},null,2);
+  return `<div class="top"><div><h1>Ayarlar ve yedek</h1><p>Paneldeki tüm ayarlar bu tarayıcıda saklanır. Başka bir bilgisayara taşımak için dışa aktarın.</p></div></div>
+  <div class="cols"><section class="card"><h2>Dışa aktar</h2><label class="sr" for="exp">Ayarlar JSON</label><textarea id="exp" rows="12" readonly>${esc(dump)}</textarea><div class="btns"><button class="btn g" data-act="copy">Panoya kopyala</button></div></section>
+  <section class="card"><h2>İçe aktar</h2><label class="sr" for="imp">Ayarlar JSON yapıştır</label><textarea id="imp" rows="12" placeholder="Dışa aktarılan metni buraya yapıştırın"></textarea><div class="btns"><button class="btn p" data-act="import">İçe aktar</button></div></section></div>
+  <section class="card"><h2>Sıfırlama</h2><div class="btns">
+    <button class="btn g" data-act="seed">Örnek siparişleri yükle</button>
+    <button class="btn d" data-act="clear-samples">Örnek siparişleri sil</button>
+    <button class="btn d" data-act="reset-cfg" data-confirm="0">Tüm site ayarlarını sıfırla</button></div>
+    <small style="color:var(--muted)">Sıfırlama gerçek siparişleri silmez. Prototip: gerçek sistemde ayarlar sunucudaki veritabanında tutulacak ve panele giriş şifreli olacak.</small></section>`;
+}
+
+/* ---------- yönlendirme ---------- */
+const VIEWS={dash:vDash,orders:vOrders,customers:vCustomers,products:vProducts,templates:vTemplates,occasions:vOccasions,delivery:vDelivery,content:vContent,brand:vBrand,settings:vSettings};
+function page(){const h=(location.hash||"#dash").slice(1);return VIEWS[h]?h:"dash"}
+function render(keep){
+  const p=page(),pend=orders().filter(x=>x.status==="pending"||x.status==="change").length;
+  let grp="";document.getElementById("nav").innerHTML=PAGES.map(([k,n,g])=>{const head=g!==grp?`<div class="grp">${g}</div>`:"";grp=g;return head+`<a href="#${k}"${k===p?' aria-current="page"':""}>${n}${k==="orders"&&pend?`<span class="cnt">${pend}</span>`:""}</a>`}).join("");
+  document.getElementById("mnav").innerHTML=PAGES.map(([k,n])=>`<option value="${k}"${k===p?" selected":""}>${n}</option>`).join("");
+  const b=E.brand();document.getElementById("bName").textContent=b.name.toLowerCase();document.documentElement.style.setProperty("--brand",b.color);document.documentElement.style.setProperty("--gold",b.accent);
+  const y=scrollY;main.innerHTML=VIEWS[p]();
+  document.title=(PAGES.find(x=>x[0]===p)||[0,""])[1]+" · Yönetim paneli";
+  if(keep)scrollTo(0,y);else{const h=main.querySelector("h1");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}scrollTo(0,0)}
+}
+window.addEventListener("hashchange",()=>{UI.open=null;UI.tplEdit=null;UI.ordTab="all";render()});
+document.getElementById("mnav").addEventListener("change",e=>location.hash="#"+e.target.value);
+window.addEventListener("storage",e=>{if(e.key===K("orders")||e.key===K("user")){render(true);toast("Yeni sipariş verisi geldi")}});
+
+/* ---------- örnek veri ---------- */
+function seed(){
+  const T=E.tpl().filter(x=>x.on!==false),now=Date.now(),mk=(i,o)=>({no:"KS-"+String(900100+i),at:now-o.ago,first:o.name.split(" ")[0],name:o.name,phone:o.phone,gift:!!o.rName,rName:o.rName||"",rPhone:o.rPhone||"",hide:false,
+    country:o.country||"XK",city:o.city,addr:o.addr,method:o.method,when:o.when||"asap",day:o.day||0,slot:o.slot||"",items:[{tpl:T[i%T.length].id,cfg:{...clone(T[i%T.length].cfg),msg:o.msg||""},qty:o.qty||1,name:T[i%T.length].n.sq}],
+    ship:o.ship??0,total:priceOf(T[i%T.length].cfg)*(o.qty||1)+(o.ship??0),status:o.status,lang:o.lang||"sq",sample:true,waReplied:["confirmed","preparing","shipped","delivered"].includes(o.status)});
+  const S=[
+    mk(0,{ago:25*60e3,name:"Arta Krasniqi",phone:"+383 44 123 456",city:"Prishtinë",addr:"Rruga Agim Ramadani 15",method:"wolt",when:"later",day:1,slot:"16:00–19:00",status:"pending",ship:2.5,rName:"Drita Berisha",rPhone:"+383 49 555 111",msg:"Urime për fejesën!"}),
+    mk(1,{ago:2*3600e3,name:"Mehmet Yılmaz",phone:"+90 532 123 45 67",country:"XK",city:"Prizren",addr:"Rruga e Shkronjave 12",method:"courier",status:"confirmed",lang:"tr",rName:"Ayşe Demir",rPhone:"+383 44 222 333"}),
+    mk(2,{ago:5*3600e3,name:"Besa Hoxha",phone:"+383 45 222 333",city:"Ferizaj",addr:"Rruga Dëshmorët 3",method:"wolt",status:"shipped",ship:2.5}),
+    mk(3,{ago:26*3600e3,name:"Luka Petrović",phone:"+381 64 123 4567",country:"RS",city:"Beograd",addr:"Knez Mihailova 10",method:"balkan",status:"change",ship:6,lang:"sr"}),
+    mk(4,{ago:50*3600e3,name:"Driton Gashi",phone:"+49 151 23456789",city:"Pejë",addr:"Rruga Mbretëresha Teuta 8",method:"courier",status:"delivered",rName:"Shpresa Gashi",rPhone:"+383 44 777 888"}),
+    mk(5,{ago:74*3600e3,name:"Valon Berisha",phone:"+383 49 999 000",city:"Gjilan",addr:"Rruga Adem Jashari 21",method:"courier",status:"refused",ship:2})];
+  const o=orders().filter(x=>!x.sample);saveOrders([...o,...S]);toast("6 örnek sipariş yüklendi");render(true);
+}
+
+/* ---------- olaylar ---------- */
+const findO=no=>{const o=orders();return [o,o.findIndex(x=>x.no===no)]};
+function setStatus(no,st){const [o,i]=findO(no);if(i<0)return;o[i].status=st;if(["confirmed","preparing"].includes(st))o[i].waReplied=o[i].waReplied||st==="confirmed";saveOrders(o);toast(`${no}: ${ST[st]}`);render(true)}
+function toggleBlock(phone){let b=blocked();const on=b.includes(phone);b=on?b.filter(x=>x!==phone):[...b,phone];set("blocked",b);toast(on?"Engel kaldırıldı":"Numara engellendi: kapıda ödemeyle sipariş veremez");render(true)}
+function readImage(file,max,cb){if(!file)return;if(file.size>max){toast(`Dosya çok büyük (en çok ${Math.round(max/1024)} KB)`);return}const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(file)}
+
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-go]");if(go){UI.open=go.dataset.go;UI.ordTab="all";location.hash="#orders";return}
+  const op=e.target.closest("[data-open]")||(!e.target.closest("select,button,a,input,label")&&e.target.closest("[data-row]"));if(op){const no=op.dataset.open||op.dataset.row;UI.open=UI.open===no?null:no;render(true);document.querySelector(`[data-open="${no}"]`)?.focus();return}
+  const ot=e.target.closest("[data-otab]");if(ot){UI.ordTab=ot.dataset.otab;UI.open=null;render(true);return}
+  const lg=e.target.closest("[data-lang]");if(lg){UI.lang=lg.dataset.lang;render(true);return}
+  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+  switch(a){
+    case"seed":seed();break;
+    case"clear-samples":saveOrders(orders().filter(x=>!x.sample));toast("Örnek siparişler silindi");render(true);break;
+    case"wa-resend":toast(`${b.dataset.no}: onay mesajı tekrar gönderildi (prototip)`);break;
+    case"next":{const [o,i]=findO(b.dataset.no);const flow=["pending","confirmed","preparing","shipped","delivered"];const cur=o[i].status||"confirmed";const ix=flow.indexOf(cur);setStatus(b.dataset.no,ix<0?"confirmed":flow[Math.min(ix+1,flow.length-1)]);break}
+    case"refused":{const [o,i]=findO(b.dataset.no);setStatus(b.dataset.no,"refused");const ph=o[i].phone,cnt=orders().filter(x=>x.phone===ph&&x.status==="refused").length;if(!blocked().includes(ph))toast(cnt>=1?`Teslim alınmadı. Bu müşteri ${cnt} kez teslim almadı; isterseniz numarayı engelleyin.`:"Teslim alınmadı");break}
+    case"block":toggleBlock(b.dataset.phone);break;
+    case"save-trays":{CFG.trays=CFG.trays||{};CFG.trayNames=CFG.trayNames||{};Object.keys(D.trays).forEach(k=>{CFG.trays[k]={base:+val("tb-"+k),on:chk("to-"+k)};CFG.trayNames[k]=Object.fromEntries(LANGS.map(l=>[l,val(`tn-${k}-${l}`)]))});
+      if(!Object.values(CFG.trays).some(x=>x.on)){toast("En az bir tepsi satışta olmalı");return}saveCfg();render(true);break}
+    case"save-items":{CFG.items={};Object.keys(D.items).forEach(k=>{CFG.items[k]={price:+val("ip-"+k),on:chk("io-"+k),n:Object.fromEntries(LANGS.map(l=>[l,val(`in-${k}-${l}`)]))}});saveCfg();render(true);break}
+    case"add-rib":{const R=collectRibs();R.push({id:"r"+Date.now().toString(36),color:"#b08968",n:{sq:"",en:"",tr:"",sr:""}});CFG.ribbons=R;render(true);toast("Yeni satır eklendi: renk ve adları girip kaydedin");break}
+    case"del-rib":{const R=collectRibs();if(R.length<=1){toast("En az bir kurdele kalmalı");return}R.splice(+b.dataset.i,1);CFG.ribbons=R;render(true);break}
+    case"save-ribs":{const R=collectRibs();if(R.some(r=>!r.n.sq)){toast("Her kurdelenin Arnavutça (SQ) adı olmalı");return}CFG.ribbons=R;saveCfg();render(true);break}
+    case"add-tag":{const G=collectTags();G.push("");CFG.tags=G;render(true);document.getElementById("tg-"+(G.length-1))?.focus();break}
+    case"del-tag":{const G=collectTags();G.splice(+b.dataset.i,1);CFG.tags=G;render(true);break}
+    case"save-tags":{const G=collectTags().map(x=>x.trim()).filter(Boolean);if(!G.length){toast("En az bir etiket olmalı");return}CFG.tags=G;saveCfg();render(true);break}
+    case"save-flower":CFG.flower=+val("flw");saveCfg();break;
+    case"tpl-new":UI.tplEdit=-1;render(true);document.getElementById("tplform")?.scrollIntoView({block:"start"});break;
+    case"tpl-edit":UI.tplEdit=+b.dataset.i;render(true);document.getElementById("tplform")?.scrollIntoView({block:"start"});break;
+    case"tpl-cancel":UI.tplEdit=null;render(true);break;
+    case"tpl-del":{const L=E.tpl();if(L.length<=1){toast("En az bir hazır tepsi kalmalı");return}const x=L.splice(+b.dataset.i,1)[0];CFG.tpl=L;saveCfg(`Silindi: ${x.n.tr||x.id}`);render(true);break}
+    case"tpl-save":{const L=E.tpl(),i=+b.dataset.i,n=read4("tfn");if(!n.sq){toast("Arnavutça (SQ) ad zorunlu");document.getElementById("tfn-sq")?.focus();return}
+      const tray=val("tf-tray"),cnt=E.trays()[tray].slots,slots=Array.from({length:cnt},(_,s)=>val("tf-s"+s)||Object.keys(E.items())[0]);
+      const x={id:i===-1?slug(n.sq):L[i].id,occ:val("tf-occ"),pop:+val("tf-pop")||0,best:chk("tf-best")?1:0,nw:chk("tf-nw")?1:0,on:chk("tf-on"),n,cfg:{tray,slots,rib:val("tf-rib"),fl:chk("tf-fl"),tag:val("tf-tag").trim()}};
+      if(i===-1){while(L.some(y=>y.id===x.id))x.id+="-2";L.push(x)}else L[i]=x;CFG.tpl=L;UI.tplEdit=null;saveCfg(`Kaydedildi: ${n.tr||n.sq}`);render(true);break}
+    case"occ-add":{const O=collectOcc();O.push({id:"v"+Date.now().toString(36),on:true,n:{sq:"",en:"",tr:"",sr:""}});CFG.occ=O;render(true);toast("Yeni vesile satırı: adları girip kaydedin");break}
+    case"occ-del":{const O=collectOcc(),i=+b.dataset.i;if(E.tpl().some(x=>x.occ===O[i].id)){toast("Bu vesileye ait hazır tepsiler var; önce onları başka vesileye taşıyın");return}O.splice(i,1);CFG.occ=O;saveCfg();render(true);break}
+    case"occ-up":case"occ-down":{const O=collectOcc(),i=+b.dataset.i,j=a==="occ-up"?i-1:i+1;[O[i],O[j]]=[O[j],O[i]];CFG.occ=O;saveCfg("Sıra güncellendi");render(true);break}
+    case"save-occ":{const O=collectOcc();if(O.some(o=>!o.n.sq)){toast("Her vesilenin Arnavutça (SQ) adı olmalı");return}CFG.occ=O;CFG.brand={...(CFG.brand||{}),soonFlowers:chk("soonF")};saveCfg();render(true);break}
+    case"save-delivery":{const wolt=[...document.querySelectorAll("[data-muni]")].filter(x=>x.checked).map(x=>x.dataset.muni);
+      CFG.delivery={fees:{wolt:+val("fw"),courier:+val("fc"),balkan:+val("fb")},free:+val("ff"),wolt,countries:Object.keys(COUNTRY).filter(k=>k==="XK"||chk("dc-"+k))};CFG.brand={...(CFG.brand||{}),card:chk("cardSoon")};saveCfg();render(true);break}
+    case"faq-add":{const F=collectFaq();F.push(["",""]);CFG.text=CFG.text||{};CFG.text[UI.lang]={...(CFG.text[UI.lang]||{}),...collectText(),faq:F};render(true);break}
+    case"faq-del":{const F=collectFaq();F.splice(+b.dataset.i,1);CFG.text=CFG.text||{};CFG.text[UI.lang]={...(CFG.text[UI.lang]||{}),...collectText(),faq:F};render(true);break}
+    case"save-text":{CFG.text=CFG.text||{};const o={...collectText(),faq:collectFaq().filter(q=>q[0].trim()&&q[1].trim())};
+      for(const k in o){if(JSON.stringify(o[k])===JSON.stringify(D.text[UI.lang][k]))delete o[k]}CFG.text[UI.lang]=o;saveCfg();render(true);break}
+    case"text-reset":if(CFG.text){delete CFG.text[UI.lang];saveCfg(`${LN[UI.lang]} metinleri varsayılana döndü`);render(true)}break;
+    case"save-brand":{const nm=val("bn").trim();if(!nm){toast("Marka adı boş olamaz");return}CFG.brand={...(CFG.brand||{}),name:nm,color:val("bct")||val("bc"),accent:val("bat")||val("ba"),phone:val("bp"),email:val("be"),hours:val("bo")};saveCfg();render(true);break}
+    case"brand-reset":{const keep=CFG.brand?{soonFlowers:CFG.brand.soonFlowers,card:CFG.brand.card}:{};CFG.brand=keep;saveCfg("Marka varsayılana döndü");render(true);break}
+    case"logo-reset":CFG.brand={...(CFG.brand||{}),logo:null};saveCfg();render(true);break;
+    case"hero-reset":CFG.brand={...(CFG.brand||{}),hero:null};saveCfg();render(true);break;
+    case"copy":{const t=document.getElementById("exp");t.select();navigator.clipboard?.writeText(t.value).then(()=>toast("Kopyalandı"),()=>toast("Metin seçildi: Ctrl+C ile kopyalayın"));break}
+    case"import":{try{const j=JSON.parse(val("imp"));if(j.cfg){CFG=j.cfg;set("cfg",CFG)}if(j.blocked)set("blocked",j.blocked);if(j.notes)set("notes",j.notes);toast("İçe aktarıldı");render()}catch(err){toast("Geçersiz metin: dışa aktarılan JSON'u olduğu gibi yapıştırın")}break}
+    case"reset-cfg":{if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Emin misiniz? Tekrar tıklayın";setTimeout(()=>{if(b.isConnected){b.dataset.confirm="0";b.textContent="Tüm site ayarlarını sıfırla"}},4000);return}CFG={};set("cfg",CFG);toast("Site ayarları sıfırlandı");render();break}
+  }
+});
+const collectRibs=()=>[...document.querySelectorAll("[data-rib]")].map((r,i)=>({id:val("ri-"+i),color:val("rc-"+i),n:read4("rn-"+i)}));
+const collectTags=()=>[...document.querySelectorAll("[data-tag]")].map((_,i)=>val("tg-"+i));
+const collectOcc=()=>E.occ().map((o,i)=>({id:o.id,on:document.getElementById("oo-"+i)?chk("oo-"+i):o.on!==false,n:document.getElementById(`on-${i}-sq`)?read4("on-"+i):o.n}));
+const collectFaq=()=>[...document.querySelectorAll("[data-faq]")].map((_,i)=>[val("fq-"+i),val("fa-"+i)]);
+const collectText=()=>Object.fromEntries(TXT.map(([k])=>[k,val("tx-"+k)]));
+document.addEventListener("change",e=>{
+  const st=e.target.closest("[data-st]");if(st){setStatus(st.dataset.st,st.value);return}
+  const id=e.target.id;
+  if(id==="tf-tray"){const L=E.tpl(),i=UI.tplEdit,cur=i===-1?null:L[i];const n=E.trays()[e.target.value].slots,old=[...Array(30)].map((_,s)=>val("tf-s"+s)).filter(Boolean);
+    const x={id:cur?cur.id:"",occ:val("tf-occ"),pop:+val("tf-pop"),best:chk("tf-best"),nw:chk("tf-nw"),on:chk("tf-on"),n:read4("tfn"),cfg:{tray:e.target.value,slots:Array.from({length:n},(_,s)=>old[s]||old[0]||Object.keys(E.items())[0]),rib:val("tf-rib"),fl:chk("tf-fl"),tag:val("tf-tag")}};
+    document.getElementById("tplform").outerHTML=tplForm(x,i);document.getElementById("tf-tray")?.focus();return}
+  if(id&&id.startsWith("tf-")){const slots=[...Array(30)].map((_,s)=>val("tf-s"+s)).filter(Boolean);const p=document.getElementById("tf-price");if(p)p.textContent="Fiyat: "+eur(priceOf({tray:val("tf-tray"),slots,fl:chk("tf-fl")}))}
+  if(id==="bc"||id==="ba"){document.getElementById(id+"t").value=e.target.value;if(id==="bc")document.getElementById("bpBtn").style.background=e.target.value}
+  if(id==="bl")readImage(e.target.files[0],200*1024,d=>{CFG.brand={...(CFG.brand||{}),logo:d};saveCfg("Logo yüklendi");render(true)});
+  if(id==="bh")readImage(e.target.files[0],1.5*1024*1024,d=>{CFG.brand={...(CFG.brand||{}),hero:d};saveCfg("Ana görsel yüklendi");render(true)});
+  const nt=e.target.closest("[data-note]");if(nt){const n=notes();n[nt.dataset.note]=nt.value;set("notes",n);toast("Not kaydedildi")}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="oq"){UI.q=e.target.value;const pos=e.target.selectionStart;render(true);const q=document.getElementById("oq");q.focus();q.setSelectionRange(pos,pos)}
+  if(e.target.id==="bn")document.getElementById("bpName").textContent=e.target.value.toLowerCase();
+});
+render();
+})();
+</script>
+</body>
+</html>
