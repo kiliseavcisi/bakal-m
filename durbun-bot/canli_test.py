@@ -1239,6 +1239,7 @@ class Live:
                         rec["oz"], rec["ml"] = oz, yuzde
                         if r_tah < self._ml().meta["esik"]:
                             log.info("%s: ML puanı %d (tahmini %.3fR < eşik), emir verilmedi", key, yuzde, r_tah)
+                            self.st["ml_elenen"] = self.st.get("ml_elenen", 0) + 1
                             del self.st["setups"][key]
                             return
                 if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
@@ -1419,8 +1420,10 @@ class Live:
                      f"Kapanan {len(rows)} işlem, toplam <b>{top:+.2f}R</b>\n{satir}"
                      f"Açık işlemler ({len(acik)}): {acik_txt}\n"
                      + (f"⚠️ Açık işlem sınırı yüzünden atlanan sinyal: {self.st.get('atlanan', 0)}\n" if self.st.get("atlanan") else "")
+                     + (f"🤖 ML filtresinin elediği kurulum: {self.st.get('ml_elenen', 0)}\n" if self.st.get("ml_elenen") else "")
                      + f"📊 {stats_line()}")
         self.st["atlanan"] = 0
+        self.st["ml_elenen"] = 0
 
     def summary(self) -> str:
         by = {}
@@ -1490,7 +1493,15 @@ def main() -> None:
         return
 
     if cfg.model == "mustafa":
-        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MUSTAFA modeli</b> (çakışma + kırılım)\n"
+        if cfg.mus_ml:
+            mp = live._ml()
+            ml_txt = (f"🤖 Makine öğrenmesi filtresi: <b>AÇIK</b> (sadece en iyi %{int(100 * mp.meta['ust_oran'])} kurulum, "
+                      f"emir mesajında ML puanı yazar)\n" if mp.hazir else
+                      f"⚠️ Makine öğrenmesi filtresi: <b>KAPALI</b> ({mp.hata[:120]}). "
+                      f"Çözüm: pencereyi kapatıp BASLAT_MUSTAFA.bat ile yeniden aç (lightgbm kurulur).\n")
+        else:
+            ml_txt = "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n"
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MUSTAFA modeli</b> (çakışma + kırılım)\n" + ml_txt +
                 f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
                 f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n"
                 f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
