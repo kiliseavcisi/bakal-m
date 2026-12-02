@@ -949,6 +949,7 @@ const itemOn=k=>!ITEM_OFF.includes(k)&&k in ITEMS;
 const trayOn=k=>!TRAY_OFF.includes(k);
 const tplVisible=tp=>!TPL_OFF.includes(tp.id)&&trayOn(tp.cfg.tray)&&OCC.includes(tp.occ);
 const tplInStock=tp=>tp.cfg.slots.every(k=>!k||itemOn(k));
+const pushEv=(type,no)=>{try{const k="urime:events",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({type,no,at:Date.now()});localStorage.setItem(k,JSON.stringify(a.slice(-300)))}catch(e){}};
 const blockedList=()=>{try{return JSON.parse(localStorage.getItem("urime:blocked")||"[]")}catch(e){return []}};
 window.addEventListener("storage",e=>{if(e.key&&/^urime:(cfg|orders|blocked)$/.test(e.key))location.reload()});
 /* ================= Durum ================= */
@@ -1682,7 +1683,7 @@ function placeOrder(){
   const f=S.form,s=sub(),sh=shipCost(s),m=method();
   S.order={no:"KS-"+String(Date.now()).slice(-6),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
     country:f.country,city:f.city,addr:f.addr,method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineName(i)})),ship:sh,total:s+sh,status:"pending",lang:S.lang};
-  S.orders.push(S.order);
+  S.orders.push(S.order);pushEv("new",S.order.no);
   if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
   S.cart=[];S.code="";S.guest=false;save();updCount();go("#done");
 }
@@ -1691,7 +1692,7 @@ function placeOrder(){
 document.addEventListener("click",e=>{
   const chb=e.target.closest("[data-ch]");if(chb){S.form.ch=chb.dataset.ch;document.querySelectorAll("[data-ch]").forEach(x=>x.setAttribute("aria-checked",x.dataset.ch===S.form.ch));return}
   if(e.target.closest("#altch")){S.form.ch=S.form.ch==="sms"?"wa":"sms";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
-  const wb=e.target.closest("[data-wa]");if(wb&&S.order){S.order.status=wb.dataset.wa==="yes"?"confirmed":"change";S.order.waReplied=true;const ix=S.orders.findIndex(x=>x.no===S.order.no);if(ix>=0)S.orders[ix]=S.order;save();route({keepFocus:true});document.getElementById("h-wa")?.focus();return}
+  const wb=e.target.closest("[data-wa]");if(wb&&S.order){S.order.status=wb.dataset.wa==="yes"?"confirmed":"change";S.order.waReplied=true;pushEv(S.order.status,S.order.no);const ix=S.orders.findIndex(x=>x.no===S.order.no);if(ix>=0)S.orders[ix]=S.order;save();route({keepFocus:true});document.getElementById("h-wa")?.focus();return}
   const fb=e.target.closest("[data-fav]");if(fb){e.preventDefault();toggleFav(fb.dataset.fav);return}
   const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;addCfg(tp.id,{...clone(tp.cfg),msg:""});toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart");return}
   const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();route({keepFocus:true,keepQ:true});lb.focus();return}

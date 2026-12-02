@@ -49,7 +49,7 @@ main{padding:28px max(20px,env(safe-area-inset-right,0px)) 60px max(28px,env(saf
 .top p{color:var(--muted);margin-top:4px;max-width:70ch}
 .proto{font-size:.78rem;background:var(--warn-bg);color:var(--warn);padding:6px 12px;border-radius:99px}
 
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:14px;min-width:0;align-content:start}
 .card+.card{margin-top:16px}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .card-h p{color:var(--muted);font-size:.88rem}
@@ -94,7 +94,7 @@ tr.open td{background:#fbf6ef}
 .f{display:grid;gap:5px;min-width:0}
 .f label,.f .lb{font-size:.8rem;font-weight:600;color:var(--ink)}
 .f small{font-size:.76rem;color:var(--muted)}
-input[type=text],input[type=number],input[type=tel],input[type=email],input[type=search],select,textarea{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;width:100%;min-height:38px;outline:none}
+input[type=text],input[type=number],input[type=tel],input[type=email],input[type=search],input[type=password],select,textarea{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;width:100%;min-height:38px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--brand)}
 textarea{resize:vertical;min-height:70px}
 input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-radius:9px;padding:3px;background:#fff;cursor:pointer}
@@ -150,19 +150,53 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
   table.resp td input{min-width:0!important}
 }
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* Giriş, dil, bildirimler */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:radial-gradient(circle at 50% 0%,#fff 0%,var(--bg) 70%)}
+.auth-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;display:grid;gap:16px;box-shadow:0 30px 60px -40px rgba(42,29,32,.35)}
+.auth-card .brandrow{padding:0}
+.auth-card form{display:grid;gap:14px}
+.auth-card .err{color:var(--err);font-size:.86rem;background:var(--err-bg);border-radius:9px;padding:8px 12px}
+.auth-card .note{font-size:.78rem;color:var(--muted)}
+.pw{display:flex;gap:6px;min-width:0}.pw input{flex:1;min-width:0}
+.langsw{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;background:#fff}
+.langsw button{border:0;background:none;border-radius:99px;padding:4px 10px;font-weight:600;font-size:.78rem;color:var(--muted);cursor:pointer;min-height:30px;min-width:38px}
+.langsw button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.sidetop{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 4px 8px}
+.bell{position:relative;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
+.bell:hover{border-color:var(--brand)}
+.bell .bc{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:99px;background:var(--err);color:#fff;font-size:.7rem;font-weight:700;display:grid;place-items:center;padding:0 5px;font-variant-numeric:tabular-nums}
+.npanel{position:fixed;z-index:40;top:calc(12px + env(safe-area-inset-top,0px));left:252px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 60px -30px rgba(42,29,32,.45);display:grid;grid-template-rows:auto 1fr auto}
+.np-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.np-list{list-style:none;margin:0;padding:6px}
+.nitem{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:10px;cursor:pointer;align-items:start}
+.nitem:hover{background:var(--soft)}
+.nitem .ni{width:32px;height:32px;border-radius:50%;display:grid;place-items:center}
+.nitem.new .ni{background:var(--info-bg);color:var(--info)}.nitem.confirmed .ni{background:var(--ok-bg);color:var(--ok)}.nitem.change .ni,.nitem.late .ni{background:var(--warn-bg);color:var(--warn)}
+.nitem b{display:block;font-size:.88rem}.nitem span{display:block;font-size:.8rem;color:var(--muted)}
+.nitem.unread b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--err);margin-left:6px;vertical-align:1px}
+.np-f{padding:10px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.userrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media (max-width:820px){.npanel{left:auto;right:12px;top:calc(64px + env(safe-area-inset-top,0px))}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="kmark" viewBox="0 0 256 256"><path d="M91.18,52.5C80.66,30.93 83.49,23.05 106.4,16.07A114,114 0 0 1 149.6,16.07C172.51,23.05 175.34,30.93 164.82,52.5L146.85,89.35Q144.66,93.85 140.03,91.96A38,38 0 0 0 115.97,91.96Q111.34,93.85 109.15,89.35Z" style="fill:var(--logo-accent,currentColor)"/><path d="M174.97,58.36C188.39,38.46 196.63,36.97 214.14,53.33A114,114 0 0 1 235.74,90.74C241.15,114.08 235.74,120.47 211.8,122.14L170.9,125Q165.91,125.35 165.23,120.4A38,38 0 0 0 153.2,99.56Q149.25,96.5 152.05,92.35Z" fill="currentColor"/><path d="M211.8,133.86C235.74,135.53 241.15,141.92 235.74,165.26A114,114 0 0 1 214.14,202.67C196.63,219.03 188.39,217.54 174.97,197.64L152.05,163.65Q149.25,159.5 153.2,156.44A38,38 0 0 0 165.23,135.6Q165.91,130.65 170.9,131Z" fill="currentColor"/><path d="M164.82,203.5C175.34,225.07 172.51,232.95 149.6,239.93A114,114 0 0 1 106.4,239.93C83.49,232.95 80.66,225.07 91.18,203.5L109.15,166.65Q111.34,162.15 115.97,164.04A38,38 0 0 0 140.03,164.04Q144.66,162.15 146.85,166.65Z" fill="currentColor"/><path d="M81.03,197.64C67.61,217.54 59.37,219.03 41.86,202.67A114,114 0 0 1 20.26,165.26C14.85,141.92 20.26,135.53 44.2,133.86L85.1,131Q90.09,130.65 90.77,135.6A38,38 0 0 0 102.8,156.44Q106.75,159.5 103.95,163.65Z" fill="currentColor"/><path d="M44.2,122.14C20.26,120.47 14.85,114.08 20.26,90.74A114,114 0 0 1 41.86,53.33C59.37,36.97 67.61,38.46 81.03,58.36L103.95,92.35Q106.75,96.5 102.8,99.56A38,38 0 0 0 90.77,120.4Q90.09,125.35 85.1,125Z" fill="currentColor"/><circle cx="128" cy="128" r="26" fill="currentColor"/></symbol></defs></svg>
-<nav class="mobnav" aria-label="Bölümler"><svg width="26" height="26" aria-hidden="true" style="color:var(--brand);--logo-accent:var(--gold)"><use href="#kmark"/></svg><label class="sr" for="mnav">Bölüm</label><select id="mnav"></select></nav>
+<main id="auth" class="auth" hidden></main>
+<div id="app" hidden>
+<nav class="mobnav" aria-label="Bölümler"><svg width="26" height="26" aria-hidden="true" style="color:var(--brand);--logo-accent:var(--gold)"><use href="#kmark"/></svg><label class="sr" for="mnav">Bölüm</label><select id="mnav"></select><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button></nav>
 <div class="shell">
   <aside class="side" aria-label="Yönetim menüsü">
-    <a class="brandrow" href="#dash"><svg width="30" height="30" aria-hidden="true"><use href="#kmark"/></svg><span><b id="bName">urime</b><small>Yönetim paneli</small></span></a>
+    <div class="sidetop"><a class="brandrow" href="#dash"><svg width="30" height="30" aria-hidden="true"><use href="#kmark"/></svg><span><b id="bName">urime</b><small>Yönetim paneli</small></span></a><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot"><a href="index.html">Siteyi aç →</a><span>Prototip: giriş yok. Veriler bu tarayıcıda saklanır ve siteyle ortaktır.</span></div>
+    <div class="foot"><div class="langsw" role="group" aria-label="Panel dili"><button type="button" data-alang="tr">TR</button><button type="button" data-alang="sq">SQ</button></div>
+      <div class="userrow"><span id="uName" data-noi18n></span><button type="button" class="btn g sm" data-act="logout">Çıkış yap</button></div>
+      <a href="index.html">Siteyi aç →</a><span>Prototip: veriler bu tarayıcıda saklanır ve siteyle ortaktır.</span></div>
   </aside>
   <main id="main" tabindex="-1"></main>
 </div>
+</div>
+<div class="npanel" id="np" role="dialog" aria-labelledby="np-t" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
@@ -202,11 +236,93 @@ const blocked=()=>get("blocked",[]);
 const notes=()=>get("notes",{});
 const priceOf=cfg=>{const T=E.trays(),I=E.items();return (T[cfg.tray]?T[cfg.tray].base:0)+cfg.slots.reduce((a,k)=>a+(k&&I[k]?I[k].price:0),0)+(cfg.fl?E.flower():0)};
 const fmtDT=ts=>{const d=new Date(ts);return d.toLocaleDateString("tr-TR",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})};
-const deliveryText=o=>o.method==="wolt"?`Wolt · ${o.when==="asap"?"hemen":(["bugün","yarın"][o.day]||("+"+o.day+" gün"))+" "+(o.slot||"")}`:METHOD[o.method]||o.method;
+const deliveryText=o=>o.method==="wolt"?`Wolt · ${o.when==="asap"?tx("hemen"):(o.day===0?tx("bugün"):o.day===1?tx("yarın"):"+"+o.day+" "+tx("gün"))+" "+(o.slot||"")}`:tx(METHOD[o.method]||o.method);
 
+
+/* ---------- dil (TR / SQ) ---------- */
+const ALANG=()=>{try{return localStorage.getItem(K("adminLang"))||"tr"}catch(e){return "tr"}};
+const AL=ALANG();
+const SQ={"+ Etiket": "+ Etiketë", "+ Kurdele ekle": "+ Shto shirit", "+ Soru": "+ Pyetje", "+ Vesile ekle": "+ Shto rast", "+ Yeni hazır tepsi": "+ Tabaka e re e gatshme", "15 dakika içinde": "brenda 15 minutave", "6 örnek sipariş yüklendi": "U ngarkuan 6 porosi shembull", "Ad (4 dil)": "Emri (4 gjuhë)", "Ad (SQ · EN · TR · SR)": "Emri (SQ · EN · TR · SR)", "Ad (sitede görünen)": "Emri (siç shfaqet në faqe)", "Ad, logo, ana görsel, renkler ve iletişim bilgileri. Değişiklik sitede hemen görünür.": "Emri, logoja, fotoja kryesore, ngjyrat dhe kontaktet. Ndryshimi shfaqet menjëherë në faqe.", "Adres": "Adresa", "Alıcı": "Marrësi", "Alıcı / adres": "Marrësi / adresa", "Ana başlık": "Titulli kryesor", "Ana başlık altı": "Nëntitulli kryesor", "Ana buton": "Butoni kryesor", "Ana renk (butonlar, bağlantılar)": "Ngjyra kryesore (butonat, lidhjet)", "Ana renk kodu": "Kodi i ngjyrës kryesore", "Ana sayfa görseli (en çok 1,5 MB)": "Fotoja e faqes kryesore (deri në 1,5 MB)", "Ara": "Kërko", "Arnavutluk": "Shqipëri", "Arnavutça": "Shqip", "Ayarlar JSON": "Cilësimet JSON", "Ayarlar JSON yapıştır": "Ngjit cilësimet JSON", "Ayarlar ve yedek": "Cilësimet dhe kopja rezervë", "Aşağı": "Poshtë", "Bildirimler": "Njoftimet", "Bu cihazda 7 gün açık kalsın": "Mbaj të hapur 7 ditë në këtë pajisje", "Bu dilin metinlerini varsayılana döndür": "Kthe tekstet e kësaj gjuhe në parazgjedhje", "Bu dilin metinleri varsayılana döndü": "Tekstet e kësaj gjuhe u kthyen në parazgjedhje", "Bugünkü siparişler": "Porositë e sotme", "Bugünün özeti ve bekleyen işler.": "Përmbledhja e ditës dhe punët në pritje.", "Bölme": "Ndarje", "Bölme fiyatı": "Çmimi për ndarje", "Bölme içerikleri": "Përmbajtjet e ndarjeve", "Bölme sayısı tepsinin çizimine bağlı olduğu için sabit.": "Numri i ndarjeve është i fiksuar, sepse varet nga vizatimi i tabakasë.", "Bölmeler": "Ndarjet", "Bölüm": "Seksioni", "Bölümler": "Seksionet", "Cevap": "Përgjigjja", "Değişiklik": "Ndryshim", "Değişiklik istendi": "Kërkoi ndryshim", "Dil": "Gjuha", "Durum": "Statusi", "Düzenle": "Ndrysho", "Dışa aktar": "Eksporto", "Dışa aktarılan metni buraya yapıştırın": "Ngjite këtu tekstin e eksportuar", "E-posta": "Email", "En çok satanlar": "Më të shiturat", "Engelle": "Blloko", "Engelli numara:": "Numra të bllokuar:", "Engelli numaralar": "Numrat e bllokuar", "Engeli kaldır": "Hiq bllokimin", "Kaldır": "Hiq", "engelli": "i bllokuar", "üye": "anëtar", "Etiket": "Etiketa", "Etiketi sil": "Fshi etiketën", "Etiketleri kaydet": "Ruaj etiketat", "Fiyat": "Çmimi", "Fiyat, bir bölme dolusu içindir.": "Çmimi është për një ndarje të mbushur.", "Fiyatlar ve stok durumu sitede ve tepsi oluşturucuda hemen değişir. Stokta olmayan içerik oluşturucuda gizlenir; onu kullanan hazır tepsiler \"Tükendi\" görünür.": "Çmimet dhe stoku ndryshojnë menjëherë në faqe dhe te krijuesi i tabakasë. Përmbajtja pa stok fshihet te krijuesi; tabakatë e gatshme që e përdorin shfaqen si \"E shitur\".", "Footer açıklaması": "Përshkrimi në fund të faqes", "Footer'da, yardım sayfasında ve engelli numara mesajında görünür.": "Shfaqet në fund të faqes, te faqja e ndihmës dhe te mesazhi për numrat e bllokuar.", "Genel": "Të përgjithshme", "Giriş yap": "Hyr", "Girişe dön": "Kthehu te hyrja", "Gönderen": "Dërguesi", "Göster": "Shfaq", "Gizle": "Fshih", "Gösterge paneli": "Paneli përmbledhës", "Güven 1 başlık": "Pika e besimit 1 – titulli", "Güven 1 alt": "Pika e besimit 1 – teksti", "Güven 2 başlık": "Pika e besimit 2 – titulli", "Güven 2 alt": "Pika e besimit 2 – teksti", "Güven 3 başlık": "Pika e besimit 3 – titulli", "Güven 3 alt": "Pika e besimit 3 – teksti", "Güven 4 başlık": "Pika e besimit 4 – titulli", "Güven 4 alt": "Pika e besimit 4 – teksti", "Harcama": "Shpenzimet", "Hazır etiket metinleri": "Tekstet e gatshme të etiketave", "Hazır tepsiler": "Tabakatë e gatshme", "Hazır tepsiler açıklaması": "Përshkrimi i tabakave të gatshme", "Hazır tepsiler başlığı": "Titulli i tabakave të gatshme", "Hazırlanıyor": "Në përgatitje", "Hediye:": "Dhuratë:", "Hesabı oluştur ve giriş yap": "Krijo llogarinë dhe hyr", "İkinci buton": "Butoni i dytë", "İletişim": "Kontakti", "İlk kurulum. Bu kullanıcı adı ve şifreyle panele girilecek.": "Konfigurimi i parë. Me këtë emër përdoruesi dhe fjalëkalim do të hyhet në panel.", "İngilizce": "Anglisht", "İptal": "Anuluar", "İçe aktar": "Importo", "İçerik": "Përmbajtja", "İçerik ve metinler": "Përmbajtja dhe tekstet", "İçerikleri kaydet": "Ruaj përmbajtjet", "İşlem": "Veprimi", "K. Makedonya": "Maqedoni e Veriut", "Kapat": "Mbyll", "Kapıda ödeme (her zaman açık)": "Pagesa në dorëzim (gjithmonë aktive)", "Karadağ": "Mal i Zi", "Kargo": "Dërgesa", "Kart": "Kartolina", "Kart ödemesini \"yakında\" olarak göster": "Shfaq pagesën me kartë si \"së shpejti\"", "Kartla ödeme, banka API'si bağlanınca açılacak. Hediye siparişlerinde kapıda ödemeyi alıcı yapar; müşteri sipariş ekranında uyarılıyor.": "Pagesa me kartë hapet kur të lidhet API-ja e bankës. Te porositë dhuratë, pagesën në dorëzim e bën marrësi; klienti paralajmërohet në ekranin e porosisë.", "Katalog": "Katalogu", "Kaydet": "Ruaj", "Kimlik": "Identiteti", "Kod": "Kodi", "Kosova": "Kosovë", "Kosova her zaman açık. Sırbistan'a gıda gönderiminde gümrük ve belge şartları ayrıca teyit edilmeli.": "Kosova është gjithmonë aktive. Për dërgimin e ushqimit në Serbi, kushtet doganore dhe dokumentet duhet të konfirmohen veçmas.", "Kosova'da ücretsiz kurye sınırı": "Kufiri për korrier falas në Kosovë", "Kullanıcı adı": "Emri i përdoruesit", "Kullanıcı adı veya şifre yanlış.": "Emri i përdoruesit ose fjalëkalimi është i gabuar.", "Kullanıcı:": "Përdoruesi:", "Kurdele": "Shiriti", "Kurdeleler": "Shiritat", "Kurdeleleri kaydet": "Ruaj shiritat", "Kurdeleyi sil": "Fshi shiritin", "Kuru çiçek eklentisi": "Shtesa me lule të thata", "Kuru çiçekli": "Me lule të thata", "Kurye (Kosova)": "Korrier (Kosovë)", "Liste": "Lista", "Logo (PNG/SVG, en çok 200 KB)": "Logoja (PNG/SVG, deri në 200 KB)", "Marka adı": "Emri i markës", "Marka ve görünüm": "Marka dhe pamja", "Markayı kaydet": "Ruaj markën", "Menüde": "Në meny", "Menüde \"Çiçek · yakında\" etiketini göster": "Shfaq në meny etiketën \"Lule · së shpejti\"", "Mevcut şifre": "Fjalëkalimi aktual", "Müşteri": "Klienti", "Müşteri WhatsApp'tan onayladı": "Klienti konfirmoi në WhatsApp", "Müşteri WhatsApp'tan onayladı.": "Klienti konfirmoi në WhatsApp.", "Müşteri ayrıca kendi metnini yazabilir (en çok 22 karakter).": "Klienti mund të shkruajë edhe tekstin e vet (deri në 22 shenja).", "Müşteri değişiklik istedi": "Klienti kërkoi ndryshim", "Müşteri değişiklik istedi: arayın.": "Klienti kërkoi ndryshim: telefonojeni.", "Müşteriler": "Klientët", "Nasıl çalışır başlığı": "Titulli \"Si funksionon\"", "No": "Nr.", "No / tarih": "Nr. / data", "No, ad, telefon, şehir…": "Nr., emri, telefoni, qyteti…", "Not": "Shënim", "Not ekle…": "Shto shënim…", "Numarayı engelle": "Blloko numrin", "Onay bekliyor": "Pret konfirmimin", "Onay durumu": "Statusi i konfirmimit", "Onay mesajı gönderildi, yanıt bekleniyor.": "Mesazhi i konfirmimit u dërgua, pritet përgjigjja.", "Onay mesajını tekrar gönder": "Dërgo sërish mesazhin e konfirmimit", "Onaylandı": "Konfirmuar", "Ortalama sipariş": "Porosia mesatare", "Panel dili": "Gjuha e panelit", "Panel hesabını oluştur": "Krijo llogarinë e panelit", "Panel hesabını sıfırla": "Rivendos llogarinë e panelit", "Paneldeki tüm ayarlar bu tarayıcıda saklanır. Başka bir bilgisayara taşımak için dışa aktarın.": "Të gjitha cilësimet e panelit ruhen në këtë shfletues. Për t'i bartur në një kompjuter tjetër, eksportoji.", "Panoya kopyala": "Kopjo", "Popülerlik (0–100)": "Popullariteti (0–100)", "Prototip: veriler bu tarayıcıda saklanır ve siteyle ortaktır.": "Prototip: të dhënat ruhen në këtë shfletues dhe ndahen me faqen.", "Prototip: şifre bu tarayıcıda şifrelenmiş (PBKDF2) olarak saklanır. Gerçek sistemde giriş sunucuda doğrulanacak.": "Prototip: fjalëkalimi ruhet i enkriptuar (PBKDF2) në këtë shfletues. Në sistemin real hyrja do të verifikohet në server.", "Prototipte şifre bu tarayıcıda tutulduğu için geri alınamaz. Panel hesabını sıfırlayıp yeni şifre oluşturabilirsiniz. Siparişler ve site ayarları silinmez.": "Në prototip fjalëkalimi ruhet në këtë shfletues, prandaj nuk mund të rikthehet. Mund ta rivendosësh llogarinë e panelit dhe të krijosh fjalëkalim të ri. Porositë dhe cilësimet e faqes nuk fshihen.", ". Prototip: giriş bu tarayıcıda doğrulanır. Gerçek sistemde şifreler sunucuda tutulacak, kullanıcı rolleri (sahip, sipariş personeli) eklenecek.": ". Prototip: hyrja verifikohet në këtë shfletues. Në sistemin real fjalëkalimet do të ruhen në server dhe do të shtohen rolet e përdoruesve (pronar, staf i porosive).", "Renk": "Ngjyra", "Satıra tıklayınca ayrıntılar açılır. Durum değişikliği müşterinin \"Hesabım\" sayfasına hemen yansır.": "Kliko një rresht për detajet. Ndryshimi i statusit shfaqet menjëherë te faqja \"Llogaria\" e klientit.", "Satışta": "Në shitje", "Sayfa metinleri": "Tekstet e faqes", "Sil": "Fshi", "Sipariş": "Porosi", "Siparişler": "Porositë", "Siparişlerden ve üyeliklerden toplanır. Engellenen numaralar kapıda ödemeyle sipariş veremez; sitede \"WhatsApp'tan yazın\" mesajı görürler.": "Mblidhen nga porositë dhe llogaritë. Numrat e bllokuar nuk mund të porosisin me pagesë në dorëzim; në faqe shohin mesazhin \"na shkruani në WhatsApp\".", "Site": "Faqja", "Sitede \"Tabakatë e gatshme\" altında görünür. Müşteri açınca oluşturucuda düzenleyebilir. Sıralama \"popülerlik\" puanına göre.": "Shfaqen te \"Tabakatë e gatshme\". Klienti mund t'i ndryshojë te krijuesi. Renditja bëhet sipas pikëve të \"popullaritetit\".", "Sitede görünsün": "Shfaqe në faqe", "Sitedeki metinleri dile göre düzenleyin. Boş bıraktığınız alan varsayılan metne döner.": "Ndrysho tekstet e faqes sipas gjuhës. Fusha që e lë bosh kthehet te teksti i parazgjedhur.", "Siteyi aç →": "Hap faqen →", "Son 7 gün ciro": "Qarkullimi në 7 ditët e fundit", "Son sipariş": "Porosia e fundit", "Son siparişler": "Porositë e fundit", "Sonraki duruma geçir": "Kalo në statusin tjetër", "Soruyu sil": "Fshi pyetjen", "Stok": "Stoku", "Sıfırlama": "Rivendosja", "Sıfırlama gerçek siparişleri silmez. Prototip: gerçek sistemde ayarlar sunucudaki veritabanında tutulacak.": "Rivendosja nuk fshin porositë reale. Prototip: në sistemin real cilësimet do të ruhen në bazën e të dhënave në server.", "Sık sorulan sorular": "Pyetjet e shpeshta", "Sıra": "Renditja", "Sırbistan": "Serbi", "Sırpça": "Serbisht", "Telefon": "Telefoni", "Telefon / WhatsApp": "Telefoni / WhatsApp", "Tepsi": "Tabakaja", "Tepsi + ambalaj": "Tabakaja + ambalazhi", "Tepsi tipleri": "Llojet e tabakave", "Tepsiler ve içerikler": "Tabakatë dhe përmbajtjet", "Tepsileri kaydet": "Ruaj tabakatë", "Teslim": "Dorëzuar", "Teslim almadı": "Nuk e pranoi", "Teslim alınmadı": "Nuk u pranua", "Teslim edildi": "U dorëzua", "Teslimat": "Dërgesa", "Teslimat ve ödeme": "Dërgesa dhe pagesa", "Teslimat ve ödemeyi kaydet": "Ruaj dërgesën dhe pagesën", "Teslimat ülkeleri": "Shtetet e dërgesës", "Tutar": "Shuma", "Tüm site ayarlarını sıfırla": "Rivendos të gjitha cilësimet e faqes", "Emin misiniz? Tekrar tıklayın": "Je i sigurt? Kliko sërish", "Tümü": "Të gjitha", "Tümünü okundu say": "Shëno të gjitha si të lexuara", "Türkçe": "Turqisht", "Uluslararası kurye": "Korrier ndërkombëtar", "Urime Yönetim Paneli": "Paneli i administrimit Urime", "Var": "Ka", "Varsayılan tepsi-çiçek logosu kullanılıyor.": "Po përdoret logoja e parazgjedhur me lule.", "Özel logo yüklü.": "Është ngarkuar një logo e veçantë.", "Varsayılan logoya dön": "Kthehu te logoja e parazgjedhur", "Varsayılan görsele dön": "Kthehu te fotoja e parazgjedhur", "Varsayılana döndür": "Kthe në parazgjedhje", "Vesile": "Rasti", "Vesileler başlığı": "Titulli i rasteve", "Vesileler ve menü": "Rastet dhe menyja", "Vurgu rengi (logodaki altın yaprak)": "Ngjyra theksuese (petla e artë e logos)", "Vurgu rengi kodu": "Kodi i ngjyrës theksuese", "WhatsApp onay mesajı ({n} ad, {no} sipariş no, {items} ürünler, {d} teslimat, {a} adres, {t} toplam)": "Mesazhi i konfirmimit në WhatsApp ({n} emri, {no} nr. i porosisë, {items} produktet, {d} dërgesa, {a} adresa, {t} totali)", "WhatsApp onayı bekleyen": "Presin konfirmimin në WhatsApp", "WhatsApp ve işlemler": "WhatsApp dhe veprimet", "WhatsApp: değişiklik yanıtı": "WhatsApp: përgjigjja për ndryshim", "WhatsApp: onaylandı yanıtı ({no})": "WhatsApp: përgjigjja për konfirmim ({no})", "Wolt teslimat": "Dërgesa me Wolt", "Wolt şehirleri": "Qytetet me Wolt", "Wolt şehirlerinde müşteriye Wolt (hemen ya da saat seçerek) ve kurye seçenekleri çıkar; diğer şehirlerde kurye, Kosova dışında uluslararası kurye.": "Në qytetet me Wolt, klienti zgjedh Wolt (menjëherë ose në orën që do) ose korrier; në qytetet e tjera korrier, jashtë Kosovës korrier ndërkombëtar.", "Wolt'un hizmet verdiği belediyeleri seçin. Wolt'a mağaza teslimat entegrasyonu (Wolt Drive) teyit edilmeli.": "Zgjidh komunat ku shërben Wolt. Integrimi i dërgesave të dyqanit me Wolt (Wolt Drive) duhet konfirmuar.", "Yakında açıklaması": "Përshkrimi \"Së shpejti\"", "Yakında başlığı": "Titulli \"Së shpejti\"", "Yapılacaklar": "Për t'u bërë", "Yardım sayfası notu": "Shënimi i faqes së ndihmës", "Yeni": "E re", "Yeni hazır tepsi": "Tabaka e re e gatshme", "Yeni sipariş": "Porosi e re", "Yeni şifre": "Fjalëkalimi i ri", "Yeni şifre tekrar": "Përsërit fjalëkalimin e ri", "Yolda": "Në rrugë", "Yukarı": "Lart", "Yönetim menüsü": "Menyja e administrimit", "Yönetim paneli": "Paneli i administrimit", "Yöntem": "Mënyra", "adet": "copë", "arayın.": "telefonojeni.", "kapıda ödeme": "pagesë në dorëzim", "müşteri değişiklik istedi:": "klient kërkoi ndryshim:", "sipariş WhatsApp onayı bekliyor. 30 dakikada yanıt gelmezse müşteriyi arayın.": "porosi presin konfirmimin në WhatsApp. Nëse nuk ka përgjigje brenda 30 minutave, telefononi klientin.", "Çalışma saatleri": "Orari i punës", "Çiçek fiyatı": "Çmimi i luleve", "Çıkış yap": "Dalje", "Ödeme": "Pagesa", "Ölçü": "Përmasa", "Öne çıkan": "E veçuar", "Önizleme": "Parapamja", "Örnek siparişler gösteriliyor": "Po shfaqen porosi shembull", "Örnek siparişleri sil": "Fshi porositë shembull", "Örnek siparişleri yükle": "Ngarko porosi shembull", "Ücretler": "Tarifat", "Ücretsiz": "Falas", "Ürünler": "Produktet", "Üst bant (kalın için <b>…</b>)": "Shiriti i sipërm (për tekst të trashë <b>…</b>)", "Üst menüdeki ve ana sayfadaki vesileler. Sıra, menüdeki sıradır. Kapalı vesile ve ona ait hazır tepsiler sitede görünmez.": "Rastet në meny dhe në faqen kryesore. Renditja është ajo e menysë. Rasti i fikur dhe tabakatë e tij nuk shfaqen në faqe.", "örnek": "shembull", "Şifre": "Fjalëkalimi", "Şifre (en az 8 karakter)": "Fjalëkalimi (të paktën 8 shenja)", "Şifre tekrar": "Përsërit fjalëkalimin", "Şifremi unuttum": "Harrova fjalëkalimin", "Şifreyi değiştir": "Ndrysho fjalëkalimin", "Tükendi": "E shitur", "Gizli": "E fshehur", "30 dakikadır onay bekliyor": "Pret konfirmimin prej 30 minutash", "Henüz bildirim yok.": "Ende nuk ka njoftime.", "Henüz sipariş yok. Sitede bir sipariş verin ya da örnek siparişleri yükleyin.": "Ende nuk ka porosi. Bëj një porosi në faqe ose ngarko porositë shembull.", "Henüz satış yok.": "Ende nuk ka shitje.", "Bekleyen iş yok.": "Nuk ka punë në pritje.", "Bu filtrede sipariş yok.": "Nuk ka porosi me këtë filtër.", "Henüz müşteri yok.": "Ende nuk ka klientë.", "hemen": "menjëherë", "bugün": "sot", "yarın": "nesër", "gün": "ditë", "kurdele": "shiriti", "çiçekli": "me lule", "etiket": "etiketa", "Bu tarayıcı güvenli şifrelemeyi desteklemiyor. Paneli https adresinden açın.": "Ky shfletues nuk e mbështet enkriptimin e sigurt. Hape panelin nga një adresë https.", "Kullanıcı adı boş olamaz.": "Emri i përdoruesit nuk mund të jetë bosh.", "Şifre en az 8 karakter olmalı.": "Fjalëkalimi duhet të ketë të paktën 8 shenja.", "Şifreler aynı değil.": "Fjalëkalimet nuk përputhen.", "Oturum süresi doldu. Tekrar giriş yapın.": "Seanca skadoi. Hyr sërish.", "Hesap oluşturuldu": "Llogaria u krijua", "Mevcut şifre yanlış": "Fjalëkalimi aktual është i gabuar", "Yeni şifre en az 8 karakter olmalı": "Fjalëkalimi i ri duhet të ketë të paktën 8 shenja", "Yeni şifreler aynı değil": "Fjalëkalimet e reja nuk përputhen", "Şifre değiştirildi": "Fjalëkalimi u ndryshua", "Kaydedildi. Site güncellendi.": "U ruajt. Faqja u përditësua.", "Sıra güncellendi": "Renditja u përditësua", "Logo yüklendi": "Logoja u ngarkua", "Ana görsel yüklendi": "Fotoja kryesore u ngarkua", "Marka varsayılana döndü": "Marka u kthye në parazgjedhje", "Engel kaldırıldı": "Bllokimi u hoq", "Numara engellendi: kapıda ödemeyle sipariş veremez": "Numri u bllokua: nuk mund të porosisë me pagesë në dorëzim", "Örnek siparişler silindi": "Porositë shembull u fshinë", "Not kaydedildi": "Shënimi u ruajt", "Kopyalandı": "U kopjua", "Metin seçildi: Ctrl+C ile kopyalayın": "Teksti u përzgjodh: kopjoje me Ctrl+C", "İçe aktarıldı": "U importua", "Geçersiz metin: dışa aktarılan JSON'u olduğu gibi yapıştırın": "Tekst i pavlefshëm: ngjite JSON-in e eksportuar ashtu siç është", "Site ayarları sıfırlandı": "Cilësimet e faqes u rivendosën", "Yeni satır eklendi: renk ve adları girip kaydedin": "U shtua një rresht i ri: shkruaj ngjyrën dhe emrat, pastaj ruaj", "Yeni vesile satırı: adları girip kaydedin": "Rresht i ri për rastin: shkruaj emrat dhe ruaj", "En az bir tepsi satışta olmalı": "Të paktën një tabaka duhet të jetë në shitje", "En az bir kurdele kalmalı": "Duhet të mbetet të paktën një shirit", "Her kurdelenin Arnavutça (SQ) adı olmalı": "Çdo shirit duhet të ketë emër në shqip (SQ)", "En az bir etiket olmalı": "Duhet të ketë të paktën një etiketë", "En az bir hazır tepsi kalmalı": "Duhet të mbetet të paktën një tabaka e gatshme", "Arnavutça (SQ) ad zorunlu": "Emri në shqip (SQ) është i detyrueshëm", "Bu vesileye ait hazır tepsiler var; önce onları başka vesileye taşıyın": "Ky rast ka tabaka të gatshme; zhvendosi ato te një rast tjetër më parë", "Her vesilenin Arnavutça (SQ) adı olmalı": "Çdo rast duhet të ketë emër në shqip (SQ)", "Marka adı boş olamaz": "Emri i markës nuk mund të jetë bosh", "Kaydedilemedi: tarayıcı hafızası dolu olabilir (büyük görselleri küçültün).": "Nuk u ruajt: memoria e shfletuesit mund të jetë plot (zvogëlo fotot e mëdha).", "Onay mesajı gönderildi": "Mesazhi i konfirmimit u dërgua", "Teslim alınmadı. Numarayı engellemek için müşteri satırını kullanın.": "Nuk u pranua."};
+const SQRX=[["^(KS-\\d+) ayrıntıları$", "Detajet e $1"], ["^Bölme (\\d+)$", "Ndarja $1"], ["^Etiket (\\d+)$", "Etiketa $1"], ["^Soru (\\d+)$", "Pyetja $1"], ["^Renk (\\d+)$", "Ngjyra $1"], ["^Kurdele (\\d+) (\\w+)$", "Shiriti $1 $2"], ["^(.+) fiyat$", "$1: çmimi"], ["^(.+) \\((\\d+) bölme\\)$", "$1 ($2 ndarje)"], ["^Çok fazla deneme\\. (\\d+) saniye sonra tekrar deneyin\\.$", "Shumë përpjekje. Provo sërish pas $1 sekondash."], ["^Kaydedildi: (.+)$", "U ruajt: $1"], ["^Silindi: (.+)$", "U fshi: $1"], ["^Dosya çok büyük \\(en çok (\\d+) KB\\)$", "Skedari është shumë i madh (deri në $1 KB)"], ["^(KS-\\d+): onay mesajı tekrar gönderildi \\(prototip\\)$", "$1: mesazhi i konfirmimit u dërgua sërish (prototip)"], ["^Teslim alınmadı\\. Bu müşteri (\\d+) kez teslim almadı; isterseniz numarayı engelleyin\\.$", "Nuk u pranua. Ky klient nuk e ka pranuar $1 herë; nëse do, blloko numrin."]];
+const SQVALS=new Set(Object.values(SQ));
+function tx(s){if(ALANG()!=="sq"||s==null)return s;const k=String(s).trim();if(!k||SQVALS.has(k))return s;if(SQ[k])return String(s).replace(k,SQ[k]);for(const [re,r] of SQRX){const R=new RegExp(re);if(R.test(k))return String(s).replace(k,k.replace(R,r))}return s}
+function translateDOM(root){if(ALANG()!=="sq"||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const todo=[];while((n=w.nextNode())){const pe=n.parentElement;if(!pe||pe.closest("textarea,script,style,[data-noi18n]"))continue;const v=tx(n.nodeValue);if(v!==n.nodeValue)todo.push([n,v])}todo.forEach(([n,v])=>n.nodeValue=v);
+  root.querySelectorAll("[placeholder],[aria-label],[title]").forEach(e=>{if(e.closest("[data-noi18n]"))return;["placeholder","aria-label","title"].forEach(a=>{if(e.hasAttribute(a)){const o=e.getAttribute(a),v=tx(o);if(v!==o)e.setAttribute(a,v)}})})}
+function setLang(l){try{localStorage.setItem(K("adminLang"),l)}catch(e){}document.documentElement.lang=l;location.reload()}
+
+/* ---------- giriş (PBKDF2, bu tarayıcıda) ---------- */
+const SESS=K("adminSess");
+const authRec=()=>get("adminAuth",null);
+async function hashPw(pw,salt){const enc=new TextEncoder(),key=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:150000,hash:"SHA-256"},key,256);return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+const randSalt=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");
+function session(){try{const s=JSON.parse(sessionStorage.getItem(SESS)||localStorage.getItem(SESS)||"null");return s&&s.exp>Date.now()?s:null}catch(e){return null}}
+function startSession(u,remember){const s={u,exp:Date.now()+(remember?7*864e5:8*36e5)};try{sessionStorage.setItem(SESS,JSON.stringify(s));if(remember)localStorage.setItem(SESS,JSON.stringify(s));else localStorage.removeItem(SESS)}catch(e){}}
+function endSession(){try{sessionStorage.removeItem(SESS);localStorage.removeItem(SESS)}catch(e){}}
+const langSw=()=>`<div class="langsw" role="group" aria-label="Panel dili"><button type="button" data-alang="tr" aria-pressed="${ALANG()==="tr"}">TR</button><button type="button" data-alang="sq" aria-pressed="${ALANG()==="sq"}">SQ</button></div>`;
+const pwField=(id,label,ac)=>`<div class="f"><label for="${id}">${label}</label><div class="pw"><input type="password" id="${id}" autocomplete="${ac}" required minlength="8"><button type="button" class="btn g sm" data-pwshow="${id}" aria-pressed="false">Göster</button></div></div>`;
+function showAuth(mode,msg){
+  const box=document.getElementById("auth");document.getElementById("app").hidden=true;box.hidden=false;
+  const head=`<div class="card-h"><a class="brandrow" href="#"><svg width="30" height="30" aria-hidden="true"><use href="#kmark"/></svg><span><b>${esc(E.brand().name.toLowerCase())}</b><small>Yönetim paneli</small></span></a>${langSw()}</div>`;
+  const lock=get("adminLock",{n:0,until:0}),wait=Math.max(0,Math.ceil((lock.until-Date.now())/1000));
+  if(!window.crypto||!crypto.subtle){box.innerHTML=`<div class="auth-card">${head}<p class="err">Bu tarayıcı güvenli şifrelemeyi desteklemiyor. Paneli https adresinden açın.</p></div>`;translateDOM(box);return}
+  if(mode==="setup")box.innerHTML=`<div class="auth-card">${head}<h1>Panel hesabını oluştur</h1><p class="note">İlk kurulum. Bu kullanıcı adı ve şifreyle panele girilecek.</p>
+    <form id="fSetup" novalidate><div class="f"><label for="su">Kullanıcı adı</label><input type="text" id="su" autocomplete="username" required value="admin"></div>
+    ${pwField("sp","Şifre (en az 8 karakter)","new-password")}${pwField("sp2","Şifre tekrar","new-password")}
+    ${msg?`<p class="err" role="alert">${msg}</p>`:""}<button class="btn p" type="submit">Hesabı oluştur ve giriş yap</button></form>
+    <p class="note">Prototip: şifre bu tarayıcıda şifrelenmiş (PBKDF2) olarak saklanır. Gerçek sistemde giriş sunucuda doğrulanacak.</p></div>`;
+  else if(mode==="forgot")box.innerHTML=`<div class="auth-card">${head}<h1>Şifremi unuttum</h1><p>Prototipte şifre bu tarayıcıda tutulduğu için geri alınamaz. Panel hesabını sıfırlayıp yeni şifre oluşturabilirsiniz. Siparişler ve site ayarları silinmez.</p>
+    <div class="btns"><button class="btn d" data-act="auth-reset">Panel hesabını sıfırla</button><button class="btn g" data-act="auth-back">Girişe dön</button></div></div>`;
+  else box.innerHTML=`<div class="auth-card">${head}<h1>Giriş yap</h1>
+    <form id="fLogin" novalidate><div class="f"><label for="lu">Kullanıcı adı</label><input type="text" id="lu" autocomplete="username" required></div>
+    ${pwField("lp","Şifre","current-password")}
+    <label class="chk"><input type="checkbox" id="lr"> Bu cihazda 7 gün açık kalsın</label>
+    ${wait?`<p class="err" role="alert" id="lockmsg">Çok fazla deneme. ${wait} saniye sonra tekrar deneyin.</p>`:msg?`<p class="err" role="alert">${msg}</p>`:""}
+    <button class="btn p" type="submit"${wait?" disabled":""}>Giriş yap</button></form>
+    <button type="button" class="btn g sm" data-act="auth-forgot" style="justify-self:start">Şifremi unuttum</button></div>`;
+  translateDOM(box);document.title=tx("Urime Yönetim Paneli");const f=box.querySelector("input");if(f)f.focus();
+  if(wait)setTimeout(()=>showAuth("login"),wait*1000+50);
+}
+function boot(){document.documentElement.lang=ALANG();document.title=tx("Urime Yönetim Paneli");translateDOM(document.body);if(!authRec())return showAuth("setup");const s=session();if(!s)return showAuth("login");
+  document.getElementById("auth").hidden=true;document.getElementById("app").hidden=false;document.getElementById("uName").textContent=s.u;render()}
+document.addEventListener("submit",async e=>{
+  if(e.target.id==="fSetup"){e.preventDefault();const u=val("su").trim(),p1=val("sp"),p2=val("sp2");
+    if(!u)return showAuth("setup",tx("Kullanıcı adı boş olamaz."));if(p1.length<8)return showAuth("setup",tx("Şifre en az 8 karakter olmalı."));if(p1!==p2)return showAuth("setup",tx("Şifreler aynı değil."));
+    const salt=randSalt();set("adminAuth",{u,salt,h:await hashPw(p1,salt),at:Date.now()});startSession(u,false);toast("Hesap oluşturuldu");boot()}
+  if(e.target.id==="fLogin"){e.preventDefault();const r=authRec(),u=val("lu").trim(),pw=val("lp"),rem=chk("lr");let lock=get("adminLock",{n:0,until:0});
+    if(lock.until>Date.now())return showAuth("login");
+    const ok=r&&u===r.u&&(await hashPw(pw,r.salt))===r.h;
+    if(!ok){lock.n=(lock.n||0)+1;if(lock.n>=5){lock={n:0,until:Date.now()+60000}}set("adminLock",lock);return showAuth("login",tx("Kullanıcı adı veya şifre yanlış."))}
+    set("adminLock",{n:0,until:0});startSession(u,rem);boot()}
+  if(e.target.id==="fPw"){e.preventDefault();const r=authRec(),cur=val("pc"),n1=val("pn"),n2=val("pn2");
+    if((await hashPw(cur,r.salt))!==r.h){toast("Mevcut şifre yanlış");return}if(n1.length<8){toast("Yeni şifre en az 8 karakter olmalı");return}if(n1!==n2){toast("Yeni şifreler aynı değil");return}
+    const salt=randSalt();set("adminAuth",{...r,salt,h:await hashPw(n1,salt),at:Date.now()});e.target.reset();toast("Şifre değiştirildi")}
+});
+setInterval(()=>{if(!document.getElementById("app").hidden&&!session()){showAuth("login",tx("Oturum süresi doldu. Tekrar giriş yapın."))}},60000);
+
+/* ---------- bildirimler ---------- */
+const NI={new:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>`,
+ confirmed:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`,
+ change:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 19h4L19 9l-4-4L5 15z"/></svg>`,
+ late:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`};
+const BELL=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const NLABEL={new:"Yeni sipariş",confirmed:"Müşteri WhatsApp'tan onayladı",change:"Müşteri değişiklik istedi",late:"30 dakikadır onay bekliyor"};
+function ago(ts){const m=Math.round((Date.now()-ts)/60000),sq=ALANG()==="sq";if(m<1)return sq?"tani":"az önce";if(m<60)return sq?`para ${m} min`:`${m} dk önce`;const h=Math.round(m/60);if(h<24)return sq?(h===1?"para 1 ore":`para ${h} orësh`):`${h} sa önce`;const d=Math.round(h/24);return sq?(d===1?"para 1 dite":`para ${d} ditësh`):`${d} gün önce`}
+function notifs(){const o=orders(),byNo=Object.fromEntries(o.map(x=>[x.no,x]));
+  const ev=get("events",[]).filter(e=>byNo[e.no]).map(e=>({...e,o:byNo[e.no]}));
+  o.filter(x=>x.status==="pending"&&Date.now()-x.at>30*60000).forEach(x=>ev.push({type:"late",no:x.no,at:x.at+30*60000,o:x}));
+  return ev.sort((a,b)=>b.at-a.at).slice(0,40)}
+const unread=()=>{const seen=get("notifSeen",0);return notifs().filter(n=>n.at>seen).length};
+function nItem(n,seen){return `<li><button type="button" class="nitem ${n.type}${n.at>seen?" unread":""}" data-go="${n.no}"><span class="ni">${NI[n.type]}</span><span><b>${NLABEL[n.type]}</b><span data-noi18n>${n.no} · ${esc(n.o.name)} · ${eur(n.o.total)}</span><span data-noi18n>${ago(n.at)}</span></span></button></li>`}
+function updBell(){const c=unread();document.querySelectorAll(".bell").forEach(b=>{b.querySelector(".bi").innerHTML=BELL;const bc=b.querySelector(".bc");bc.textContent=c;bc.hidden=!c;b.setAttribute("aria-label",tx("Bildirimler")+(c?` (${c})`:""))})}
+function openNP(open){const np=document.getElementById("np");np.hidden=!open;document.querySelectorAll(".bell").forEach(b=>b.setAttribute("aria-expanded",open));if(!open)return;
+  const seen=get("notifSeen",0),list=notifs();
+  np.innerHTML=`<div class="np-h"><h2 id="np-t">Bildirimler</h2><button type="button" class="btn g sm" data-act="np-close">Kapat</button></div>${list.length?`<ul class="np-list">${list.map(n=>nItem(n,seen)).join("")}</ul>`:`<div class="empty"><p>Henüz bildirim yok.</p></div>`}
+  <div class="np-f"><button type="button" class="btn g sm" data-act="np-read">Tümünü okundu say</button><a class="btn g sm" href="#orders" data-act="np-close">Siparişler</a></div>`;
+  translateDOM(np);np.querySelector("button,a")?.focus()}
 /* ---------- arayüz yardımcıları ---------- */
 const main=document.getElementById("main");
-let toastT;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)}
+let toastT;function toast(m){const t=document.getElementById("toast");t.textContent=tx(m);t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)}
 const pill=st=>`<span class="pill ${st}">${ST[st]||st}</span>`;
 const money=(id,val,label)=>`<div class="f"><label for="${id}">${label}</label><div class="money"><input type="number" step="0.1" min="0" id="${id}" value="${val}"></div></div>`;
 const l4=(prefix,obj,label)=>`<div class="f"><span class="lb">${label}</span><div class="l4">${LANGS.map(l=>`<div class="f"><label for="${prefix}-${l}">${l.toUpperCase()}</label><input type="text" id="${prefix}-${l}" value="${esc(obj[l]||"")}"></div>`).join("")}</div></div>`;
@@ -251,6 +367,7 @@ function vDash(){
           <li>Engelli numara: <b>${blocked().length}</b></li>
           ${!pend.length&&!chg.length?`<li>Bekleyen iş yok.</li>`:""}
         </ul></section>
+      <section class="card"><div class="card-h"><h2>Bildirimler</h2><button class="btn g sm" data-act="bell">Tümü</button></div>${(()=>{const l=notifs().slice(0,4),seen=get("notifSeen",0);return l.length?`<ul class="np-list" style="padding:0">${l.map(n=>nItem(n,seen)).join("")}</ul>`:`<p style="color:var(--muted)">Henüz bildirim yok.</p>`})()}</section>
       <section class="card"><h2>En çok satanlar</h2>${top.length?`<ol class="lines">${top.map(([n,q])=>`<li>${esc(n)} · <b>${q}</b> adet</li>`).join("")}</ol>`:`<p class="sub" style="color:var(--muted)">Henüz satış yok.</p>`}</section>
     </div>
   </div>`;
@@ -278,9 +395,9 @@ function vOrders(){
 function orderDetail(x){
   const bl=blocked().includes(x.phone);
   return `<div class="detail">
-    <div><h2 class="h3">Ürünler</h2><ul class="lines">${x.items.map(i=>`<li><b>${i.qty} × ${esc(i.name)}</b> · ${eur(priceOf(i.cfg)*i.qty)}<br><span style="color:var(--muted)">${esc(E.trays()[i.cfg.tray]?.n.tr||i.cfg.tray)} · kurdele: ${esc(i.cfg.rib)}${i.cfg.fl?" · çiçekli":""} · etiket: “${esc(i.cfg.tag)}”${i.cfg.msg?`<br>Kart: “${esc(i.cfg.msg)}”`:""}<br>Bölmeler: ${i.cfg.slots.map(k=>esc((E.items()[k]||{n:{tr:k}}).n.tr)).join(", ")}</span></li>`).join("")}</ul></div>
+    <div><h2 class="h3">Ürünler</h2><ul class="lines">${x.items.map(i=>`<li><b>${i.qty} × ${esc(i.name)}</b> · ${eur(priceOf(i.cfg)*i.qty)}<br><span style="color:var(--muted)" data-noi18n>${esc(E.trays()[i.cfg.tray]?.n[AL]||i.cfg.tray)} · ${tx("kurdele")}: ${esc(((E.ribbons().find(r=>r.id===i.cfg.rib)||{n:{}}).n[AL])||i.cfg.rib)}${i.cfg.fl?" · "+tx("çiçekli"):""} · ${tx("etiket")}: “${esc(i.cfg.tag)}”${i.cfg.msg?`<br>${tx("Kart")}: “${esc(i.cfg.msg)}”`:""}<br>${tx("Bölmeler")}: ${i.cfg.slots.map(k=>esc((E.items()[k]||{n:{[AL]:k}}).n[AL])).join(", ")}</span></li>`).join("")}</ul></div>
     <div><h2 class="h3">Teslimat</h2><dl class="kv"><dt>Yöntem</dt><dd>${deliveryText(x)}</dd><dt>Alıcı</dt><dd>${esc(x.gift?x.rName:x.name)}</dd><dt>Telefon</dt><dd>${esc(x.gift?x.rPhone:x.phone)}</dd><dt>Adres</dt><dd>${esc(x.addr)}, ${esc(x.city)}, ${COUNTRY[x.country]||x.country}</dd>${x.gift?`<dt>Gönderen</dt><dd>${esc(x.name)}${x.hide?" (kartta gizli)":""}</dd>`:""}<dt>Kargo</dt><dd>${x.ship?eur(x.ship):"Ücretsiz"}</dd><dt>Dil</dt><dd>${(x.lang||"sq").toUpperCase()}</dd></dl></div>
-    <div><h2 class="h3">WhatsApp ve işlemler</h2><p style="font-size:.86rem;color:var(--muted);margin-bottom:10px">${x.status==="pending"?"Onay mesajı gönderildi, yanıt bekleniyor.":x.status==="change"?"Müşteri değişiklik istedi: arayın.":x.waReplied?"Müşteri WhatsApp'tan onayladı.":"Onay durumu: "+ST[x.status||"confirmed"]}</p>
+    <div><h2 class="h3">WhatsApp ve işlemler</h2><p style="font-size:.86rem;color:var(--muted);margin-bottom:10px">${x.status==="pending"?"Onay mesajı gönderildi, yanıt bekleniyor.":x.status==="change"?"Müşteri değişiklik istedi: arayın.":x.waReplied?"Müşteri WhatsApp'tan onayladı.":tx("Onay durumu")+": "+tx(ST[x.status||"confirmed"])}</p>
       <div class="btns">
         <button class="btn g sm" data-act="wa-resend" data-no="${x.no}">Onay mesajını tekrar gönder</button>
         <button class="btn g sm" data-act="next" data-no="${x.no}">Sonraki duruma geçir</button>
@@ -310,14 +427,14 @@ function vProducts(){
   return `<div class="top"><div><h1>Tepsiler ve içerikler</h1><p>Fiyatlar ve stok durumu sitede ve tepsi oluşturucuda hemen değişir. Stokta olmayan içerik oluşturucuda gizlenir; onu kullanan hazır tepsiler "Tükendi" görünür.</p></div></div>
   <section class="card"><div class="card-h"><h2>Tepsi tipleri</h2><p>Bölme sayısı tepsinin çizimine bağlı olduğu için sabit.</p></div>
     <div class="tbl-wrap"><table><thead><tr><th>Tepsi</th><th>Ölçü</th><th class="num">Bölme</th><th>Ad (4 dil)</th><th class="num">Tepsi + ambalaj</th><th>Satışta</th></tr></thead><tbody>
-    ${Object.keys(T).map(k=>`<tr><td><b>${esc(T[k].n.tr)}</b></td><td>${esc(T[k].size)}</td><td class="num">${T[k].slots}</td><td style="min-width:320px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${k} ${l}" id="tn-${k}-${l}" value="${esc(T[k].n[l])}">`).join("")}</div></td>
-      <td class="num"><div class="money" style="width:110px;margin-left:auto"><input type="number" step="0.5" min="0" id="tb-${k}" aria-label="${esc(T[k].n.tr)} fiyat" value="${T[k].base}"></div></td><td><label class="chk"><input type="checkbox" id="to-${k}"${T[k].on?" checked":""}> Satışta</label></td></tr>`).join("")}
+    ${Object.keys(T).map(k=>`<tr><td><b>${esc(T[k].n[AL])}</b></td><td>${esc(T[k].size)}</td><td class="num">${T[k].slots}</td><td style="min-width:320px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${k} ${l}" id="tn-${k}-${l}" value="${esc(T[k].n[l])}">`).join("")}</div></td>
+      <td class="num"><div class="money" style="width:110px;margin-left:auto"><input type="number" step="0.5" min="0" id="tb-${k}" aria-label="${esc(T[k].n[AL])} fiyat" value="${T[k].base}"></div></td><td><label class="chk"><input type="checkbox" id="to-${k}"${T[k].on?" checked":""}> Satışta</label></td></tr>`).join("")}
     </tbody></table></div>
     <div class="savebar"><button class="btn p" data-act="save-trays">Tepsileri kaydet</button></div></section>
   <section class="card"><div class="card-h"><h2>Bölme içerikleri</h2><p>Fiyat, bir bölme dolusu içindir.</p></div>
     <div class="tbl-wrap"><table><thead><tr><th>İçerik</th><th>Ad (SQ · EN · TR · SR)</th><th class="num">Bölme fiyatı</th><th>Stok</th></tr></thead><tbody>
-    ${Object.keys(I).map(k=>`<tr><td><b>${esc(I[k].n.tr)}</b><span class="sub">${k}</span></td><td style="min-width:420px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${k} ${l}" id="in-${k}-${l}" value="${esc(I[k].n[l])}">`).join("")}</div></td>
-      <td class="num"><div class="money" style="width:100px;margin-left:auto"><input type="number" step="0.1" min="0" id="ip-${k}" aria-label="${esc(I[k].n.tr)} fiyat" value="${I[k].price}"></div></td><td><label class="chk"><input type="checkbox" id="io-${k}"${I[k].on?" checked":""}> Var</label></td></tr>`).join("")}
+    ${Object.keys(I).map(k=>`<tr><td><b>${esc(I[k].n[AL])}</b><span class="sub">${k}</span></td><td style="min-width:420px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${k} ${l}" id="in-${k}-${l}" value="${esc(I[k].n[l])}">`).join("")}</div></td>
+      <td class="num"><div class="money" style="width:100px;margin-left:auto"><input type="number" step="0.1" min="0" id="ip-${k}" aria-label="${esc(I[k].n[AL])} fiyat" value="${I[k].price}"></div></td><td><label class="chk"><input type="checkbox" id="io-${k}"${I[k].on?" checked":""}> Var</label></td></tr>`).join("")}
     </tbody></table></div>
     <div class="savebar"><button class="btn p" data-act="save-items">İçerikleri kaydet</button></div></section>
   <section class="card"><div class="card-h"><h2>Kurdeleler</h2><button class="btn g sm" data-act="add-rib">+ Kurdele ekle</button></div>
@@ -341,9 +458,9 @@ function vTemplates(){
   return `<div class="top"><div><h1>Hazır tepsiler</h1><p>Sitede "Tabakatë e gatshme" altında görünür. Müşteri açınca oluşturucuda düzenleyebilir. Sıralama "popülerlik" puanına göre.</p></div><button class="btn p" data-act="tpl-new">+ Yeni hazır tepsi</button></div>
   ${ed!=null?tplForm(ed===-1?{id:"",occ:O[0]?.id,pop:50,on:true,n:{},cfg:{tray:"round7",slots:Array(7).fill(Object.keys(I)[0]),rib:R[0]?.id,fl:true,tag:E.tags()[0]||""}}:L[ed],ed):""}
   <section class="card"><h2>Liste</h2>
-  ${L.map((x,i)=>{const out=x.cfg.slots.some(k=>!I[k]||!I[k].on)||!(T[x.cfg.tray]||{}).on;return `<div class="tplrow"><div><b>${esc(x.n.tr||x.n.sq||x.id)}</b><span class="sub" style="display:block;color:var(--muted);font-size:.8rem">${esc(x.n.sq||"")} · ${esc((O.find(o=>o.id===x.occ)||{n:{tr:x.occ}}).n.tr)}</span></div>
-    <div><span class="swatches">${x.cfg.slots.map(k=>`<i title="${esc((I[k]||{n:{tr:k}}).n.tr)}" style="background:${colorOf(k)}"></i>`).join("")}</span><span class="sub" style="display:block;color:var(--muted);font-size:.78rem">${esc((T[x.cfg.tray]||{n:{tr:x.cfg.tray}}).n.tr)}</span></div>
-    <div><span class="dot" style="background:${(R.find(r=>r.id===x.cfg.rib)||{}).color||"#ccc"}"></span>${esc(x.cfg.tag)}${x.cfg.fl?" · çiçekli":""}</div>
+  ${L.map((x,i)=>{const out=x.cfg.slots.some(k=>!I[k]||!I[k].on)||!(T[x.cfg.tray]||{}).on;return `<div class="tplrow"><div><b>${esc(x.n[AL]||x.n.sq||x.id)}</b><span class="sub" style="display:block;color:var(--muted);font-size:.8rem" data-noi18n>${esc(AL==="sq"?(x.n.tr||""):(x.n.sq||""))} · ${esc((O.find(o=>o.id===x.occ)||{n:{[AL]:x.occ}}).n[AL])}</span></div>
+    <div><span class="swatches">${x.cfg.slots.map(k=>`<i title="${esc((I[k]||{n:{[AL]:k}}).n[AL])}" style="background:${colorOf(k)}"></i>`).join("")}</span><span class="sub" style="display:block;color:var(--muted);font-size:.78rem">${esc((T[x.cfg.tray]||{n:{[AL]:x.cfg.tray}}).n[AL])}</span></div>
+    <div><span class="dot" style="background:${(R.find(r=>r.id===x.cfg.rib)||{}).color||"#ccc"}"></span><span data-noi18n>${esc(x.cfg.tag)}</span>${x.cfg.fl?`<span> · ${tx("çiçekli")}</span>`:""}</div>
     <div class="num"><b>${eur(priceOf(x.cfg))}</b> ${x.on===false?pill("cancelled").replace("İptal","Gizli"):out?`<span class="pill refused">Tükendi</span>`:x.best?`<span class="pill confirmed">Öne çıkan</span>`:x.nw?`<span class="pill shipped">Yeni</span>`:""}</div>
     <div class="btns"><button class="btn g sm" data-act="tpl-edit" data-i="${i}">Düzenle</button><button class="btn d sm" data-act="tpl-del" data-i="${i}">Sil</button></div></div>`}).join("")}
   </section>`;
@@ -352,18 +469,18 @@ const COLORS={sarma:"#a9b75a",rose:"#e9a6ae",plain:"#f3eadb",coco:"#fffdf8",apri
 const colorOf=k=>COLORS[k]||"#ccc";
 function tplForm(x,i){
   const T=E.trays(),I=E.items(),R=E.ribbons(),O=E.occ(),G=E.tags(),n=x.cfg.slots.length;
-  return `<section class="card" id="tplform" aria-labelledby="tf-h"><div class="card-h"><h2 id="tf-h">${i===-1?"Yeni hazır tepsi":"Düzenle: "+esc(x.n.tr||x.id)}</h2><button class="btn g sm" data-act="tpl-cancel">Kapat</button></div>
+  return `<section class="card" id="tplform" aria-labelledby="tf-h"><div class="card-h"><h2 id="tf-h">${i===-1?tx("Yeni hazır tepsi"):tx("Düzenle")+": "+esc(x.n[AL]||x.id)}</h2><button class="btn g sm" data-act="tpl-cancel">Kapat</button></div>
     ${l4("tfn",x.n||{},"Ad (sitede görünen)")}
     <div class="fgrid">
-      <div class="f"><label for="tf-occ">Vesile</label><select id="tf-occ">${O.map(o=>`<option value="${o.id}"${o.id===x.occ?" selected":""}>${esc(o.n.tr||o.n.sq)}</option>`).join("")}</select></div>
-      <div class="f"><label for="tf-tray">Tepsi</label><select id="tf-tray">${Object.keys(T).map(k=>`<option value="${k}"${k===x.cfg.tray?" selected":""}>${esc(T[k].n.tr)} (${T[k].slots} bölme)</option>`).join("")}</select></div>
-      <div class="f"><label for="tf-rib">Kurdele</label><select id="tf-rib">${R.map(r=>`<option value="${r.id}"${r.id===x.cfg.rib?" selected":""}>${esc(r.n.tr||r.n.sq)}</option>`).join("")}</select></div>
+      <div class="f"><label for="tf-occ">Vesile</label><select id="tf-occ">${O.map(o=>`<option value="${o.id}"${o.id===x.occ?" selected":""}>${esc(o.n[AL]||o.n.sq)}</option>`).join("")}</select></div>
+      <div class="f"><label for="tf-tray">Tepsi</label><select id="tf-tray">${Object.keys(T).map(k=>`<option value="${k}"${k===x.cfg.tray?" selected":""}>${esc(T[k].n[AL])} (${T[k].slots} bölme)</option>`).join("")}</select></div>
+      <div class="f"><label for="tf-rib">Kurdele</label><select id="tf-rib">${R.map(r=>`<option value="${r.id}"${r.id===x.cfg.rib?" selected":""}>${esc(r.n[AL]||r.n.sq)}</option>`).join("")}</select></div>
       <div class="f"><label for="tf-tag">Etiket</label><input type="text" id="tf-tag" list="tf-tags" maxlength="22" value="${esc(x.cfg.tag)}"><datalist id="tf-tags">${G.map(g=>`<option value="${esc(g)}">`).join("")}</datalist></div>
       <div class="f"><label for="tf-pop">Popülerlik (0–100)</label><input type="number" id="tf-pop" min="0" max="100" value="${x.pop||0}"></div>
     </div>
-    <div class="f"><span class="lb">Bölmeler</span><div class="slotgrid">${Array.from({length:n},(_,s)=>`<div class="f"><label for="tf-s${s}">Bölme ${s+1}</label><select id="tf-s${s}">${Object.keys(I).map(k=>`<option value="${k}"${k===x.cfg.slots[s]?" selected":""}>${esc(I[k].n.tr)}${I[k].on?"":" (stokta yok)"}</option>`).join("")}</select></div>`).join("")}</div></div>
+    <div class="f"><span class="lb">Bölmeler</span><div class="slotgrid">${Array.from({length:n},(_,s)=>`<div class="f"><label for="tf-s${s}">Bölme ${s+1}</label><select id="tf-s${s}">${Object.keys(I).map(k=>`<option value="${k}"${k===x.cfg.slots[s]?" selected":""}>${esc(I[k].n[AL])}${I[k].on?"":" (stokta yok)"}</option>`).join("")}</select></div>`).join("")}</div></div>
     <div class="btns"><label class="chk"><input type="checkbox" id="tf-fl"${x.cfg.fl?" checked":""}> Kuru çiçekli</label><label class="chk"><input type="checkbox" id="tf-best"${x.best?" checked":""}> Öne çıkan</label><label class="chk"><input type="checkbox" id="tf-nw"${x.nw?" checked":""}> Yeni</label><label class="chk"><input type="checkbox" id="tf-on"${x.on!==false?" checked":""}> Sitede görünsün</label></div>
-    <div class="savebar"><span class="note" id="tf-price">Fiyat: ${eur(priceOf(x.cfg))}</span><button class="btn p" data-act="tpl-save" data-i="${i}">Kaydet</button></div></section>`;
+    <div class="savebar"><span class="note" id="tf-price">${tx("Fiyat")}: ${eur(priceOf(x.cfg))}</span><button class="btn p" data-act="tpl-save" data-i="${i}">Kaydet</button></div></section>`;
 }
 
 function vOccasions(){
@@ -400,13 +517,13 @@ const TXT=[["strip","Üst bant (kalın için <b>…</b>)","t"],["heroT","Ana ba�
 function vContent(){
   const l=UI.lang,faq=E.text(l,"faq");
   return `<div class="top"><div><h1>İçerik ve metinler</h1><p>Sitedeki metinleri dile göre düzenleyin. Boş bıraktığınız alan varsayılan metne döner.</p></div></div>
-  <div class="tabs" role="tablist">${LANGS.map(x=>`<button role="tab" aria-selected="${x===l}" data-lang="${x}">${LN[x]}</button>`).join("")}</div>
-  <section class="card"><h2>Sayfa metinleri · ${LN[l]}</h2><div class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+  <div class="tabs" role="tablist">${LANGS.map(x=>`<button role="tab" aria-selected="${x===l}" data-lang="${x}">${tx(LN[x])}</button>`).join("")}</div>
+  <section class="card"><h2>${tx("Sayfa metinleri")} · ${tx(LN[l])}</h2><div class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
   ${TXT.map(([k,lb,ty])=>`<div class="f"><label for="tx-${k}">${esc(lb)}</label>${ty==="a"?`<textarea id="tx-${k}" rows="${k==="waMsg"?7:3}">${esc(E.text(l,k))}</textarea>`:`<input type="text" id="tx-${k}" value="${esc(E.text(l,k))}">`}</div>`).join("")}
   </div></section>
-  <section class="card"><div class="card-h"><h2>Sık sorulan sorular · ${LN[l]}</h2><button class="btn g sm" data-act="faq-add">+ Soru</button></div>
+  <section class="card"><div class="card-h"><h2>${tx("Sık sorulan sorular")} · ${tx(LN[l])}</h2><button class="btn g sm" data-act="faq-add">+ Soru</button></div>
     <div id="faqs" style="display:grid;gap:12px">${faq.map((qa,i)=>faqRow(qa,i)).join("")}</div></section>
-  <div class="savebar"><button class="btn g" data-act="text-reset">${LN[l]} metinleri varsayılana döndür</button><button class="btn p" data-act="save-text">Kaydet</button></div>`;
+  <div class="savebar"><button class="btn g" data-act="text-reset">${tx("Bu dilin metinlerini varsayılana döndür")}</button><button class="btn p" data-act="save-text">Kaydet</button></div>`;
 }
 const faqRow=(qa,i)=>`<div class="card" style="margin:0" data-faq="${i}"><div class="f"><label for="fq-${i}">Soru ${i+1}</label><input type="text" id="fq-${i}" value="${esc(qa[0])}"></div><div class="f"><label for="fa-${i}">Cevap</label><textarea id="fa-${i}" rows="2">${esc(qa[1])}</textarea></div><div class="btns"><button class="btn d sm" data-act="faq-del" data-i="${i}">Soruyu sil</button></div></div>`;
 
@@ -438,11 +555,13 @@ function vSettings(){
   return `<div class="top"><div><h1>Ayarlar ve yedek</h1><p>Paneldeki tüm ayarlar bu tarayıcıda saklanır. Başka bir bilgisayara taşımak için dışa aktarın.</p></div></div>
   <div class="cols"><section class="card"><h2>Dışa aktar</h2><label class="sr" for="exp">Ayarlar JSON</label><textarea id="exp" rows="12" readonly>${esc(dump)}</textarea><div class="btns"><button class="btn g" data-act="copy">Panoya kopyala</button></div></section>
   <section class="card"><h2>İçe aktar</h2><label class="sr" for="imp">Ayarlar JSON yapıştır</label><textarea id="imp" rows="12" placeholder="Dışa aktarılan metni buraya yapıştırın"></textarea><div class="btns"><button class="btn p" data-act="import">İçe aktar</button></div></section></div>
+  <section class="card"><h2>Şifreyi değiştir</h2><form id="fPw" class="fgrid" novalidate>${pwField("pc","Mevcut şifre","current-password")}${pwField("pn","Yeni şifre","new-password")}${pwField("pn2","Yeni şifre tekrar","new-password")}<div class="savebar" style="grid-column:1/-1"><button class="btn p" type="submit">Şifreyi değiştir</button></div></form>
+    <small style="color:var(--muted)">Kullanıcı: <b data-noi18n>${esc((authRec()||{}).u||"")}</b>. Prototip: giriş bu tarayıcıda doğrulanır. Gerçek sistemde şifreler sunucuda tutulacak, kullanıcı rolleri (sahip, sipariş personeli) eklenecek.</small></section>
   <section class="card"><h2>Sıfırlama</h2><div class="btns">
     <button class="btn g" data-act="seed">Örnek siparişleri yükle</button>
     <button class="btn d" data-act="clear-samples">Örnek siparişleri sil</button>
     <button class="btn d" data-act="reset-cfg" data-confirm="0">Tüm site ayarlarını sıfırla</button></div>
-    <small style="color:var(--muted)">Sıfırlama gerçek siparişleri silmez. Prototip: gerçek sistemde ayarlar sunucudaki veritabanında tutulacak ve panele giriş şifreli olacak.</small></section>`;
+    <small style="color:var(--muted)">Sıfırlama gerçek siparişleri silmez. Prototip: gerçek sistemde ayarlar sunucudaki veritabanında tutulacak.</small></section>`;
 }
 
 /* ---------- yönlendirme ---------- */
@@ -454,12 +573,14 @@ function render(keep){
   document.getElementById("mnav").innerHTML=PAGES.map(([k,n])=>`<option value="${k}"${k===p?" selected":""}>${n}</option>`).join("");
   const b=E.brand();document.getElementById("bName").textContent=b.name.toLowerCase();document.documentElement.style.setProperty("--brand",b.color);document.documentElement.style.setProperty("--gold",b.accent);
   const y=scrollY;main.innerHTML=VIEWS[p]();
-  document.title=(PAGES.find(x=>x[0]===p)||[0,""])[1]+" · Yönetim paneli";
+  document.title=tx((PAGES.find(x=>x[0]===p)||[0,""])[1])+" · "+tx("Yönetim paneli");
+  document.querySelectorAll("[data-alang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.alang===ALANG()));updBell();
+  translateDOM(document.getElementById("app"));
   if(keep)scrollTo(0,y);else{const h=main.querySelector("h1");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}scrollTo(0,0)}
 }
-window.addEventListener("hashchange",()=>{UI.open=null;UI.tplEdit=null;UI.ordTab="all";render()});
+window.addEventListener("hashchange",()=>{UI.open=UI.goNo||null;UI.goNo=null;UI.tplEdit=null;UI.ordTab="all";render()});
 document.getElementById("mnav").addEventListener("change",e=>location.hash="#"+e.target.value);
-window.addEventListener("storage",e=>{if(e.key===K("orders")||e.key===K("user")){render(true);toast("Yeni sipariş verisi geldi")}});
+window.addEventListener("storage",e=>{if(document.getElementById("app").hidden)return;if(e.key===K("events")){const ev=get("events",[]),last=ev[ev.length-1];if(last){const o=orders().find(x=>x.no===last.no);toast(`${tx(NLABEL[last.type])}: ${last.no}${o?" · "+o.name:""}`)}render(true)}else if(e.key===K("orders")||e.key===K("user"))render(true)});
 
 /* ---------- örnek veri ---------- */
 function seed(){
@@ -473,24 +594,35 @@ function seed(){
     mk(3,{ago:26*3600e3,name:"Luka Petrović",phone:"+381 64 123 4567",country:"RS",city:"Beograd",addr:"Knez Mihailova 10",method:"balkan",status:"change",ship:6,lang:"sr"}),
     mk(4,{ago:50*3600e3,name:"Driton Gashi",phone:"+49 151 23456789",city:"Pejë",addr:"Rruga Mbretëresha Teuta 8",method:"courier",status:"delivered",rName:"Shpresa Gashi",rPhone:"+383 44 777 888"}),
     mk(5,{ago:74*3600e3,name:"Valon Berisha",phone:"+383 49 999 000",city:"Gjilan",addr:"Rruga Adem Jashari 21",method:"courier",status:"refused",ship:2})];
-  const o=orders().filter(x=>!x.sample);saveOrders([...o,...S]);toast("6 örnek sipariş yüklendi");render(true);
+  const o=orders().filter(x=>!x.sample);saveOrders([...o,...S]);
+  const ev=get("events",[]).filter(e=>!S.some(x=>x.no===e.no));S.forEach(x=>{ev.push({type:"new",no:x.no,at:x.at});if(x.waReplied)ev.push({type:"confirmed",no:x.no,at:x.at+12*60000});if(x.status==="change")ev.push({type:"change",no:x.no,at:x.at+8*60000})});set("events",ev);toast("6 örnek sipariş yüklendi");render(true);
 }
 
 /* ---------- olaylar ---------- */
 const findO=no=>{const o=orders();return [o,o.findIndex(x=>x.no===no)]};
-function setStatus(no,st){const [o,i]=findO(no);if(i<0)return;o[i].status=st;if(["confirmed","preparing"].includes(st))o[i].waReplied=o[i].waReplied||st==="confirmed";saveOrders(o);toast(`${no}: ${ST[st]}`);render(true)}
+function setStatus(no,st){const [o,i]=findO(no);if(i<0)return;o[i].status=st;if(["confirmed","preparing"].includes(st))o[i].waReplied=o[i].waReplied||st==="confirmed";saveOrders(o);toast(`${no}: ${tx(ST[st])}`);render(true)}
 function toggleBlock(phone){let b=blocked();const on=b.includes(phone);b=on?b.filter(x=>x!==phone):[...b,phone];set("blocked",b);toast(on?"Engel kaldırıldı":"Numara engellendi: kapıda ödemeyle sipariş veremez");render(true)}
 function readImage(file,max,cb){if(!file)return;if(file.size>max){toast(`Dosya çok büyük (en çok ${Math.round(max/1024)} KB)`);return}const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(file)}
 
 document.addEventListener("click",e=>{
-  const go=e.target.closest("[data-go]");if(go){UI.open=go.dataset.go;UI.ordTab="all";location.hash="#orders";return}
+  const go=e.target.closest("[data-go]");if(go){openNP(false);UI.open=go.dataset.go;UI.ordTab="all";if(location.hash==="#orders"){render(true);document.querySelector(`[data-open="${go.dataset.go}"]`)?.focus()}else{UI.goNo=go.dataset.go;location.hash="#orders"}return}
   const op=e.target.closest("[data-open]")||(!e.target.closest("select,button,a,input,label")&&e.target.closest("[data-row]"));if(op){const no=op.dataset.open||op.dataset.row;UI.open=UI.open===no?null:no;render(true);document.querySelector(`[data-open="${no}"]`)?.focus();return}
   const ot=e.target.closest("[data-otab]");if(ot){UI.ordTab=ot.dataset.otab;UI.open=null;render(true);return}
   const lg=e.target.closest("[data-lang]");if(lg){UI.lang=lg.dataset.lang;render(true);return}
+  const al=e.target.closest("[data-alang]");if(al){setLang(al.dataset.alang);return}
+  const ps=e.target.closest("[data-pwshow]");if(ps){const i=document.getElementById(ps.dataset.pwshow),on=i.type==="password";i.type=on?"text":"password";ps.setAttribute("aria-pressed",on);ps.textContent=tx(on?"Gizle":"Göster");return}
+  if(!document.getElementById("np").hidden&&!e.target.closest("#np,.bell"))openNP(false);
   const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
   switch(a){
     case"seed":seed();break;
-    case"clear-samples":saveOrders(orders().filter(x=>!x.sample));toast("Örnek siparişler silindi");render(true);break;
+    case"bell":{const np=document.getElementById("np");openNP(np.hidden);break}
+    case"np-close":openNP(false);break;
+    case"np-read":set("notifSeen",Date.now());openNP(true);updBell();break;
+    case"logout":endSession();showAuth("login");break;
+    case"auth-forgot":showAuth("forgot");break;
+    case"auth-back":showAuth("login");break;
+    case"auth-reset":try{localStorage.removeItem(K("adminAuth"));localStorage.removeItem(K("adminLock"))}catch(err){}endSession();showAuth("setup");break;
+    case"clear-samples":saveOrders(orders().filter(x=>!x.sample));set("events",get("events",[]).filter(e=>!/^KS-9001/.test(e.no)));toast("Örnek siparişler silindi");render(true);break;
     case"wa-resend":toast(`${b.dataset.no}: onay mesajı tekrar gönderildi (prototip)`);break;
     case"next":{const [o,i]=findO(b.dataset.no);const flow=["pending","confirmed","preparing","shipped","delivered"];const cur=o[i].status||"confirmed";const ix=flow.indexOf(cur);setStatus(b.dataset.no,ix<0?"confirmed":flow[Math.min(ix+1,flow.length-1)]);break}
     case"refused":{const [o,i]=findO(b.dataset.no);setStatus(b.dataset.no,"refused");const ph=o[i].phone,cnt=orders().filter(x=>x.phone===ph&&x.status==="refused").length;if(!blocked().includes(ph))toast(cnt>=1?`Teslim alınmadı. Bu müşteri ${cnt} kez teslim almadı; isterseniz numarayı engelleyin.`:"Teslim alınmadı");break}
@@ -508,7 +640,7 @@ document.addEventListener("click",e=>{
     case"tpl-new":UI.tplEdit=-1;render(true);document.getElementById("tplform")?.scrollIntoView({block:"start"});break;
     case"tpl-edit":UI.tplEdit=+b.dataset.i;render(true);document.getElementById("tplform")?.scrollIntoView({block:"start"});break;
     case"tpl-cancel":UI.tplEdit=null;render(true);break;
-    case"tpl-del":{const L=E.tpl();if(L.length<=1){toast("En az bir hazır tepsi kalmalı");return}const x=L.splice(+b.dataset.i,1)[0];CFG.tpl=L;saveCfg(`Silindi: ${x.n.tr||x.id}`);render(true);break}
+    case"tpl-del":{const L=E.tpl();if(L.length<=1){toast("En az bir hazır tepsi kalmalı");return}const x=L.splice(+b.dataset.i,1)[0];CFG.tpl=L;saveCfg(`Silindi: ${x.n[AL]||x.id}`);render(true);break}
     case"tpl-save":{const L=E.tpl(),i=+b.dataset.i,n=read4("tfn");if(!n.sq){toast("Arnavutça (SQ) ad zorunlu");document.getElementById("tfn-sq")?.focus();return}
       const tray=val("tf-tray"),cnt=E.trays()[tray].slots,slots=Array.from({length:cnt},(_,s)=>val("tf-s"+s)||Object.keys(E.items())[0]);
       const x={id:i===-1?slug(n.sq):L[i].id,occ:val("tf-occ"),pop:+val("tf-pop")||0,best:chk("tf-best")?1:0,nw:chk("tf-nw")?1:0,on:chk("tf-on"),n,cfg:{tray,slots,rib:val("tf-rib"),fl:chk("tf-fl"),tag:val("tf-tag").trim()}};
@@ -523,7 +655,7 @@ document.addEventListener("click",e=>{
     case"faq-del":{const F=collectFaq();F.splice(+b.dataset.i,1);CFG.text=CFG.text||{};CFG.text[UI.lang]={...(CFG.text[UI.lang]||{}),...collectText(),faq:F};render(true);break}
     case"save-text":{CFG.text=CFG.text||{};const o={...collectText(),faq:collectFaq().filter(q=>q[0].trim()&&q[1].trim())};
       for(const k in o){if(JSON.stringify(o[k])===JSON.stringify(D.text[UI.lang][k]))delete o[k]}CFG.text[UI.lang]=o;saveCfg();render(true);break}
-    case"text-reset":if(CFG.text){delete CFG.text[UI.lang];saveCfg(`${LN[UI.lang]} metinleri varsayılana döndü`);render(true)}break;
+    case"text-reset":if(CFG.text){delete CFG.text[UI.lang];saveCfg("Bu dilin metinleri varsayılana döndü");render(true)}break;
     case"save-brand":{const nm=val("bn").trim();if(!nm){toast("Marka adı boş olamaz");return}CFG.brand={...(CFG.brand||{}),name:nm,color:val("bct")||val("bc"),accent:val("bat")||val("ba"),phone:val("bp"),email:val("be"),hours:val("bo")};saveCfg();render(true);break}
     case"brand-reset":{const keep=CFG.brand?{soonFlowers:CFG.brand.soonFlowers,card:CFG.brand.card}:{};CFG.brand=keep;saveCfg("Marka varsayılana döndü");render(true);break}
     case"logo-reset":CFG.brand={...(CFG.brand||{}),logo:null};saveCfg();render(true);break;
@@ -544,7 +676,7 @@ document.addEventListener("change",e=>{
   if(id==="tf-tray"){const L=E.tpl(),i=UI.tplEdit,cur=i===-1?null:L[i];const n=E.trays()[e.target.value].slots,old=[...Array(30)].map((_,s)=>val("tf-s"+s)).filter(Boolean);
     const x={id:cur?cur.id:"",occ:val("tf-occ"),pop:+val("tf-pop"),best:chk("tf-best"),nw:chk("tf-nw"),on:chk("tf-on"),n:read4("tfn"),cfg:{tray:e.target.value,slots:Array.from({length:n},(_,s)=>old[s]||old[0]||Object.keys(E.items())[0]),rib:val("tf-rib"),fl:chk("tf-fl"),tag:val("tf-tag")}};
     document.getElementById("tplform").outerHTML=tplForm(x,i);document.getElementById("tf-tray")?.focus();return}
-  if(id&&id.startsWith("tf-")){const slots=[...Array(30)].map((_,s)=>val("tf-s"+s)).filter(Boolean);const p=document.getElementById("tf-price");if(p)p.textContent="Fiyat: "+eur(priceOf({tray:val("tf-tray"),slots,fl:chk("tf-fl")}))}
+  if(id&&id.startsWith("tf-")){const slots=[...Array(30)].map((_,s)=>val("tf-s"+s)).filter(Boolean);const p=document.getElementById("tf-price");if(p)p.textContent=tx("Fiyat")+": "+eur(priceOf({tray:val("tf-tray"),slots,fl:chk("tf-fl")}))}
   if(id==="bc"||id==="ba"){document.getElementById(id+"t").value=e.target.value;if(id==="bc")document.getElementById("bpBtn").style.background=e.target.value}
   if(id==="bl")readImage(e.target.files[0],200*1024,d=>{CFG.brand={...(CFG.brand||{}),logo:d};saveCfg("Logo yüklendi");render(true)});
   if(id==="bh")readImage(e.target.files[0],1.5*1024*1024,d=>{CFG.brand={...(CFG.brand||{}),hero:d};saveCfg("Ana görsel yüklendi");render(true)});
@@ -554,7 +686,8 @@ document.addEventListener("input",e=>{
   if(e.target.id==="oq"){UI.q=e.target.value;const pos=e.target.selectionStart;render(true);const q=document.getElementById("oq");q.focus();q.setSelectionRange(pos,pos)}
   if(e.target.id==="bn")document.getElementById("bpName").textContent=e.target.value.toLowerCase();
 });
-render();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("np").hidden){openNP(false);document.querySelector(".bell")?.focus()}});
+boot();
 })();
 </script>
 </body>
