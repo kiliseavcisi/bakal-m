@@ -595,6 +595,28 @@ textarea:focus{border-color:var(--brand)}
 .b3dhint.gone{opacity:0}
 .vtog{white-space:nowrap;pointer-events:auto;margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-size:.82rem;font-weight:600;cursor:pointer;min-height:36px}
 .vtog:hover{border-color:var(--brand);color:var(--brand)}
+
+/* Doğrulama kanalı ve WhatsApp onayı */
+.chans{display:flex;gap:8px;flex-wrap:wrap}
+.chans button{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 16px;cursor:pointer;font-weight:600;font-size:.9rem;min-height:42px}
+.chans button[aria-checked="true"]{border-color:var(--brand);background:var(--ice-2);color:var(--brand)}
+.linkbtn svg{vertical-align:-5px;margin-right:6px}
+.pill.ok{background:#e7f4ec;color:var(--ok)}
+.recap .wa{grid-column:1/-1;display:grid;gap:14px;border:2px solid var(--brand);background:#fff}
+.wa-top h2{display:flex;align-items:center;gap:8px}
+.wa-top p{color:var(--muted);margin-top:4px}
+.wa-chat{background:#efe7dc;border-radius:var(--r);padding:14px;display:grid;gap:10px}
+.wa-from{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--ink);padding-bottom:4px;--logo-accent:#c9a24a}
+.wa-from svg{color:var(--brand)}
+.bub{max-width:min(440px,92%);border-radius:12px;padding:10px 12px 20px;position:relative;font-size:.92rem;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.bub p{white-space:pre-line;margin:0}
+.bub .tm{position:absolute;right:10px;bottom:4px;font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bub.in{background:#fff;justify-self:start;border-top-left-radius:4px}
+.bub.out{background:#dcf3d6;justify-self:end;border-top-right-radius:4px}
+.wa-btns{display:grid;gap:6px;margin-top:10px}
+.wa-btns button{border:1px solid var(--line);background:var(--ice-2);border-radius:10px;padding:10px;font-weight:600;color:var(--brand);cursor:pointer;min-height:44px}
+.wa-btns button:hover{border-color:var(--brand)}
+.wa .demo{justify-self:start}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -678,12 +700,12 @@ hi:"Përshëndetje, {n}",hiAnon:"Llogaria jote",myOrders:"Porositë e mia",noOrd
 offerT:"Ruaj të dhënat me një prekje",offerS:"Numri yt u verifikua. Krijo llogari pa fjalëkalim: ndiq porosinë dhe porosit më shpejt herën tjetër.",offerB:"Krijo llogarinë",accCreated:"Llogaria u krijua. Mirë se erdhe!",loggedIn:"Hyre me sukses.",loggedOut:"Dole nga llogaria.",
 f1s:"Tabaka dhuratash të përgatitura me dorë në Prishtinë. Dërgesë në Kosovë dhe Ballkan.",f2:"Ndihmë",f3:"Kompania",f4:"Kontakt",fl:["Si të porosis","Dërgesa","Kthimet","Pyetjet e shpeshta"],fc:["Rreth nesh","Kushtet e shitjes","Privatësia"],
 helpT:"Ndihmë",helpS:"Tekst shembull. Teksti përfundimtar shkruhet nga paneli i administrimit.",
-faq:[["Si e krijoj tabakanë?","Zgjidh një tabaka, mbush çdo ndarje me atë që do, zgjidh shiritin, etiketën dhe shkruaj mesazhin e kartolinës. Çmimi ndryshon menjëherë sa herë që ndryshon diçka."],["Ku dërgoni?","Në Prishtinë dhe Ferizaj me Wolt, edhe brenda ditës. Në qytetet e tjera të Kosovës me korrier për 1–3 ditë, në Shqipëri, Maqedoni të Veriut dhe Mal të Zi për 3–5 ditë."],["Si paguaj?","Me para në dorë kur të vjen porosia. Pagesa me kartë vjen së shpejti. Nëse e dërgon si dhuratë, pagesën në dorëzim e bën marrësi."],["Sa zgjat freskia?","Llokumi, frutat e thata dhe arrat qëndrojnë disa javë në vend të freskët. Çokollatat i mban larg nxehtësisë."],["A mund ta shoh tabakanë para dërgesës?","Ky është plan për versionin e ardhshëm: foto e tabakasë para se të niset."]],
+faq:[["Si e krijoj tabakanë?","Zgjidh një tabaka, mbush çdo ndarje me atë që do, zgjidh shiritin, etiketën dhe shkruaj mesazhin e kartolinës. Çmimi ndryshon menjëherë sa herë që ndryshon diçka."],["Ku dërgoni?","Në Prishtinë dhe Ferizaj me Wolt, edhe brenda ditës. Në qytetet e tjera të Kosovës me korrier për 1–3 ditë, në Shqipëri, Maqedoni të Veriut, Mal të Zi dhe Serbi për 3–5 ditë."],["Si paguaj?","Me para në dorë kur të vjen porosia. Pagesa me kartë vjen së shpejti. Nëse e dërgon si dhuratë, pagesën në dorëzim e bën marrësi."],["Sa zgjat freskia?","Llokumi, frutat e thata dhe arrat qëndrojnë disa javë në vend të freskët. Çokollatat i mban larg nxehtësisë."],["A mund ta shoh tabakanë para dërgesës?","Ky është plan për versionin e ardhshëm: foto e tabakasë para se të niset."]],
 cTray:{rect9:"Tabaka e artë drejtkëndëshe",round7:"Tabaka kristali e rrumbullakët",round4:"Tabaka e vogël kristali"},
 cItem:{sarma:"Llokum rrotull me fëstëk",rose:"Llokum trëndafili",plain:"Llokum klasik",coco:"Llokum me kokos",apricot:"Kajsi të thata",dates:"Hurma",choco:"Topa çokollate",pist:"Fëstëk",almond:"Bajame",walnut:"Arra",hazel:"Lajthi",fig:"Fiq të thatë"},
 cRib:{bordo:"Bordo",champ:"Shampanjë",blush:"Rozë pudër",ivory:"Fildish"},
 cOcc:{fejese:"Fejesë",bajram:"Bajram",ditelindje:"Ditëlindje",lindje:"Lindje",faleminderit:"Faleminderit"},
-cCountry:{XK:"Kosovë",AL:"Shqipëri",MK:"Maqedoni e Veriut",ME:"Mal i Zi"},
+cCountry:{XK:"Kosovë",AL:"Shqipëri",MK:"Maqedoni e Veriut",ME:"Mal i Zi",RS:"Serbi"},
 tpl:{fejese:"Tabaka e fejesës",bajram:"Tabaka e Bajramit",faleminderit:"Faleminderit, kristal",ditelindje:"Gëzuar ditëlindjen",lindje:"Mirë se erdhe, bebe",mini:"Faleminderit, e vogël"}},
 en:{strip:"<b>Same-day with Wolt</b> in Prishtina and Ferizaj · Cash on delivery in Kosovo and the Balkans",proto:"Prototype · orders are not sent",search:"Search trays or sweets…",cart:"Cart",cartA:"Cart, {n} items",cartA1:"Cart, 1 item",all:"All",
 heroT:"The gift tray, exactly the way you want it.",heroS:"Pick a tray, fill it with lokum, dried fruit and chocolates, add a ribbon and your message. We prepare it and deliver it.",heroB:"Build your tray",heroB2:"Ready-made trays",
@@ -718,12 +740,12 @@ hi:"Hello, {n}",hiAnon:"Your account",myOrders:"My orders",noOrders:"You have no
 offerT:"Save your details in one tap",offerS:"Your number is verified. Create a password-free account to track this order and check out faster next time.",offerB:"Create account",accCreated:"Account created. Welcome!",loggedIn:"You're signed in.",loggedOut:"You've signed out.",
 f1s:"Gift trays made by hand in Prishtina. Delivery across Kosovo and the Balkans.",f2:"Help",f3:"Company",f4:"Contact",fl:["How to order","Delivery","Returns","FAQ"],fc:["About us","Terms of sale","Privacy"],
 helpT:"Help",helpS:"Sample text. The final text is written from the admin panel.",
-faq:[["How do I build a tray?","Pick a tray, fill each section with what you like, choose the ribbon and tag, and write the card message. The price updates as you go."],["Where do you deliver?","Prishtina and Ferizaj with Wolt, even the same day. Other cities in Kosovo by courier in 1–3 days; Albania, North Macedonia and Montenegro in 3–5 days."],["How do I pay?","In cash when the order arrives. Card payments are coming soon. If you send it as a gift, the recipient pays on delivery."],["How long does it stay fresh?","Lokum, dried fruit and nuts keep for several weeks in a cool place. Keep chocolates away from heat."],["Can I see the tray before it ships?","That's planned for a future version: a photo of your tray before it leaves."]],
+faq:[["How do I build a tray?","Pick a tray, fill each section with what you like, choose the ribbon and tag, and write the card message. The price updates as you go."],["Where do you deliver?","Prishtina and Ferizaj with Wolt, even the same day. Other cities in Kosovo by courier in 1–3 days; Albania, North Macedonia, Montenegro and Serbia in 3–5 days."],["How do I pay?","In cash when the order arrives. Card payments are coming soon. If you send it as a gift, the recipient pays on delivery."],["How long does it stay fresh?","Lokum, dried fruit and nuts keep for several weeks in a cool place. Keep chocolates away from heat."],["Can I see the tray before it ships?","That's planned for a future version: a photo of your tray before it leaves."]],
 cTray:{rect9:"Gold rectangular tray",round7:"Round crystal tray",round4:"Small crystal tray"},
 cItem:{sarma:"Pistachio roll lokum",rose:"Rose lokum",plain:"Classic lokum",coco:"Coconut lokum",apricot:"Dried apricots",dates:"Dates",choco:"Chocolate truffles",pist:"Pistachios",almond:"Almonds",walnut:"Walnuts",hazel:"Hazelnuts",fig:"Dried figs"},
 cRib:{bordo:"Burgundy",champ:"Champagne",blush:"Blush pink",ivory:"Ivory"},
 cOcc:{fejese:"Engagement",bajram:"Eid",ditelindje:"Birthday",lindje:"New baby",faleminderit:"Thank you"},
-cCountry:{XK:"Kosovo",AL:"Albania",MK:"North Macedonia",ME:"Montenegro"},
+cCountry:{XK:"Kosovo",AL:"Albania",MK:"North Macedonia",ME:"Montenegro",RS:"Serbia"},
 tpl:{fejese:"Engagement tray",bajram:"Eid tray",faleminderit:"Thank you, crystal",ditelindje:"Happy birthday",lindje:"Welcome, baby",mini:"Thank you, small"}},
 tr:{strip:"<b>Wolt ile bugün</b> Priştine ve Ferizaj'da · Kosova ve Balkanlar'da kapıda ödeme",proto:"Prototip · siparişler gönderilmez",search:"Tepsi veya tatlı ara…",cart:"Sepet",cartA:"Sepet, {n} ürün",cartA1:"Sepet, 1 ürün",all:"Tümü",
 heroT:"Hediye tepsisi, tam istediğin gibi.",heroS:"Tepsini seç, lokum, kuru meyve ve çikolatayla doldur, kurdeleni ve mesajını ekle. Biz hazırlar, teslim ederiz.",heroB:"Tepsini oluştur",heroB2:"Hazır tepsiler",
@@ -758,12 +780,12 @@ hi:"Merhaba, {n}",hiAnon:"Hesabın",myOrders:"Siparişlerim",noOrders:"Henüz si
 offerT:"Bilgilerini tek dokunuşla kaydet",offerS:"Numaran doğrulandı. Şifresiz bir hesap aç: siparişini takip et, bir dahaki sefere daha hızlı sipariş ver.",offerB:"Hesap oluştur",accCreated:"Hesabın oluşturuldu. Hoş geldin!",loggedIn:"Giriş yaptın.",loggedOut:"Çıkış yaptın.",
 f1s:"Priştine'de elle hazırlanan hediye tepsileri. Kosova ve Balkanlar'a teslimat.",f2:"Yardım",f3:"Şirket",f4:"İletişim",fl:["Nasıl sipariş verilir","Teslimat","İadeler","Sık sorulanlar"],fc:["Hakkımızda","Satış koşulları","Gizlilik"],
 helpT:"Yardım",helpS:"Örnek metin. Son metin admin panelinden yazılacak.",
-faq:[["Tepsimi nasıl oluştururum?","Bir tepsi seç, her bölmeyi istediğinle doldur, kurdeleyi ve etiketi seç, kart mesajını yaz. Her değişiklikte fiyat anında güncellenir."],["Nereye teslim ediyorsunuz?","Priştine ve Ferizaj'a Wolt ile, aynı gün bile. Kosova'nın diğer şehirlerine kuryeyle 1–3 günde; Arnavutluk, Kuzey Makedonya ve Karadağ'a 3–5 günde."],["Nasıl öderim?","Sipariş gelince nakit. Kartla ödeme yakında. Hediye olarak gönderirsen kapıda ödemeyi alıcı yapar."],["Ne kadar taze kalır?","Lokum, kuru meyve ve kuruyemiş serin yerde birkaç hafta dayanır. Çikolataları sıcaktan uzak tut."],["Tepsiyi gönderilmeden görebilir miyim?","Sonraki sürüm için planlandı: tepsin yola çıkmadan önce fotoğrafı."]],
+faq:[["Tepsimi nasıl oluştururum?","Bir tepsi seç, her bölmeyi istediğinle doldur, kurdeleyi ve etiketi seç, kart mesajını yaz. Her değişiklikte fiyat anında güncellenir."],["Nereye teslim ediyorsunuz?","Priştine ve Ferizaj'a Wolt ile, aynı gün bile. Kosova'nın diğer şehirlerine kuryeyle 1–3 günde; Arnavutluk, Kuzey Makedonya, Karadağ ve Sırbistan'a 3–5 günde."],["Nasıl öderim?","Sipariş gelince nakit. Kartla ödeme yakında. Hediye olarak gönderirsen kapıda ödemeyi alıcı yapar."],["Ne kadar taze kalır?","Lokum, kuru meyve ve kuruyemiş serin yerde birkaç hafta dayanır. Çikolataları sıcaktan uzak tut."],["Tepsiyi gönderilmeden görebilir miyim?","Sonraki sürüm için planlandı: tepsin yola çıkmadan önce fotoğrafı."]],
 cTray:{rect9:"Altın dikdörtgen tepsi",round7:"Yuvarlak kristal tepsi",round4:"Küçük kristal tepsi"},
 cItem:{sarma:"Fıstıklı sarma lokum",rose:"Gül lokum",plain:"Sade lokum",coco:"Hindistan cevizli lokum",apricot:"Kuru kayısı",dates:"Hurma",choco:"Çikolata topları",pist:"Antep fıstığı",almond:"Badem",walnut:"Ceviz",hazel:"Fındık",fig:"Kuru incir"},
 cRib:{bordo:"Bordo",champ:"Şampanya",blush:"Pudra pembe",ivory:"Fildişi"},
 cOcc:{fejese:"Nişan",bajram:"Bayram",ditelindje:"Doğum günü",lindje:"Yeni bebek",faleminderit:"Teşekkür"},
-cCountry:{XK:"Kosova",AL:"Arnavutluk",MK:"Kuzey Makedonya",ME:"Karadağ"},
+cCountry:{XK:"Kosova",AL:"Arnavutluk",MK:"Kuzey Makedonya",ME:"Karadağ",RS:"Sırbistan"},
 tpl:{fejese:"Nişan tepsisi",bajram:"Bayram tepsisi",faleminderit:"Teşekkürler, kristal",ditelindje:"Mutlu yıllar",lindje:"Hoş geldin bebek",mini:"Teşekkürler, küçük"}},
 sr:{strip:"<b>Danas uz Wolt</b> u Prištini i Uroševcu · Plaćanje pouzećem na Kosovu i Balkanu",proto:"Prototip · porudžbine se ne šalju",search:"Pretraži poslužavnike ili slatkiše…",cart:"Korpa",cartA:"Korpa, {n} stavki",cartA1:"Korpa, 1 stavka",all:"Sve",
 heroT:"Poklon poslužavnik, baš onakav kakav želiš.",heroS:"Izaberi poslužavnik, napuni ga ratlukom, suvim voćem i čokoladom, dodaj mašnu i svoju poruku. Mi ga pripremamo i dostavljamo.",heroB:"Napravi poslužavnik",heroB2:"Gotovi poslužavnici",
@@ -798,12 +820,12 @@ hi:"Zdravo, {n}",hiAnon:"Tvoj nalog",myOrders:"Moje porudžbine",noOrders:"Još 
 offerT:"Sačuvaj podatke jednim dodirom",offerS:"Tvoj broj je potvrđen. Napravi nalog bez lozinke: prati porudžbinu i sledeći put naruči brže.",offerB:"Napravi nalog",accCreated:"Nalog je napravljen. Dobro došao!",loggedIn:"Prijavljen si.",loggedOut:"Odjavio si se.",
 f1s:"Poklon poslužavnici ručno pravljeni u Prištini. Dostava na Kosovu i Balkanu.",f2:"Pomoć",f3:"Kompanija",f4:"Kontakt",fl:["Kako naručiti","Dostava","Povrat","Česta pitanja"],fc:["O nama","Uslovi prodaje","Privatnost"],
 helpT:"Pomoć",helpS:"Primer teksta. Konačan tekst se piše iz admin panela.",
-faq:[["Kako da napravim poslužavnik?","Izaberi poslužavnik, napuni svaku pregradu po želji, izaberi mašnu i etiketu i napiši poruku za čestitku. Cena se menja odmah."],["Gde dostavljate?","U Prištinu i Uroševac uz Wolt, i istog dana. U ostale gradove Kosova kurirom za 1–3 dana; u Albaniju, Severnu Makedoniju i Crnu Goru za 3–5 dana."],["Kako plaćam?","Gotovinom kad porudžbina stigne. Plaćanje karticom stiže uskoro. Ako šalješ kao poklon, pouzećem plaća primalac."],["Koliko dugo ostaje sveže?","Ratluk, suvo voće i orašasti plodovi traju nekoliko nedelja na hladnom mestu. Čokoladu drži dalje od toplote."],["Mogu li da vidim poslužavnik pre slanja?","Planirano za sledeću verziju: fotografija poslužavnika pre nego što krene."]],
+faq:[["Kako da napravim poslužavnik?","Izaberi poslužavnik, napuni svaku pregradu po želji, izaberi mašnu i etiketu i napiši poruku za čestitku. Cena se menja odmah."],["Gde dostavljate?","U Prištinu i Uroševac uz Wolt, i istog dana. U ostale gradove Kosova kurirom za 1–3 dana; u Albaniju, Severnu Makedoniju, Crnu Goru i Srbiju za 3–5 dana."],["Kako plaćam?","Gotovinom kad porudžbina stigne. Plaćanje karticom stiže uskoro. Ako šalješ kao poklon, pouzećem plaća primalac."],["Koliko dugo ostaje sveže?","Ratluk, suvo voće i orašasti plodovi traju nekoliko nedelja na hladnom mestu. Čokoladu drži dalje od toplote."],["Mogu li da vidim poslužavnik pre slanja?","Planirano za sledeću verziju: fotografija poslužavnika pre nego što krene."]],
 cTray:{rect9:"Zlatni pravougaoni poslužavnik",round7:"Okrugli kristalni poslužavnik",round4:"Mali kristalni poslužavnik"},
 cItem:{sarma:"Rolat ratluk s pistaćima",rose:"Ratluk od ruže",plain:"Klasični ratluk",coco:"Ratluk s kokosom",apricot:"Suve kajsije",dates:"Urme",choco:"Čokoladne kuglice",pist:"Pistaći",almond:"Bademi",walnut:"Orasi",hazel:"Lešnici",fig:"Suve smokve"},
 cRib:{bordo:"Bordo",champ:"Šampanj",blush:"Puder roze",ivory:"Slonovača"},
 cOcc:{fejese:"Veridba",bajram:"Bajram",ditelindje:"Rođendan",lindje:"Nova beba",faleminderit:"Hvala"},
-cCountry:{XK:"Kosovo",AL:"Albanija",MK:"Severna Makedonija",ME:"Crna Gora"},
+cCountry:{XK:"Kosovo",AL:"Albanija",MK:"Severna Makedonija",ME:"Crna Gora",RS:"Srbija"},
 tpl:{fejese:"Poslužavnik za veridbu",bajram:"Bajramski poslužavnik",faleminderit:"Hvala, kristal",ditelindje:"Srećan rođendan",lindje:"Dobro došla, bebo",mini:"Hvala, mali"}}
 };
 
@@ -812,6 +834,35 @@ Object.assign(T.en,{hint3d:"Drag to rotate · click a section",hint3dT:"Swipe si
 Object.assign(T.tr,{hint3d:"Döndürmek için sürükle · bir bölmeye tıkla",hint3dT:"Döndürmek için yana kaydır · bir bölmeye dokun",load3d:"3D görünüm yükleniyor…",v2:"2D görünüm",v3:"3D görünüm"});
 Object.assign(T.sr,{hint3d:"Prevuci da okreneš · klikni pregradu",hint3dT:"Prevuci u stranu da okreneš · dodirni pregradu",load3d:"Učitava se 3D prikaz…",v2:"2D prikaz",v3:"3D prikaz"});
 Object.assign(T.sq,{pers:"e personalizuar"});Object.assign(T.en,{pers:"customised"});Object.assign(T.tr,{pers:"kişiselleştirilmiş"});Object.assign(T.sr,{pers:"prilagođen"});
+
+Object.assign(T.sq,{phoneH:"Do ta përdorim për kodin e verifikimit dhe për konfirmimin e porosisë.",noPass:"Pa fjalëkalim: hyn me kodin që të vjen në WhatsApp ose me SMS.",chT:"Kodin e verifikimit ta dërgojmë me",
+ verS:"Dërguam një kod 4-shifror me {ch} te {p}. Shkruaje këtu për ta konfirmuar numrin.",loginVerS:"Dërguam një kod 4-shifror me {ch} te {p}. Shkruaje këtu për të hyrë.",altCh:"Dërgoje me {ch}",
+ nx:["Të dërgojmë një mesazh në WhatsApp: konfirmoje porosinë me një prekje.","E përgatisim tabakanë me dorë ditën e dërgesës.","Korrieri ose Wolt e sjell dhe telefonon para se të vijë."],
+ waT:"Konfirmo porosinë në WhatsApp",waS:"Të dërguam mesazhin më poshtë te {p}. Porosinë e përgatisim pasi ta konfirmosh.",waDemo:"Prototip: mesazhi shfaqet këtu. Në versionin real vjen në WhatsApp.",
+ waMsg:"Përshëndetje {n}! Kjo është porosia jote te Urime ({no}):\n{items}\nDërgesa: {d}\nAdresa: {a}\nTotali: {t} (pagesa në dorëzim)\n\nA është gjithçka në rregull?",
+ waYes:"Po, e konfirmoj",waNo:"Dua të ndryshoj",waOk:"Faleminderit! Porosia {no} u konfirmua dhe po përgatitet.",waChg:"Në rregull. Do të të telefonojmë brenda 15 minutave për ta ndryshuar porosinë.",
+ stP:"Pret konfirmimin",stX:"Do të të telefonojmë",waFrom:"Urime · llogari biznesi"});
+Object.assign(T.en,{phoneH:"We'll use it for the verification code and to confirm your order.",noPass:"No password: you sign in with a code sent via WhatsApp or SMS.",chT:"Send the verification code via",
+ verS:"We sent a 4-digit code via {ch} to {p}. Enter it here to confirm your number.",loginVerS:"We sent a 4-digit code via {ch} to {p}. Enter it here to sign in.",altCh:"Send via {ch} instead",
+ nx:["We message you on WhatsApp: confirm the order with one tap.","We prepare the tray by hand on the day of delivery.","The courier or Wolt brings it and calls before arriving."],
+ waT:"Confirm your order on WhatsApp",waS:"We sent the message below to {p}. We start preparing your order once you confirm.",waDemo:"Prototype: the message is shown here. In the real version it arrives on WhatsApp.",
+ waMsg:"Hi {n}! Here is your Urime order ({no}):\n{items}\nDelivery: {d}\nAddress: {a}\nTotal: {t} (cash on delivery)\n\nIs everything correct?",
+ waYes:"Yes, I confirm",waNo:"I want to change it",waOk:"Thank you! Order {no} is confirmed and being prepared.",waChg:"Okay. We'll call you within 15 minutes to change the order.",
+ stP:"Awaiting confirmation",stX:"We'll call you",waFrom:"Urime · business account"});
+Object.assign(T.tr,{phoneH:"Doğrulama kodu ve sipariş onayı için kullanacağız.",noPass:"Şifre yok: WhatsApp ya da SMS ile gelen kodla giriş yaparsın.",chT:"Doğrulama kodunu şununla gönderelim",
+ verS:"{p} numarasına {ch} ile 4 haneli bir kod gönderdik. Numaranı onaylamak için buraya yaz.",loginVerS:"{p} numarasına {ch} ile 4 haneli bir kod gönderdik. Giriş için buraya yaz.",altCh:"{ch} ile gönder",
+ nx:["WhatsApp'tan mesaj atıyoruz: siparişini tek dokunuşla onayla.","Tepsiyi teslimat günü elle hazırlıyoruz.","Kurye ya da Wolt getirir ve gelmeden önce arar."],
+ waT:"Siparişini WhatsApp'ta onayla",waS:"Aşağıdaki mesajı {p} numarasına gönderdik. Onayladığında siparişini hazırlamaya başlıyoruz.",waDemo:"Prototip: mesaj burada gösteriliyor. Gerçek sürümde WhatsApp'a gelir.",
+ waMsg:"Merhaba {n}! Urime siparişin ({no}):\n{items}\nTeslimat: {d}\nAdres: {a}\nToplam: {t} (kapıda ödeme)\n\nHer şey doğru mu?",
+ waYes:"Evet, onaylıyorum",waNo:"Değiştirmek istiyorum",waOk:"Teşekkürler! {no} numaralı siparişin onaylandı ve hazırlanıyor.",waChg:"Tamam. Siparişi değiştirmek için 15 dakika içinde seni arayacağız.",
+ stP:"Onay bekleniyor",stX:"Seni arayacağız",waFrom:"Urime · işletme hesabı"});
+Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine.",noPass:"Bez lozinke: prijavljuješ se kodom preko WhatsApp-a ili SMS-a.",chT:"Kod za potvrdu pošalji preko",
+ verS:"Poslali smo četvorocifreni kod preko {ch} na {p}. Upiši ga ovde da potvrdiš broj.",loginVerS:"Poslali smo četvorocifreni kod preko {ch} na {p}. Upiši ga ovde za prijavu.",altCh:"Pošalji preko {ch}",
+ nx:["Šaljemo ti poruku na WhatsApp: potvrdi porudžbinu jednim dodirom.","Poslužavnik ručno pripremamo na dan dostave.","Kurir ili Wolt ga donosi i zove pre dolaska."],
+ waT:"Potvrdi porudžbinu na WhatsApp-u",waS:"Poslali smo poruku ispod na {p}. Porudžbinu pripremamo kad je potvrdiš.",waDemo:"Prototip: poruka se prikazuje ovde. U pravoj verziji stiže na WhatsApp.",
+ waMsg:"Zdravo {n}! Tvoja Urime porudžbina ({no}):\n{items}\nDostava: {d}\nAdresa: {a}\nUkupno: {t} (plaćanje pouzećem)\n\nDa li je sve u redu?",
+ waYes:"Da, potvrđujem",waNo:"Želim izmenu",waOk:"Hvala! Porudžbina {no} je potvrđena i priprema se.",waChg:"U redu. Pozvaćemo te u roku od 15 minuta da izmenimo porudžbinu.",
+ stP:"Čeka potvrdu",stX:"Pozvaćemo te",waFrom:"Urime · poslovni nalog"});
 /* ================= Katalog ================= */
 const TRAYS={rect9:{slots:9,base:24,size:"40 × 30 cm"},round7:{slots:7,base:18,size:"Ø 36 cm"},round4:{slots:4,base:10,size:"Ø 26 cm"}};
 const ITEMS={sarma:5.5,rose:3.5,plain:3,coco:4,apricot:3.5,dates:3.5,choco:4.5,pist:5,almond:4,walnut:4,hazel:3.5,fig:3.5};
@@ -828,8 +879,20 @@ const TPL=[
 ];
 const OCC=["fejese","bajram","ditelindje","lindje","faleminderit"];
 const RATE={fejese:[4.9,86],bajram:[4.8,61],faleminderit:[4.8,47],ditelindje:[4.7,22],lindje:[4.9,15],mini:[4.6,38]};
-const COUNTRIES={XK:{code:"+383"},AL:{code:"+355"},MK:{code:"+389"},ME:{code:"+382"}};
-const PREFIX=["+383","+355","+389","+382","+49","+41","+43","+33","+39","+44","+1"];
+const COUNTRIES={XK:{},AL:{},MK:{},ME:{},RS:{}};
+const PH=[
+ {c:"XK",p:"+383",re:/^4[3-9]\d{6}$/,ex:"44 123 456",g:[2,3,3]},{c:"AL",p:"+355",re:/^6[7-9]\d{7}$/,ex:"69 123 4567",g:[2,3,4]},
+ {c:"MK",p:"+389",re:/^7\d{7}$/,ex:"70 123 456",g:[2,3,3]},{c:"ME",p:"+382",re:/^6\d{7}$/,ex:"67 123 456",g:[2,3,3]},
+ {c:"RS",p:"+381",re:/^6\d{7,8}$/,ex:"64 123 4567",g:[2,3,4]},{c:"BA",p:"+387",re:/^6\d{7,8}$/,ex:"61 123 456",g:[2,3,4]},
+ {c:"HR",p:"+385",re:/^9\d{7,8}$/,ex:"91 123 4567",g:[2,3,4]},{c:"SI",p:"+386",re:/^[3-7]\d{7}$/,ex:"31 123 456",g:[2,3,3]},
+ {c:"TR",p:"+90",re:/^5\d{9}$/,ex:"532 123 45 67",g:[3,3,2,2]},{c:"DE",p:"+49",re:/^1[5-7]\d{8,9}$/,ex:"151 23456789",g:[3,9]},
+ {c:"CH",p:"+41",re:/^7[5-9]\d{7}$/,ex:"79 123 45 67",g:[2,3,2,2]},{c:"AT",p:"+43",re:/^6\d{8,12}$/,ex:"664 1234567",g:[3,10]},
+ {c:"IT",p:"+39",re:/^3\d{8,9}$/,ex:"312 345 6789",g:[3,3,4]},{c:"FR",p:"+33",re:/^[67]\d{8}$/,ex:"6 12 34 56 78",g:[1,2,2,2,2]},
+ {c:"BE",p:"+32",re:/^4\d{8}$/,ex:"470 12 34 56",g:[3,2,2,2]},{c:"NL",p:"+31",re:/^6\d{8}$/,ex:"6 12345678",g:[1,8]},
+ {c:"SE",p:"+46",re:/^7\d{8}$/,ex:"70 123 45 67",g:[2,3,2,2]},{c:"NO",p:"+47",re:/^[49]\d{7}$/,ex:"412 34 567",g:[3,2,3]},
+ {c:"DK",p:"+45",re:/^\d{8}$/,ex:"20 12 34 56",g:[2,2,2,2]},{c:"GB",p:"+44",re:/^7\d{9}$/,ex:"7400 123456",g:[4,6]},
+ {c:"US",p:"+1",re:/^\d{10}$/,ex:"201 555 0123",g:[3,3,4]}];
+const phOf=c=>PH.find(x=>x.c===c)||PH[0];
 const MUNI=["Deçan","Dragash","Drenas","Ferizaj","Fushë Kosovë","Gjakovë","Gjilan","Graçanicë","Hani i Elezit","Istog","Junik","Kaçanik","Kamenicë","Klinë","Kllokot","Leposaviq","Lipjan","Malishevë","Mamushë","Mitrovicë e Jugut","Mitrovicë e Veriut","Novobërdë","Obiliq","Partesh","Pejë","Podujevë","Prishtinë","Prizren","Rahovec","Ranillug","Shtërpcë","Shtime","Skënderaj","Suharekë","Viti","Vushtrri","Zubin Potok","Zveçan"];
 const WOLT_CITIES=["Prishtinë","Ferizaj"];
 const FEE={wolt:2.5,courier:2,balkan:6}, FREE=30;
@@ -841,7 +904,7 @@ const store={get(k,d){try{const v=localStorage.getItem("urime:"+k);return v?JSON
 const S={lang:store.get("lang","sq"),cart:store.get("cart",[]),fav:store.get("fav",[]),user:store.get("user",null),orders:store.get("orders",[]),
   guest:false,q:"",sort:"pop",code:"",sentAt:0,otpFor:"order",pending:null,after:"#checkout",gateTab:"login",order:null,b:null,bKey:"",
   v3d:store.get("v3d",true),
-  form:{name:"",pre:"+383",phone:"",gift:false,rName:"",rPre:"+383",rPhone:"",hide:false,country:"XK",city:"",addr:"",note:"",method:"",when:"asap",day:0,slot:SLOTS[1]}};
+  form:{ch:"wa",name:"",pre:"XK",phone:"",gift:false,rName:"",rPre:"XK",rPhone:"",hide:false,country:"XK",city:"",addr:"",note:"",method:"",when:"asap",day:0,slot:SLOTS[1]}};
 if(!T[S.lang])S.lang="sq";
 const L=()=>T[S.lang];
 const t=(k,v)=>{let s=L()[k]??T.sq[k];if(s===undefined){console.warn("missing:"+k);s=k}if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
@@ -869,8 +932,9 @@ const fmtDate=(d,wd)=>{const [w,m]=DN[S.lang],day=d.getDate(),mo=m[d.getMonth()]
 const dayAt=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
 const dayLabel=n=>n===0?({sq:"Sot",en:"Today",tr:"Bugün",sr:"Danas"})[S.lang]:n===1?({sq:"Nesër",en:"Tomorrow",tr:"Yarın",sr:"Sutra"})[S.lang]:fmtDate(dayAt(n),true);
 const digits=v=>v.replace(/\D/g,"");
-const okPhone=(pre,v)=>{const d=digits(v).replace(/^0/,"");return pre==="+383"?/^4[3-9]\d{6}$/.test(d):d.length>=7&&d.length<=12};
-const fmtPhone=(pre,v)=>{const d=digits(v).replace(/^0/,"");return pre+" "+(pre==="+383"&&d.length===8?d.replace(/^(\d{2})(\d{3})(\d{3})$/,"$1 $2 $3"):d)};
+const natDigits=(c,v)=>{const P=phOf(c),cc=P.p.slice(1);let d=digits(v);if(v.trim().startsWith("+")||d.startsWith("00"+cc))d=d.replace(/^00/,"").replace(new RegExp("^"+cc),"");d=d.replace(/^0/,"");return d};
+const okPhone=(c,v)=>phOf(c).re.test(natDigits(c,v));
+const fmtPhone=(c,v)=>{const P=phOf(c),d=natDigits(c,v);let out=[],k=0;for(const n of P.g){if(k>=d.length)break;out.push(d.slice(k,k+n));k+=n}if(k<d.length)out.push(d.slice(k));return P.p+" "+out.join(" ")};
 
 /* ================= Tepsi çizimi (SVG) ================= */
 function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>((s=s*16807%2147483647)-1)/2147483646}
@@ -976,7 +1040,11 @@ function steps(cur){
 function fld(id,label,input,hint,err,optional){
   return `<div class="fld" id="f-${id}"><label for="${id}">${label}${optional?` <small>(${t("opt")})</small>`:""}</label>${input}${hint?`<span class="hint" id="h-${id}">${hint}</span>`:""}${err?`<span class="er" id="e-${id}">${err}</span>`:""}</div>`;
 }
-const phoneInput=(id,pre,val,desc)=>`<div class="phone"><label class="sr" for="${id}Pre">${t("phone")} – prefix</label><select id="${id}Pre" class="pre">${PREFIX.map(p=>`<option${p===pre?" selected":""}>${p}</option>`).join("")}</select><input id="${id}" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="${pre==="+383"?"44 123 456":""}" value="${esc(val)}" aria-describedby="${desc}"></div>`;
+const phoneInput=(id,c,val,desc)=>`<div class="phone"><label class="sr" for="${id}Pre">${t("country")}</label><select id="${id}Pre" class="pre">${PH.map(x=>`<option value="${x.c}"${x.c===c?" selected":""}>${x.c} ${x.p}</option>`).join("")}</select><input id="${id}" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="${phOf(c).ex}" value="${esc(val)}" aria-describedby="${desc}"></div>`;
+const iWa=ic(`<path d="M20.5 11.6a8.6 8.6 0 0 1-12.7 7.6L3.5 20.5l1.3-4.2a8.6 8.6 0 1 1 15.7-4.7z"/><path d="M9 8.5c0 3.5 2.8 6.5 6.5 6.5l1-1.6-2-1-1 .8c-1-.4-2.1-1.5-2.6-2.6l.8-1-1-2z"/>`,20);
+const iSms=ic(`<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 7 8.4 6 8.4-6"/>`,20);
+const chName=()=>S.form.ch==="sms"?"SMS":"WhatsApp";
+const chanPick=()=>`<div class="fld"><span class="lbl" id="lbl-ch">${t("chT")}</span><div class="chans" role="radiogroup" aria-labelledby="lbl-ch"><button type="button" role="radio" aria-checked="${S.form.ch!=="sms"}" data-ch="wa">${iWa}WhatsApp</button><button type="button" role="radio" aria-checked="${S.form.ch==="sms"}" data-ch="sms">${iSms}SMS</button></div></div>`;
 function emptyState(icon,h,p,btn){return `<div class="view"><div class="center"><div class="okc soft">${icon}</div><h1>${h}</h1><p>${p}</p>${btn||""}</div></div>`}
 
 /* ================= Görünümler ================= */
@@ -1133,6 +1201,7 @@ function vGate(ctx){
     <form id="authf" class="co" novalidate data-ctx="${ctx}"><div id="authp" role="tabpanel" aria-labelledby="tab-${reg?"register":"login"}" style="display:grid;gap:18px">
       ${reg?fld("aname",t("name"),`<input id="aname" autocomplete="name" required aria-describedby="e-aname">`,"",t("errName")):""}
       ${fld("aphone",t("phone"),phoneInput("aphone",u.pre,"","h-aphone e-aphone"),t("noPass"),t("errPhone"))}
+      ${chanPick()}
       <button class="btn ${ctx==="checkout"?"g":"p"} w" type="submit">${t("sendCode")}</button></div></form>
     <p class="secure">${iShield}${t("secure")}</p>
   </div></div>`;
@@ -1146,7 +1215,7 @@ function vCheckout(){
     <fieldset class="grp"><legend>${t("youT")}</legend>
     ${fld("name",t("name"),`<input id="name" autocomplete="name" required value="${esc(f.name)}" aria-describedby="e-name">`,"",t("errName"))}
     ${u?`<div class="fld"><span class="lbl">${t("phone")}</span><div class="verified"><b>${esc(u.phone)}</b><span>${iCheck}${t("verified")}</span></div></div>`
-       :fld("phone",t("phone"),phoneInput("phone",f.pre,f.phone,"h-phone e-phone"),t("phoneH"),t("errPhone"))}
+       :fld("phone",t("phone"),phoneInput("phone",f.pre,f.phone,"h-phone e-phone"),t("phoneH"),t("errPhone"))+chanPick()}
     <label class="check"><input type="checkbox" id="gift"${f.gift?" checked":""}><span>${iGift}${t("isGift")}</span></label>
     </fieldset>
     ${f.gift?`<fieldset class="grp"><legend>${t("giftT")}</legend>
@@ -1184,19 +1253,34 @@ function vVerify(){
   const login=S.otpFor==="login",ph=login?S.pending.phone:S.form.phoneFull;
   const left=Math.max(0,RESEND-Math.floor((Date.now()-S.sentAt)/1000));
   return `<div class="view"><div class="center">${login?"":steps(3)}
-    <div class="okc">${ic(`<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18h3"/>`,30,' stroke-width="2"')}</div>
-    <h1>${t("verT")}</h1><p>${t(login?"loginVerS":"verS",{p:esc(ph)})}</p>
+    <div class="okc">${S.form.ch==="sms"?iSms:iWa}</div>
+    <h1>${t("verT")}</h1><p>${t(login?"loginVerS":"verS",{p:esc(ph),ch:chName()})}</p>
     <form id="otpf" novalidate style="display:grid;gap:16px;justify-items:center">
       <div class="otp" role="group" aria-label="${esc(t("verT"))}">${[0,1,2,3].map(i=>`<input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="${i+1}/4" id="o${i}" autocomplete="${i?"off":"one-time-code"}">`).join("")}</div>
       <span class="er" id="otpErr" role="alert" style="color:var(--err);font-size:.86rem" hidden>${t("errCode")}</span>
       <span class="demo">${t("demo",{c:S.code})}</span>
       <button class="btn p" type="submit">${t("verB")}</button>
       <button class="linkbtn" type="button" id="resend"${left?" disabled":""}>${left?t("resendIn",{s:left}):t("resend")}</button>
+      <button class="linkbtn" type="button" id="altch">${S.form.ch==="sms"?iWa:iSms}${t("altCh",{ch:S.form.ch==="sms"?"WhatsApp":"SMS"})}</button>
       <a href="${login?(S.after==="#account"?"#account":"#gate"):"#checkout"}" class="linkbtn">${t("back")}</a>
     </form></div></div>`;
 }
 function orderMini(items){return `<div class="mini">${items.map(i=>`<div><span class="im">${traySVG(i.cfg,{label:""})}</span><span>${esc(i.name)} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur(cfgPrice(i.cfg)*i.qty)}</b></div>`).join("")}</div>`}
 function whenText(o){return o.method==="wolt"?(o.when==="asap"?`${t("wolt")} · ${t("asap")} (${t("asapS")})`:`${t("wolt")} · ${dayLabel(o.day)} · ${o.slot}`):o.method==="balkan"?`${t("balkan")} · ${t("balkanS")}`:`${t("courier")} · ${t("courierS")}`}
+function stPill(o){const st=o.status||"confirmed";return st==="pending"?`<span class="pill">${t("stP")}</span>`:st==="change"?`<span class="pill">${t("stX")}</span>`:`<span class="pill ok">${t("st")}</span>`}
+function waText(o){const items=o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur(cfgPrice(i.cfg)*i.qty)}`).join("\n");
+  return t("waMsg",{n:o.first,no:o.no,items,d:whenText(o),a:`${o.addr}, ${o.city}`,t:eur(o.total)})}
+function waBlock(o){
+  const st=o.status||"confirmed",tm=new Date(o.at),hh=String(tm.getHours()).padStart(2,"0")+":"+String(tm.getMinutes()).padStart(2,"0");
+  const reply=st==="confirmed"&&o.waReplied?t("waYes"):st==="change"?t("waNo"):"";
+  return `<section class="wa" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${iWa}${t("waT")}</h2><p>${t("waS",{p:esc(o.phone)})}</p></div>
+    <div class="wa-chat" role="log" aria-label="WhatsApp">
+      <div class="wa-from">${kmark(20)}<b>${t("waFrom")}</b></div>
+      <div class="bub in"><p>${esc(waText(o))}</p><span class="tm">${hh}</span>
+        ${st==="pending"?`<div class="wa-btns"><button type="button" data-wa="yes">${t("waYes")}</button><button type="button" data-wa="no">${t("waNo")}</button></div>`:""}</div>
+      ${reply?`<div class="bub out"><p>${reply}</p><span class="tm">${hh}</span></div><div class="bub in"><p>${st==="change"?t("waChg"):t("waOk",{no:o.no})}</p><span class="tm">${hh}</span></div>`:""}
+    </div><p class="demo">${t("waDemo")}</p></section>`;
+}
 function vDone(){
   const o=S.order;
   return `<div class="view"><div class="center">
@@ -1205,6 +1289,7 @@ function vDone(){
     <p>${t("ordNo")}</p><span class="ordno">${o.no}</span>
     <p>${t(o.gift?"doneSGift":"doneS",{t:eur(o.total)})}</p></div>
     <div class="recap">
+      ${waBlock(o)}
       ${!S.user?`<section class="offer" aria-labelledby="h-offer"><h2 id="h-offer">${t("offerT")}</h2><p>${t("offerS")}</p><button class="btn p" type="button" data-mkacc>${t("offerB")}</button></section>`:""}
       <section aria-labelledby="h-next"><h2 id="h-next">${t("nextT")}</h2><ol class="next">${L().nx.map(x=>`<li>${x}</li>`).join("")}</ol></section>
       <section aria-labelledby="h-to"><h2 id="h-to">${t("deliverTo")}</h2><p>${esc(o.gift?o.rName:o.name)}<br>${esc(o.addr)}, ${esc(o.city)}, ${L().cCountry[o.country]}<br>${esc(o.gift?o.rPhone:o.phone)}</p><p class="cnt" style="margin-top:8px">${whenText(o)}</p></section>
@@ -1220,7 +1305,7 @@ function vAccount(){
     <div class="acc-h"><div><h1>${u.name?t("hi",{n:esc(u.name.split(/\s+/)[0])}):t("hiAnon")}</h1><p class="cnt">${esc(u.phone)} · <span class="good">${t("verified")}</span></p></div>
       <button class="btn g" type="button" data-logout>${t("logout")}</button></div>
     <section class="panel" aria-labelledby="h-ord"><h2 id="h-ord">${t("myOrders")}</h2>
-      ${mine.length?mine.slice().reverse().map(o=>`<div class="ord"><b>${o.no}</b><span class="pill">${t("st")}</span><span class="cnt">${fmtDate(new Date(o.at))} · ${tn("items",o.items.reduce((a,i)=>a+i.qty,0))}${o.gift?" · "+esc(o.rName):""}</span><b style="justify-self:end;font-variant-numeric:tabular-nums">${eur(o.total)}</b></div>`).join(""):`<p class="cnt">${t("noOrders")}</p>`}
+      ${mine.length?mine.slice().reverse().map(o=>`<div class="ord"><b>${o.no}</b>${stPill(o)}<span class="cnt">${fmtDate(new Date(o.at))} · ${tn("items",o.items.reduce((a,i)=>a+i.qty,0))}${o.gift?" · "+esc(o.rName):""}</span><b style="justify-self:end;font-variant-numeric:tabular-nums">${eur(o.total)}</b></div>`).join(""):`<p class="cnt">${t("noOrders")}</p>`}
     </section>
     <div class="acc-2">
       <section class="panel" aria-labelledby="h-adr"><h2 id="h-adr">${t("addrT")}</h2>${u.addr?`<p>${esc(u.addr)}, ${esc(u.city)}, ${L().cCountry[u.country||"XK"]}</p>`:`<p class="cnt">${t("noAddr")}</p>`}</section>
@@ -1536,7 +1621,7 @@ function toggleFav(id){
 function placeOrder(){
   const f=S.form,s=sub(),sh=shipCost(s),m=method();
   S.order={no:"KS-"+String(Date.now()).slice(-6),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
-    country:f.country,city:f.city,addr:f.addr,method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineName(i)})),ship:sh,total:s+sh};
+    country:f.country,city:f.city,addr:f.addr,method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineName(i)})),ship:sh,total:s+sh,status:"pending",lang:S.lang};
   S.orders.push(S.order);
   if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
   S.cart=[];S.code="";S.guest=false;save();updCount();go("#done");
@@ -1544,6 +1629,9 @@ function placeOrder(){
 
 /* ================= Olaylar ================= */
 document.addEventListener("click",e=>{
+  const chb=e.target.closest("[data-ch]");if(chb){S.form.ch=chb.dataset.ch;document.querySelectorAll("[data-ch]").forEach(x=>x.setAttribute("aria-checked",x.dataset.ch===S.form.ch));return}
+  if(e.target.closest("#altch")){S.form.ch=S.form.ch==="sms"?"wa":"sms";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
+  const wb=e.target.closest("[data-wa]");if(wb&&S.order){S.order.status=wb.dataset.wa==="yes"?"confirmed":"change";S.order.waReplied=true;const ix=S.orders.findIndex(x=>x.no===S.order.no);if(ix>=0)S.orders[ix]=S.order;save();route({keepFocus:true});document.getElementById("h-wa")?.focus();return}
   const fb=e.target.closest("[data-fav]");if(fb){e.preventDefault();toggleFav(fb.dataset.fav);return}
   const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);addCfg(tp.id,{...clone(tp.cfg),msg:""});toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart");return}
   const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();route({keepFocus:true,keepQ:true});lb.focus();return}
@@ -1575,12 +1663,13 @@ const readForm=()=>{const f=S.form;for(const k of ["name","phone","rName","rPhon
   const pp=document.getElementById("phonePre");if(pp)f.pre=pp.value;const rp=document.getElementById("rPhonePre");if(rp)f.rPre=rp.value};
 document.addEventListener("change",e=>{
   const id=e.target.id;
+  if(e.target.classList&&e.target.classList.contains("pre")){const inp=document.getElementById(id.replace(/Pre$/,""));if(inp)inp.placeholder=phOf(e.target.value).ex}
   if(id==="sort"){S.sort=e.target.value;route({keepFocus:true});document.getElementById("sort")?.focus();return}
   if(id==="bFl"&&S.b){S.b.cfg.fl=e.target.checked;bRefresh(false);return}
   if(e.target.closest("#co")){readForm();const f=S.form;
     if(id==="gift"){f.gift=e.target.checked;route({keepFocus:true});document.getElementById("gift")?.focus();return}
     if(id==="hide"){f.hide=e.target.checked;return}
-    if(id==="country"){f.country=e.target.value;f.city="";f.method="";route({keepFocus:true});document.getElementById("country")?.focus();return}
+    if(id==="country"){f.country=e.target.value;f.city="";f.method="";if(!f.rPhone)f.rPre=f.country;route({keepFocus:true});document.getElementById("country")?.focus();return}
     if(id==="city"&&f.country==="XK"){f.method="";route({keepFocus:true});document.getElementById("city")?.focus();return}
     if(e.target.name==="m"){f.method=e.target.value;route({keepFocus:true});app.querySelector(`input[name="m"][value="${f.method}"]`)?.focus();return}
     if(id==="wDay"){f.day=+e.target.value;route({keepFocus:true});document.getElementById("wDay")?.focus();return}

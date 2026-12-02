@@ -33,15 +33,20 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
 - Veri modeli baştan **satıcı** alanıyla kurulacak (Faz 2'de çiçekçiler satıcı olacak).
 
 ## Kararlar (01.12.2026)
-- **Teslimat:** Wolt'un olduğu şehirlerde Wolt (şu an Priştine ve Ferizaj; şehir listesi admin'den), Kosova'nın diğer şehirleri kuryeyle 1–3 gün, Balkanlar (Arnavutluk, Kuzey Makedonya, Karadağ) 3–5 gün.
+- **Teslimat:** Wolt'un olduğu şehirlerde Wolt (şu an Priştine ve Ferizaj; şehir listesi admin'den), Kosova'nın diğer şehirleri kuryeyle 1–3 gün, Balkanlar (Arnavutluk, Kuzey Makedonya, Karadağ, Sırbistan) 3–5 gün.
 - **Ödeme:** şimdilik kapıda ödeme; banka API'leri gelince kart. Kart seçeneği "yakında" olarak görünüyor.
 - **Lansman alanı:** Priştine + büyük şehirler.
 - **Renk dili:** hediye dünyası (bordo, şampanya, altın). Ayrıntı `DESIGN.md`.
 - **Oluşturucu:** hazır şablon + düzenle. Boş başlangıç da mümkün ("Krijo tabakanë").
+
+- **Doğrulama (02.12.2026):** telefon kodu varsayılan olarak WhatsApp ile, istenirse SMS. 21 ülke kodu (Kosova, Balkanlar, Türkiye, diaspora ülkeleri), her biri kendi numara kuralıyla.
+- **Sipariş onayı:** sipariş oluşunca müşteriye WhatsApp'tan özet + "Po, e konfirmoj / Dua të ndryshoj" düğmeleri. Onaylanan sipariş hazırlanır; "değiştir" diyene ekip 15 dakika içinde döner. Hesabımda durum: Pret konfirmimin → Në përgatitje / Do të të telefonojmë.
 
 ## Hâlâ açık
 1. **Hediyede kapıda ödeme:** prototipte gönderici uyarılıyor ("ödemeyi alıcı yapar"). Diaspora (Almanya, İsviçre vb.) büyük müşteri kitlesi olabilir ve nakit ödeyemez; kart ödemesi bu yüzden öncelikli olmalı.
 2. **Wolt Drive:** Kosova'da mağaza teslimat API'sinin açık olup olmadığı ve Wolt kuryesinin nakit tahsil edip edemediği Wolt'tan teyit edilmeli. API, teklif vermeden önce adresin teslimat alanında ve çalışma saatinde olduğunu kontrol etmeyi gerektiriyor.
 3. **Balkanlar'a gıda gönderimi:** gümrük ve gıda belgeleri; para birimleri (ALL, MKD) ve fiyatlar.
 4. **Gıda mevzuatı:** Kosova'da AUV kaydı/izni gerekebilir; doğrulanmadı.
-5. **Fiyatlar ve kargo ücretleri prototipte örnek:** tepsi 10–24 €, bölme 3–5,50 €, çiçek 2,50 €, Wolt 2,50 €, kurye 2 € (30 € üstü bedava), Balkan 6 €.
+5. **WhatsApp Business API (Meta Cloud API):** doğrulanmış işletme hesabı, onaylı mesaj şablonları (kod için "authentication", sipariş onayı için düğmeli "utility" şablonu) ve mesaj başı ücret gerekir. SMS yedeği için ayrı bir SMS sağlayıcısı gerekir.
+6. **Sırbistan'a gönderim:** Kosova–Sırbistan arasında gümrük ve ticaret kısıtlamaları zaman zaman değişiyor; kurye ve gıda belgeleri ayrıca teyit edilmeli. Sırbistan'ın para birimi dinar (RSD).
+7. **Fiyatlar ve kargo ücretleri prototipte örnek:** tepsi 10–24 €, bölme 3–5,50 €, çiçek 2,50 €, Wolt 2,50 €, kurye 2 € (30 € üstü bedava), Balkan 6 €.
