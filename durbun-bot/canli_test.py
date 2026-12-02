@@ -48,7 +48,7 @@ _EK = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf", "mustafa") else ""
 STATE_FILE = HERE / f"canli_state{_EK}.json"
 TRADES_FILE = HERE / f"canli_islemler{_EK}.csv"
 FIELDS = ["sembol", "yon", "durbun_zamani", "giris_zamani", "giris", "stop", "hedef",
-          "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "formasyon", "kurulum"]
+          "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "formasyon", "kurulum", "ml", "ozellik"]
 AD = {"durbun": "dürbün", "nal": "at nalı"}
 # Dürbün zaman dilimi : ChoCh / geri test zaman dilimi
 DEFAULT_LTF_MAP = {"1h": "5m", "2h": "15m", "4h": "15m", "6h": "30m", "8h": "30m",
@@ -146,6 +146,7 @@ class Cfg:
         self.kutu_kalite_tf: set = set()
         self.notify_plan = False
         self.mus_hacim = 0.0
+        self.mus_ml = False
         self.mus_btc_long = False
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         self.coin_max = int(os.getenv("COIN_MAX", "1"))  # aynı coinde aynı anda en fazla açık işlem
@@ -290,6 +291,8 @@ class Cfg:
             # hacim şartı: kırılım (tetik) mumunun hacmi son 96 confirme mumunun ortalamasının en az bu katı.
             # Geri test (gerçek zamanlı sayım): hacimsiz kırılımlar (<1x) en kötü grup (-0.03R); >=1.5x biraz daha iyi
             self.mus_hacim = float(os.getenv("MUSTAFA_HACIM", "1.5"))
+            # makine öğrenmesi filtresi: sadece modelin en iyi %30'a koyduğu kurulumlar (mustafa_ml.py)
+            self.mus_ml = os.getenv("MUSTAFA_ML", "1") == "1"
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
             # 1w -> 4h); 15m = hepsi 15 dk. Dokunuş/tetik/geri test süreleri confirme mumu sayısıyla ölçülür.
             # Geri test (ilk 100 / yeni 100 coin, TP 1/2/3R): 6h-1d çakışmaları 1h confirme ile +0.07/+0.07R,
@@ -596,7 +599,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             + _mus_tps(s, cfg, s.H) +
             f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
             f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi"
-            + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "") + "\n"
+            + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
+            + (f" · 🤖 ML puanı {rec['ml']}/100" if rec.get("ml") is not None else "") + "\n"
             f"⏱ {24 * data.INTERVAL_MS.get(rec.get('ltf', '15m'), 900_000) // 3_600_000} saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
             f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
@@ -915,7 +919,7 @@ class Live:
                     hc = topla(m15, step)
                 else:
                     step = data.INTERVAL_MS[tf]
-                    hc = data.fetch("binance", symbol, tf, limit=min(250, 120 * 3_600_000 // step + 8))
+                    hc = data.fetch("binance", symbol, tf, limit=max(30, min(250, 120 * 3_600_000 // step + 8)))
                 for i in range(3, len(hc)):
                     w = hc[i - 3:i + 1]
                     for ad, sig in (("durbun", detect(w, strict_wicks=self.cfg.strict)), ("nal", detect_nal(w))):
@@ -926,7 +930,9 @@ class Live:
                             a_, u_ = nal_box(sig)
                         else:
                             a_, u_ = (lo, sig.line) if sig.direction == "UP" else (sig.line, hi)
-                        forms.append((w[-1].time + step, tf, sig.direction, a_, u_, ad))
+                        ort = (sum(q.volume for q in hc[i - 23:i - 3]) / 20) if i >= 23 else 0
+                        hv = (hc[i].volume / ort) if ort > 0 else float("nan")  # formasyon mumu hacmi / önceki 20
+                        forms.append((w[-1].time + step, tf, sig.direction, a_, u_, ad, hv))
         except Exception as e:
             with self._lock:
                 self._errors.append(f"{symbol} mustafa: {str(e)[:120]}")
@@ -938,9 +944,9 @@ class Live:
             mt = self.st.setdefault("mus_tetik", {})
             kullanilan = self.st.setdefault("mus_kullanilan", {})
             for a in range(len(forms)):
-                ta, tfa, da, la, ua, fa = forms[a]
+                ta, tfa, da, la, ua, fa, hva = forms[a]
                 for b in range(a + 1, len(forms)):
-                    tb, tfb, db, lb, ub, fb = forms[b]
+                    tb, tfb, db, lb, ub, fb, hvb = forms[b]
                     if tb - ta > 72 * 3_600_000:
                         break
                     if tfb == tfa or db != da or da not in self.cfg.directions:
@@ -961,11 +967,48 @@ class Live:
                               height=zu - zl, line=zu if up else zl)
                     self.st["setups"][key] = {
                         "symbol": symbol, "htf": f"{tfa}+{tfb}", "ltf": cf, "formasyon": fb, "tfler": f"{tfa}+{tfb}",
-                        "ilk": f"{symbol}:{tfa}:{ta}",
+                        "ilk": f"{symbol}:{tfa}:{ta}", "ta": ta, "hv_a": hva, "hv_b": hvb,
                         "durbun": tb, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s bölge %s-%s (%s+%s)", symbol, da, fmt(zl), fmt(zu), tfa, tfb)
                     yeni += 1
         return yeni, 0, 0
+
+    def _ml(self):
+        if not hasattr(self, "_ml_p"):
+            from mustafa_ml import Puanlayici
+            self._ml_p = Puanlayici()
+            if self._ml_p.hazir:
+                log.info("ML filtresi açık (eşik: en iyi %%%d)", int(100 * self._ml_p.meta["ust_oran"]))
+            else:
+                log.warning("ML filtresi kapalı (lightgbm ya da model dosyası yok): %s", self._ml_p.hata)
+        return self._ml_p
+
+    def _ml_ozellik(self, rec: dict, s: Setup, tt: int) -> dict:
+        """mustafa_ml.OZ ile aynı özellikler (geri testteki tanımlar)."""
+        from mustafa_ml import TFK
+        up = s.up
+        tfs = rec.get("tfler", "").split("+")
+        coin_ayni = float("nan")
+        try:  # coinin 4h trendi: kapanış EMA50'nin doğru tarafında ve EMA50 10 mumda aynı yönde
+            c4 = data.fetch("binance", rec["symbol"], "4h", limit=300)
+            e, a_, es = c4[0].close, 2 / 51, []
+            for c in c4:
+                e = e + a_ * (c.close - e)
+                es.append(e)
+            coin_ayni = int((c4[-1].close > es[-1] and es[-1] > es[-11]) if up else
+                            (c4[-1].close < es[-1] and es[-1] < es[-11]))
+        except Exception as ex:  # noqa: BLE001
+            log.debug("%s 4h trend alınamadı: %s", rec["symbol"], ex)
+        btc = getattr(self, "_btc_up", None)
+        hva, hvb = rec.get("hv_a"), rec.get("hv_b")
+        hvs = [x for x in (hva, hvb) if x is not None and x == x]
+        t = datetime.fromtimestamp(tt / 1000, tz=timezone.utc)
+        return {"yon": 1 if up else -1, "tf_kucuk": min(TFK.get(x, 9) for x in tfs), "tf_buyuk": max(TFK.get(x, 9) for x in tfs),
+                "cf1h": int(rec.get("ltf") != "15m"), "risk": abs(s.H - s.stop) / s.H,
+                "btc_ayni": float("nan") if btc is None else int(btc == up), "coin_ayni": coin_ayni,
+                "yas": (tt - s.start) / 3.6e6, "ara": (s.start - rec.get("ta", s.start)) / 3.6e6,
+                "saat": t.hour, "gun": t.weekday(), "hv_form": max(hvs) if hvs else float("nan"),
+                "hv_tetik": rec.get("hacim", float("nan"))}
 
     def _mus_ilk_kullanildi(self, key: str, rec: dict) -> None:
         """Bu kurulumun ilk formasyonu tetiklendi: aynı formasyonla kurulmuş diğer (henüz emir verilmemiş)
@@ -1190,6 +1233,14 @@ class Live:
                             log.info("%s: kırılım mumu hacmi %.1fx (< %.1fx), emir verilmedi", key, oran, cfg.mus_hacim)
                             del self.st["setups"][key]
                             return
+                    if cfg.mus_ml and self._ml().hazir:
+                        oz = self._ml_ozellik(rec, s, tt)
+                        r_tah, yuzde = self._ml().puan(oz)
+                        rec["oz"], rec["ml"] = oz, yuzde
+                        if r_tah < self._ml().meta["esik"]:
+                            log.info("%s: ML puanı %d (tahmini %.3fR < eşik), emir verilmedi", key, yuzde, r_tah)
+                            del self.st["setups"][key]
+                            return
                 if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
                     neden = too_tight(rec["symbol"], s.H, s.stop, cfg.min_risk)
                     if neden:
@@ -1339,7 +1390,8 @@ class Live:
                 w.writerow(FIELDS)
             w.writerow([rec["symbol"], s.direction, self.cfg.when(rec["durbun"]), self.cfg.when(s.entry_time),
                         s.entry, s.stop, s.target, round(risk_pct(s), 2), s.stage, round(s.r, 3),
-                        self.cfg.when(s.exit_time), rec["htf"], rec.get("formasyon", "durbun"), rec.get("key", "")])
+                        self.cfg.when(s.exit_time), rec["htf"], rec.get("formasyon", "durbun"), rec.get("key", ""),
+                        rec.get("ml", ""), json.dumps(rec.get("oz", {}))])
 
     def tick(self) -> None:
         self.scan()

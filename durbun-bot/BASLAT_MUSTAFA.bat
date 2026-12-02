@@ -9,6 +9,7 @@ if not exist .env (
   exit /b 1
 )
 set MODEL=mustafa
+%PY% -c "import lightgbm" >nul 2>&1 || (echo Makine ogrenmesi paketi kuruluyor... & %PY% -m pip install --quiet --disable-pip-version-check lightgbm)
 echo MUSTAFA modeli (cakisma + kirilim) calisiyor. Bu pencereyi KAPATMAYIN.
 echo.
 %PY% canli_test.py
