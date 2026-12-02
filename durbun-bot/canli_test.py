@@ -48,7 +48,7 @@ _EK = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf", "mustafa") else ""
 STATE_FILE = HERE / f"canli_state{_EK}.json"
 TRADES_FILE = HERE / f"canli_islemler{_EK}.csv"
 FIELDS = ["sembol", "yon", "durbun_zamani", "giris_zamani", "giris", "stop", "hedef",
-          "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "formasyon"]
+          "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "formasyon", "kurulum"]
 AD = {"durbun": "dürbün", "nal": "at nalı"}
 # Dürbün zaman dilimi : ChoCh / geri test zaman dilimi
 DEFAULT_LTF_MAP = {"1h": "5m", "2h": "15m", "4h": "15m", "6h": "30m", "8h": "30m",
@@ -147,6 +147,7 @@ class Cfg:
         self.notify_plan = False
         self.mus_btc_long = False
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
+        self.coin_max = int(os.getenv("COIN_MAX", "1"))  # aynı coinde aynı anda en fazla açık işlem
         # pozisyon büyüklüğü: KASA (USDT) verilirse giriş mesajına işlem başı RISK_YUZDE riskle miktar yazılır
         self.kasa = float(os.getenv("KASA", "0") or 0)
         self.risk_yuzde = float(os.getenv("RISK_YUZDE", "1"))       # aynı anda en fazla açık pozisyon
@@ -261,6 +262,10 @@ class Cfg:
             # çıkış: mustafa = TP 1/2/3R üçte bir (varsayılan), bot = tek TP 0.5R (gruptaki kripto botu gibi,
             # başarı ~%71 ama işlem başı ~+0.03R)
             self.mus_cikis = os.getenv("MUSTAFA_CIKIS", "mustafa").lower()
+            # geri test aynı coinde üst üste sinyallere izin veriyordu; tek işlem sınırı sinyallerin ~%58'ini
+            # atlatıyordu (atlananlar ortalamada daha iyiydi). Mustafa modelinde coin başına 3, toplam 60.
+            self.coin_max = int(os.getenv("COIN_MAX", "3"))
+            self.max_acik = int(os.getenv("MAX_ACIK", "60"))
             self.p.hedefler = (0.5,) if self.mus_cikis == "bot" else \
                 tuple(float(x) for x in os.getenv("HEDEFLER", "1,2,3").split(","))
             self.p.tp_r = max(self.p.hedefler)
@@ -331,6 +336,8 @@ def save_state(st: dict) -> None:
     st["used_choch"] = st["used_choch"][-5000:]
     old = now_ms() - 30 * 86_400_000
     st["seen"] = {k: v for k, v in st["seen"].items() if v > old}
+    if "mus_kullanilan" in st:
+        st["mus_kullanilan"] = {k: v for k, v in st["mus_kullanilan"].items() if v > old}
     tmp = STATE_FILE.with_suffix(".tmp")  # yarım yazılmış dosya kalmasın (elektrik/çökme)
     tmp.write_text(json.dumps(st, indent=1))
     os.replace(tmp, STATE_FILE)
@@ -924,6 +931,7 @@ class Live:
         yeni = 0
         with self._lock:
             mt = self.st.setdefault("mus_tetik", {})
+            kullanilan = self.st.setdefault("mus_kullanilan", {})
             for a in range(len(forms)):
                 ta, tfa, da, la, ua, fa = forms[a]
                 for b in range(a + 1, len(forms)):
@@ -934,9 +942,10 @@ class Live:
                         continue
                     zl, zu = max(la, lb), min(ua, ub)
                     cf = mus_conf_tf(tfa, tfb, self.cfg.mus_conf)
-                    # son tetikten önce kurulan bölgeler geçersiz (aynı hareketi ikinci kez saymamak için);
-                    # 15m ve 1h confirmeli kurulumlar birbirini engellemez (ayrı sayılır)
-                    if zu <= zl or simdi - tb > 192 * data.INTERVAL_MS[cf] or tb <= mt.get(f"{symbol}:{cf}", 0):
+                    # geri testle aynı: son tetikten önce kurulan bölgeler geçersiz; bir kez tetiklenmiş
+                    # formasyon (çiftin ilki) başka çiftlerde tekrar kullanılmaz (aynı hareket iki kez sayılmasın)
+                    if (zu <= zl or simdi - tb > 192 * data.INTERVAL_MS[cf] or tb <= mt.get(symbol, 0)
+                            or f"{symbol}:{tfa}:{ta}" in kullanilan):
                         continue
                     key = f"mus:{symbol}:{tb}:{tfa}:{tfb}"
                     if key in self.st["seen"]:
@@ -947,10 +956,23 @@ class Live:
                               height=zu - zl, line=zu if up else zl)
                     self.st["setups"][key] = {
                         "symbol": symbol, "htf": f"{tfa}+{tfb}", "ltf": cf, "formasyon": fb, "tfler": f"{tfa}+{tfb}",
+                        "ilk": f"{symbol}:{tfa}:{ta}",
                         "durbun": tb, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s bölge %s-%s (%s+%s)", symbol, da, fmt(zl), fmt(zu), tfa, tfb)
                     yeni += 1
         return yeni, 0, 0
+
+    def _mus_ilk_kullanildi(self, key: str, rec: dict) -> None:
+        """Bu kurulumun ilk formasyonu tetiklendi: aynı formasyonla kurulmuş diğer (henüz emir verilmemiş)
+        kurulumlar silinir ve bu formasyon yeni çiftlerde kullanılmaz (geri testteki gibi)."""
+        ilk = rec.get("ilk")
+        if not ilk:
+            return
+        self.st.setdefault("mus_kullanilan", {})[ilk] = now_ms()
+        for k2 in [k for k, r in self.st["setups"].items()
+                   if k != key and r.get("ilk") == ilk and "emir" not in r["notified"]
+                   and r["setup"].get("stage") != POZISYONDA]:
+            del self.st["setups"][k2]
 
     def _scan_symbol(self, symbol: str, htf: str):
         """(yeni dürbün, yeni at nalı, kutuya dönen) sayıları."""
@@ -1083,6 +1105,8 @@ class Live:
         with ThreadPoolExecutor(self.cfg.workers) as ex:
             got = dict(zip(need, ex.map(lambda j: self._fetch_ltf(*j), need)))
         for key, rec in items:
+            if key not in self.st["setups"]:
+                continue  # bu turda başka bir kurulum tarafından silindi
             candles = got.get((rec["symbol"], rec["ltf"]))
             if candles is None:
                 continue
@@ -1123,9 +1147,10 @@ class Live:
                     if cfg.notify_plan:
                         self.tg.send(msg_mustafa_plan(rec, s, cfg))
                 tt = s.extra.get("tetik")
-                tkey = f"{rec['symbol']}:{rec['ltf']}"
+                tkey = rec["symbol"]
                 onceki = self.st.setdefault("mus_tetik", {}).get(tkey, 0)
-                if "emir" not in rec["notified"] and (s.start <= onceki or (tt and tt <= onceki)):
+                if "emir" not in rec["notified"] and (s.start <= onceki or (tt and tt <= onceki)
+                                                       or rec.get("ilk") in self.st.get("mus_kullanilan", {})):
                     log.info("%s: aynı coinde başka bir bölge zaten tetiklendi, atlandı", key)
                     del self.st["setups"][key]
                     return
@@ -1133,18 +1158,25 @@ class Live:
                         and s.up and cfg.mus_btc_long and not getattr(self, "_btc_up", False)):
                     log.info("%s: BTC düşüşte (4h EMA200 altı), long emri verilmedi", key)
                     self.st["mus_tetik"][tkey] = tt
+                    self._mus_ilk_kullanildi(key, rec)
                     del self.st["setups"][key]
                     return
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]:
                     acik = [r for k2, r in self.st["setups"].items()
                             if k2 != key and r["setup"].get("stage") == POZISYONDA]
-                    if any(r["symbol"] == rec["symbol"] for r in acik) or len(acik) >= cfg.max_acik:
+                    if sum(r["symbol"] == rec["symbol"] for r in acik) >= cfg.coin_max or len(acik) >= cfg.max_acik:
                         log.info("%s: açık işlem sınırı / aynı coinde açık işlem, emir verilmedi", key)
+                        self.st["atlanan"] = self.st.get("atlanan", 0) + 1
+                        self._mus_ilk_kullanildi(key, rec)
                         self.st["mus_tetik"][tkey] = tt
                         del self.st["setups"][key]
                         return
-                if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
+                if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "tetik" not in rec["notified"]:
+                    # tetik görüldü (emir aynı mumda dolmuş da olabilir): aynı hareket başka bölgeden sayılmasın
+                    rec["notified"].append("tetik")
                     self.st["mus_tetik"][tkey] = tt
+                    self._mus_ilk_kullanildi(key, rec)
+                if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
                     neden = too_tight(rec["symbol"], s.H, s.stop, cfg.min_risk)
                     if neden:
                         log.info("%s atlandı: %s", key, neden)
@@ -1227,12 +1259,14 @@ class Live:
                     return
                 acik = [r for k2, r in self.st["setups"].items()
                         if k2 != key and r["setup"].get("stage") == POZISYONDA]
-                if any(r["symbol"] == rec["symbol"] for r in acik):
-                    log.info("%s: %s'de zaten açık işlem var, atlandı", key, rec["symbol"])
+                if sum(r["symbol"] == rec["symbol"] for r in acik) >= cfg.coin_max:
+                    log.info("%s: %s'de en fazla %d açık işlem sınırı, atlandı", key, rec["symbol"], cfg.coin_max)
+                    self.st["atlanan"] = self.st.get("atlanan", 0) + 1
                     del self.st["setups"][key]
                     return
                 if len(acik) >= cfg.max_acik:
                     log.info("%s: en fazla %d açık işlem sınırı, atlandı", key, cfg.max_acik)
+                    self.st["atlanan"] = self.st.get("atlanan", 0) + 1
                     del self.st["setups"][key]
                     return
                 self.tg.send(msg_entry(rec, s, cfg) + boyut_satiri(s, cfg))
@@ -1276,6 +1310,7 @@ class Live:
                 close_trade(s, SURE, m[-1].close, m[-1].time, p)
 
         if s.stage in (HEDEF, STOP, SURE, "KAYDIRMA") or s.stage.startswith("TP"):
+            rec["key"] = key
             self._record(rec, s)
             self.tg.send(msg_result(rec, s, cfg))
             del self.st["setups"][key]
@@ -1290,7 +1325,7 @@ class Live:
                 w.writerow(FIELDS)
             w.writerow([rec["symbol"], s.direction, self.cfg.when(rec["durbun"]), self.cfg.when(s.entry_time),
                         s.entry, s.stop, s.target, round(risk_pct(s), 2), s.stage, round(s.r, 3),
-                        self.cfg.when(s.exit_time), rec["htf"], rec.get("formasyon", "durbun")])
+                        self.cfg.when(s.exit_time), rec["htf"], rec.get("formasyon", "durbun"), rec.get("key", "")])
 
     def tick(self) -> None:
         self.scan()
@@ -1316,7 +1351,10 @@ class Live:
         top = sum(float(r["r"]) for r in rows)
         self.tg.send(f"🗓 <b>Günlük özet {dun}</b> · {MODEL_ADI or 'kalite'} modeli\n"
                      f"Kapanan {len(rows)} işlem, toplam <b>{top:+.2f}R</b>\n{satir}"
-                     f"Açık işlemler ({len(acik)}): {acik_txt}\n📊 {stats_line()}")
+                     f"Açık işlemler ({len(acik)}): {acik_txt}\n"
+                     + (f"⚠️ Açık işlem sınırı yüzünden atlanan sinyal: {self.st.get('atlanan', 0)}\n" if self.st.get("atlanan") else "")
+                     + f"📊 {stats_line()}")
+        self.st["atlanan"] = 0
 
     def summary(self) -> str:
         by = {}
