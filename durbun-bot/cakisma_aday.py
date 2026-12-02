@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, str(Path(__file__).parent))
 from pattern import Candle, detect, detect_nal, nal_box
 FEE = 0.001; M = 900_000
-AGG = dict(open="first", high="max", low="min", close="last")
+AGG = dict(open="first", high="max", low="min", close="last", volume="sum")
 import os
 TFS = {"1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 43200_000, "1D": 86400_000}
 if os.getenv("TFS"): TFS = {k: {"30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 43200_000, "1D": 86400_000}[k] for k in os.getenv("TFS").split(",")}
@@ -58,12 +58,14 @@ def coin(path):
     for cf in ("15min", "1h", "4h"):
         x = df if cf == "15min" else df.resample(cf).agg(AGG).dropna()
         CF[cf] = ((x.index.astype("int64") // 10**6).values, x.open.values, x.high.values, x.low.values, x.close.values)
+        vv = x.volume.values; CFV = globals().setdefault("CFV", {}); CFV[cf] = (vv, pd.Series(vv).rolling(96).mean().shift(1).values)
     t, o, h, l, c = CF["15min"]
     n = len(c)
     forms = []
     for tf, step in TFS.items():
         x = df.resample(tf).agg(AGG).dropna()
         T = (x.index.astype("int64") // 10**6).values
+        V_ = x.volume.values; Vort = pd.Series(V_).rolling(20).mean().shift(4).values  # formasyondan önceki 20 mum
         cs = [Candle(int(T[i]), r.open, r.high, r.low, r.close) for i, (_, r) in enumerate(x.iterrows())]
         for i in range(3, len(cs)):
             w = cs[i-3:i+1]
@@ -72,14 +74,15 @@ def coin(path):
                 lo, hi = min(q.low for q in w), max(q.high for q in w)
                 if sig in (detect_nal(w),) and detect_nal(w): a_, u_ = nal_box(sig)
                 else: a_, u_ = (lo, sig.line) if sig.direction == "UP" else (sig.line, hi)
-                forms.append((int(T[i]) + step, tf, 1 if sig.direction == "UP" else -1, a_, u_))
+                forms.append((int(T[i]) + step, tf, 1 if sig.direction == "UP" else -1, a_, u_,
+                              float(V_[i] / Vort[i]) if Vort[i] and Vort[i] > 0 else np.nan))
     forms.sort()
     rows = []; rng = np.random.default_rng(abs(hash(path.stem)) % 2**32); son_kur = -1
     for a in range(len(forms)):
-        ta, tfa, da, la, ua = forms[a]
+        ta, tfa, da, la, ua, hva = forms[a]
         b = a + 1
         while b < len(forms) and forms[b][0] - ta <= 72 * 3600_000:
-            tb, tfb, db, lb, ub = forms[b]; b += 1
+            tb, tfb, db, lb, ub, hvb = forms[b]; b += 1
             if tfb == tfa or db != da: continue
             zl, zu = max(la, lb), min(ua, ub)
             if zu <= zl: continue
@@ -121,7 +124,8 @@ def coin(path):
                 ts_ = pd.Timestamp(T_[j], unit="ms", tz="UTC")
                 bu = _btc.asof(ts_); cu = coin_up.asof(ts_); cd = coin_dn.asof(ts_)
                 ozel = dict(btc_ayni=int(bool(bu) == (d > 0)), coin_ayni=int(bool(cu) if d > 0 else bool(cd)),
-                            coin=path.stem, yon=d, stop_tipi=st_ad, tfler=f"{tfa}+{tfb}", cf=cf, tb=int(tb), ta=int(ta), tfa=tfa, tetik=int(T_[j]), giris_t=int(T_[mm]),
+                            coin=path.stem, yon=d, stop_tipi=st_ad, tfler=f"{tfa}+{tfb}", cf=cf, tb=int(tb), ta=int(ta), tfa=tfa, hv_a=round(hva, 2), hv_b=round(hvb, 2),
+                            hv_tetik=round(float(CFV[cf][0][j] / CFV[cf][1][j]), 2) if CFV[cf][1][j] and CFV[cf][1][j] > 0 else np.nan, tetik=int(T_[j]), giris_t=int(T_[mm]),
                             yil=int(pd.Timestamp(T_[mm], unit="ms").year), risk=risk / seviye)
                 rows.append(dict(form="mustafa", **ozel, **res))
                 rr = int(rng.integers(500, len(c15) - 1000)); rd = 1 if rng.random() < 0.5 else -1; re_ = df.open.values[rr]

@@ -145,6 +145,7 @@ class Cfg:
         self.kutu_ic = False
         self.kutu_kalite_tf: set = set()
         self.notify_plan = False
+        self.mus_hacim = 0.0
         self.mus_btc_long = False
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         self.coin_max = int(os.getenv("COIN_MAX", "1"))  # aynı coinde aynı anda en fazla açık işlem
@@ -286,6 +287,9 @@ class Cfg:
             # sadece 30m/45m/1h SHORT +0.11/+0.12R. 1w test edilmedi (kullanıcı isteğiyle eklendi).
             self.mus_tfs = csv("MUSTAFA_TFS", "30m,45m,1h,2h,4h,6h,12h,1d,1w")
             self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"
+            # hacim şartı: kırılım (tetik) mumunun hacmi son 96 confirme mumunun ortalamasının en az bu katı.
+            # Geri test (gerçek zamanlı sayım): hacimsiz kırılımlar (<1x) en kötü grup (-0.03R); >=1.5x biraz daha iyi
+            self.mus_hacim = float(os.getenv("MUSTAFA_HACIM", "1.5"))
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
             # 1w -> 4h); 15m = hepsi 15 dk. Dokunuş/tetik/geri test süreleri confirme mumu sayısıyla ölçülür.
             # Geri test (ilk 100 / yeni 100 coin, TP 1/2/3R): 6h-1d çakışmaları 1h confirme ile +0.07/+0.07R,
@@ -591,7 +595,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} (bölgenin {'altı' if s.up else 'üstü'})\n"
             + _mus_tps(s, cfg, s.H) +
             f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
-            f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi\n"
+            f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi"
+            + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "") + "\n"
             f"⏱ {24 * data.INTERVAL_MS.get(rec.get('ltf', '15m'), 900_000) // 3_600_000} saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
             f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
@@ -1176,6 +1181,15 @@ class Live:
                     rec["notified"].append("tetik")
                     self.st["mus_tetik"][tkey] = tt
                     self._mus_ilk_kullanildi(key, rec)
+                    if cfg.mus_hacim > 0:
+                        jj = next((i for i, c in enumerate(m) if c.time == tt), None)
+                        ort = (sum(c.volume for c in m[jj - 96:jj]) / 96) if jj is not None and jj >= 96 else 0
+                        oran = (m[jj].volume / ort) if ort > 0 else 0
+                        rec["hacim"] = round(oran, 1)
+                        if oran < cfg.mus_hacim:
+                            log.info("%s: kırılım mumu hacmi %.1fx (< %.1fx), emir verilmedi", key, oran, cfg.mus_hacim)
+                            del self.st["setups"][key]
+                            return
                 if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
                     neden = too_tight(rec["symbol"], s.H, s.stop, cfg.min_risk)
                     if neden:
