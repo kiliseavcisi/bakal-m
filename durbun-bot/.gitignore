@@ -2,3 +2,7 @@
 state.json
 canli_state.json
 canli_islemler.csv
+canli_state*.json
+canli_state*.tmp
+canli_islemler*.csv
+canli_log*.txt*

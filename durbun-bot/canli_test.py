@@ -889,11 +889,9 @@ class Live:
     def _scan_mustafa(self, symbol: str):
         """Mustafa modeli: son 120 saatte farklı TF'lerde oluşan aynı yönlü iki formasyonun kutuları
         kesişiyorsa (72 saat içinde) bölge kurulumu açılır. Coin başına tek kurulum."""
-        bekleyen = lambda: any(r["symbol"] == symbol and r["setup"].get("stage") != POZISYONDA
-                               for r in self.st["setups"].values())
-        with self._lock:
-            if bekleyen():  # coin başına tek bekleyen kurulum (açık pozisyon yeni kurulumu engellemez)
-                return 0, 0, 0
+        # Not: bekleyen kurulumlar yeni bölge aramayı ENGELLEMEZ (her bölge ayrı izlenir; aynı hareketin
+        # iki kez sayılması mus_tetik ile önlenir). Eskiden engelliyordu: uzun bekleyen bir 1h-confirmeli
+        # kurulum coinin taramasını günlerce durduruyordu (HBAR 02.12 kaçırıldı).
         forms = []
         try:
             m15 = None
@@ -1341,7 +1339,12 @@ def _dosyalar() -> None:
 def main() -> None:
     load_env()
     _dosyalar()
-    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
+    # kayıt hem pencereye hem dosyaya (canli_log_<model>.txt, 5 MB x 3 dosya): sorun olursa bu dosyayı gönder
+    from logging.handlers import RotatingFileHandler
+    dosya = RotatingFileHandler(HERE / f"canli_log{STATE_FILE.stem.replace('canli_state', '')}.txt",
+                                maxBytes=5_000_000, backupCount=2, encoding="utf-8")
+    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s",
+                        handlers=[logging.StreamHandler(), dosya])
     ap = argparse.ArgumentParser(description="Dürbün + ChoCh canlı kâğıt üstünde test")
     ap.add_argument("--rapor", action="store_true", help="kapanan işlemlerin özeti")
     ap.add_argument("--once", action="store_true", help="tek tur çalış ve çık")
