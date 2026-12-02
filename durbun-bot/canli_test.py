@@ -41,6 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
+SURUM = "2026-12-03 · ML filtresi"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(__file__).parent
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower()
@@ -1501,7 +1502,7 @@ def main() -> None:
                       f"Çözüm: pencereyi kapatıp BASLAT_MUSTAFA.bat ile yeniden aç (lightgbm kurulur).\n")
         else:
             ml_txt = "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n"
-        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MUSTAFA modeli</b> (çakışma + kırılım)\n" + ml_txt +
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MUSTAFA modeli</b> (çakışma + kırılım) · sürüm {SURUM}\n" + ml_txt +
                 f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
                 f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n"
                 f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
