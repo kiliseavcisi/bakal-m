@@ -29,10 +29,25 @@ def piyasa() -> str:
     return _PIYASA[0]
 
 
+import threading
+_KILIT = threading.Lock()
+_FREN = [0.0]  # bu zamana kadar yeni istek gönderme (Binance ağırlık sınırına yaklaşınca)
+
+
 def _get(url: str, params: dict | None = None, timeout: int = 15):
-    """İstek + Binance hız sınırı (429/418) için bekleyip bir kez daha deneme."""
+    """İstek + Binance hız sınırı: kullanılan dakikalık ağırlık (X-MBX-USED-WEIGHT-1M) sınıra yaklaşınca
+    bir sonraki dakikaya kadar beklenir; 429/418 gelirse Retry-After kadar beklenip tekrar denenir."""
     for deneme in range(3):
+        with _KILIT:
+            bekle = _FREN[0] - time.time()
+        if bekle > 0:
+            time.sleep(bekle)
         r = requests.get(url, params=params, timeout=timeout)
+        kullanilan = int(r.headers.get("X-MBX-USED-WEIGHT-1M", "0") or 0)
+        sinir = 1800 if "fapi" in url else 4500  # vadeli 2400/dk, spot 6000/dk (pay bırakıldı)
+        if kullanilan >= sinir:
+            with _KILIT:
+                _FREN[0] = max(_FREN[0], time.time() + (61 - time.time() % 60))
         if r.status_code in (429, 418) and deneme < 2:
             time.sleep(min(60, int(r.headers.get("Retry-After", "5") or 5)))
             continue
@@ -50,8 +65,8 @@ def _vadeli_dene(f_fut, f_spot):
         _FUT_HATA[0] = 0
         return out
     except requests.HTTPError as e:
-        if e.response is not None and e.response.status_code == 400:
-            raise  # parite vadelide yok vb.: spota düşme
+        if e.response is not None and e.response.status_code in (400, 418, 429):
+            raise  # parite vadelide yok / hız sınırı: spota düşme (geçici)
         hata = e
     except requests.RequestException as e:
         hata = e

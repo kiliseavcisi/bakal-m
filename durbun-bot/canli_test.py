@@ -1165,11 +1165,20 @@ class Live:
                 log.exception("%s işlenemedi", key)
 
     def _fetch_ltf(self, symbol: str, ltf: str):
+        """Alt TF mumları. Yeni mum kapanmadıysa önceki dakikadaki veri yeniden kullanılır (Binance istek
+        sınırı: 200 coin x her dakika 1000 mum, dakikalık ağırlık sınırına yaklaşıyordu)."""
+        kova = now_ms() // data.INTERVAL_MS[ltf]
+        onbellek = self.__dict__.setdefault("_ltf_cache", {})
+        eski = onbellek.get((symbol, ltf))
+        if eski and eski[0] == kova:
+            return eski[1]
         try:
-            return data.fetch("binance", symbol, ltf, limit=1000)
+            m = data.fetch("binance", symbol, ltf, limit=300 if ltf == "1m" else 1000)
         except Exception as e:
             log.debug("%s %s alınamadı: %s", symbol, ltf, e)
-            return None
+            return eski[1] if eski else None
+        onbellek[(symbol, ltf)] = (kova, m)
+        return m
 
     def _step(self, key: str, rec: dict, m: list, m1: list | None = None) -> None:
         cfg = self.cfg
