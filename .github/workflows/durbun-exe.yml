@@ -31,6 +31,8 @@ jobs:
           "TELEGRAM_BOT_TOKEN=1:x`nTELEGRAM_CHAT_ID=1`nMODEL=mustafa`nTOP_N=3" | Set-Content .env -Encoding utf8
           $p = Start-Process .\DurbunBot.exe -ArgumentList "--motor","mustafa" -PassThru
           Start-Sleep 25
+          "--- kayit ---"; if (Test-Path canli_log_mustafa.txt) { Get-Content canli_log_mustafa.txt -Tail 25 }
+          "--- cokme ---"; if (Test-Path motor_cokme.txt) { Get-Content motor_cokme.txt }
           if (Test-Path motor_hata.txt) { Get-Content motor_hata.txt; exit 1 }
           if (-not (Test-Path canli_log_mustafa.txt)) { "kayit dosyasi yok"; exit 1 }
           Get-Content canli_log_mustafa.txt -Tail 15

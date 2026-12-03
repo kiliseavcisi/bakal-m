@@ -31,6 +31,10 @@ def motor(model: str) -> None:
     """Exe/panel kendini '--motor MODEL' ile açınca botun kendisi çalışır (pencere yok)."""
     if sys.stdout is None:  # pencere yoksa yazdırılanlar boşa gitsin (kayıt dosyası yine yazılır)
         sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    import faulthandler
+    global _cokme
+    _cokme = open(BASE / "motor_cokme.txt", "w", encoding="utf-8")  # C seviyesinde çökme olursa iz buraya
+    faulthandler.enable(_cokme)
     os.environ["MODEL"] = model
     sys.argv = [sys.argv[0]]
     os.chdir(BASE)
