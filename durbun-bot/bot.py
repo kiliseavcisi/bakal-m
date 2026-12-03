@@ -48,7 +48,7 @@ def csv(name: str, default: str = "") -> list[str]:
 ABONE_FILE = HERE / "aboneler.json"
 OFFSET_FILE = HERE / "telegram_offset.json"
 KARSILAMA = (
-    "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) Mustafa'nın yöntemine dayalı "
+    "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) Mehmet modeline (formasyon kutusu çakışması + kırılım) dayalı "
     "kurulumları otomatik tarar ve <b>kâğıt üstünde</b> test eder.\n\n"
     "Gelecek mesajlar:\n"
     "📝 limit emir (giriş, stop, TP1/2/3, ML puanı)\n"
@@ -98,8 +98,8 @@ class Telegram:
                 log.warning("Telegram: botta webhook vardı (%s), kaldırıldı; /start artık bu programa gelir.",
                             wh["url"].split("/")[2] if "//" in wh["url"] else "?")
             self._api("setMyDescription", description=(
-                "Kripto vadeli paritelerde Mustafa'nın yöntemine dayalı kurulumları (formasyon kutusu çakışması + "
-                "kırılım + pullback) otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
+                "Kripto vadeli paritelerde Mehmet modeliyle (formasyon kutusu çakışması + "
+                "kırılım + pullback) kurulumları otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
                 "Kâğıt üstünde test, yatırım tavsiyesi değildir. Başlamak için BAŞLAT'a bas."))
             self._api("setMyShortDescription", short_description="Kripto kurulum sinyalleri (kâğıt üstünde test)")
             self._api("setMyCommands", commands=[
@@ -166,6 +166,11 @@ class Telegram:
                 ek = " ŞİFRE" if sifre else ""
                 self._gonder_tek(cid, f"Mesajları almak için <code>/start{ek}</code> yaz ya da menüden /start seç.")
         OFFSET_FILE.write_text(json.dumps({"offset": offset}))
+
+    def send_sahip(self, text: str) -> None:
+        """Sadece .env'deki sahibin sohbetlerine (hesap/bakiye bilgisi abonelere gitmesin)."""
+        for cid in self.chat_ids:
+            self._gonder_tek(cid, text)
 
     def _gonder_tek(self, cid: str, text: str) -> None:
         try:

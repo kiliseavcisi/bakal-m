@@ -79,14 +79,77 @@ def sina(dosyalar):
         print(s)
 
 
+CANLI_MIN = 300  # canlı veriyle güncelleme için en az kapanan kurulum (işlem + gölge)
+
+
+def canli_veri() -> list[tuple[dict, float]]:
+    """Canlı kâğıt işlemleri + ML'nin elediği gölge kurulumlar: (özellikler, sonuç R), zaman sırasıyla."""
+    import csv
+    out = []
+    for ad in ("canli_islemler_mustafa.csv", "canli_golge_mustafa.csv"):
+        try:
+            with open(HERE / ad, encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    try:
+                        oz = json.loads(r.get("ozellik") or "{}")
+                        if oz:
+                            out.append((r.get("giris_zamani") or "", oz, float(r["r"])))
+                    except (ValueError, json.JSONDecodeError):
+                        continue
+        except FileNotFoundError:
+            pass
+    out.sort(key=lambda x: x[0])
+    return [(oz, r) for _, oz, r in out]
+
+
+def canli_guncelle(zorla: bool = False) -> str:
+    """Mevcut modeli canlı sonuçlarla ek ağaçlarla günceller. Son %30 veride (eğitimde görülmeyen)
+    yeni model eskisinden kötü seçim yaparsa KAYDETMEZ. Eski model mustafa_ml_model_yedek.txt olarak saklanır."""
+    import lightgbm as lgb
+    veri = canli_veri()
+    if len(veri) < CANLI_MIN and not zorla:
+        return f"Yeterli canlı veri yok: {len(veri)}/{CANLI_MIN} kapanan kurulum (işlem + gölge)."
+    X = np.array([[oz.get(k, np.nan) for k in OZ] for oz, _ in veri], dtype=float)
+    y = np.clip(np.array([r for _, r in veri]), -1.2, 3)
+    b = int(len(y) * 0.7)
+    meta = json.loads(META.read_text())
+    eski = model_yukle()
+    par = {k: v for k, v in PARAM.items() if k not in ("n_estimators",)}
+    par.update(objective="regression", min_child_samples=max(20, b // 20))
+    yeni = lgb.train(par, lgb.Dataset(X[:b], y[:b]), num_boost_round=60, init_model=eski, keep_training_booster=True)
+    te, yte = X[b:], y[b:]
+
+    def sec(m):
+        p = m.predict(te)
+        x = yte[p >= meta["esik"]]
+        return (float(x.mean()) if len(x) else 0.0), len(x)
+    (r_eski, n_eski), (r_yeni, n_yeni) = sec(eski), sec(yeni)
+    rapor = (f"Canlı veri {len(y)} kurulum (eğitim {b}, sınama {len(y) - b}). Sınama döneminde, tümü "
+             f"{yte.mean():+.3f}R · eski model seçimi {r_eski:+.3f}R (n={n_eski}) · yeni model {r_yeni:+.3f}R (n={n_yeni}).")
+    if n_yeni < 10 or r_yeni < r_eski:
+        return rapor + " → Yeni model daha iyi değil, KAYDEDİLMEDİ (eski model kullanılmaya devam)."
+    (HERE / "mustafa_ml_model_yedek.txt").write_bytes(MODEL.read_bytes())
+    yeni.save_model(str(MODEL))
+    meta["canli_guncelleme"] = {"n": len(y), "r_eski": r_eski, "r_yeni": r_yeni}
+    META.write_text(json.dumps(meta))
+    return rapor + " → Yeni model kaydedildi (bot yeniden başlayınca kullanılır; eski model yedekte)."
+
+
+def model_yukle(yol=None):
+    """Satır sonları Windows'ta CRLF'ye çevrilmiş olsa da modeli güvenle yükler
+    (LightGBM CRLF'li dosyada programı düşürüyordu)."""
+    import lightgbm as lgb
+    metin = Path(yol or MODEL).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    return lgb.Booster(model_str=metin)
+
+
 class Puanlayici:
     """Canlı bot için: model yoksa ya da lightgbm kurulu değilse devre dışı."""
 
     def __init__(self):
         self.hazir = False
         try:
-            import lightgbm as lgb
-            self.b = lgb.Booster(model_file=str(MODEL))
+            self.b = model_yukle()
             self.meta = json.loads(META.read_text())
             self.hazir = True
         except Exception as e:  # noqa: BLE001

@@ -41,10 +41,10 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-03 · ML filtresi"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-03 · Mehmet modeli + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
-MODEL_ADI = os.getenv("MODEL", "").strip().lower()
+MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
 _EK = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf", "mustafa") else ""
 STATE_FILE = HERE / f"canli_state{_EK}.json"
 TRADES_FILE = HERE / f"canli_islemler{_EK}.csv"
@@ -140,7 +140,7 @@ class Cfg:
         )
 
         # varsayılan: araştırmayla bulunan kalite modeli. Eski davranış için MODEL=grup
-        self.model = os.getenv("MODEL", "").strip().lower() or "kalite"
+        self.model = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa") or "kalite"
         self.min_risk = float(os.getenv("MIN_RISK", "0.004"))
         self.kalite_hacim = True
         self.kutu_ic = False
@@ -349,6 +349,18 @@ def save_state(st: dict) -> None:
     tmp = STATE_FILE.with_suffix(".tmp")  # yarım yazılmış dosya kalmasın (elektrik/çökme)
     tmp.write_text(json.dumps(st, indent=1))
     os.replace(tmp, STATE_FILE)
+
+
+class _Sessiz:
+    """Gölge kurulumlar için hiçbir şey göndermeyen Telegram."""
+
+    def send(self, text: str) -> None:
+        pass
+
+    send_sahip = send
+
+
+_SESSIZ = _Sessiz()
 
 
 def to_dict(s: Setup) -> dict:
@@ -1159,10 +1171,15 @@ class Live:
             candles = got.get((rec["symbol"], rec["ltf"]))
             if candles is None:
                 continue
+            gercek_tg = self.tg
             try:
+                if rec.get("golge"):
+                    self.tg = _SESSIZ  # gölge kurulum: Telegram'a hiçbir şey gitmez
                 self._step(key, rec, candles, got.get((rec["symbol"], "1m")))
             except Exception:
                 log.exception("%s işlenemedi", key)
+            finally:
+                self.tg = gercek_tg
 
     def _fetch_ltf(self, symbol: str, ltf: str):
         """Alt TF mumları. Yeni mum kapanmadıysa önceki dakikadaki veri yeniden kullanılır (Binance istek
@@ -1221,7 +1238,7 @@ class Live:
                     return
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]:
                     acik = [r for k2, r in self.st["setups"].items()
-                            if k2 != key and r["setup"].get("stage") == POZISYONDA]
+                            if k2 != key and r["setup"].get("stage") == POZISYONDA and not r.get("golge")]
                     if sum(r["symbol"] == rec["symbol"] for r in acik) >= cfg.coin_max or len(acik) >= cfg.max_acik:
                         log.info("%s: açık işlem sınırı / aynı coinde açık işlem, emir verilmedi", key)
                         self.st["atlanan"] = self.st.get("atlanan", 0) + 1
@@ -1248,10 +1265,13 @@ class Live:
                         r_tah, yuzde = self._ml().puan(oz)
                         rec["oz"], rec["ml"] = oz, yuzde
                         if r_tah < self._ml().meta["esik"]:
-                            log.info("%s: ML puanı %d (tahmini %.3fR < eşik), emir verilmedi", key, yuzde, r_tah)
+                            log.info("%s: ML puanı %d (tahmini %.3fR < eşik), emir verilmedi; sonucu gölge "
+                                     "kayıtta izlenecek (ML'nin öğrenmesi için)", key, yuzde, r_tah)
                             self.st["ml_elenen"] = self.st.get("ml_elenen", 0) + 1
-                            del self.st["setups"][key]
-                            return
+                            rec["golge"] = True
+                            self.tg = _SESSIZ  # bu turda da hiçbir mesaj gitmesin (update() geri alır)
+                if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"] and rec.get("golge"):
+                    rec["notified"].append("emir")  # gölge: mesaj ve borsa emri yok, sadece sonucu kaydedilir
                 if s.stage == GERI_TEST_BEKLENIYOR and "emir" not in rec["notified"]:
                     neden = too_tight(rec["symbol"], s.H, s.stop, cfg.min_risk)
                     if neden:
@@ -1260,6 +1280,9 @@ class Live:
                         return
                     rec["notified"].append("emir")
                     self.tg.send(msg_mustafa_emir(rec, s, cfg))
+                    if getattr(self, "cuzdan", None):
+                        s.extra["tps"] = [s.H + (1 if s.up else -1) * r * abs(s.H - s.stop) for r in cfg.p.hedefler]
+                        self.cuzdan.emir_ver(key, rec, s)
             elif p.model == "mtf":
                 base.stop = s.stop
                 s = mtf_entry(base, m, p)
@@ -1334,7 +1357,7 @@ class Live:
                     del self.st["setups"][key]
                     return
                 acik = [r for k2, r in self.st["setups"].items()
-                        if k2 != key and r["setup"].get("stage") == POZISYONDA]
+                        if k2 != key and r["setup"].get("stage") == POZISYONDA and not r.get("golge")]
                 if sum(r["symbol"] == rec["symbol"] for r in acik) >= cfg.coin_max:
                     log.info("%s: %s'de en fazla %d açık işlem sınırı, atlandı", key, rec["symbol"], cfg.coin_max)
                     self.st["atlanan"] = self.st.get("atlanan", 0) + 1
@@ -1354,6 +1377,8 @@ class Live:
                 log.info("%s bitti: %s", key, s.stage)
                 if ("choch" in rec["notified"] or "emir" in rec["notified"]) and cfg.notify_choch:
                     self.tg.send(msg_cancel(rec, s))
+                if getattr(self, "cuzdan", None) and not rec.get("golge"):
+                    self.cuzdan.iptal(key)
                 del self.st["setups"][key]
                 return
 
@@ -1387,6 +1412,8 @@ class Live:
 
         if s.stage in (HEDEF, STOP, SURE, "KAYDIRMA") or s.stage.startswith("TP"):
             rec["key"] = key
+            if s.stage == SURE and getattr(self, "cuzdan", None) and not rec.get("golge"):
+                self.cuzdan.sure_doldu(key)
             self._record(rec, s)
             self.tg.send(msg_result(rec, s, cfg))
             del self.st["setups"][key]
@@ -1394,8 +1421,9 @@ class Live:
         rec["setup"] = to_dict(s)
 
     def _record(self, rec: dict, s: Setup) -> None:
-        new = not TRADES_FILE.exists()
-        with open(TRADES_FILE, "a", newline="", encoding="utf-8") as f:
+        dosya = TRADES_FILE.with_name(TRADES_FILE.name.replace("islemler", "golge")) if rec.get("golge") else TRADES_FILE
+        new = not dosya.exists()
+        with open(dosya, "a", newline="", encoding="utf-8") as f:
             w = csvmod.writer(f)
             if new:
                 w.writerow(FIELDS)
@@ -1408,6 +1436,8 @@ class Live:
         self.telegram_dinle()
         self.scan()
         self.update()
+        if getattr(self, "cuzdan", None):
+            self.cuzdan.tick(self.st["setups"])
         self.gunluk_ozet()
         save_state(self.st)
 
@@ -1441,12 +1471,12 @@ class Live:
             return
         dun = datetime.fromisoformat(onceki).strftime("%d.%m")
         rows = [r for r in read_trades() if (r.get("cikis_zamani") or "").startswith(dun)]
-        acik = [r for r in self.st["setups"].values() if r["setup"].get("stage") == POZISYONDA]
+        acik = [r for r in self.st["setups"].values() if r["setup"].get("stage") == POZISYONDA and not r.get("golge")]
         satir = "".join(f"  {r['sembol']} {r.get('periyot', '')} {'LONG' if r['yon'] == 'UP' else 'SHORT'}: "
                         f"{r['sonuc']} {float(r['r']):+.2f}R\n" for r in rows) or "  kapanan işlem yok\n"
         acik_txt = ", ".join(f"{r['symbol']} {'L' if r['setup']['direction'] == 'UP' else 'S'}" for r in acik) or "yok"
         top = sum(float(r["r"]) for r in rows)
-        self.tg.send(f"🗓 <b>Günlük özet {dun}</b> · {MODEL_ADI or 'kalite'} modeli\n"
+        self.tg.send(f"🗓 <b>Günlük özet {dun}</b> · {'mehmet' if MODEL_ADI == 'mustafa' else MODEL_ADI or 'kalite'} modeli\n"
                      f"Kapanan {len(rows)} işlem, toplam <b>{top:+.2f}R</b>\n{satir}"
                      f"Açık işlemler ({len(acik)}): {acik_txt}\n"
                      + (f"⚠️ Açık işlem sınırı yüzünden atlanan sinyal: {self.st.get('atlanan', 0)}\n" if self.st.get("atlanan") else "")
@@ -1467,7 +1497,7 @@ class Live:
 def _dosyalar() -> None:
     """.env okunduktan sonra modele göre durum/işlem dosyalarını seç."""
     global MODEL_ADI, STATE_FILE, TRADES_FILE
-    MODEL_ADI = os.getenv("MODEL", "").strip().lower()
+    MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
     ek = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf", "mustafa") else ""
     STATE_FILE = HERE / f"canli_state{ek}.json"
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
@@ -1516,6 +1546,10 @@ def main() -> None:
     cfg = Cfg()
     tg = Telegram(token, chats)
     live = Live(cfg, tg, load_state())
+    if cfg.model == "mustafa":
+        import cuzdan
+        live.cuzdan = cuzdan.Uygulayici(tg, live.st)
+        tg.send_sahip(live.cuzdan.durum())
 
     if args.once:
         live.tick()
@@ -1528,10 +1562,10 @@ def main() -> None:
             ml_txt = (f"🤖 Makine öğrenmesi filtresi: <b>AÇIK</b> (sadece en iyi %{int(100 * mp.meta['ust_oran'])} kurulum, "
                       f"emir mesajında ML puanı yazar)\n" if mp.hazir else
                       f"⚠️ Makine öğrenmesi filtresi: <b>KAPALI</b> ({mp.hata[:120]}). "
-                      f"Çözüm: pencereyi kapatıp BASLAT_MUSTAFA.bat ile yeniden aç (lightgbm kurulur).\n")
+                      f"Çözüm: DurbunBot'u kapatıp yeniden aç (ya da BASLAT_MEHMET.bat; lightgbm kurulur).\n")
         else:
             ml_txt = "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n"
-        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MUSTAFA modeli</b> (çakışma + kırılım) · sürüm {SURUM}\n" + ml_txt +
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MEHMET modeli</b> (çakışma + kırılım) · sürüm {SURUM}\n" + ml_txt +
                 f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
                 f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n"
                 f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"

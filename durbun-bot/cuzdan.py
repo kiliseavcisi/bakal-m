@@ -1,0 +1,523 @@
+"""Cüzdan bağlantısı: Mehmet modelinin emirlerini Binance USDⓈ-M vadeli hesabında uygular.
+
+Modlar (.env CUZDAN_MOD):
+  kapali  : sadece kâğıt üstünde test (varsayılan)
+  demo    : Binance Demo Trading (sahte para, demo-fapi.binance.com). Önce burada dene.
+  gercek  : gerçek hesap. Panel, kâğıt test şartları sağlanmadan ya da açık onay olmadan açmaz (CUZDAN_ONAY=1).
+
+İşleyiş (her kurulum için):
+  📝 kâğıt botu limit emir verince  -> borsada aynı fiyata LIMIT emir (miktar: bakiye x CUZDAN_RISK % / stop mesafesi)
+  emir dolunca                      -> STOP_MARKET (closePosition, algo emri) + TP1/TP2/TP3 reduceOnly LIMIT (1/3'er)
+  TP1 dolunca (pozisyon küçülünce)  -> stop girişe taşınır
+  pozisyon kapanınca                -> o coindeki kalan emirler iptal
+  kâğıt botu emri iptal ederse      -> dolmamış emir iptal edilir
+Güvenlik: tek yönlü pozisyon modu, izole marj, coin başına tek pozisyon, en fazla CUZDAN_MAX_POZ pozisyon,
+günlük zarar sınırı (CUZDAN_GUNLUK_ZARAR % bakiye), gerçek modda çekim izni açık anahtar reddedilir.
+API anahtarı bu bilgisayarda Windows DPAPI ile şifreli saklanır (cuzdan_anahtar.dat); hiçbir yere gönderilmez.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import logging
+import os
+import time
+from datetime import date
+from decimal import ROUND_DOWN, Decimal
+from pathlib import Path
+from urllib.parse import urlencode
+
+import requests
+
+log = logging.getLogger("cuzdan")
+HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
+ANAHTAR_DOSYA = HERE / "cuzdan_anahtar.dat"
+URL = {"demo": "https://demo-fapi.binance.com", "gercek": "https://fapi.binance.com"}
+MOD_AD = {"kapali": "kapalı", "demo": "DEMO (sahte para)", "gercek": "GERÇEK HESAP"}
+
+
+# ---------------------------------------------------------------- anahtar saklama
+def _dpapi(veri: bytes, sifrele: bool) -> bytes:
+    """Windows'ta anahtarı kullanıcı hesabına bağlı şifreler (başka bilgisayarda/kullanıcıda açılmaz)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    tampon = ctypes.create_string_buffer(veri, len(veri))
+    giris, cikis = BLOB(len(veri), tampon), BLOB()
+    crypt = ctypes.windll.crypt32
+    f = crypt.CryptProtectData if sifrele else crypt.CryptUnprotectData
+    if not f(ctypes.byref(giris), None, None, None, None, 0, ctypes.byref(cikis)):
+        raise OSError("Anahtar şifrelenemedi/çözülemedi (DPAPI)")
+    try:
+        return ctypes.string_at(cikis.pbData, cikis.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(cikis.pbData)
+
+
+def _kapat(b: bytes) -> tuple[str, str]:
+    if os.name == "nt":
+        return "dpapi", base64.b64encode(_dpapi(b, True)).decode()
+    return "yok", base64.b64encode(b).decode()  # Windows dışı (test/sunucu): dosya izni 600
+
+
+def _ac(koruma: str, s: str) -> bytes:
+    b = base64.b64decode(s)
+    return _dpapi(b, False) if koruma == "dpapi" else b
+
+
+def _dosya() -> dict:
+    try:
+        return json.loads(ANAHTAR_DOSYA.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def anahtar_kaydet(mod: str, key: str, secret: str) -> None:
+    d = _dosya()
+    koruma, veri = _kapat(json.dumps({"key": key.strip(), "secret": secret.strip()}).encode())
+    d[mod] = {"koruma": koruma, "veri": veri, "t": int(time.time())}
+    ANAHTAR_DOSYA.write_text(json.dumps(d), encoding="utf-8")
+    try:
+        os.chmod(ANAHTAR_DOSYA, 0o600)
+    except OSError:
+        pass
+
+
+def anahtar_oku(mod: str) -> tuple[str, str] | None:
+    e = _dosya().get(mod)
+    if not e:
+        return None
+    try:
+        j = json.loads(_ac(e["koruma"], e["veri"]))
+        return j["key"], j["secret"]
+    except Exception as ex:  # noqa: BLE001
+        log.warning("Cüzdan anahtarı okunamadı (%s): %s", mod, ex)
+        return None
+
+
+def anahtar_sil(mod: str) -> None:
+    d = _dosya()
+    d.pop(mod, None)
+    ANAHTAR_DOSYA.write_text(json.dumps(d), encoding="utf-8")
+
+
+def anahtar_maske(mod: str) -> str:
+    a = anahtar_oku(mod)
+    return f"{a[0][:4]}…{a[0][-4:]}" if a else ""
+
+
+# ---------------------------------------------------------------- Binance vadeli REST
+class BorsaHata(Exception):
+    def __init__(self, code, msg):
+        super().__init__(f"{code}: {msg}")
+        self.code, self.msg = code, msg
+
+
+def _ondalik(x) -> Decimal:
+    return Decimal(str(x))
+
+
+def _yaz(d: Decimal) -> str:
+    s = format(d.normalize(), "f")
+    return s
+
+
+class Borsa:
+    def __init__(self, mod: str, key: str, secret: str, oturum=None):
+        self.mod, self.key, self.secret = mod, key, secret.encode()
+        self.base = os.getenv("CUZDAN_DEMO_URL", URL["demo"]) if mod == "demo" else URL["gercek"]
+        self.http = oturum or requests.Session()
+        self.fark = 0  # sunucu saati - yerel saat (ms)
+        self._bilgi: dict = {}
+
+    def imza(self, sorgu: str) -> str:
+        return hmac.new(self.secret, sorgu.encode(), hashlib.sha256).hexdigest()
+
+    def istek(self, metod: str, yol: str, imzali: bool = True, base: str | None = None, **p):
+        p = {k: v for k, v in p.items() if v is not None}
+        for deneme in range(2):
+            q = dict(p)
+            if imzali:
+                q["timestamp"] = int(time.time() * 1000) + self.fark
+                q["recvWindow"] = 5000
+            sorgu = urlencode(q)
+            if imzali:
+                sorgu += "&signature=" + self.imza(sorgu)
+            r = self.http.request(metod, f"{base or self.base}{yol}?{sorgu}",
+                                  headers={"X-MBX-APIKEY": self.key}, timeout=15)
+            try:
+                j = r.json()
+            except ValueError:
+                raise BorsaHata(r.status_code, r.text[:200]) from None
+            if isinstance(j, dict) and isinstance(j.get("code"), int) and j["code"] < 0:
+                if j["code"] == -1021 and deneme == 0:  # saat farkı
+                    self.saat_esitle()
+                    continue
+                raise BorsaHata(j["code"], j.get("msg", ""))
+            if r.status_code >= 400:
+                raise BorsaHata(r.status_code, str(j)[:200])
+            return j
+        raise BorsaHata(-1021, "saat eşitlenemedi")
+
+    def saat_esitle(self) -> None:
+        t = self.istek("GET", "/fapi/v1/time", imzali=False)["serverTime"]
+        self.fark = int(t - time.time() * 1000)
+
+    # --- bilgiler
+    def bilgi(self, sym: str) -> dict:
+        if not self._bilgi:
+            for s in self.istek("GET", "/fapi/v1/exchangeInfo", imzali=False)["symbols"]:
+                f = {x["filterType"]: x for x in s["filters"]}
+                self._bilgi[s["symbol"]] = {
+                    "tick": _ondalik(f["PRICE_FILTER"]["tickSize"]),
+                    "step": _ondalik(f["LOT_SIZE"]["stepSize"]),
+                    "min_adet": _ondalik(f["LOT_SIZE"]["minQty"]),
+                    "min_tutar": float((f.get("MIN_NOTIONAL") or {}).get("notional", 5)),
+                    "durum": s.get("status")}
+        if sym not in self._bilgi:
+            raise BorsaHata(-1121, f"{sym} vadelide yok")
+        return self._bilgi[sym]
+
+    def fiyat_yuvarla(self, sym: str, x: float) -> str:
+        t = self.bilgi(sym)["tick"]
+        return _yaz((_ondalik(x) / t).quantize(Decimal(1), rounding="ROUND_HALF_UP") * t)
+
+    def adet_yuvarla(self, sym: str, x: float) -> Decimal:
+        st = self.bilgi(sym)["step"]
+        return (_ondalik(x) / st).quantize(Decimal(1), rounding=ROUND_DOWN) * st
+
+    def bakiye(self) -> dict:
+        """USDT: toplam (walletBalance + açık kâr/zarar) ve kullanılabilir."""
+        for yol in ("/fapi/v3/balance", "/fapi/v2/balance"):
+            try:
+                for b in self.istek("GET", yol):
+                    if b["asset"] == "USDT":
+                        return {"toplam": float(b["balance"]) + float(b.get("crossUnPnl", 0) or 0),
+                                "kullanilabilir": float(b["availableBalance"])}
+                return {"toplam": 0.0, "kullanilabilir": 0.0}
+            except BorsaHata as e:
+                if yol.endswith("v2/balance") or e.code not in (404, -5000, -1000):
+                    raise
+        return {"toplam": 0.0, "kullanilabilir": 0.0}
+
+    def pozisyonlar(self, sym: str | None = None) -> list[dict]:
+        for yol in ("/fapi/v3/positionRisk", "/fapi/v2/positionRisk"):
+            try:
+                return [x for x in self.istek("GET", yol, symbol=sym) if float(x["positionAmt"]) != 0]
+            except BorsaHata as e:
+                if yol.endswith("v2/positionRisk") or e.code not in (404, -5000, -1000):
+                    raise
+        return []
+
+    def pozisyon(self, sym: str) -> float:
+        return sum(float(x["positionAmt"]) for x in self.pozisyonlar(sym))
+
+    def cift_yon(self) -> bool:
+        return bool(self.istek("GET", "/fapi/v1/positionSide/dual").get("dualSidePosition"))
+
+    def izinler(self) -> dict:
+        """Sadece gerçek hesap: anahtarın izinleri (çekim izni açık mı?)."""
+        return self.istek("GET", "/sapi/v1/account/apiRestrictions", base="https://api.binance.com")
+
+    def hazirla_sembol(self, sym: str, kaldirac: int) -> None:
+        try:
+            self.istek("POST", "/fapi/v1/marginType", symbol=sym, marginType="ISOLATED")
+        except BorsaHata as e:
+            if e.code != -4046:  # zaten izole
+                raise
+        self.istek("POST", "/fapi/v1/leverage", symbol=sym, leverage=kaldirac)
+
+    # --- emirler
+    def limit(self, sym, side, adet, fiyat, cid, reduce=False):
+        return self.istek("POST", "/fapi/v1/order", symbol=sym, side=side, type="LIMIT", timeInForce="GTC",
+                          quantity=_yaz(adet), price=fiyat, newClientOrderId=cid,
+                          reduceOnly="true" if reduce else None)
+
+    def piyasa_kapat(self, sym, side, adet):
+        return self.istek("POST", "/fapi/v1/order", symbol=sym, side=side, type="MARKET",
+                          quantity=_yaz(adet), reduceOnly="true")
+
+    def stop(self, sym, side, tetik, cid):
+        """Pozisyonun tamamını kapatan stop (Aralık 2025'ten beri koşullu emirler algo servisinden)."""
+        return self.istek("POST", "/fapi/v1/algoOrder", algoType="CONDITIONAL", symbol=sym, side=side,
+                          type="STOP_MARKET", triggerPrice=tetik, closePosition="true", workingType="MARK_PRICE",
+                          clientAlgoId=cid)
+
+    def emir(self, sym, oid):
+        return self.istek("GET", "/fapi/v1/order", symbol=sym, orderId=oid)
+
+    def iptal(self, sym, oid):
+        try:
+            return self.istek("DELETE", "/fapi/v1/order", symbol=sym, orderId=oid)
+        except BorsaHata as e:
+            if e.code != -2011:  # zaten yok
+                raise
+
+    def algo_iptal(self, algo_id):
+        try:
+            return self.istek("DELETE", "/fapi/v1/algoOrder", algoId=algo_id)
+        except BorsaHata as e:
+            if e.code not in (-2011, -2013):
+                raise
+
+    def hepsini_iptal(self, sym):
+        for yol in ("/fapi/v1/allOpenOrders", "/fapi/v1/algoOpenOrders"):
+            try:
+                self.istek("DELETE", yol, symbol=sym)
+            except BorsaHata as e:
+                log.debug("%s %s iptal: %s", sym, yol, e)
+
+
+def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
+    """Panelin 'Bağlantıyı test et' düğmesi: bakiye, pozisyon modu, izinler."""
+    b = Borsa(mod, key, secret)
+    out = []
+    b.saat_esitle()
+    bk = b.bakiye()
+    out.append(f"✅ Bağlandı ({MOD_AD[mod]}): bakiye {bk['toplam']:,.2f} USDT, kullanılabilir {bk['kullanilabilir']:,.2f}")
+    out.append("❌ Hesap 'çift yönlü (hedge)' pozisyon modunda. Binance vadeli ayarlarından 'Tek yönlü'ye geç."
+               if b.cift_yon() else "✅ Pozisyon modu: tek yönlü")
+    poz = b.pozisyonlar()
+    out.append(f"ℹ️ Açık pozisyon: {len(poz)}" + (" (" + ", ".join(p['symbol'] for p in poz[:8]) + ")" if poz else ""))
+    if mod == "gercek":
+        iz = b.izinler()
+        out.append("❌ ÇEKİM İZNİ AÇIK! Bu anahtarı kullanma; Binance'te çekim iznini kapat." if iz.get("enableWithdrawals")
+                   else "✅ Çekim izni kapalı")
+        out.append("✅ Vadeli işlem izni açık" if iz.get("enableFutures") else "❌ Vadeli işlem izni kapalı")
+        out.append("✅ IP kısıtlı" if iz.get("ipRestrict") else "⚠️ IP kısıtı yok (önerilir: sadece kendi IP'n)")
+    return out
+
+
+# ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
+class Uygulayici:
+    def __init__(self, tg, st: dict, borsa: Borsa | None = None):
+        self.tg, self.st = tg, st
+        self.mod = os.getenv("CUZDAN_MOD", "kapali").strip().lower()
+        self.risk = float(os.getenv("CUZDAN_RISK", "0.5"))
+        self.kaldirac = int(float(os.getenv("CUZDAN_KALDIRAC", "5")))
+        self.gunluk_zarar = float(os.getenv("CUZDAN_GUNLUK_ZARAR", "3"))
+        self.max_poz = int(float(os.getenv("CUZDAN_MAX_POZ", "5")))
+        self.b = borsa
+        self.hazir = False
+        self.son_deneme = 0.0
+        self.hata = ""
+        self.k = st.setdefault("borsa", {})  # key -> kayıt
+        if self.mod not in ("demo", "gercek"):
+            self.mod = "kapali"
+        if self.mod == "gercek" and os.getenv("CUZDAN_ONAY", "") != "1":
+            self.hata = "gerçek mod onaylanmadı (paneldeki Cüzdan sekmesinden)"
+            self.mod = "kapali"
+
+    @property
+    def acik(self) -> bool:
+        return self.mod != "kapali"
+
+    def durum(self) -> str:
+        if not self.acik:
+            return "💤 Cüzdan bağlantısı kapalı (sadece kâğıt test)" + (f" · {self.hata}" if self.hata else "")
+        return (f"🔗 Cüzdan: <b>{MOD_AD[self.mod]}</b> · işlem başı risk %{self.risk:g} · {self.kaldirac}x izole · "
+                f"en fazla {self.max_poz} pozisyon · günlük zarar sınırı %{self.gunluk_zarar:g}"
+                + ("" if self.hazir else f" · ⚠️ bağlanamadı: {self.hata}" if self.hata else ""))
+
+    def _sahip(self, metin: str) -> None:
+        """Hesap bilgisi sadece botun sahibine gider (abonelere değil)."""
+        f = getattr(self.tg, "send_sahip", None) or self.tg.send
+        f(metin)
+
+    def _hazirla(self) -> bool:
+        if self.hazir:
+            return True
+        if not self.acik or time.time() - self.son_deneme < 600:
+            return False
+        self.son_deneme = time.time()
+        try:
+            if self.b is None:
+                a = anahtar_oku(self.mod)
+                if not a:
+                    raise BorsaHata(0, "API anahtarı kayıtlı değil (panel > Cüzdan)")
+                self.b = Borsa(self.mod, *a)
+            self.b.saat_esitle()
+            if self.b.cift_yon():
+                raise BorsaHata(0, "hesap çift yönlü (hedge) modda; tek yönlü moda geç")
+            if self.mod == "gercek" and self.b.izinler().get("enableWithdrawals"):
+                raise BorsaHata(0, "anahtarda ÇEKİM izni açık, güvenlik için kullanılmıyor")
+            bk = self.b.bakiye()
+            self.hazir, self.hata = True, ""
+            self._sahip(f"🔗 Cüzdan bağlandı · {MOD_AD[self.mod]} · bakiye {bk['toplam']:,.2f} USDT")
+            return True
+        except Exception as e:  # noqa: BLE001
+            self.hata = str(e)[:160]
+            log.warning("Cüzdan bağlanamadı: %s", self.hata)
+            self._sahip(f"⚠️ Cüzdan bağlanamadı: {self.hata} (10 dk sonra tekrar denenecek)")
+            return False
+
+    def _gun_kontrol(self, bakiye: float) -> bool:
+        """Günlük zarar sınırı aşıldıysa yeni emir verme."""
+        bugun = date.today().isoformat()
+        g = self.st.setdefault("borsa_gun", {})
+        if g.get("gun") != bugun:
+            g.clear()
+            g.update(gun=bugun, bas=bakiye)
+        if bakiye < g["bas"] * (1 - self.gunluk_zarar / 100):
+            if not g.get("uyarildi"):
+                g["uyarildi"] = True
+                self._sahip(f"🛑 Günlük zarar sınırı (%{self.gunluk_zarar:g}) aşıldı: bugün yeni emir verilmeyecek. "
+                            f"Gün başı {g['bas']:,.2f} → şimdi {bakiye:,.2f} USDT")
+            return False
+        return True
+
+    # --- motorun çağırdıkları
+    def emir_ver(self, key: str, rec: dict, s) -> None:
+        if not self._hazirla():
+            return
+        sym, up = rec["symbol"], s.direction == "UP"
+        try:
+            bi = self.b.bilgi(sym)
+            if bi.get("durum") not in (None, "TRADING"):
+                return
+            if any(k["sym"] == sym for k in self.k.values()) or self.b.pozisyon(sym) != 0:
+                log.info("Cüzdan: %s'de zaten pozisyon/emir var, atlandı", sym)
+                return
+            if len(self.k) >= self.max_poz:
+                log.info("Cüzdan: en fazla %d pozisyon, %s atlandı", self.max_poz, sym)
+                return
+            bk = self.b.bakiye()
+            if not self._gun_kontrol(bk["toplam"]):
+                return
+            giris, stop = float(s.H), float(s.stop)
+            risk_usdt = bk["toplam"] * self.risk / 100
+            adet = risk_usdt / abs(giris - stop)
+            marj_siniri = bk["kullanilabilir"] * 0.9 * self.kaldirac / giris  # marj yetmezse küçült
+            adet = self.b.adet_yuvarla(sym, min(adet, marj_siniri))
+            if adet < bi["min_adet"] or float(adet) * giris < bi["min_tutar"]:
+                self._sahip(f"ℹ️ {sym}: bakiye bu stop mesafesi için çok küçük (en az {bi['min_tutar']:g} USDT emir), atlandı")
+                return
+            self.b.hazirla_sembol(sym, self.kaldirac)
+            cid = "mh" + hashlib.md5(key.encode()).hexdigest()[:20]
+            r = self.b.limit(sym, "BUY" if up else "SELL", adet, self.b.fiyat_yuvarla(sym, giris), cid)
+            tps = [float(x) for x in (s.extra or {}).get("tps", [])] or \
+                  [giris + (1 if up else -1) * k * abs(giris - stop) for k in (1, 2, 3)]
+            self.k[key] = {"sym": sym, "up": up, "giris": giris, "stop": stop, "tps": tps, "adet": _yaz(adet),
+                           "oid": r["orderId"], "faz": "emir", "t": int(time.time()), "be": False}
+            self._sahip(f"🏦 <b>{sym}</b> {'LONG' if up else 'SHORT'} limit emir borsada · {_yaz(adet)} adet @ "
+                        f"{self.b.fiyat_yuvarla(sym, giris)} · risk ≈ {risk_usdt:,.2f} USDT ({MOD_AD[self.mod]})")
+        except Exception as e:  # noqa: BLE001
+            log.warning("Cüzdan emir hatası %s: %s", sym, e)
+            self._sahip(f"⚠️ {sym} borsa emri verilemedi: {str(e)[:160]}")
+
+    def iptal(self, key: str) -> None:
+        """Kâğıt bot emri sildi: dolmadıysa borsadaki emri de iptal et."""
+        k = self.k.get(key)
+        if not k or k["faz"] != "emir" or not self._hazirla():
+            return
+        try:
+            self.b.iptal(k["sym"], k["oid"])
+            q = self.b.emir(k["sym"], k["oid"])
+            dolan = _ondalik(q.get("executedQty", "0"))
+            if dolan > 0:  # kısmen dolmuş: dolan kadarla devam
+                self._korumalar(key, k, dolan)
+            else:
+                del self.k[key]
+                self._sahip(f"❎ {k['sym']} borsadaki limit emir iptal edildi (dolmadı)")
+        except Exception as e:  # noqa: BLE001
+            log.warning("Cüzdan iptal hatası %s: %s", k["sym"], e)
+
+    def sure_doldu(self, key: str) -> None:
+        k = self.k.get(key)
+        if not k or not self._hazirla():
+            return
+        self._kapat(key, k, "süre doldu")
+
+    def _kapat(self, key, k, neden) -> None:
+        try:
+            self.b.hepsini_iptal(k["sym"])
+            amt = self.b.pozisyon(k["sym"])
+            if amt:
+                self.b.piyasa_kapat(k["sym"], "SELL" if amt > 0 else "BUY", _ondalik(abs(amt)))
+            self._sahip(f"🏁 {k['sym']} borsadaki pozisyon kapatıldı ({neden})")
+        except Exception as e:  # noqa: BLE001
+            log.warning("Cüzdan kapatma hatası %s: %s", k["sym"], e)
+            return
+        self.k.pop(key, None)
+
+    def _korumalar(self, key: str, k: dict, adet: Decimal) -> None:
+        """Giriş doldu: stop + 3 TP."""
+        sym, up = k["sym"], k["up"]
+        ters = "SELL" if up else "BUY"
+        k["adet"], k["faz"] = _yaz(adet), "pozisyon"
+        try:
+            r = self.b.stop(sym, ters, self.b.fiyat_yuvarla(sym, k["stop"]), "ms" + hashlib.md5(key.encode()).hexdigest()[:20])
+            k["stop_id"] = r.get("algoId")
+        except BorsaHata as e:
+            if e.code == -2021:  # fiyat zaten stopun ötesinde
+                self._kapat(key, k, "fiyat girişte stopun ötesindeydi")
+                return
+            self._sahip(f"🚨 {sym} STOP KONULAMADI: {e}. Pozisyonu elle kontrol et!")
+            log.error("Cüzdan stop hatası %s: %s", sym, e)
+        bi = self.b.bilgi(sym)
+        uc = self.b.adet_yuvarla(sym, float(adet) / 3)
+        parcalar = [uc, uc, adet - 2 * uc] if uc >= bi["min_adet"] and float(uc) * k["giris"] >= bi["min_tutar"] \
+            else [adet]
+        tps = k["tps"][:3] if len(parcalar) == 3 else [k["tps"][min(1, len(k["tps"]) - 1)]]
+        k["tp1_adet"] = _yaz(parcalar[0]) if len(parcalar) == 3 else "0"
+        for i, (q, tp) in enumerate(zip(parcalar, tps)):
+            try:
+                self.b.limit(sym, ters, q, self.b.fiyat_yuvarla(sym, tp), f"mt{i}" + hashlib.md5(key.encode()).hexdigest()[:18],
+                             reduce=True)
+            except Exception as e:  # noqa: BLE001
+                log.warning("Cüzdan TP%d hatası %s: %s", i + 1, sym, e)
+        self._sahip(f"🎯 {sym} borsada emir doldu · {k['adet']} adet · stop {self.b.fiyat_yuvarla(sym, k['stop'])} · "
+                    f"TP {' / '.join(self.b.fiyat_yuvarla(sym, t) for t in tps)}")
+
+    def tick(self, setups: dict) -> None:
+        if not self.k or not self._hazirla():
+            return
+        for key, k in list(self.k.items()):
+            try:
+                if k["faz"] == "emir":
+                    q = self.b.emir(k["sym"], k["oid"])
+                    if q["status"] == "FILLED":
+                        self._korumalar(key, k, _ondalik(q["executedQty"]))
+                    elif q["status"] in ("CANCELED", "EXPIRED", "REJECTED"):
+                        dolan = _ondalik(q.get("executedQty", "0"))
+                        if dolan > 0:
+                            self._korumalar(key, k, dolan)
+                        else:
+                            del self.k[key]
+                    elif key not in setups or setups[key]["setup"].get("stage") not in ("geri_test_bekleniyor",
+                                                                                      "pozisyonda"):
+                        self.iptal(key)  # kâğıt kurulum bitti, borsa emri hâlâ bekliyor
+                    continue
+                amt = abs(self.b.pozisyon(k["sym"]))
+                if amt == 0:
+                    self.b.hepsini_iptal(k["sym"])
+                    bk = self.b.bakiye()
+                    self._sahip(f"✅ {k['sym']} borsadaki pozisyon kapandı · bakiye {bk['toplam']:,.2f} USDT")
+                    del self.k[key]
+                elif not k["be"] and float(k.get("tp1_adet", 0)) > 0 and \
+                        amt <= float(k["adet"]) - 0.5 * float(k["tp1_adet"]):
+                    # TP1 doldu: stop girişe
+                    if k.get("stop_id"):
+                        self.b.algo_iptal(k["stop_id"])
+                    ters = "SELL" if k["up"] else "BUY"
+                    r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], k["giris"]),
+                                    "mb" + hashlib.md5(key.encode()).hexdigest()[:20])
+                    k["stop_id"], k["be"] = r.get("algoId"), True
+                    self._sahip(f"🎉 {k['sym']} TP1 doldu, borsada stop girişe çekildi")
+            except Exception as e:  # noqa: BLE001
+                log.warning("Cüzdan takip hatası %s: %s", k["sym"], e)
+
+    def hepsini_kapat(self) -> list[str]:
+        """Acil durdurma: bu botun açtığı tüm emir ve pozisyonları kapat."""
+        out = []
+        if not self._hazirla():
+            return [f"bağlanamadı: {self.hata}"]
+        for key, k in list(self.k.items()):
+            self._kapat(key, k, "acil durdurma")
+            out.append(k["sym"])
+        return out

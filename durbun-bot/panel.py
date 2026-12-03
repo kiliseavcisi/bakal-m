@@ -22,7 +22,7 @@ from pathlib import Path
 DONMUS = getattr(sys, "frozen", False)  # exe olarak mı çalışıyor
 BASE = Path(sys.executable).parent if DONMUS else Path(__file__).parent
 os.environ.setdefault("DURBUN_DIR", str(BASE))
-MODELLER = {"mustafa": "Mustafa (çakışma + kırılım)", "kalite": "Kalite", "kutu": "Kutu", "mtf": "MTF"}
+MODELLER = {"mustafa": "Mehmet modeli"}  # iç ad "mustafa" (dosya adları korunur), görünen ad Mehmet
 HATA_DOSYASI = BASE / "motor_hata.txt"
 
 
@@ -145,7 +145,7 @@ def arayuz() -> None:
 
     kok = tk.Tk()
     kok.title("Dürbün Bot")
-    kok.geometry("1100x700")
+    kok.geometry("1120x740")
     kok.minsize(860, 560)
     kok.configure(bg=R["bg"])
     try:
@@ -189,14 +189,12 @@ def arayuz() -> None:
                  bordercolor=R["kart"])
     st.configure("TCheckbutton", background=R["bg"], foreground=R["yazi"])
 
-    durum = {"proc": None, "model": env_oku().get("MODEL", "mustafa") or "mustafa"}
-    if durum["model"] not in MODELLER:
-        durum["model"] = "mustafa"
+    durum = {"proc": None, "model": "mustafa"}
 
     # ---- üst bar
     ust = ttk.Frame(kok, padding=(16, 12))
     ust.pack(fill="x")
-    ttk.Label(ust, text="🔭 Dürbün Bot", style="Baslik.TLabel").pack(side="left")
+    ttk.Label(ust, text="🔭 Dürbün Bot · Mehmet modeli", style="Baslik.TLabel").pack(side="left")
     isik = tk.Label(ust, text="●", fg=R["soluk"], bg=R["bg"], font=("Segoe UI", 16))
     isik.pack(side="left", padx=(16, 4))
     durum_yazi = ttk.Label(ust, text="Durdu", style="Soluk.TLabel")
@@ -205,10 +203,8 @@ def arayuz() -> None:
     dur_btn.pack(side="right")
     basla_btn = ttk.Button(ust, text="▶ Başlat", style="Basla.TButton")
     basla_btn.pack(side="right", padx=8)
-    model_sec = ttk.Combobox(ust, values=list(MODELLER.values()), state="readonly", width=26)
-    model_sec.set(MODELLER[durum["model"]])
-    model_sec.pack(side="right", padx=8)
-    ttk.Label(ust, text="Model:", style="Soluk.TLabel").pack(side="right")
+    cuzdan_rozet = ttk.Label(ust, text="", style="Soluk.TLabel")
+    cuzdan_rozet.pack(side="right", padx=12)
 
     # ---- özet kartları
     kartlar = ttk.Frame(kok, padding=(16, 0, 16, 8))
@@ -350,40 +346,307 @@ def arayuz() -> None:
     ttk.Button(ay_btn, text="Chat ID'mi bul", command=chat_id_bul).pack(side="left", padx=8)
     ttk.Button(ay_btn, text="Geri al", command=ayarlari_yukle).pack(side="left")
 
-    # ---- sekme: cüzdan (kilitli)
-    s5 = ttk.Frame(defter, padding=16)
-    defter.add(s5, text="🔒 Cüzdan")
-    cuzdan = tk.Text(s5, bg=R["kart"], fg=R["yazi"], relief="flat", font=("Segoe UI", 10), wrap="word")
-    cuzdan.pack(fill="both", expand=True)
-    cuzdan.tag_configure("b", font=("Segoe UI", 11, "bold"))
-    cuzdan.tag_configure("ok", foreground=R["yesil"])
-    cuzdan.tag_configure("yok", foreground=R["kirmizi"])
+    # ---- sekme: makine öğrenmesi
+    s6 = ttk.Frame(defter, padding=12)
+    defter.add(s6, text="🤖 Makine Öğrenmesi")
+    ml_txt = tk.Text(s6, bg=R["kart"], fg=R["yazi"], relief="flat", font=("Segoe UI", 10), wrap="word", height=22)
+    ml_txt.pack(fill="both", expand=True)
+    for ad, renk in (("b", None), ("ok", R["yesil"]), ("yok", R["kirmizi"]), ("uyar", R["sari"])):
+        ml_txt.tag_configure(ad, foreground=renk or R["yazi"], font=("Segoe UI", 11, "bold") if ad == "b" else None)
+    ml_btn = ttk.Frame(s6)
+    ml_btn.pack(fill="x", pady=(8, 0))
+    ml_guncelle_btn = ttk.Button(ml_btn, text="🔁 Canlı sonuçlarla modeli güncelle")
+    ml_guncelle_btn.pack(side="left")
+    ttk.Label(ml_btn, text="  Yeni model eskisinden kötüyse kaydedilmez. Bot yeniden başlayınca kullanılır.",
+              style="Soluk.TLabel").pack(side="left")
+
+    def ort(xs):
+        return sum(xs) / len(xs) if xs else 0.0
+
+    def ml_yaz(rows):
+        import mustafa_ml as M
+        golge = []
+        try:
+            with open(BASE / "canli_golge_mustafa.csv", encoding="utf-8") as f:
+                golge = list(csv.DictReader(f))
+        except (FileNotFoundError, OSError):
+            pass
+        ml_txt.configure(state="normal")
+        ml_txt.delete("1.0", "end")
+        ml_txt.insert("end", "Makine öğrenmesi filtresi\n", "b")
+        e_ = env_oku()
+        acik = e_.get("MUSTAFA_ML", "1") != "0"
+        try:
+            import lightgbm  # noqa: F401
+            lgb_ok = True
+        except Exception:  # noqa: BLE001
+            lgb_ok = False
+        meta = json_oku(M.META, {})
+        ml_txt.insert("end", ("✅ Açık" if acik else "⬜ Kapalı (Ayarlar > Makine öğrenmesi)") + "\n", "ok" if acik else "uyar")
+        ml_txt.insert("end", ("✅ LightGBM kurulu" if lgb_ok else "❌ LightGBM kurulu değil") + "\n", "ok" if lgb_ok else "yok")
+        if meta:
+            ml_txt.insert("end", f"Model {meta.get('n', 0):,} geçmiş kurulumla eğitildi · sadece en iyi "
+                                 f"%{int(100 * meta.get('ust_oran', 0.3))} alınır (tahmini R ≥ {meta.get('esik', 0):.3f})\n")
+            cg = meta.get("canli_guncelleme")
+            if cg:
+                ml_txt.insert("end", f"Son canlı güncelleme: {cg['n']} kurulum, sınamada eski {cg['r_eski']:+.3f}R → "
+                                     f"yeni {cg['r_yeni']:+.3f}R\n")
+        else:
+            ml_txt.insert("end", "❌ Model dosyası bulunamadı (mustafa_ml_model.txt / mustafa_ml_meta.json)\n", "yok")
+        ml_txt.insert("end", "\nCanlıda ML işe yarıyor mu?\n", "b")
+        ra = [float(r.get("r") or 0) for r in rows]
+        rg = [float(r.get("r") or 0) for r in golge]
+        ml_txt.insert("end", f"ML'nin aldığı işlemler: {len(ra)} · ortalama {ort(ra):+.2f}R\n")
+        ml_txt.insert("end", f"ML'nin elediği (gölge, mesaj/emir yok, sadece izlendi): {len(rg)} · ortalama {ort(rg):+.2f}R\n")
+        if len(ra) >= 30 and len(rg) >= 30:
+            iyi = ort(ra) > ort(rg)
+            ml_txt.insert("end", ("✅ ML iyi ayırıyor: aldıkları elediklerinden daha iyi\n" if iyi else
+                                  "⚠️ ML şu an iyi ayırmıyor: elediği kurulumlar daha iyi gitmiş\n"), "ok" if iyi else "uyar")
+        else:
+            ml_txt.insert("end", "Karar için iki grupta da en az 30 kapanan kurulum gerekiyor.\n", "uyar")
+        kova = {}
+        for r in rows:
+            try:
+                k = min(9, int(float(r.get("ml"))) // 10)
+            except (TypeError, ValueError):
+                continue
+            kova.setdefault(k, []).append(float(r.get("r") or 0))
+        if kova:
+            ml_txt.insert("end", "\nML puanına göre sonuç (puan: 100 = en iyi)\n", "b")
+            for k in sorted(kova, reverse=True):
+                ml_txt.insert("end", f"  puan {10 * k:>3}-{10 * k + 9:<3}  {len(kova[k]):4d} işlem  ort {ort(kova[k]):+.2f}R\n")
+        n_veri = len(M.canli_veri())
+        ml_txt.insert("end", "\nÖğrenme (canlı sonuçlarla güncelleme)\n", "b")
+        ml_txt.insert("end", f"Biriken kapanan kurulum: {n_veri}/{M.CANLI_MIN}"
+                             + (" → güncellenebilir\n" if n_veri >= M.CANLI_MIN else " (biriktikçe açılır)\n"),
+                      "ok" if n_veri >= M.CANLI_MIN else "")
+        ml_txt.configure(state="disabled")
+        ml_guncelle_btn.state(["!disabled"] if n_veri >= M.CANLI_MIN else ["disabled"])
+
+    def ml_guncelle():
+        if not messagebox.askyesno("ML", "Model canlı sonuçlarla güncellensin mi? (1-2 dakika sürebilir)"):
+            return
+        ml_guncelle_btn.state(["disabled"])
+
+        def is_():
+            try:
+                import mustafa_ml as M
+                sonuc = M.canli_guncelle()
+            except Exception as ex:  # noqa: BLE001
+                sonuc = f"Güncellenemedi: {ex}"
+            kok.after(0, lambda: messagebox.showinfo("ML güncelleme", sonuc))
+        threading.Thread(target=is_, daemon=True).start()
+
+    ml_guncelle_btn.configure(command=ml_guncelle)
+
+    # ---- sekme: cüzdan
+    s5 = ttk.Frame(defter, padding=12)
+    defter.add(s5, text="🏦 Cüzdan")
+    sol = ttk.Frame(s5)
+    sol.pack(side="left", fill="y", padx=(0, 14))
+    sag = ttk.Frame(s5)
+    sag.pack(side="left", fill="both", expand=True)
+
+    cm = tk.StringVar(value=env_oku().get("CUZDAN_MOD", "kapali") or "kapali")
+    ttk.Label(sol, text="Bağlantı modu", style="Baslik.TLabel", font=("Segoe UI", 12, "bold")).pack(anchor="w")
+    for deger, ad in (("kapali", "Kapalı – sadece kâğıt test"), ("demo", "Demo – Binance sahte para hesabı (önce bu)"),
+                      ("gercek", "Gerçek hesap – gerçek para")):
+        tk.Radiobutton(sol, text=ad, variable=cm, value=deger, bg=R["bg"], fg=R["yazi"], selectcolor=R["kart"],
+                       activebackground=R["bg"], activeforeground=R["yazi"], anchor="w",
+                       command=lambda: anahtar_goster()).pack(anchor="w", pady=1)
+
+    ttk.Label(sol, text="API anahtarı (seçili mod için)", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(10, 0))
+    kayitli = ttk.Label(sol, text="", style="Soluk.TLabel")
+    kayitli.pack(anchor="w")
+    api_key, api_sec = tk.StringVar(), tk.StringVar()
+    ttk.Label(sol, text="API Key").pack(anchor="w")
+    ttk.Entry(sol, textvariable=api_key, width=46).pack(anchor="w")
+    ttk.Label(sol, text="Secret Key").pack(anchor="w", pady=(4, 0))
+    ttk.Entry(sol, textvariable=api_sec, width=46, show="•").pack(anchor="w")
+    ab = ttk.Frame(sol)
+    ab.pack(anchor="w", pady=6)
+
+    ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
+        ("CUZDAN_RISK", "0.5"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_MAX_POZ", "5"), ("CUZDAN_GUNLUK_ZARAR", "3"))}
+    ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
+    for k, ad in (("CUZDAN_RISK", "İşlem başı risk (% bakiye)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
+                  ("CUZDAN_MAX_POZ", "En fazla açık pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (%)")):
+        f = ttk.Frame(sol)
+        f.pack(anchor="w", fill="x", pady=1)
+        ttk.Label(f, text=ad, width=28).pack(side="left")
+        ttk.Entry(f, textvariable=ayar[k], width=8).pack(side="left")
+    alt_btn = ttk.Frame(sol)
+    alt_btn.pack(anchor="w", pady=(8, 0))
+    uygula_btn = ttk.Button(alt_btn, text="💾 Kaydet ve uygula", style="Basla.TButton")
+    uygula_btn.pack(side="left")
+    acil_btn = ttk.Button(alt_btn, text="🛑 Acil kapat", style="Dur.TButton")
+    acil_btn.pack(side="left", padx=8)
+
+    cz = tk.Text(sag, bg=R["kart"], fg=R["yazi"], relief="flat", font=("Segoe UI", 10), wrap="word")
+    cz.pack(fill="both", expand=True)
+    for ad, renk in (("b", None), ("ok", R["yesil"]), ("yok", R["kirmizi"]), ("uyar", R["sari"])):
+        cz.tag_configure(ad, foreground=renk or R["yazi"], font=("Segoe UI", 11, "bold") if ad == "b" else None)
+    cz_durum = {"test": []}
+
+    def kosullar(rows):
+        n = len(rows)
+        o = sum(float(r.get("r") or 0) for r in rows) / n if n else 0.0
+        return [(f"En az 100 kapanan kâğıt işlem (şu an {n})", n >= 100),
+                (f"İşlem başı ortalama en az +0.10R (şu an {o:+.2f}R)", n >= 100 and o >= 0.10)]
 
     def cuzdan_yaz(rows):
-        n = len(rows)
-        ort = sum(float(r["r"]) for r in rows) / n if n else 0.0
-        kosullar = [(f"En az 100 kapanan kâğıt işlem (şu an {n})", n >= 100),
-                    (f"İşlem başı ortalama en az +0.10R (şu an {ort:+.2f}R)", n >= 100 and ort >= 0.10),
-                    ("Önce Binance testnet'te (sahte parayla) 2 hafta sorunsuz çalışma", False)]
-        cuzdan.configure(state="normal")
-        cuzdan.delete("1.0", "end")
-        cuzdan.insert("end", "Binance hesabına bağlanma (gerçek emir) şimdilik kilitli\n\n", "b")
-        cuzdan.insert("end", "Bot şu an sadece kâğıt üstünde test yapıyor. Gerçek parayla işlem, test sonuçları "
-                             "kârlı olduğu kanıtlanınca açılacak. Koşullar:\n\n")
-        for ad, tamam in kosullar:
-            cuzdan.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
-        cuzdan.insert("end", "\nAçıldığında güvenlik kuralları:\n", "b")
-        cuzdan.insert("end", "• API anahtarında sadece 'Vadeli işlem' izni; ÇEKİM (withdraw) izni KAPALI\n"
-                             "• Anahtar IP kısıtlı (sadece senin bilgisayarın / sunucun)\n"
-                             "• Anahtar yalnız bu bilgisayarda, şifreli dosyada durur; Telegram'a ve GitHub'a asla gitmez\n"
-                             "• Günlük zarar sınırı ve işlem başı en fazla %0.5–1 risk\n"
-                             "• İstediğin an tek tıkla tüm emirleri iptal / bot durdur\n")
-        cuzdan.configure(state="disabled")
+        cz.configure(state="normal")
+        cz.delete("1.0", "end")
+        cz.insert("end", "Nasıl çalışır\n", "b")
+        cz.insert("end", "Bot 📝 limit emir verdiğinde aynı emir Binance vadeli hesabına da gönderilir. Emir dolunca "
+                         "stop ve TP1/TP2/TP3 (1/3'er) konur, TP1 dolunca stop girişe çekilir. Bot emri silerse "
+                         "borsadaki emir de silinir. Hesap mesajları sadece sana gider, abonelere gitmez.\n\n")
+        if cz_durum["test"]:
+            cz.insert("end", "Bağlantı testi\n", "b")
+            for x in cz_durum["test"]:
+                cz.insert("end", x + "\n", "ok" if x.startswith("✅") else "yok" if x.startswith("❌") else "uyar")
+            cz.insert("end", "\n")
+        cz.insert("end", "Gerçek hesap için şartlar\n", "b")
+        for ad, tamam in kosullar(rows):
+            cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
+        cz.insert("end", "Şartlar sağlanmadan gerçek mod sadece yazılı onayla açılır.\n\n", "uyar")
+        cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
+        cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
+                         "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "
+                         "KAPALI kalsın, 'Restrict access to trusted IPs' ile kendi IP'ni yaz. Hesap 'tek yönlü "
+                         "(One-way)' pozisyon modunda olmalı.\n\n")
+        cz.insert("end", "Güvenlik\n", "b")
+        cz.insert("end", "• Anahtar bu bilgisayarda Windows şifrelemesiyle (DPAPI) saklanır; GitHub'a, Telegram'a, "
+                         "kimseye gönderilmez.\n• Çekim izni açık anahtar gerçek modda reddedilir.\n"
+                         "• İzole marj, coin başına tek pozisyon, günlük zarar sınırı.\n"
+                         "• Bot sadece kendi açtığı pozisyonlara dokunur.\n")
+        cz.configure(state="disabled")
+
+    def anahtar_goster():
+        import cuzdan as C
+        m = cm.get()
+        api_key.set("")
+        api_sec.set("")
+        if m == "kapali":
+            kayitli.configure(text="(kapalı modda anahtar gerekmez)")
+        else:
+            mk = C.anahtar_maske(m)
+            kayitli.configure(text=f"Kayıtlı anahtar: {mk}" if mk else "Kayıtlı anahtar yok")
+
+    def anahtar_kaydet():
+        import cuzdan as C
+        m = cm.get()
+        if m == "kapali":
+            return
+        if len(api_key.get().strip()) < 20 or len(api_sec.get().strip()) < 20:
+            messagebox.showwarning("Cüzdan", "API Key ve Secret Key'i tam yapıştır.")
+            return
+        C.anahtar_kaydet(m, api_key.get(), api_sec.get())
+        anahtar_goster()
+        baglanti_test()
+
+    def anahtar_sil():
+        import cuzdan as C
+        if cm.get() != "kapali" and messagebox.askyesno("Cüzdan", "Bu modun kayıtlı anahtarı silinsin mi?"):
+            C.anahtar_sil(cm.get())
+            anahtar_goster()
+
+    def baglanti_test():
+        import cuzdan as C
+        m = cm.get()
+        a = C.anahtar_oku(m) if m != "kapali" else None
+        if not a:
+            messagebox.showinfo("Cüzdan", "Önce bu mod için API anahtarını kaydet.")
+            return
+        cz_durum["test"] = ["Test ediliyor…"]
+        cuzdan_yaz(islemler("mustafa"))
+
+        def is_():
+            try:
+                out = C.baglanti_testi(m, *a)
+            except Exception as ex:  # noqa: BLE001
+                out = [f"❌ Bağlanılamadı: {ex}"]
+
+            def yaz():
+                cz_durum["test"] = out
+                cuzdan_yaz(islemler("mustafa"))
+            kok.after(0, yaz)
+        threading.Thread(target=is_, daemon=True).start()
+
+    def uygula():
+        import cuzdan as C
+        from tkinter import simpledialog
+        m = cm.get()
+        try:
+            r_ = float(ayar["CUZDAN_RISK"].get())
+            kal = int(float(ayar["CUZDAN_KALDIRAC"].get()))
+            int(float(ayar["CUZDAN_MAX_POZ"].get()))
+            float(ayar["CUZDAN_GUNLUK_ZARAR"].get())
+        except ValueError:
+            messagebox.showwarning("Cüzdan", "Risk ayarlarında sayı olmayan bir değer var.")
+            return
+        if not 0 < r_ <= 3 or not 1 <= kal <= 20:
+            messagebox.showwarning("Cüzdan", "Risk %0.01–3, kaldıraç 1–20 arasında olmalı.")
+            return
+        if m != "kapali" and not C.anahtar_oku(m):
+            messagebox.showwarning("Cüzdan", "Bu mod için API anahtarı kayıtlı değil.")
+            return
+        onay = "0"
+        if m == "gercek":
+            if not all(t for _, t in kosullar(islemler("mustafa"))):
+                cevap = simpledialog.askstring(
+                    "Gerçek hesap", "Kâğıt test şartları henüz sağlanmadı; bot kâr ettiğini kanıtlamadı.\n"
+                                    "Gerçek parayla yine de açmak için aynen yaz:  RİSKİ KABUL EDİYORUM", parent=kok)
+                if (cevap or "").strip().upper() not in ("RİSKİ KABUL EDİYORUM", "RISKI KABUL EDIYORUM"):
+                    messagebox.showinfo("Gerçek hesap", "Açılmadı.")
+                    return
+            elif not messagebox.askyesno("Gerçek hesap", "Gerçek parayla işlem açılsın mı?"):
+                return
+            onay = "1"
+        env_yaz({"CUZDAN_MOD": m, "CUZDAN_ONAY": onay, **{k: v.get().strip() for k, v in ayar.items()}})
+        messagebox.showinfo("Cüzdan", "Kaydedildi." + (" Botu Durdur → Başlat yapınca geçerli olur."
+                                                       if durum["proc"] and durum["proc"].poll() is None else ""))
+
+    def acil():
+        import cuzdan as C
+        m = env_oku().get("CUZDAN_MOD", "kapali")
+        a = C.anahtar_oku(m) if m in ("demo", "gercek") else None
+        if not a:
+            messagebox.showinfo("Acil", "Cüzdan bağlı değil.")
+            return
+        if not messagebox.askyesno("Acil", "Bot durdurulacak ve botun borsada açtığı TÜM emir ve pozisyonlar "
+                                           "piyasa fiyatından kapatılacak. Emin misin?"):
+            return
+        durdur(sor=False)
+        yol = BASE / "canli_state_mustafa.json"
+        stt = json_oku(yol, {})
+        semboller = sorted({k["sym"] for k in (stt.get("borsa") or {}).values()})
+        b = C.Borsa(m, *a)
+        sonuc = []
+        try:
+            b.saat_esitle()
+            for sym in semboller:
+                b.hepsini_iptal(sym)
+                amt = b.pozisyon(sym)
+                if amt:
+                    b.piyasa_kapat(sym, "SELL" if amt > 0 else "BUY", C._ondalik(abs(amt)))
+                sonuc.append(sym)
+            stt["borsa"] = {}
+            yol.write_text(json.dumps(stt), encoding="utf-8")
+            messagebox.showinfo("Acil", "Kapatıldı: " + (", ".join(sonuc) or "botun açık pozisyonu yoktu"))
+        except Exception as ex:  # noqa: BLE001
+            messagebox.showerror("Acil", f"Hata: {ex}\nBinance'ten elle kontrol et!")
+
+    ttk.Button(ab, text="Anahtarı kaydet", command=anahtar_kaydet).pack(side="left")
+    ttk.Button(ab, text="Bağlantıyı test et", command=baglanti_test).pack(side="left", padx=6)
+    ttk.Button(ab, text="Sil", command=anahtar_sil).pack(side="left")
+    uygula_btn.configure(command=uygula)
+    acil_btn.configure(command=acil)
+    anahtar_goster()
 
     # ---- motor kontrolü
     def secili_model() -> str:
-        ad = model_sec.get()
-        return next((k for k, v in MODELLER.items() if v == ad), "mustafa")
+        return "mustafa"
 
     def disarida_calisiyor(model: str) -> bool:
         """.bat penceresinde çalışan bot var mı (kayıt dosyası son 2 dakikada yazıldı mı)."""
@@ -432,11 +695,6 @@ def arayuz() -> None:
     basla_btn.configure(command=baslat)
     dur_btn.configure(command=lambda: durdur(True))
 
-    def model_degisti(_=None):
-        durum["model"] = secili_model()
-        yenile()
-
-    model_sec.bind("<<ComboboxSelected>>", model_degisti)
 
     # ---- telegram sekmesi işlemleri
     def tg_kontrol():
@@ -497,6 +755,9 @@ def arayuz() -> None:
         if p and p.poll() is not None and durum.get("calisan") and not durum.get("bildirildi"):
             durum["bildirildi"] = True
             hata = HATA_DOSYASI.read_text(encoding="utf-8")[-1500:] if HATA_DOSYASI.exists() else ""
+            cok = BASE / "motor_cokme.txt"
+            if not hata and cok.exists() and cok.stat().st_size:
+                hata = cok.read_text(encoding="utf-8", errors="replace")[-1500:]
             if hata:
                 messagebox.showerror("Bot durdu", hata)
         if p and p.poll() is None:
@@ -514,7 +775,10 @@ def arayuz() -> None:
         herhangi = bool(p and p.poll() is None)
         basla_btn.state(["disabled"] if herhangi else ["!disabled"])
         dur_btn.state(["!disabled"] if herhangi else ["disabled"])
-        model_sec.configure(state="disabled" if herhangi else "readonly")
+        e_ = env_oku()
+        cm = e_.get("CUZDAN_MOD", "kapali")
+        cuzdan_rozet.configure(text={"demo": "🔗 Cüzdan: DEMO", "gercek": "🔴 Cüzdan: GERÇEK HESAP"}.get(cm, "💤 Cüzdan kapalı"),
+                               foreground={"demo": R["sari"], "gercek": R["kirmizi"]}.get(cm, R["soluk"]))
 
         # özet + kapanan işlemler
         rows = islemler(model)
@@ -538,6 +802,7 @@ def arayuz() -> None:
                     fiyat(r.get("giris")), fiyat(r.get("stop")), r.get("periyot") or r.get("kurulum") or "",
                     r.get("giris_zamani"), r.get("cikis_zamani")))
             cuzdan_yaz(rows)
+            ml_yaz(rows)
 
         # açık / bekleyen
         stt = json_oku(BASE / f"canli_state{ek(model)}.json", {})
