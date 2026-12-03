@@ -288,6 +288,8 @@ def arayuz() -> None:
         ("MUSTAFA_ML", "Makine öğrenmesi filtresi (1 açık / 0 kapalı)", "", ["1", "0"]),
         ("KASA", "Kasa (USDT, pozisyon büyüklüğü için; boş olabilir)", "", None),
         ("RISK_YUZDE", "İşlem başı risk (kasanın %'si)", "", None),
+        ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
+        ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
     VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}

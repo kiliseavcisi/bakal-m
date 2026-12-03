@@ -1440,6 +1440,8 @@ class Live:
             self.cuzdan.tick(self.st["setups"])
         self.gunluk_ozet()
         save_state(self.st)
+        if getattr(self, "web", None):
+            self.web.gonder(self.st, SURUM)
 
     def telegram_dinle(self) -> None:
         """/start yazanları abone yapar. Birden fazla pencere açıksa sadece biri dinler (kilit dosyası;
@@ -1549,6 +1551,10 @@ def main() -> None:
     if cfg.model == "mustafa":
         import cuzdan
         live.cuzdan = cuzdan.Uygulayici(tg, live.st)
+        import web_yayin
+        live.web = web_yayin.Yayinci()
+        if live.web.acik:
+            log.info("Web sayfası açık: %s", live.web.url)
         tg.send_sahip(live.cuzdan.durum())
 
     if args.once:

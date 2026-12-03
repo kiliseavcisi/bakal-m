@@ -138,6 +138,22 @@ formasyon kutularının çakışması + kırılım + pullback limit emir) çalı
   şartları (100 işlem, ≥ +0.10R/işlem) sağlanmadıysa yalnızca yazılı onayla açılır. **Önce Demo'da dene.**
   Hesap mesajları sadece `.env`'deki sahibe gider, abonelere gitmez.
 
+## Web sayfası (Netlify)
+
+İşlemler şifreli bir web sayfasında da görünür (`durbun-bot/web`). Telegram bildirimleri aynen devam eder.
+Bakiye/cüzdan bilgisi siteye gönderilmez.
+
+1. app.netlify.com → **Add new site → Import an existing project → GitHub** → `kiliseavcisi/bakal-m`.
+   Branch: `ccr-d745af46-qu42aj` · **Base directory: `durbun-bot/web`** · Build command: boş bırak.
+2. Site açılınca **Site configuration → Environment variables**:
+   `BOT_ANAHTAR` = uzun rastgele bir metin (botun siteye yazma anahtarı), `SITE_SIFRE` = sayfanın giriş şifresi
+   (arkadaşlarına bunu verirsin). Sonra **Deploys → Trigger deploy**.
+3. DurbunBot → Ayarlar: **Web sayfası adresi** = `https://SITEN.netlify.app`, **Web bot anahtarı** = `BOT_ANAHTAR`
+   ile aynı. Kaydet → Durdur → Başlat. Bot dakikada bir günceller.
+
+Kota: bot ayda ~43 bin istek atar, açık duran her sayfa dakikada 1 (arka planda durursa 0). Netlify ücretsiz
+planı bu kullanım için yeterli olmalı; aşılırsa Netlify e-posta ile uyarır.
+
 ## Mesajları arkadaşlarla paylaşma
 
 Arkadaşın Telegram'da botu açıp **BAŞLAT**'a basar (ya da `/start` yazar) ve abone olur; o andan sonra bütün mesajları alır. `/dur` ile durdurur, `/yardim` mesajların anlamını gösterir. Botun açılış ekranındaki açıklama ve komut menüsü bot çalışınca otomatik ayarlanır. Herkesin abone olmasını istemiyorsan `.env` içine `ABONE_SIFRE=...` yaz; o zaman `/start ŞİFRE` gerekir. Aboneler `aboneler.json` dosyasında tutulur.

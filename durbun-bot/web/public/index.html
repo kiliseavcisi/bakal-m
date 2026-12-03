@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dürbün Bot</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>">
+<style>
+:root{--bg:#0f172a;--kart:#1e293b;--cizgi:#334155;--yazi:#e2e8f0;--soluk:#94a3b8;--yesil:#22c55e;--kirmizi:#ef4444;--sari:#eab308;--mavi:#3b82f6}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f1f5f9;--kart:#ffffff;--cizgi:#e2e8f0;--yazi:#0f172a;--soluk:#64748b;--yesil:#16a34a;--kirmizi:#dc2626;--sari:#a16207;--mavi:#2563eb}}
+:root[data-theme="light"]{--bg:#f1f5f9;--kart:#ffffff;--cizgi:#e2e8f0;--yazi:#0f172a;--soluk:#64748b;--yesil:#16a34a;--kirmizi:#dc2626;--sari:#a16207;--mavi:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--yazi);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.kap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:22px 0 8px;color:var(--soluk);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.rozet{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--kart);color:var(--soluk);border:1px solid var(--cizgi)}
+.rozet.canli{color:var(--yesil)} .rozet.eski{color:var(--sari)}
+.bosluk{flex:1}
+button{font:inherit;background:var(--kart);color:var(--yazi);border:1px solid var(--cizgi);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--mavi)}
+.kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px 14px}
+.k .e{font-size:12px;color:var(--soluk)} .k .d{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.pos{color:var(--yesil)} .neg{color:var(--kirmizi)} .uy{color:var(--sari)}
+.grafik{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:10px}
+svg{display:block;width:100%;height:auto}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.is{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px;border-left:4px solid var(--mavi)}
+.is.long{border-left-color:var(--yesil)} .is.short{border-left-color:var(--kirmizi)}
+.is .ust{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.is b{font-size:16px} .is .alt{font-size:13px;color:var(--soluk);margin-top:6px}
+.is table{width:100%;font-size:13px;margin-top:6px;border-collapse:collapse} .is td{padding:1px 0} .is td+td{text-align:right;font-variant-numeric:tabular-nums}
+.etiket{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--cizgi)}
+.filtre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+input,select{font:inherit;background:var(--kart);color:var(--yazi);border:1px solid var(--cizgi);border-radius:8px;padding:6px 10px;min-width:0}
+.tablo{overflow-x:auto;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px}
+table.t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:8px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--cizgi)}
+table.t th{color:var(--soluk);font-weight:600;font-size:12px}
+table.t tr:last-child td{border-bottom:0}
+a{color:var(--mavi);text-decoration:none}
+.giris{max-width:360px;margin:12vh auto;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:22px}
+.giris input{width:100%;margin:10px 0}
+.not{font-size:12px;color:var(--soluk);margin-top:18px}
+.bos{color:var(--soluk);padding:12px;background:var(--kart);border:1px dashed var(--cizgi);border-radius:12px}
+.gizli{display:none}
+</style>
+</head>
+<body>
+<div id="giris" class="giris gizli">
+  <h1>🔭 Dürbün Bot</h1>
+  <p style="color:var(--soluk)">Mehmet modeli işlemleri. Şifreyi botun sahibinden al.</p>
+  <form id="gform"><input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
+  <button type="submit" style="width:100%">Gir</button></form>
+  <p id="ghata" class="neg"></p>
+</div>
+
+<div id="ana" class="kap gizli">
+  <header>
+    <h1>🔭 Dürbün Bot · Mehmet modeli</h1>
+    <span id="tazelik" class="rozet">…</span>
+    <span class="bosluk"></span>
+    <button id="tema" title="Tema">◐</button>
+    <button id="cikis">Çıkış</button>
+  </header>
+
+  <div class="kartlar">
+    <div class="k"><div class="e">Toplam R</div><div class="d" id="k_r">-</div></div>
+    <div class="k"><div class="e">Kapanan işlem</div><div class="d" id="k_n">-</div></div>
+    <div class="k"><div class="e">Kârda kapanan</div><div class="d" id="k_kar">-</div></div>
+    <div class="k"><div class="e">İşlem başı</div><div class="d" id="k_ort">-</div></div>
+    <div class="k"><div class="e">Açık pozisyon</div><div class="d" id="k_acik">-</div></div>
+    <div class="k"><div class="e">Bekleyen emir</div><div class="d" id="k_emir">-</div></div>
+  </div>
+
+  <h2>Birikimli R</h2>
+  <div class="grafik"><svg id="egri" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Birikimli R grafiği"></svg></div>
+
+  <h2>Açık pozisyonlar ve limit emirler</h2>
+  <div id="acik" class="liste"></div>
+
+  <h2>Makine öğrenmesi</h2>
+  <div class="kartlar">
+    <div class="k"><div class="e">ML'nin aldığı</div><div class="d" id="ml_a">-</div></div>
+    <div class="k"><div class="e">ML'nin elediği (izlendi)</div><div class="d" id="ml_e">-</div></div>
+  </div>
+
+  <h2>Kapanan işlemler</h2>
+  <div class="filtre">
+    <input id="f_coin" placeholder="Coin ara (ör. HBAR)">
+    <select id="f_yon"><option value="">Yön: hepsi</option><option>LONG</option><option>SHORT</option></select>
+    <select id="f_son"><option value="">Sonuç: hepsi</option><option value="k">Kârlı</option><option value="z">Zararlı</option></select>
+  </div>
+  <div class="tablo"><table class="t"><thead><tr><th>Coin</th><th>Yön</th><th>Sonuç</th><th>R</th><th>Giriş</th><th>Stop</th><th>Kurulum</th><th>ML</th><th>Giriş zamanı</th><th>Çıkış</th></tr></thead><tbody id="kapali"></tbody></table></div>
+
+  <div id="dahaKap" style="text-align:center;margin-top:8px" class="gizli"><button id="daha">Daha fazla göster</button></div>
+  <p class="not">Kâğıt üstünde test sonuçlarıdır, yatırım tavsiyesi değildir. Sayfa açıkken dakikada bir yenilenir.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const AN = "durbun_sifre", TEMA = "durbun_tema";
+const depo = { al(k) { try { return localStorage.getItem(k); } catch { return null; } },
+               koy(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+let veri = null, zamanlayici = null, goster = 50;
+
+const tema = depo.al(TEMA); if (tema) document.documentElement.dataset.theme = tema;
+$("tema").onclick = () => {
+  const koyu = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() === "#0f172a";
+  const yeni = koyu ? "light" : "dark"; document.documentElement.dataset.theme = yeni; depo.koy(TEMA, yeni); ciz();
+};
+
+function fiyat(x) {
+  if (x === null || x === undefined || x === "" || isNaN(x)) return "-";
+  const v = Number(x); if (!v) return "-";
+  const tam = String(Math.trunc(Math.abs(v))).length;
+  return v.toFixed(Math.max(2, 6 - tam));
+}
+const rYaz = (r) => (r > 0 ? "+" : "") + Number(r).toFixed(2) + "R";
+const sinif = (r) => r > 0 ? "pos" : r < 0 ? "neg" : "";
+const tv = (s) => `https://www.tradingview.com/chart/?symbol=BINANCE:${encodeURIComponent(s)}.P`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const tarih = (ms) => ms ? new Date(Number(ms)).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-";
+
+async function getir(sifre) {
+  const r = await fetch("/api/veri", { headers: { "X-Sifre": sifre }, cache: "no-store" });
+  if (r.status === 401) throw new Error("sifre");
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function yenile() {
+  const s = depo.al(AN) || sessionStorage.getItem(AN);
+  if (!s) return girisGoster();
+  try { veri = await getir(s); ciz(); }
+  catch (e) {
+    if (e.message === "sifre") { depo.koy(AN, null); return girisGoster("Şifre değişmiş, tekrar gir."); }
+    $("tazelik").textContent = "bağlantı yok"; $("tazelik").className = "rozet eski";
+  }
+}
+
+function girisGoster(mesaj = "") {
+  clearInterval(zamanlayici); $("ana").classList.add("gizli"); $("giris").classList.remove("gizli"); $("ghata").textContent = mesaj;
+}
+
+$("gform").onsubmit = async (ev) => {
+  ev.preventDefault(); const s = $("sifre").value;
+  try { veri = await getir(s); depo.koy(AN, s); try { sessionStorage.setItem(AN, s); } catch {}
+        $("giris").classList.add("gizli"); $("ana").classList.remove("gizli"); ciz(); basla(); }
+  catch (e) { $("ghata").textContent = e.message === "sifre" ? "Şifre yanlış." : "Bağlanılamadı: " + e.message; }
+};
+$("cikis").onclick = () => { depo.koy(AN, null); try { sessionStorage.removeItem(AN); } catch {} girisGoster(); };
+// sekme açık değilken istek atma (Netlify ücretsiz kotası için)
+function basla() { clearInterval(zamanlayici); zamanlayici = setInterval(() => { if (!document.hidden) yenile(); }, 60000); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && depo.al(AN)) yenile(); });
+
+function ciz() {
+  if (!veri) return;
+  $("giris").classList.add("gizli"); $("ana").classList.remove("gizli");
+  if (!veri.t) { $("tazelik").textContent = "bot henüz veri göndermedi"; $("tazelik").className = "rozet eski"; $("acik").innerHTML = '<div class="bos">Veri yok. Botta WEB_URL ve WEB_ANAHTAR ayarlı mı?</div>'; return; }
+  const yas = Math.max(0, Date.now() / 1000 - veri.t);
+  $("tazelik").textContent = yas < 180 ? "● canlı · " + Math.round(yas) + " sn önce" : "bot " + Math.round(yas / 60) + " dk'dır sessiz";
+  $("tazelik").className = "rozet " + (yas < 180 ? "canli" : "eski");
+  const o = veri.ozet || {};
+  $("k_r").textContent = o.islem ? rYaz(o.toplam_r) : "-"; $("k_r").className = "d " + sinif(o.toplam_r);
+  $("k_n").textContent = o.islem ?? "-";
+  $("k_kar").textContent = o.kar_orani != null ? "%" + Math.round(o.kar_orani * 100) : "-";
+  $("k_ort").textContent = o.ort_r != null ? rYaz(o.ort_r) : "-"; $("k_ort").className = "d " + sinif(o.ort_r);
+  $("k_acik").textContent = o.acik ?? 0; $("k_emir").textContent = o.emir ?? 0;
+
+  const ml = veri.ml || {};
+  $("ml_a").innerHTML = ml.alinan_n ? `<span class="${sinif(ml.alinan_ort)}">${rYaz(ml.alinan_ort)}</span> <small style="font-size:13px;color:var(--soluk)">${ml.alinan_n} işlem</small>` : "-";
+  $("ml_e").innerHTML = ml.elenen_n ? `<span class="${sinif(ml.elenen_ort)}">${rYaz(ml.elenen_ort)}</span> <small style="font-size:13px;color:var(--soluk)">${ml.elenen_n} kurulum</small>` : "-";
+
+  const acik = veri.acik || [];
+  $("acik").innerHTML = acik.length ? acik.map((a) => `
+    <div class="is ${a.yon === "LONG" ? "long" : "short"}">
+      <div class="ust"><b><a href="${tv(a.sembol)}" target="_blank" rel="noopener">${esc(a.sembol)}</a></b>
+      <span class="etiket">${a.durum === "pozisyon" ? "🎯 pozisyonda" : "📝 limit emir"}</span></div>
+      <div class="${a.yon === "LONG" ? "pos" : "neg"}">${a.yon}</div>
+      <table><tr><td>Giriş</td><td>${fiyat(a.giris)}</td></tr><tr><td>Stop</td><td class="neg">${fiyat(a.stop)}</td></tr>
+      ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}</table>
+      <div class="alt">${esc(a.kurulum)} çakışma${a.ml != null ? " · 🤖 ML " + esc(a.ml) : ""}${a.hacim ? " · hacim " + esc(a.hacim) + "x" : ""} · ${tarih(a.zaman)}</div>
+    </div>`).join("") : '<div class="bos">Şu an açık pozisyon veya bekleyen emir yok.</div>';
+  tabloCiz(); egriCiz();
+}
+
+function tabloCiz() {
+  const c = $("f_coin").value.trim().toUpperCase(), y = $("f_yon").value, s = $("f_son").value;
+  const satir = (veri?.kapali || []).slice().reverse().filter((r) =>
+    (!c || (r.sembol || "").includes(c)) && (!y || r.yon === y) && (!s || (s === "k" ? r.r > 0 : r.r < 0)));
+  $("dahaKap").classList.toggle("gizli", satir.length <= goster);
+  $("kapali").innerHTML = satir.length ? satir.slice(0, goster).map((r) => `<tr>
+    <td><a href="${tv(r.sembol)}" target="_blank" rel="noopener">${esc(r.sembol)}</a></td>
+    <td class="${r.yon === "LONG" ? "pos" : "neg"}">${r.yon}</td><td>${esc(r.sonuc)}</td>
+    <td class="${sinif(r.r)}">${rYaz(r.r)}</td><td>${fiyat(r.giris)}</td><td>${fiyat(r.stop)}</td>
+    <td>${esc(r.kurulum)}</td><td>${r.ml != null ? esc(r.ml) : ""}</td><td>${esc(r.giris_zamani)}</td><td>${esc(r.cikis_zamani)}</td></tr>`).join("")
+    : '<tr><td colspan="10" style="color:var(--soluk)">Kapanan işlem yok.</td></tr>';
+}
+$("daha").onclick = () => { goster += 100; tabloCiz(); };
+["f_coin", "f_yon", "f_son"].forEach((id) => $(id).addEventListener("input", () => veri && tabloCiz()));
+
+function egriCiz() {
+  const k = veri?.kapali || [], svg = $("egri");
+  if (k.length < 2) { svg.innerHTML = `<text x="500" y="115" text-anchor="middle" fill="currentColor" opacity=".5" font-size="18">Grafik için en az 2 kapanan işlem gerekiyor</text>`; return; }
+  let t = 0; const p = [0, ...k.map((r) => (t += Number(r.r) || 0))];
+  const mn = Math.min(0, ...p), mx = Math.max(0, ...p), W = 1000, H = 220, pad = 14;
+  const x = (i) => pad + (i / (p.length - 1)) * (W - 2 * pad), yy = (v) => H - pad - ((v - mn) / ((mx - mn) || 1)) * (H - 2 * pad);
+  const renk = t >= 0 ? "var(--yesil)" : "var(--kirmizi)";
+  const yol = p.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${yy(v).toFixed(1)}`).join(" ");
+  svg.innerHTML = `<line x1="${pad}" x2="${W - pad}" y1="${yy(0)}" y2="${yy(0)}" stroke="var(--cizgi)" stroke-dasharray="4 4"/>
+    <path d="${yol} L${x(p.length - 1)},${yy(0)} L${x(0)},${yy(0)} Z" fill="${renk}" opacity=".12"/>
+    <path d="${yol}" fill="none" stroke="${renk}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+    <text x="${pad + 4}" y="${pad + 12}" fill="currentColor" font-size="16">${rYaz(t)}</text>`;
+}
+
+if (depo.al(AN)) { yenile(); basla(); } else girisGoster();
+</script>
+</body>
+</html>
