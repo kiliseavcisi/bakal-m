@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import json
 import sys
+import os
 from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).parent
+HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 MODEL = HERE / "mustafa_ml_model.txt"
 META = HERE / "mustafa_ml_meta.json"
 TFK = {"30min": 1, "30m": 1, "45min": 2, "45m": 2, "1h": 3, "2h": 4, "4h": 5, "6h": 6, "12h": 7,

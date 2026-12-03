@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
+import os
 from pathlib import Path
 
 try:
@@ -12,7 +13,7 @@ except ImportError:
     print("requests paketi yok. Önce şunu çalıştır:  python -m pip install requests")
     sys.exit(1)
 
-HERE = Path(__file__).parent
+HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 ENV = HERE / ".env"
 EXAMPLE = HERE / ".env.example"
 

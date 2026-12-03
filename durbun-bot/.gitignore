@@ -10,3 +10,9 @@ aboneler.json
 aboneler.tmp
 telegram_offset.json
 telegram_dinleyici.json
+build/
+dist/
+*.spec
+DurbunBot.exe
+motor_hata.txt
+.env.tmp

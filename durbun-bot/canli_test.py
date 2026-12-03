@@ -42,7 +42,7 @@ from structure import structure_events
 
 log = logging.getLogger("canli")
 SURUM = "2026-12-03 · ML filtresi"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
-HERE = Path(__file__).parent
+HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower()
 _EK = f"_{MODEL_ADI}" if MODEL_ADI in ("kutu", "mtf", "mustafa") else ""

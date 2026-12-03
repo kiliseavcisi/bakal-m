@@ -23,11 +23,13 @@ import data
 from pattern import Signal, detect
 
 log = logging.getLogger("durbun")
-STATE_FILE = Path(__file__).with_name("state.json")
+HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
+STATE_FILE = HERE / "state.json"
 
 
-def load_env(path: Path = Path(__file__).with_name(".env")) -> None:
+def load_env(path: Path | None = None) -> None:
     """Basit .env okuyucu (ek kütüphane gerektirmez)."""
+    path = path or HERE / ".env"
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -43,8 +45,8 @@ def csv(name: str, default: str = "") -> list[str]:
 
 
 # ---------------------------------------------------------------- Telegram
-ABONE_FILE = Path(__file__).with_name("aboneler.json")
-OFFSET_FILE = Path(__file__).with_name("telegram_offset.json")
+ABONE_FILE = HERE / "aboneler.json"
+OFFSET_FILE = HERE / "telegram_offset.json"
 KARSILAMA = (
     "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) Mustafa'nın yöntemine dayalı "
     "kurulumları otomatik tarar ve <b>kâğıt üstünde</b> test eder.\n\n"
