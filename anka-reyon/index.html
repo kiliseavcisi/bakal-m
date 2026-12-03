@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  html,body{margin:0;background:#F3F5EF;overflow:hidden}
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#F3F5EF;font-family:Inter,sans-serif;color:#1E2A18}
+  #bg,#world,#hud{position:absolute;left:0;top:0;width:1920px;height:1080px}
+  #world{transform-origin:0 0}
+  .abs{position:absolute;left:0;top:0}
+  .pool{position:absolute;border-radius:50%;width:1400px;height:1400px;left:0;top:0}
+  #S{position:absolute;left:0;top:0;overflow:hidden;box-sizing:border-box}
+  .c{position:absolute;left:0;top:0;white-space:nowrap}
+  .amr{font-family:Amaranth,sans-serif;font-weight:700}
+  .tile{position:absolute;left:0;top:0;width:280px;height:300px;border-radius:36px;overflow:hidden}
+  .tile img{position:absolute;left:50%;top:44%;max-width:230px;max-height:180px;transform:translate(-50%,-50%)}
+  .tile .nm{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:Amaranth,sans-serif;font-weight:700;font-size:30px;color:#1E2A18}
+  .slot{display:inline-block;position:relative;overflow:hidden;vertical-align:top}
+  .strip{position:absolute;left:0;top:0;display:flex;flex-direction:column}
+  .strip span{display:block;text-align:center}
+</style></head>
+<body><div id="stage">
+  <div id="bg">
+    <div class="pool" id="p1"></div><div class="pool" id="p2"></div>
+  </div>
+  <div id="world"></div>
+  <div id="hud"></div>
+</div>
+<script src="film.js"></script>
+</body></html>
