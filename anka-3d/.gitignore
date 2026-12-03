@@ -1,0 +1,9 @@
+node_modules/
+chunk*/
+seg/
+qa/
+beats/
+*.mp4
+*.wav
+render.log
+!deliver/*.mp4
