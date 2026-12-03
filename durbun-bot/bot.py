@@ -90,6 +90,11 @@ class Telegram:
     def tanitim_ayarla(self) -> None:
         """Botun açılış ekranı: açıklama, kısa açıklama ve komut listesi."""
         try:
+            wh = self._api("getWebhookInfo").get("result", {})
+            if wh.get("url"):
+                self._api("deleteWebhook")
+                log.warning("Telegram: botta webhook vardı (%s), kaldırıldı; /start artık bu programa gelir.",
+                            wh["url"].split("/")[2] if "//" in wh["url"] else "?")
             self._api("setMyDescription", description=(
                 "Kripto vadeli paritelerde Mustafa'nın yöntemine dayalı kurulumları (formasyon kutusu çakışması + "
                 "kırılım + pullback) otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
@@ -109,21 +114,38 @@ class Telegram:
         except (FileNotFoundError, json.JSONDecodeError):
             offset = 0
         try:
-            res = self._api("getUpdates", offset=offset, timeout=0, allowed_updates=["message"]).get("result", [])
+            yanit = self._api("getUpdates", offset=offset, timeout=0, allowed_updates=["message"])
         except Exception as e:  # noqa: BLE001
-            log.debug("getUpdates hatası: %s", e)
+            log.warning("Telegram dinlenemedi (ağ): %s", e)
             return
-        for u in res:
+        if not yanit.get("ok"):
+            if yanit.get("error_code") == 409:
+                if "webhook" in str(yanit.get("description", "")).lower():
+                    self._api("deleteWebhook")  # eski webhook /start mesajlarını yutuyordu
+                    log.warning("Telegram: botta webhook vardı, kaldırıldı. /start artık çalışır.")
+                else:
+                    log.warning("Telegram: bu bot başka bir programda da açık (aynı token iki yerde çalışıyor). "
+                                "/start mesajları oraya gidiyor; diğer programı kapat.")
+            else:
+                log.warning("Telegram getUpdates hatası: %s", yanit.get("description"))
+            return
+        for u in yanit.get("result", []):
             offset = max(offset, u["update_id"] + 1)
             msg = u.get("message") or {}
             chat, metin = msg.get("chat") or {}, (msg.get("text") or "").strip()
-            if not chat or not metin.startswith("/"):
+            if not chat or not metin:
                 continue
             cid = str(chat["id"])
             ad = chat.get("first_name") or chat.get("title") or chat.get("username") or ""
-            komut, _, arg = metin.partition(" ")
-            komut = komut.split("@")[0].lower()
+            kelime, _, arg = metin.partition(" ")
+            komut = "/" + kelime.lstrip("/").split("@")[0].lower()
+            # eğik çizgisiz / yazım hatalı başlatmalar: "Start", "star", "Başlat", "basla"...
+            if komut in ("/star", "/strat", "/stat", "/başlat", "/baslat", "/başla", "/basla"):
+                komut = "/start"
+            if komut in ("/stop", "/durdur"):
+                komut = "/dur"
             liste = aboneler()
+            log.info("Telegram mesajı: %s (%s): %s", ad, cid, metin[:40])
             if komut == "/start":
                 if sifre and arg.strip() != sifre and cid not in self.chat_ids:
                     self._gonder_tek(cid, "🔒 Bu bot şifreli. Şifreyi botun sahibinden al ve <code>/start ŞİFRE</code> yaz.")
@@ -136,8 +158,11 @@ class Telegram:
             elif komut == "/dur":
                 _abone_kaydet([a for a in liste if str(a["id"]) != cid])
                 self._gonder_tek(cid, "🔕 Mesajlar durduruldu. Tekrar başlamak için /start")
-            elif komut in ("/yardim", "/help"):
+            elif komut in ("/yardim", "/yardım", "/help"):
                 self._gonder_tek(cid, KARSILAMA)
+            elif cid not in self.chat_ids and all(str(a["id"]) != cid for a in liste):
+                ek = " ŞİFRE" if sifre else ""
+                self._gonder_tek(cid, f"Mesajları almak için <code>/start{ek}</code> yaz ya da menüden /start seç.")
         OFFSET_FILE.write_text(json.dumps({"offset": offset}))
 
     def _gonder_tek(self, cid: str, text: str) -> None:
