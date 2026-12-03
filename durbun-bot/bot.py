@@ -43,16 +43,114 @@ def csv(name: str, default: str = "") -> list[str]:
 
 
 # ---------------------------------------------------------------- Telegram
+ABONE_FILE = Path(__file__).with_name("aboneler.json")
+OFFSET_FILE = Path(__file__).with_name("telegram_offset.json")
+KARSILAMA = (
+    "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) Mustafa'nın yöntemine dayalı "
+    "kurulumları otomatik tarar ve <b>kâğıt üstünde</b> test eder.\n\n"
+    "Gelecek mesajlar:\n"
+    "📝 limit emir (giriş, stop, TP1/2/3, ML puanı)\n"
+    "🎯 emir doldu · 🎉 TP · ✅/❌ sonuç\n"
+    "❎ emri sil (dolmadı)\n"
+    "🗓 her gece günlük özet\n\n"
+    "Komutlar: /dur (mesajları durdur) · /yardim\n"
+    "<i>Yatırım tavsiyesi değildir. Risk yönetimi sana aittir.</i>")
+
+
+def aboneler() -> list[dict]:
+    try:
+        return json.loads(ABONE_FILE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+
+def _abone_kaydet(liste: list[dict]) -> None:
+    tmp = ABONE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, ABONE_FILE)
+
+
 class Telegram:
     def __init__(self, token: str, chat_ids: list[str]):
         self.base = f"https://api.telegram.org/bot{token}"
         self.chat_ids = chat_ids
 
+    def hedefler(self) -> list[str]:
+        """.env'deki sohbetler + bota /start yazan aboneler (tekrarsız)."""
+        out = list(self.chat_ids)
+        for a in aboneler():
+            if str(a["id"]) not in out:
+                out.append(str(a["id"]))
+        return out
+
+    def _api(self, metod: str, **params):
+        r = requests.post(f"{self.base}/{metod}", json=params, timeout=20)
+        return r.json()
+
+    def tanitim_ayarla(self) -> None:
+        """Botun açılış ekranı: açıklama, kısa açıklama ve komut listesi."""
+        try:
+            self._api("setMyDescription", description=(
+                "Kripto vadeli paritelerde Mustafa'nın yöntemine dayalı kurulumları (formasyon kutusu çakışması + "
+                "kırılım + pullback) otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
+                "Kâğıt üstünde test, yatırım tavsiyesi değildir. Başlamak için BAŞLAT'a bas."))
+            self._api("setMyShortDescription", short_description="Kripto kurulum sinyalleri (kâğıt üstünde test)")
+            self._api("setMyCommands", commands=[
+                {"command": "start", "description": "Mesajları almaya başla"},
+                {"command": "dur", "description": "Mesajları durdur"},
+                {"command": "yardim", "description": "Mesajların anlamı"}])
+        except Exception as e:  # noqa: BLE001
+            log.warning("Telegram açılış ekranı ayarlanamadı: %s", e)
+
+    def dinle(self, sifre: str = "") -> None:
+        """Gelen /start, /dur, /yardim komutlarını işler (tek bir pencere çağırır)."""
+        try:
+            offset = json.loads(OFFSET_FILE.read_text()).get("offset", 0)
+        except (FileNotFoundError, json.JSONDecodeError):
+            offset = 0
+        try:
+            res = self._api("getUpdates", offset=offset, timeout=0, allowed_updates=["message"]).get("result", [])
+        except Exception as e:  # noqa: BLE001
+            log.debug("getUpdates hatası: %s", e)
+            return
+        for u in res:
+            offset = max(offset, u["update_id"] + 1)
+            msg = u.get("message") or {}
+            chat, metin = msg.get("chat") or {}, (msg.get("text") or "").strip()
+            if not chat or not metin.startswith("/"):
+                continue
+            cid = str(chat["id"])
+            ad = chat.get("first_name") or chat.get("title") or chat.get("username") or ""
+            komut, _, arg = metin.partition(" ")
+            komut = komut.split("@")[0].lower()
+            liste = aboneler()
+            if komut == "/start":
+                if sifre and arg.strip() != sifre and cid not in self.chat_ids:
+                    self._gonder_tek(cid, "🔒 Bu bot şifreli. Şifreyi botun sahibinden al ve <code>/start ŞİFRE</code> yaz.")
+                    continue
+                if cid not in self.chat_ids and all(str(a["id"]) != cid for a in liste):
+                    liste.append({"id": cid, "ad": ad, "t": int(time.time())})
+                    _abone_kaydet(liste)
+                    log.info("Yeni abone: %s (%s)", ad, cid)
+                self._gonder_tek(cid, KARSILAMA)
+            elif komut == "/dur":
+                _abone_kaydet([a for a in liste if str(a["id"]) != cid])
+                self._gonder_tek(cid, "🔕 Mesajlar durduruldu. Tekrar başlamak için /start")
+            elif komut in ("/yardim", "/help"):
+                self._gonder_tek(cid, KARSILAMA)
+        OFFSET_FILE.write_text(json.dumps({"offset": offset}))
+
+    def _gonder_tek(self, cid: str, text: str) -> None:
+        try:
+            self._api("sendMessage", chat_id=cid, text=text, parse_mode="HTML", disable_web_page_preview=True)
+        except Exception as e:  # noqa: BLE001
+            log.debug("Telegram gönderilemedi: %s", e)
+
     def send(self, text: str) -> None:
         """Gönder; Telegram sınırına (429) takılırsa bekleyip, ağ hatasında birkaç kez tekrar dener.
         4096 karakterden uzun mesajlar bölünür."""
         parcalar = [text[i:i + 4000] for i in range(0, len(text), 4000)] or [""]
-        for cid in self.chat_ids:
+        for cid in self.hedefler():
             for parca in parcalar:
                 for deneme in range(4):
                     try:
@@ -67,6 +165,11 @@ class Telegram:
                             time.sleep(min(int(bekle) + 1, 60))
                             continue
                         if not r.ok:
+                            if r.status_code in (400, 403) and cid not in self.chat_ids:
+                                # abone botu engellemiş / sohbet silinmiş: listeden çıkar
+                                _abone_kaydet([x for x in aboneler() if str(x["id"]) != cid])
+                                log.info("Abone çıkarıldı (%s): %s", cid, r.text[:80])
+                                break
                             log.error("Telegram hatası (%s): %s", cid, r.text)
                         break
                     except requests.RequestException as e:

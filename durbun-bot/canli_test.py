@@ -1405,10 +1405,30 @@ class Live:
                         rec.get("ml", ""), json.dumps(rec.get("oz", {}))])
 
     def tick(self) -> None:
+        self.telegram_dinle()
         self.scan()
         self.update()
         self.gunluk_ozet()
         save_state(self.st)
+
+    def telegram_dinle(self) -> None:
+        """/start yazanları abone yapar. Birden fazla pencere açıksa sadece biri dinler (kilit dosyası;
+        dinleyen pencere 3 dakika sessiz kalırsa başka pencere devralır)."""
+        if not hasattr(self.tg, "dinle"):
+            return
+        kilit = HERE / "telegram_dinleyici.json"
+        try:
+            k = json.loads(kilit.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            k = {}
+        benim = f"{os.getpid()}:{MODEL_ADI or 'kalite'}"
+        if k.get("kim") not in (None, benim) and time.time() - k.get("t", 0) < 180:
+            return
+        kilit.write_text(json.dumps({"kim": benim, "t": time.time()}))
+        if not getattr(self, "_tanitim_yapildi", False):
+            self.tg.tanitim_ayarla()
+            self._tanitim_yapildi = True
+        self.tg.dinle(os.getenv("ABONE_SIFRE", "").strip())
 
     def gunluk_ozet(self) -> None:
         """Yerel saatle gün değişince önceki günün kapanan işlemlerini ve açık işlemleri gönder."""

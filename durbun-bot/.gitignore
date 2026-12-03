@@ -6,3 +6,7 @@ canli_state*.json
 canli_state*.tmp
 canli_islemler*.csv
 canli_log*.txt*
+aboneler.json
+aboneler.tmp
+telegram_offset.json
+telegram_dinleyici.json
