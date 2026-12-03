@@ -9,5 +9,5 @@ N=$((TOTAL/CH))
 for k in $(seq 0 $((N-1))); do run $k & if (( (k+1) % 3 == 0 )); then wait; fi; done; wait
 rm -f seg/list.txt; for k in $(seq 0 $((N-1))); do echo "file 'seg$k.mp4'" >> seg/list.txt; done
 ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i seg/list.txt -c copy video.mp4
-ffmpeg -y -hide_banner -loglevel error -i video.mp4 -i mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -t 32 -movflags +faststart anka-3d-en-1080p60.mp4
+ffmpeg -y -hide_banner -loglevel error -i video.mp4 -i trailer_mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -t 32 -movflags +faststart anka-3d-en-1080p60.mp4
 echo ALL DONE
