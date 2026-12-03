@@ -116,6 +116,28 @@ python canli_test.py --rapor    # sonuç özeti
 - Her zaman diliminin kendi alt zaman dilimi var: 1h→5m, 2h→15m, 4h→15m, 6h→30m, 12h→1h, 1d→1h.
 - `RAPOR.bat` sonuçları zaman dilimine göre de ayırır.
 
+## DurbunBot.exe: Mehmet modeli uygulaması (önerilen)
+
+Komut penceresi yerine pencereli program. Sadece **Mehmet modeli** (eski adıyla Mustafa modeli:
+formasyon kutularının çakışması + kırılım + pullback limit emir) çalışır.
+
+- **Exe'yi almak:** GitHub → Actions → "DurbunBot exe" → son başarılı çalışma → Artifacts → `DurbunBot-exe`
+  (ya da bilgisayarında `EXE_OLUSTUR.bat`). `DurbunBot.exe`'yi bu klasöre koy: `.env`, ML model dosyaları ve
+  kayıtlar burada. Python'la açmak için `PANEL.bat`.
+- **Sekmeler:** İşlemler (açık / bekleyen / kapanan) · Kayıt · Telegram (aboneler, kontrol) · Ayarlar (.env) ·
+  🤖 Makine Öğrenmesi · 🏦 Cüzdan.
+- **Makine öğrenmesi:** ML'nin elediği kurulumlar mesaj ve emir göndermeden *gölge* olarak izlenir
+  (`canli_golge_mustafa.csv`). Böylece "ML'nin aldıkları" ile "eledikleri" canlıda karşılaştırılır ve 300 kapanan
+  kurulum birikince model canlı sonuçlarla güncellenebilir. Yeni model, eğitimde görmediği son %30 veride eskisinden
+  kötü seçim yaparsa kaydedilmez (eski model `mustafa_ml_model_yedek.txt`).
+- **Cüzdan (Binance USDⓈ-M vadeli):** `Kapalı` (varsayılan) · `Demo` (Binance Demo Trading, sahte para) ·
+  `Gerçek`. Bot 📝 limit emir verince aynı emir borsaya gider; dolunca STOP_MARKET (algo emri) + TP1/2/3 reduceOnly
+  limit (1/3'er), TP1 dolunca stop girişe. Kâğıt bot emri silerse borsadaki de silinir. İzole marj, coin başına tek
+  pozisyon, en fazla `CUZDAN_MAX_POZ` pozisyon, günlük zarar sınırı. Anahtar Windows DPAPI ile şifreli
+  `cuzdan_anahtar.dat` içinde (asla commit'lenmez). Gerçek mod: çekim izni açık anahtar reddedilir; kâğıt test
+  şartları (100 işlem, ≥ +0.10R/işlem) sağlanmadıysa yalnızca yazılı onayla açılır. **Önce Demo'da dene.**
+  Hesap mesajları sadece `.env`'deki sahibe gider, abonelere gitmez.
+
 ## Mesajları arkadaşlarla paylaşma
 
 Arkadaşın Telegram'da botu açıp **BAŞLAT**'a basar (ya da `/start` yazar) ve abone olur; o andan sonra bütün mesajları alır. `/dur` ile durdurur, `/yardim` mesajların anlamını gösterir. Botun açılış ekranındaki açıklama ve komut menüsü bot çalışınca otomatik ayarlanır. Herkesin abone olmasını istemiyorsan `.env` içine `ABONE_SIFRE=...` yaz; o zaman `/start ŞİFRE` gerekir. Aboneler `aboneler.json` dosyasında tutulur.
