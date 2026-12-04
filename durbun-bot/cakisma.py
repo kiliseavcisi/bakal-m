@@ -17,7 +17,7 @@ AGG = dict(open="first", high="max", low="min", close="last")
 import os
 GIRIS = os.getenv("GIRIS", "aralik")   # aralik = eski giriş (24 saatlik dip/tepe kırılımı), kenar = Mustafa girişi
 TFS = {"1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 43200_000, "1D": 86400_000}
-_MS = {"30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000,
+_MS = {"15min": 900_000, "30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000,
        "12h": 43200_000, "1D": 86400_000}
 if os.getenv("TFS"): TFS = {k: _MS[k] for k in os.getenv("TFS").split(",")}
 TEK = os.getenv("TEK", "0") == "1"   # 1 = tek formasyon kutusu yeter (çakışma şartı yok)
@@ -125,7 +125,9 @@ def coin(path):
                     if (c[q] < seviye) if d < 0 else (c[q] > seviye): j = q; break
             if j is None: continue
             son_kur = j
-            for st_ad, stop in (("A", uzak * (1.001 if d < 0 else 0.999)), ("B", ekst * (1.001 if d < 0 else 0.999))):
+            sA, sB = uzak * (1.001 if d < 0 else 0.999), ekst * (1.001 if d < 0 else 0.999)
+            sC = min(sA, sB) if d < 0 else max(sA, sB)   # C: ikisinden yakın olanı (Mustafa'nın stopları)
+            for st_ad, stop in (("A", sA), ("B", sB), ("C", sC)):
                 risk = abs(seviye - stop)
                 if risk < 0.003 * seviye or risk > 0.12 * seviye: continue
                 seg = slice(j + 1, min(j + 25, n))
@@ -152,7 +154,7 @@ if __name__ == "__main__":
     with ProcessPoolExecutor() as ex:
         for r in ex.map(coin, sorted((Path(sys.argv[1]) / "15m").glob("*.parquet"))): rows += r
     D = pd.DataFrame(rows); D.to_csv(sys.argv[2], index=False)
-    for st in ("A", "B"):
+    for st in ("A", "B", "C"):
         for f in ("mustafa", "rastgele"):
             x = D[(D.stop_tipi == st) & (D.form == f)]
             print(f"stop {st} {f:8s} n={len(x):5d} risk %{100*x.risk.median():.2f} | " + " ".join(
