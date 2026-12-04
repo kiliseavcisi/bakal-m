@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-04b · Mehmet modeli (Mustafa girişi: kutu içi kırılım) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-05 · Mehmet modeli + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -299,9 +299,9 @@ class Cfg:
             # limiti, stop bölge içindeki en uç iğnenin ötesi; OP 0.07246/0.07405 örneği). aralik = eski giriş
             # (son 24 saatin dibi/tepesi kırılınca, stop bölgenin öbür ucu). ML modeli aralik girişleriyle eğitildi;
             # kenar girişte ML filtresi MUSTAFA_ML_KENAR=1 olmadıkça kapalı (yeni girişlerle yeniden eğitilmeli).
-            # ic = kırılım kutunun içinde (Mustafa'nın tarifi, varsayılan): bölgedeki uçtan önceki son pivot
+            # ic = kırılım kutunun içinde (Mustafa'nın tarifi): bölgedeki uçtan önceki son pivot
             # 15m kapanışla kırılınca o seviyeye pullback limiti, stop uç ötesi.
-            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "ic").lower()
+            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "aralik").lower()
             if self.mus_giris in ("kenar", "ic") and os.getenv("MUSTAFA_ML_KENAR", "0") != "1":
                 self.mus_ml = False
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,

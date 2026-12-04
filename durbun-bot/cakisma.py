@@ -51,6 +51,7 @@ def coin(path):
     coin_dn = ((c4.close < e50) & (e50 < e50.shift(10))).shift(1)
     t = (df.index.astype("int64") // 10**6).values
     o, h, l, c = (df[k].values for k in ("open", "high", "low", "close"))
+    v = df["volume"].values if "volume" in df else np.ones(len(c))
     n = len(c)
     forms = []
     for tf, step in TFS.items():
@@ -139,7 +140,7 @@ def coin(path):
                 ts_ = pd.Timestamp(t[j], unit="ms", tz="UTC")
                 bu = _btc.asof(ts_); cu = coin_up.asof(ts_); cd = coin_dn.asof(ts_)
                 ozel = dict(btc_ayni=int(bool(bu) == (d > 0)), coin_ayni=int(bool(cu) if d > 0 else bool(cd)),
-                            coin=path.stem, yon=d, stop_tipi=st_ad, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
+                            coin=path.stem, yon=d, stop_tipi=st_ad, hv=float(v[j] / v[j-96:j].mean()) if j >= 96 and v[j-96:j].mean() > 0 else np.nan, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
                 rows.append(dict(form="mustafa", **ozel, **res))
                 rr = int(rng.integers(500, n - 1000)); rd = 1 if rng.random() < 0.5 else -1; re_ = o[rr]
                 rres = cik(rd, re_, re_ * (1 - rd * risk / seviye), rr, h, l, c, dolum=False)

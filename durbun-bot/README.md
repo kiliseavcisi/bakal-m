@@ -244,9 +244,9 @@ Mustafa'nın paylaştığı kurulumlardan (ör. BCH 15mmeq): üst zaman dilimler
 4. Kırılan seviyeye pullback'te limit emir (6 saat içinde dolmalı, 1R kaçarsa iptal). Stop bölgenin üstü. TP 1/2/3R, TP1'de stop girişe.
 
 **Giriş seçimi (`MUSTAFA_GIRIS`, panelde Ayarlar):**
-- `ic` (varsayılan, Mustafa'nın tarifi: kırılım kutunun içinde): fiyat bölgeye girer, bölgedeki uç (short: tepe) izlenir. Uçtan önceki son pivot dip (2+2 mum, bölgenin içinde) 15m kapanışla kırılınca (ChoCh) o seviyeye pullback limiti konur. Stop uç iğnenin %0,1 ötesindedir. Uzak kenar kapanışla kırılırsa iptal.
+- `ic` (Mustafa'nın tarifi: kırılım kutunun içinde): fiyat bölgeye girer, bölgedeki uç (short: tepe) izlenir. Uçtan önceki son pivot dip (2+2 mum, bölgenin içinde) 15m kapanışla kırılınca (ChoCh) o seviyeye pullback limiti konur. Stop uç iğnenin %0,1 ötesindedir. Uzak kenar kapanışla kırılırsa iptal.
 - `kenar`: bölgenin yakın kenarının dışında kapanış, kenara limit, stop bölge içi uç.
-- `aralik` (eski giriş): yukarıdaki 3. ve 4. adımlar.
+- `aralik` (varsayılan): yukarıdaki 3. ve 4. adımlar. 3-4 Aralık'ta JTO, STX ve BONK shortlarını bu girişle alıyordu; `ic` bu coinlerde 2,5 günde hiç emir vermedi.
 
 `ic` ve `kenar` girişlerinde ML filtresi kapalıdır (model eski girişlerle eğitildi; `MUSTAFA_ML_KENAR=1` ile açılır).
 
