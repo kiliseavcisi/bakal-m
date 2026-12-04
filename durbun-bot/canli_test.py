@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-05 · Mehmet modeli + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-05b · Mehmet modeli (Mustafa girişi, tek kutu) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -149,6 +149,8 @@ class Cfg:
         self.mus_hacim = 0.0
         self.mus_ml = False
         self.mus_giris = "aralik"
+        self.mus_tek = False
+        self.mus_tek_tfs: list = []
         self.mus_btc_long = False
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         self.coin_max = int(os.getenv("COIN_MAX", "1"))  # aynı coinde aynı anda en fazla açık işlem
@@ -301,7 +303,10 @@ class Cfg:
             # kenar girişte ML filtresi MUSTAFA_ML_KENAR=1 olmadıkça kapalı (yeni girişlerle yeniden eğitilmeli).
             # ic = kırılım kutunun içinde (Mustafa'nın tarifi): bölgedeki uçtan önceki son pivot
             # 15m kapanışla kırılınca o seviyeye pullback limiti, stop uç ötesi.
-            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "aralik").lower()
+            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "kenar").lower()
+            # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
+            self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
+            self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "1h,2h,4h,6h,12h,1d")
             if self.mus_giris in ("kenar", "ic") and os.getenv("MUSTAFA_ML_KENAR", "0") != "1":
                 self.mus_ml = False
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
@@ -410,7 +415,8 @@ def basarili(r: dict) -> bool:
 # ---------------------------------------------------------------- mesajlar
 def label(rec: dict) -> str:
     if MODEL_ADI == "mustafa":
-        return f"{rec.get('tfler', '')} çakışma"
+        tf = rec.get('tfler', '')
+        return f"{tf} çakışma" if "+" in tf else f"{tf} formasyon kutusu"
     if MODEL_ADI == "mtf":
         return f"MTF #{rec.get('no', 0)}"
     return f"{rec.get('htf', '4h')} {AD[rec.get('formasyon', 'durbun')]}" + (" [kutu]" if MODEL_ADI == "kutu" else "")
@@ -995,6 +1001,28 @@ class Live:
                         "ilk": f"{symbol}:{tfa}:{ta}", "ta": ta, "hv_a": hva, "hv_b": hvb,
                         "durbun": tb, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s bölge %s-%s (%s+%s)", symbol, da, fmt(zl), fmt(zu), tfa, tfb)
+                    yeni += 1
+            # tek formasyon kutusu (çakışma şartı yok, MUSTAFA_TEK=1): Mustafa'nın OP örneği gibi tek bir kutu
+            if self.cfg.mus_tek:
+                for ta, tfa, da, la, ua, fa, hva in forms:
+                    if tfa not in self.cfg.mus_tek_tfs or da not in self.cfg.directions or ua <= la:
+                        continue
+                    cf = mus_conf_tf(tfa, tfa, self.cfg.mus_conf)
+                    if (simdi - ta > 192 * data.INTERVAL_MS[cf] or ta <= mt.get(symbol, 0)
+                            or f"{symbol}:{tfa}:{ta}" in kullanilan):
+                        continue
+                    key = f"mus:{symbol}:{ta}:{tfa}"
+                    if key in self.st["seen"]:
+                        continue
+                    self.st["seen"][key] = ta
+                    up = da == "UP"
+                    s = Setup(direction=da, htf_step=900_000, start=ta, invalid=la if up else ua,
+                              height=ua - la, line=ua if up else la)
+                    self.st["setups"][key] = {
+                        "symbol": symbol, "htf": tfa, "ltf": cf, "formasyon": fa, "tfler": tfa,
+                        "ilk": f"{symbol}:{tfa}:{ta}", "ta": ta, "hv_a": hva, "hv_b": hva,
+                        "durbun": ta, "notified": [], "last": 0, "setup": to_dict(s)}
+                    log.info("MUSTAFA %s %s tek kutu %s-%s (%s)", symbol, da, fmt(la), fmt(ua), tfa)
                     yeni += 1
         return yeni, 0, 0
 
