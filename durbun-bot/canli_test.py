@@ -1288,14 +1288,21 @@ class Live:
                         return
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "tetik" not in rec["notified"]:
                     # tetik görüldü (emir aynı mumda dolmuş da olabilir): aynı hareket başka bölgeden sayılmasın
-                    rec["notified"].append("tetik")
-                    self.st["mus_tetik"][tkey] = tt
-                    self._mus_ilk_kullanildi(key, rec)
+                    oran = None
                     if cfg.mus_hacim > 0:
                         jj = next((i for i, c in enumerate(m) if c.time == tt), None)
                         ort = (sum(c.volume for c in m[jj - 96:jj]) / 96) if jj is not None and jj >= 96 else 0
                         oran = (m[jj].volume / ort) if ort > 0 else 0
                         rec["hacim"] = round(oran, 1)
+                        if oran < cfg.mus_hacim and "+" not in rec.get("tfler", "+"):
+                            # tek kutu: hacimsiz kırılım hareketi "kullanmaz" (çakışma kurulumlarını engellemesin)
+                            log.info("%s: kırılım mumu hacmi %.1fx (< %.1fx), emir verilmedi", key, oran, cfg.mus_hacim)
+                            del self.st["setups"][key]
+                            return
+                    rec["notified"].append("tetik")
+                    self.st["mus_tetik"][tkey] = tt
+                    self._mus_ilk_kullanildi(key, rec)
+                    if oran is not None:
                         if oran < cfg.mus_hacim:
                             log.info("%s: kırılım mumu hacmi %.1fx (< %.1fx), emir verilmedi", key, oran, cfg.mus_hacim)
                             del self.st["setups"][key]
