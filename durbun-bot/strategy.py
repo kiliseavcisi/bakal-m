@@ -339,6 +339,8 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
          Risk %0.3'ten küçükse tetik sayılmaz: fiyat bölgeye yeniden girip tekrar kırmalı."""
     if giris == "kenar":
         return _kenar_entry(s, m, p, dokunus_ms, tetik_mum, test_mum)
+    if giris == "ic":
+        return _ic_entry(s, m, p, dokunus_ms, tetik_mum, test_mum)
     up = s.up
     yakin, uzak = s.line, s.invalid
     s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
@@ -465,6 +467,63 @@ def _kenar_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, teti
                 s.stop = stop
                 return _geri_test(s, m, p, q, yakin, risk, test_mum)
             icerde = False  # çok kısa stop: fiyat bölgeye yeniden girip tekrar kırmalı
+    if len(m) > k + tetik_mum:
+        s.stage = CHOCH_YOK
+    return s
+
+
+def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_mum: int,
+              test_mum: int, pivot: int = 2) -> Setup:
+    """cakisma_entry(giris="ic"): kırılım kutunun İÇİNDE (Mustafa'nın tarifi). Fiyat bölgeye girer, bölgedeki uç
+    (short: tepe) izlenir; uçtan önceki son pivot dip (2+2 mum, bölgenin içinde) 15m kapanışla kırılınca (ChoCh)
+    o seviyeye pullback limiti, stop uç ±%0.1. Uzak kenar kapanışla kırılırsa iptal."""
+    up = s.up
+    yakin, uzak = s.line, s.invalid
+    s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
+    s.stage = KUTU_BEKLENIYOR
+    times = [c.time for c in m]
+    adim = (m[1].time - m[0].time) if len(m) > 1 else 900_000
+    i0 = bisect.bisect_left(times, s.start)
+    son = s.start + dokunus_ms
+    k = next((i for i in range(i0, len(m)) if m[i].time < son and
+              ((m[i].low <= yakin) if up else (m[i].high >= yakin))), None)
+    if k is None:
+        if m and m[-1].time + adim >= son:
+            s.stage = KUTU_YOK
+        return s
+    s.extra["dokunus"] = m[k].time
+    s.H = yakin
+    s.stage = CHOCH_BEKLENIYOR
+    uc, iuc = (m[k].low, k) if up else (m[k].high, k)
+    for q in range(k, min(k + tetik_mum, len(m))):
+        c = m[q]
+        if (c.close < uzak) if up else (c.close > uzak):
+            s.stage = IPTAL
+            return s
+        if (c.low < uc) if up else (c.high > uc):
+            uc, iuc = (c.low if up else c.high), q
+        piv = None
+        for pp in range(iuc - 1, k + pivot - 1, -1):
+            if pp + pivot > q:
+                continue
+            w = m[pp - pivot:pp + pivot + 1]
+            if (m[pp].high >= max(x.high for x in w)) if up else (m[pp].low <= min(x.low for x in w)):
+                piv = m[pp].high if up else m[pp].low
+                break
+        if piv is None or ((piv > yakin) if up else (piv < yakin)):  # kırılan seviye bölgenin içinde olmalı
+            continue
+        if (c.close > piv) if up else (c.close < piv):
+            stop = uc * (0.999 if up else 1.001)
+            risk = (piv - stop) if up else (stop - piv)
+            if risk > p.max_risk * piv:
+                s.stage = RISK_BUYUK
+                return s
+            if risk >= 0.003 * piv:
+                s.H = piv
+                s.extra["tetik"] = c.time
+                s.extra["uc"] = uc
+                s.stop = stop
+                return _geri_test(s, m, p, q, piv, risk, test_mum)
     if len(m) > k + tetik_mum:
         s.stage = CHOCH_YOK
     return s

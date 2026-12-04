@@ -94,6 +94,24 @@ def coin(path):
                     if icerde and ((c[q] < yakin) if d < 0 else (c[q] > yakin)):
                         if abs(ekst * (1.001 if d < 0 else 0.999) - yakin) >= 0.003 * yakin: j = q; break
                         icerde = False
+            elif GIRIS in ("ic", "ic2"):
+                # kırılım kutu içinde: dokunuştan sonra bölgedeki uç (short: tepe) izlenir; uçtan önceki son
+                # pivot dip (2+2 mum) 15m kapanışla kırılınca (ChoCh) o seviyeye limit, stop uç ±%0.1.
+                # ic: kırılan pivot bölgenin içinde olmalı; ic2: şart yok
+                iext = k; seviye = None
+                for q in range(k, min(k + 96, n - 30)):
+                    if (c[q] > uzak) if d < 0 else (c[q] < uzak): break
+                    if (h[q] > ekst) if d < 0 else (l[q] < ekst): ekst = h[q] if d < 0 else l[q]; iext = q
+                    piv = None
+                    for pp in range(iext - 1, k + 1, -1):
+                        if pp + 2 > q: continue
+                        w = l[pp-2:pp+3] if d < 0 else h[pp-2:pp+3]
+                        if (l[pp] <= w.min()) if d < 0 else (h[pp] >= w.max()): piv = l[pp] if d < 0 else h[pp]; break
+                    if piv is None: continue
+                    if GIRIS == "ic" and ((piv < yakin) if d < 0 else (piv > yakin)): continue
+                    if (c[q] < piv) if d < 0 else (c[q] > piv):
+                        if abs(ekst * (1.001 if d < 0 else 0.999) - piv) >= 0.003 * piv: seviye = piv; j = q; break
+                if j is None: continue
             else:
                 seviye = l[k-96:k].min() if d < 0 else h[k-96:k].max()
                 if (seviye >= yakin) if d < 0 else (seviye <= yakin): continue

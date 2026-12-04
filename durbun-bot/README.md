@@ -244,10 +244,20 @@ Mustafa'nın paylaştığı kurulumlardan (ör. BCH 15mmeq): üst zaman dilimler
 4. Kırılan seviyeye pullback'te limit emir (6 saat içinde dolmalı, 1R kaçarsa iptal). Stop bölgenin üstü. TP 1/2/3R, TP1'de stop girişe.
 
 **Giriş seçimi (`MUSTAFA_GIRIS`, panelde Ayarlar):**
-- `kenar` (varsayılan, Mustafa girişi): fiyat bölgeye girer, bölge içindeki en uç iğne izlenir. 15m mum bölgenin yakın kenarının dışında kapanınca kenara pullback limiti konur. Stop bölge içindeki en uç iğnenin %0,1 ötesindedir (safe stop). Risk %0,3'ten küçükse fiyatın bölgeye yeniden girip tekrar kırması beklenir. ML filtresi bu girişle eğitilmediği için kapalıdır (`MUSTAFA_ML_KENAR=1` ile açılır).
+- `ic` (varsayılan, Mustafa'nın tarifi: kırılım kutunun içinde): fiyat bölgeye girer, bölgedeki uç (short: tepe) izlenir. Uçtan önceki son pivot dip (2+2 mum, bölgenin içinde) 15m kapanışla kırılınca (ChoCh) o seviyeye pullback limiti konur. Stop uç iğnenin %0,1 ötesindedir. Uzak kenar kapanışla kırılırsa iptal.
+- `kenar`: bölgenin yakın kenarının dışında kapanış, kenara limit, stop bölge içi uç.
 - `aralik` (eski giriş): yukarıdaki 3. ve 4. adımlar.
 
-Geri test (`GIRIS=kenar python cakisma.py`, ilk 100 coin, 2020-2026, TP 1/2/3R, işlem başı): kenar −0,19R (stop ortanca %0,6, rastgele −0,19R), aralik +0,05R (rastgele −0,03R). Kısa stopta işlem ücreti tek başına yaklaşık 0,16R tutuyor.
+`ic` ve `kenar` girişlerinde ML filtresi kapalıdır (model eski girişlerle eğitildi; `MUSTAFA_ML_KENAR=1` ile açılır).
+
+Geri test (`GIRIS=... python cakisma.py`, ilk 100 coin, 2020-2026, TP 1/2/3R, işlem başı, stop = bölge içi uç):
+
+| Giriş | Sonuç | Aynı riskle rastgele | Ortanca stop |
+|---|---|---|---|
+| ic (kutu içi kırılım) | −0,09R | −0,09R | %1,5 |
+| ic2 (pivot bölge dışında da olabilir) | 0,00R | −0,06R | %1,7 |
+| kenar | −0,19R | −0,19R | %0,6 |
+| aralik (eski, stop bölgenin öbür ucu) | +0,05R | −0,03R | %4,2 |
 
 Geri test (`cakisma.py`, ilk 100 coin + kuralları görmemiş 100 coin daha, 2020-2026; aynı yönde rastgele girişle karşılaştırma):
 

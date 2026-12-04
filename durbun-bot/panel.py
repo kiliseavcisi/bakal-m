@@ -285,14 +285,14 @@ def arayuz() -> None:
         ("TOP_N", "Taranacak coin sayısı (hacme göre)", "", None),
         ("MUSTAFA_YON", "Yön (Mustafa)", "", ["ikisi", "short", "long"]),
         ("MUSTAFA_HACIM", "Hacim şartı (kırılım mumu / ortalama, 0 = kapalı)", "", None),
-        ("MUSTAFA_GIRIS", "Giriş (kenar = Mustafa girişi / aralik = eski giriş)", "", ["kenar", "aralik"]),
+        ("MUSTAFA_GIRIS", "Giriş (ic = Mustafa: kutu içi kırılım / kenar / aralik = eski)", "", ["ic", "kenar", "aralik"]),
         ("MUSTAFA_ML", "Makine öğrenmesi filtresi (1 açık / 0 kapalı)", "", ["1", "0"]),
         ("KASA", "Kasa (USDT, pozisyon büyüklüğü için; boş olabilir)", "", None),
         ("RISK_YUZDE", "İşlem başı risk (kasanın %'si)", "", None),
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "kenar", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     for i, (k, ad, tur, secenek) in enumerate(ALANLAR):
         ttk.Label(s4, text=ad).grid(row=i, column=0, sticky="w", pady=5, padx=(0, 12))
@@ -378,7 +378,7 @@ def arayuz() -> None:
         ml_txt.delete("1.0", "end")
         ml_txt.insert("end", "Makine öğrenmesi filtresi\n", "b")
         e_ = env_oku()
-        acik = e_.get("MUSTAFA_ML", "1") != "0" and (e_.get("MUSTAFA_GIRIS", "kenar") != "kenar"
+        acik = e_.get("MUSTAFA_ML", "1") != "0" and (e_.get("MUSTAFA_GIRIS", "ic") not in ("kenar", "ic")
                                                       or e_.get("MUSTAFA_ML_KENAR", "0") == "1")
         try:
             import lightgbm  # noqa: F401

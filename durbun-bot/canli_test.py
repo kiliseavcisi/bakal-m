@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-04 · Mehmet modeli (Mustafa girişi) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-04b · Mehmet modeli (Mustafa girişi: kutu içi kırılım) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -299,8 +299,10 @@ class Cfg:
             # limiti, stop bölge içindeki en uç iğnenin ötesi; OP 0.07246/0.07405 örneği). aralik = eski giriş
             # (son 24 saatin dibi/tepesi kırılınca, stop bölgenin öbür ucu). ML modeli aralik girişleriyle eğitildi;
             # kenar girişte ML filtresi MUSTAFA_ML_KENAR=1 olmadıkça kapalı (yeni girişlerle yeniden eğitilmeli).
-            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "kenar").lower()
-            if self.mus_giris == "kenar" and os.getenv("MUSTAFA_ML_KENAR", "0") != "1":
+            # ic = kırılım kutunun içinde (Mustafa'nın tarifi, varsayılan): bölgedeki uçtan önceki son pivot
+            # 15m kapanışla kırılınca o seviyeye pullback limiti, stop uç ötesi.
+            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "ic").lower()
+            if self.mus_giris in ("kenar", "ic") and os.getenv("MUSTAFA_ML_KENAR", "0") != "1":
                 self.mus_ml = False
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
             # 1w -> 4h); 15m = hepsi 15 dk. Dokunuş/tetik/geri test süreleri confirme mumu sayısıyla ölçülür.
@@ -617,7 +619,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
     return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
             f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n"
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} "
-            + (f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris == "kenar"
+            + (f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic")
                else f"(bölgenin {'altı' if s.up else 'üstü'})\n")
             + _mus_tps(s, cfg, s.H) +
             f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
@@ -1581,15 +1583,17 @@ def main() -> None:
                       f"Çözüm: DurbunBot'u kapatıp yeniden aç (ya da BASLAT_MEHMET.bat; lightgbm kurulur).\n")
         else:
             ml_txt = ("🤖 Makine öğrenmesi filtresi: kapalı (Mustafa girişi için yeniden eğitilene kadar)\n"
-                      if cfg.mus_giris == "kenar" else "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n")
+                      if cfg.mus_giris in ("kenar", "ic") else "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n")
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MEHMET modeli</b> (çakışma + kırılım) · sürüm {SURUM}\n" + ml_txt +
                 f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
-                + ("fiyat bölgeye girip yakın kenarın dışında kapanınca kenara pullback limiti (Mustafa girişi)\n"
-                   if cfg.mus_giris == "kenar" else
+                + ("fiyat bölgeye girer, kırılım kutunun içinde: bölgedeki tepeden/dipten önceki son dip/tepe 15m "
+                   "kapanışla kırılınca o seviyeye pullback limiti (Mustafa girişi)\n" if cfg.mus_giris == "ic" else
+                   "fiyat bölgeye girip yakın kenarın dışında kapanınca kenara pullback limiti\n"
+                   if cfg.mus_giris in ("kenar", "ic") else
                    f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n")
                 + f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
-                + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris == "kenar" else " · stop bölgenin öbür ucu · ")
+                + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
     elif cfg.model == "mtf":
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MTF modeli</b> (altın botlarının mantığı)\n"

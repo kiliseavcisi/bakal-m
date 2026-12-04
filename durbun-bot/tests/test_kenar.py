@@ -41,3 +41,14 @@ def test_cok_kisa_stop_tetik_sayilmaz():
     m = mumlar([(98, 99, 97.5, 98.5), (98.5, 100.1, 98.4, 99.9), (99.9, 99.95, 99.0, 99.2)])
     s = cakisma_entry(short_kurulum(), m, Params(), giris="kenar")
     assert "tetik" not in s.extra and s.stage not in (GERI_TEST_BEKLENIYOR, POZISYONDA)
+
+
+def test_ic_kirilim_kutu_icinde():
+    """giris="ic": bölgedeki tepeden önceki son pivot dip (bölgenin içinde) kapanışla kırılınca o seviyeye limit."""
+    m = mumlar([(98, 99, 97.5, 98.5), (98.5, 100.6, 98.4, 100.4), (100.4, 100.9, 100.5, 100.8),
+                (100.8, 101.0, 100.6, 100.9), (100.9, 101.0, 100.3, 100.4),   # pivot dip 100.3
+                (100.4, 101.3, 100.5, 101.2), (101.2, 101.5, 100.9, 101.0),   # bölgedeki tepe 101.5
+                (101.0, 101.1, 100.6, 100.7), (100.7, 100.8, 100.0, 100.1)])  # 100.3 altında kapanış = ChoCh
+    s = cakisma_entry(short_kurulum(), m, Params(), giris="ic")
+    assert s.stage == GERI_TEST_BEKLENIYOR and s.extra["tetik"] == 8 * M
+    assert s.H == 100.3 and abs(s.stop - 101.5 * 1.001) < 1e-9
