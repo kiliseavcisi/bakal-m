@@ -15,6 +15,7 @@ from pattern import Candle, detect, detect_nal, nal_box
 FEE = 0.001; M = 900_000
 AGG = dict(open="first", high="max", low="min", close="last")
 import os
+GIRIS = os.getenv("GIRIS", "aralik")   # aralik = eski giriş (24 saatlik dip/tepe kırılımı), kenar = Mustafa girişi
 TFS = {"1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 43200_000, "1D": 86400_000}
 if os.getenv("TFS"): TFS = {k: {"30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000}[k] for k in os.getenv("TFS").split(",")}
 def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
@@ -80,15 +81,26 @@ def coin(path):
             if tk >= k1 - k0: continue
             k = k0 + tk
             if k < 100: continue
-            seviye = l[k-96:k].min() if d < 0 else h[k-96:k].max()
-            if (seviye >= yakin) if d < 0 else (seviye <= yakin): continue
             uzak = zu if d < 0 else zl
-            # tetik
             j = None; ekst = h[k] if d < 0 else l[k]
-            for q in range(k, min(k + 96, n - 30)):
-                ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
-                if (c[q] > uzak) if d < 0 else (c[q] < uzak): break   # bölge kırıldı: iptal
-                if (c[q] < seviye) if d < 0 else (c[q] > seviye): j = q; break
+            if GIRIS == "kenar":
+                # Mustafa girişi (strategy._kenar_entry): bölge içi uç izlenir, yakın kenarın dışında kapanış = tetik,
+                # yakın kenara limit, stop bölge içi uç ±%0.1; risk < %0.3 ise yeniden giriş beklenir
+                seviye = yakin; icerde = False
+                for q in range(k, min(k + 96, n - 30)):
+                    if (c[q] > uzak) if d < 0 else (c[q] < uzak): break
+                    if (h[q] >= yakin) if d < 0 else (l[q] <= yakin):
+                        icerde = True; ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
+                    if icerde and ((c[q] < yakin) if d < 0 else (c[q] > yakin)):
+                        if abs(ekst * (1.001 if d < 0 else 0.999) - yakin) >= 0.003 * yakin: j = q; break
+                        icerde = False
+            else:
+                seviye = l[k-96:k].min() if d < 0 else h[k-96:k].max()
+                if (seviye >= yakin) if d < 0 else (seviye <= yakin): continue
+                for q in range(k, min(k + 96, n - 30)):
+                    ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
+                    if (c[q] > uzak) if d < 0 else (c[q] < uzak): break   # bölge kırıldı: iptal
+                    if (c[q] < seviye) if d < 0 else (c[q] > seviye): j = q; break
             if j is None: continue
             son_kur = j
             for st_ad, stop in (("A", uzak * (1.001 if d < 0 else 0.999)), ("B", ekst * (1.001 if d < 0 else 0.999))):

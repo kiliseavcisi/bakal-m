@@ -320,7 +320,7 @@ def mtf_entry(s: Setup, m: Sequence[Candle], p: Params) -> Setup:
 
 
 def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48 * 3_600_000,
-                  aralik_mum: int = 96, tetik_mum: int = 96, test_mum: int = 24) -> Setup:
+                  aralik_mum: int = 96, tetik_mum: int = 96, test_mum: int = 24, giris: str = "aralik") -> Setup:
     """Mustafa modeli (çok zaman dilimli çakışma + kırılım), sistem_test/cakisma.py ile aynı kurallar.
     Kurulum: farklı TF'lerdeki aynı yönlü iki formasyonun kutuları kesişir -> bölge.
       s.start = ikinci formasyonun kapanışı; s.line = bölgenin yakın kenarı; s.invalid = uzak kenarı.
@@ -330,7 +330,15 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
        kapanışla kırılırsa iptal.
     4. Kırılan seviyeye limit emir (stop = bölgenin uzak kenarı %0.1 ötesi). 24 mum içinde dolmalı;
        dolmadan fiyat 1R kaçarsa iptal. Dolum mumunda stop görülürse STOP.
-    Hedef bilgi amaçlı 3R; yönetim manage_hedefler ile (TP 1/2/3R)."""
+    Hedef bilgi amaçlı 3R; yönetim manage_hedefler ile (TP 1/2/3R).
+
+    giris="kenar" (Mustafa'nın girişi, OP 0.07246/0.07405 örneği ve gruptaki "kapanış + pullback" planları):
+    2-3. Fiyat bölgeye girer, bölge içindeki en uç iğne izlenir; 15m mum bölgenin YAKIN kenarının dışında
+         kapanınca tetik (kırılım onayı). Önce uzak kenar kapanışla kırılırsa iptal.
+    4.   Limit emir yakın kenara (pullback), stop bölge içindeki en uç iğnenin %0.1 ötesi (safe stop).
+         Risk %0.3'ten küçükse tetik sayılmaz: fiyat bölgeye yeniden girip tekrar kırmalı."""
+    if giris == "kenar":
+        return _kenar_entry(s, m, p, dokunus_ms, tetik_mum, test_mum)
     up = s.up
     yakin, uzak = s.line, s.invalid
     s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
@@ -390,6 +398,75 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
             return s
     if len(m) > j + test_mum:
         s.stage = GERI_TEST_YOK
+    return s
+
+
+def _geri_test(s: Setup, m: Sequence[Candle], p: Params, j: int, seviye: float, risk: float, test_mum: int) -> Setup:
+    """Tetikten sonra kırılan seviyeye limit: test_mum içinde dolmalı, dolmadan 1R kaçarsa iptal."""
+    up = s.up
+    s.stage = GERI_TEST_BEKLENIYOR
+    for q in range(j + 1, min(j + 1 + test_mum, len(m))):
+        c = m[q]
+        if (c.low <= seviye) if up else (c.high >= seviye):
+            s.entry = seviye
+            s.entry_time, s.entry_index = c.time, q
+            s.target = seviye + p.tp_r * risk if up else seviye - p.tp_r * risk
+            s.stage = POZISYONDA
+            if (c.low <= s.stop) if up else (c.high >= s.stop):
+                close_trade(s, STOP, s.stop, c.time, p)
+            return s
+        if (c.high >= seviye + risk) if up else (c.low <= seviye - risk):
+            s.stage = GERI_TEST_YOK
+            return s
+    if len(m) > j + test_mum:
+        s.stage = GERI_TEST_YOK
+    return s
+
+
+def _kenar_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_mum: int,
+                 test_mum: int) -> Setup:
+    """cakisma_entry(giris="kenar"): Mustafa'nın girişi (yakın kenar kırılımı + pullback, stop bölge içi uç)."""
+    up = s.up
+    yakin, uzak = s.line, s.invalid
+    s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
+    s.stage = KUTU_BEKLENIYOR
+    times = [c.time for c in m]
+    adim = (m[1].time - m[0].time) if len(m) > 1 else 900_000
+    i0 = bisect.bisect_left(times, s.start)
+    son = s.start + dokunus_ms
+    k = next((i for i in range(i0, len(m)) if m[i].time < son and
+              ((m[i].low <= yakin) if up else (m[i].high >= yakin))), None)
+    if k is None:
+        if m and m[-1].time + adim >= son:
+            s.stage = KUTU_YOK
+        return s
+    s.extra["dokunus"] = m[k].time
+    s.H = yakin
+    s.stage = CHOCH_BEKLENIYOR
+    uc = m[k].low if up else m[k].high
+    icerde = False
+    for q in range(k, min(k + tetik_mum, len(m))):
+        c = m[q]
+        if (c.close < uzak) if up else (c.close > uzak):
+            s.stage = IPTAL  # bölge kapanışla kırıldı
+            return s
+        if (c.low <= yakin) if up else (c.high >= yakin):
+            icerde = True
+            uc = min(uc, c.low) if up else max(uc, c.high)
+        if icerde and ((c.close > yakin) if up else (c.close < yakin)):
+            stop = uc * (0.999 if up else 1.001)
+            risk = (yakin - stop) if up else (stop - yakin)
+            if risk > p.max_risk * yakin:
+                s.stage = RISK_BUYUK
+                return s
+            if risk >= 0.003 * yakin:
+                s.extra["tetik"] = c.time
+                s.extra["uc"] = uc
+                s.stop = stop
+                return _geri_test(s, m, p, q, yakin, risk, test_mum)
+            icerde = False  # çok kısa stop: fiyat bölgeye yeniden girip tekrar kırmalı
+    if len(m) > k + tetik_mum:
+        s.stage = CHOCH_YOK
     return s
 
 

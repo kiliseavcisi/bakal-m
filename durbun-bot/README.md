@@ -243,6 +243,12 @@ Mustafa'nın paylaştığı kurulumlardan (ör. BCH 15mmeq): üst zaman dilimler
 3. Aralık seviyesi: dokunuştan önceki 24 saatin en düşük iğnesi (short). 15m'de bu seviyenin altında kapanış = tetik (önce bölgenin üstünde kapanış olursa iptal).
 4. Kırılan seviyeye pullback'te limit emir (6 saat içinde dolmalı, 1R kaçarsa iptal). Stop bölgenin üstü. TP 1/2/3R, TP1'de stop girişe.
 
+**Giriş seçimi (`MUSTAFA_GIRIS`, panelde Ayarlar):**
+- `kenar` (varsayılan, Mustafa girişi): fiyat bölgeye girer, bölge içindeki en uç iğne izlenir. 15m mum bölgenin yakın kenarının dışında kapanınca kenara pullback limiti konur. Stop bölge içindeki en uç iğnenin %0,1 ötesindedir (safe stop). Risk %0,3'ten küçükse fiyatın bölgeye yeniden girip tekrar kırması beklenir. ML filtresi bu girişle eğitilmediği için kapalıdır (`MUSTAFA_ML_KENAR=1` ile açılır).
+- `aralik` (eski giriş): yukarıdaki 3. ve 4. adımlar.
+
+Geri test (`GIRIS=kenar python cakisma.py`, ilk 100 coin, 2020-2026, TP 1/2/3R, işlem başı): kenar −0,19R (stop ortanca %0,6, rastgele −0,19R), aralik +0,05R (rastgele −0,03R). Kısa stopta işlem ücreti tek başına yaklaşık 0,16R tutuyor.
+
 Geri test (`cakisma.py`, ilk 100 coin + kuralları görmemiş 100 coin daha, 2020-2026; aynı yönde rastgele girişle karşılaştırma):
 
 | | İlk 100 coin | Yeni 100 coin |
