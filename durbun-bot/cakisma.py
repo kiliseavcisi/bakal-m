@@ -17,7 +17,10 @@ AGG = dict(open="first", high="max", low="min", close="last")
 import os
 GIRIS = os.getenv("GIRIS", "aralik")   # aralik = eski giriş (24 saatlik dip/tepe kırılımı), kenar = Mustafa girişi
 TFS = {"1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 43200_000, "1D": 86400_000}
-if os.getenv("TFS"): TFS = {k: {"30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000}[k] for k in os.getenv("TFS").split(",")}
+_MS = {"30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000,
+       "12h": 43200_000, "1D": 86400_000}
+if os.getenv("TFS"): TFS = {k: _MS[k] for k in os.getenv("TFS").split(",")}
+TEK = os.getenv("TEK", "0") == "1"   # 1 = tek formasyon kutusu yeter (çakışma şartı yok)
 def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
 def cik(d, e, stop, s, h, l, c, dolum=True):
     risk = abs(e - stop); end = min(s + 960, len(c)); H, L = h[s:end], l[s:end]
@@ -66,10 +69,10 @@ def coin(path):
     rows = []; rng = np.random.default_rng(abs(hash(path.stem)) % 2**32); son_kur = -1
     for a in range(len(forms)):
         ta, tfa, da, la, ua = forms[a]
-        b = a + 1
-        while b < len(forms) and forms[b][0] - ta <= 72 * 3600_000:
-            tb, tfb, db, lb, ub = forms[b]; b += 1
-            if tfb == tfa or db != da: continue
+        for b in ([a] if TEK else range(a + 1, len(forms))):
+            tb, tfb, db, lb, ub = forms[b]
+            if not TEK and tb - ta > 72 * 3600_000: break
+            if not TEK and (tfb == tfa or db != da): continue
             zl, zu = max(la, lb), min(ua, ub)
             if zu <= zl: continue
             d = da
