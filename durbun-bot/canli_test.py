@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-05b · Mehmet modeli (Mustafa girişi, tek kutu) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-05c · Mehmet modeli (Mustafa girişi, tek kutu, trend filtresi, stop ≥%1) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -152,6 +152,7 @@ class Cfg:
         self.mus_tek = False
         self.mus_tek_tfs: list = []
         self.mus_btc_long = False
+        self.mus_trend = False
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         self.coin_max = int(os.getenv("COIN_MAX", "1"))  # aynı coinde aynı anda en fazla açık işlem
         # pozisyon büyüklüğü: KASA (USDT) verilirse giriş mesajına işlem başı RISK_YUZDE riskle miktar yazılır
@@ -280,12 +281,19 @@ class Cfg:
             self.p.denge = -1.0
             self.p.trend = 0
             self.p.stop_kapanis = 0
-            self.min_risk = float(os.getenv("MIN_RISK", "0.003"))
+            # en küçük stop mesafesi: 2-5 Aralık tekrar oynatmasında (146 coin) stopu %1'in altındaki işlemler
+            # -0.45R/işlem, %1 ve üstü +0.04R; 100 coin geri testte de dar stopta komisyon tek başına ~0.2R
+            self.min_risk = float(os.getenv("MUSTAFA_MIN_RISK", "0.01"))
             self.kutu_gun = float(os.getenv("MUSTAFA_GUN", "10"))
             # yön formasyondan gelir (yukarı formasyon long, aşağı formasyon short). Long için BTC de
             # yükselişte olmalı (4h kapanış EMA200 üstünde): geri testte BTC ters yöndeki longlar zararda.
             yon = os.getenv("MUSTAFA_YON", "ikisi").lower()
             self.mus_btc_long = os.getenv("MUSTAFA_BTC_LONG", "0") == "1"
+            # trend filtresi: işlem yönü hem BTC'nin (4h kapanış EMA200'ün doğru tarafında) hem coinin kendi 4h
+            # trendinin (kapanış EMA50'nin doğru tarafında, EMA50 10 mumda aynı yönde) yönünde olmalı. Grup da
+            # düşen piyasada short arıyor. Geri test (100 coin, stop >= %1): tek kutu +0.01R, çakışma +0.04R
+            # (rastgele -0.06/-0.11R); filtresiz -0.04/-0.07R. 2-5 Aralık'ta BTC düşerken açılan longlar -37R.
+            self.mus_trend = os.getenv("MUSTAFA_TREND", "1") == "1"
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
             # formasyon zaman dilimleri: 30 dk'dan haftalığa kadar hepsi (her çift birbiriyle çakışabilir).
             # Geri test TP 1/2/3R (ilk 100 / yeni 100 coin): 30m..1d SHORT +0.13/+0.13R, LONG +0.03/+0.01R;
@@ -1036,22 +1044,28 @@ class Live:
                 log.warning("ML filtresi kapalı (lightgbm ya da model dosyası yok): %s", self._ml_p.hata)
         return self._ml_p
 
+    def _coin_trend(self, symbol: str, up: bool):
+        """Coinin 4h trendi işlem yönünde mi: kapanış EMA50'nin doğru tarafında ve EMA50 10 mumda aynı yönde.
+        Veri alınamazsa None."""
+        try:
+            c4 = data.fetch("binance", symbol, "4h", limit=300)
+            e, a_, es = c4[0].close, 2 / 51, []
+            for c in c4:
+                e = e + a_ * (c.close - e)
+                es.append(e)
+            return int((c4[-1].close > es[-1] and es[-1] > es[-11]) if up else
+                       (c4[-1].close < es[-1] and es[-1] < es[-11]))
+        except Exception as ex:  # noqa: BLE001
+            log.debug("%s 4h trend alınamadı: %s", symbol, ex)
+            return None
+
     def _ml_ozellik(self, rec: dict, s: Setup, tt: int) -> dict:
         """mustafa_ml.OZ ile aynı özellikler (geri testteki tanımlar)."""
         from mustafa_ml import TFK
         up = s.up
         tfs = rec.get("tfler", "").split("+")
-        coin_ayni = float("nan")
-        try:  # coinin 4h trendi: kapanış EMA50'nin doğru tarafında ve EMA50 10 mumda aynı yönde
-            c4 = data.fetch("binance", rec["symbol"], "4h", limit=300)
-            e, a_, es = c4[0].close, 2 / 51, []
-            for c in c4:
-                e = e + a_ * (c.close - e)
-                es.append(e)
-            coin_ayni = int((c4[-1].close > es[-1] and es[-1] > es[-11]) if up else
-                            (c4[-1].close < es[-1] and es[-1] < es[-11]))
-        except Exception as ex:  # noqa: BLE001
-            log.debug("%s 4h trend alınamadı: %s", rec["symbol"], ex)
+        coin_ayni = self._coin_trend(rec["symbol"], up)
+        coin_ayni = float("nan") if coin_ayni is None else coin_ayni
         btc = getattr(self, "_btc_up", None)
         hva, hvb = rec.get("hv_a"), rec.get("hv_b")
         hvs = [x for x in (hva, hvb) if x is not None and x == x]
@@ -1305,6 +1319,15 @@ class Live:
                     if oran is not None:
                         if oran < cfg.mus_hacim:
                             log.info("%s: kırılım mumu hacmi %.1fx (< %.1fx), emir verilmedi", key, oran, cfg.mus_hacim)
+                            del self.st["setups"][key]
+                            return
+                    if cfg.mus_trend:
+                        btc = getattr(self, "_btc_up", None)
+                        ct_ = self._coin_trend(rec["symbol"], s.up)
+                        if btc is None or btc != s.up or not ct_:
+                            log.info("%s: trend tersi (BTC %s, coin 4h trendi %s), emir verilmedi", key,
+                                     "?" if btc is None else ("yükselişte" if btc else "düşüşte"),
+                                     "?" if ct_ is None else ("aynı yönde" if ct_ else "ters/yatay"))
                             del self.st["setups"][key]
                             return
                     if cfg.mus_ml and self._ml().hazir:
@@ -1628,6 +1651,8 @@ def main() -> None:
                    f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n")
                 + f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
+                + (" · sadece BTC ve coinin 4h trendi yönünde" if cfg.mus_trend else "")
+                + f" · stop en az %{100 * cfg.min_risk:g}"
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
     elif cfg.model == "mtf":

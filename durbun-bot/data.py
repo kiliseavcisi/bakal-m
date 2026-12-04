@@ -80,6 +80,26 @@ def _vadeli_dene(f_fut, f_spot):
 STABLES = {"USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "EUR", "EURI", "AEUR",
            "USDE", "XUSD", "USD1", "BFUSD", "PAXG", "WBTC", "WBETH"}
 
+# Hisse/endeks token'ları (Binance TradFi vadelileri ve spottaki ...B hisse token'ları). HISSE_HARIC=1 (varsayılan)
+# ile taranmaz: 2-5 Aralık tekrar oynatmasında bu coinlerdeki işlemler kripto kurulumlarından kötüydü.
+HISSELER = {"NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "GOOG", "AMZN", "META", "NFLX", "AMD", "INTC", "PLTR", "MSTR",
+            "COIN", "HOOD", "CRCL", "SPY", "QQQ", "TQQQ", "SQQQ", "SOXL", "SOXS", "BMNR", "SNDK", "NBIS", "CRWV",
+            "CBRS", "CYPH", "LITE", "SNXX", "IBM", "ORCL", "AVGO", "TSM", "MU", "BABA", "UBER", "DIS", "JPM",
+            "GME", "AMC", "ARM", "SMCI", "RDDT", "IWM", "GLXY", "SBET", "BTGO", "QCOM", "ASML", "CRM"}
+
+
+def hisse_mi(base: str, meta: dict | None = None) -> bool:
+    """Hisse/endeks kontratı mı? Vadelide borsanın tür alanlarına, spotta isim listesine bakılır."""
+    if os.getenv("HISSE_HARIC", "1") != "1":
+        return False
+    if meta:
+        tur = " ".join(str(meta.get(k, "")) for k in ("contractType", "underlyingType", "underlyingSubType")).upper()
+        if any(x in tur for x in ("STOCK", "EQUITY", "TRADIFI", "TRADFI", "INDEX")):
+            return True
+    b = base.upper()
+    return b in HISSELER or (b.endswith(("B", "X")) and b[:-1] in HISSELER)
+
+
 INTERVAL_MS = {
     "1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
     "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000, "6h": 21_600_000,
@@ -115,7 +135,8 @@ def _universe_fut(quote: str, top_n: int) -> List[str]:
     info = _get(f"{_fbase()}/fapi/v1/exchangeInfo", timeout=30)
     ok = {s["symbol"] for s in info["symbols"]
           if s.get("contractType") == "PERPETUAL" and s.get("status") == "TRADING"
-          and s.get("quoteAsset") == quote and s.get("baseAsset") not in STABLES}
+          and s.get("quoteAsset") == quote and s.get("baseAsset") not in STABLES
+          and not hisse_mi(s.get("baseAsset", ""), s)}
     tickers = _get(f"{_fbase()}/fapi/v1/ticker/24hr", timeout=30)
     vols = sorted(((float(t["quoteVolume"]), t["symbol"]) for t in tickers if t["symbol"] in ok), reverse=True)
     return [s for _, s in vols[:top_n]]
@@ -129,7 +150,7 @@ def _universe_spot(quote: str, top_n: int) -> List[str]:
         base = s["baseAsset"]
         if (s["status"] == "TRADING" and s["quoteAsset"] == quote
                 and base not in STABLES
-                and not base.endswith(("UP", "DOWN", "BULL", "BEAR"))):
+                and not base.endswith(("UP", "DOWN", "BULL", "BEAR")) and not hisse_mi(base)):
             ok.add(s["symbol"])
     tickers = requests.get(f"{_base()}/api/v3/ticker/24hr", timeout=30).json()
     vols = sorted(((float(t["quoteVolume"]), t["symbol"]) for t in tickers
