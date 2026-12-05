@@ -55,6 +55,7 @@ class Params:
     ilk_oran: float = 0.5  # exit="yarim": ilk TP'de kapanan oran; sonra stop girişe, kalan kaydırmalı
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     kalite: bool = False  # T+B+P+H: coin trendi + BTC aynı yönde + ılımlı geri çekilme + hacim ≥ ortalama
+    min_stop: float = 0.0  # >0 (Mehmet modeli): stop girişe bundan yakınsa kurulum atlanmaz, stop bu mesafeye genişletilir
     stop_atr: float = 1.5  # model="hemen": stop = giriş ± stop_atr × ATR(formasyon TF)
     stop_yeri: str = "atr"  # model="hemen": "atr" ya da "formasyon" (formasyonun dibi/tepesi ± stop_pay × ATR)
     stop_pay: float = 0.5   # stop_yeri="formasyon": formasyon ucunun ötesine bırakılan pay (ATR)
@@ -384,6 +385,7 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
     if risk < 0.003 * seviye or risk > p.max_risk * seviye:
         s.stage = RISK_BUYUK
         return s
+    s.stop, risk = _genislet(p, seviye, s.stop, up)
     s.stage = GERI_TEST_BEKLENIYOR
     for q in range(j + 1, min(j + 1 + test_mum, len(m))):
         c = m[q]
@@ -401,6 +403,15 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
     if len(m) > j + test_mum:
         s.stage = GERI_TEST_YOK
     return s
+
+
+def _genislet(p: Params, seviye: float, stop: float, up: bool) -> tuple[float, float]:
+    """Stop min_stop'tan darsa girişten min_stop uzağa genişletilir (JTO 0.212 / %0.48 örneği). (stop, risk) döner."""
+    risk = (seviye - stop) if up else (stop - seviye)
+    if p.min_stop > 0 and risk < p.min_stop * seviye:
+        risk = p.min_stop * 1.0001 * seviye
+        stop = seviye - risk if up else seviye + risk
+    return stop, risk
 
 
 def _geri_test(s: Setup, m: Sequence[Candle], p: Params, j: int, seviye: float, risk: float, test_mum: int) -> Setup:
@@ -462,6 +473,8 @@ def _kenar_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, teti
                 s.stage = RISK_BUYUK
                 return s
             if risk >= 0.003 * yakin:
+                s.extra["genis"] = int(_genislet(p, yakin, stop, up)[0] != stop)
+                stop, risk = _genislet(p, yakin, stop, up)
                 s.extra["tetik"] = c.time
                 s.extra["uc"] = uc
                 s.stop = stop
@@ -519,6 +532,8 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
                 s.stage = RISK_BUYUK
                 return s
             if risk >= 0.003 * piv:
+                s.extra["genis"] = int(_genislet(p, piv, stop, up)[0] != stop)
+                stop, risk = _genislet(p, piv, stop, up)
                 s.H = piv
                 s.extra["tetik"] = c.time
                 s.extra["uc"] = uc

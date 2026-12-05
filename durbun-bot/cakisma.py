@@ -22,7 +22,8 @@ _MS = {"15min": 900_000, "30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "
 if os.getenv("TFS"): TFS = {k: _MS[k] for k in os.getenv("TFS").split(",")}
 TEK = os.getenv("TEK", "0") == "1"   # 1 = tek formasyon kutusu yeter (çakışma şartı yok)
 YAS = int(os.getenv("YAS", "192"))   # formasyondan sonra dokunuş için beklenen 15m mum (192 = 2 gün, 576 = 6 gün)
-TOL = float(os.getenv("TOL", "0"))   # giriş limiti çizginin bu oran ötesine (short: altına) kadar kabul
+TOL = float(os.getenv("TOL", "0"))
+STOPMIN = float(os.getenv("STOPMIN", "0"))   # >0: stop bundan darsa atlanmaz, bu mesafeye genişletilir   # giriş limiti çizginin bu oran ötesine (short: altına) kadar kabul
 def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
 def cik(d, e, stop, s, h, l, c, dolum=True):
     risk = abs(e - stop); end = min(s + 960, len(c)); H, L = h[s:end], l[s:end]
@@ -131,6 +132,8 @@ def coin(path):
             sA, sB = uzak * (1.001 if d < 0 else 0.999), ekst * (1.001 if d < 0 else 0.999)
             sC = min(sA, sB) if d < 0 else max(sA, sB)   # C: ikisinden yakın olanı (Mustafa'nın stopları)
             for st_ad, stop in (("A", sA), ("B", sB), ("C", sC)):
+                if STOPMIN and abs(seviye - stop) < STOPMIN * seviye:
+                    stop = seviye * (1 + STOPMIN) if d < 0 else seviye * (1 - STOPMIN)
                 risk = abs(seviye - stop)
                 if risk < 0.003 * seviye or risk > 0.12 * seviye: continue
                 seg = slice(j + 1, min(j + 25, n))

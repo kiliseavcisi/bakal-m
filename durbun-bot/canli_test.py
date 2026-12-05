@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-05c · Mehmet modeli (Mustafa girişi, tek kutu, trend filtresi, stop ≥%1) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-05d · Mehmet modeli (Mustafa girişi, tek kutu, trend filtresi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -284,6 +284,11 @@ class Cfg:
             # en küçük stop mesafesi: 2-5 Aralık tekrar oynatmasında (146 coin) stopu %1'in altındaki işlemler
             # -0.45R/işlem, %1 ve üstü +0.04R; 100 coin geri testte de dar stopta komisyon tek başına ~0.2R
             self.min_risk = float(os.getenv("MUSTAFA_MIN_RISK", "0.01"))
+            # stop bundan darsa kurulum atlanmaz, stop %1'e genişletilir (MUSTAFA_STOP_GENISLET=0: atlanır).
+            # Geri test (100 coin, trend + hacim filtreli): genişletilen işlemler ~0R (rastgele -0.11R); işlem sayısı
+            # ~3 katı. JTO 04.12 short (stop %0.48) bu sayede alınır.
+            if os.getenv("MUSTAFA_STOP_GENISLET", "1") == "1":
+                self.p.min_stop = self.min_risk
             self.kutu_gun = float(os.getenv("MUSTAFA_GUN", "10"))
             # yön formasyondan gelir (yukarı formasyon long, aşağı formasyon short). Long için BTC de
             # yükselişte olmalı (4h kapanış EMA200 üstünde): geri testte BTC ters yöndeki longlar zararda.
@@ -633,7 +638,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
     return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
             f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n"
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} "
-            + (f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic")
+            + (f"(%{100 * cfg.p.min_stop:g}'e genişletildi: bölgedeki {'dip' if s.up else 'tepe'} çok yakındı)\n" if s.extra.get("genis")
+               else f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic")
                else f"(bölgenin {'altı' if s.up else 'üstü'})\n")
             + _mus_tps(s, cfg, s.H) +
             f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
@@ -1652,7 +1658,7 @@ def main() -> None:
                 + f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
                 + (" · sadece BTC ve coinin 4h trendi yönünde" if cfg.mus_trend else "")
-                + f" · stop en az %{100 * cfg.min_risk:g}"
+                + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
     elif cfg.model == "mtf":
