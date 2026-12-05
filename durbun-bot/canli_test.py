@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-05d · Mehmet modeli (Mustafa girişi, tek kutu, trend filtresi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-05e · Mehmet modeli (Mustafa girişi, tek kutu, trend filtresi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -1314,19 +1314,15 @@ class Live:
                         ort = (sum(c.volume for c in m[jj - 96:jj]) / 96) if jj is not None and jj >= 96 else 0
                         oran = (m[jj].volume / ort) if ort > 0 else 0
                         rec["hacim"] = round(oran, 1)
-                        if oran < cfg.mus_hacim and "+" not in rec.get("tfler", "+"):
-                            # tek kutu: hacimsiz kırılım hareketi "kullanmaz" (çakışma kurulumlarını engellemesin)
+                        if oran < cfg.mus_hacim:
+                            # hacimsiz kırılım hareketi "kullanmaz": coindeki sonraki kurulumları engellemesin
+                            # (STRK 05.12: 1.1x'lik 2h+12h tetiği sonraki long kurulumlarını kilitliyordu)
                             log.info("%s: kırılım mumu hacmi %.1fx (< %.1fx), emir verilmedi", key, oran, cfg.mus_hacim)
                             del self.st["setups"][key]
                             return
                     rec["notified"].append("tetik")
                     self.st["mus_tetik"][tkey] = tt
                     self._mus_ilk_kullanildi(key, rec)
-                    if oran is not None:
-                        if oran < cfg.mus_hacim:
-                            log.info("%s: kırılım mumu hacmi %.1fx (< %.1fx), emir verilmedi", key, oran, cfg.mus_hacim)
-                            del self.st["setups"][key]
-                            return
                     if cfg.mus_trend:
                         btc = getattr(self, "_btc_up", None)
                         ct_ = self._coin_trend(rec["symbol"], s.up)

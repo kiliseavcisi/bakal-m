@@ -48,10 +48,18 @@ def coin(path):
     if _btc is None:
         b = pd.read_parquet(path.parent / "BTC.parquet").set_index("date").sort_index().resample("4h").agg(AGG).dropna()
         _btc = (b.close > b.close.ewm(span=200, adjust=False).mean()).shift(1)
+        global _btc_yas, _btc_g
+        bt = _btc.astype(float); _btc_yas = bt.groupby((bt != bt.shift()).cumsum()).cumcount() * 4.0  # saat
+        bd = b.close.resample("1D").last().dropna()
+        _btc_g = (bd > bd.ewm(span=50, adjust=False).mean()).shift(1)   # günlük trend (yavaş)
     c4 = df.resample("4h").agg(AGG).dropna()
     e50 = c4.close.ewm(span=50, adjust=False).mean()
     coin_up = ((c4.close > e50) & (e50 > e50.shift(10))).shift(1)
     coin_dn = ((c4.close < e50) & (e50 < e50.shift(10))).shift(1)
+    cst = (coin_up.astype(float) - coin_dn.astype(float))
+    coin_yas = cst.groupby((cst != cst.shift()).cumsum()).cumcount() * 4.0
+    cdd = df.close.resample("1D").last().dropna(); cg = (cdd > cdd.ewm(span=50, adjust=False).mean()).shift(1)
+    uzak4 = ((c4.close - e50) / e50).shift(1)
     t = (df.index.astype("int64") // 10**6).values
     o, h, l, c = (df[k].values for k in ("open", "high", "low", "close"))
     v = df["volume"].values if "volume" in df else np.ones(len(c))
@@ -147,12 +155,15 @@ def coin(path):
                 if not res: continue
                 ts_ = pd.Timestamp(t[j], unit="ms", tz="UTC")
                 bu = _btc.asof(ts_); cu = coin_up.asof(ts_); cd = coin_dn.asof(ts_)
+                ek = dict(btc_yas=float(_btc_yas.asof(ts_)), coin_yas=float(coin_yas.asof(ts_)),
+                          btc_g=int(bool(_btc_g.asof(ts_)) == (d > 0)), coin_g=int(bool(cg.asof(ts_)) == (d > 0)),
+                          uzak=float(d * uzak4.asof(ts_)))
                 ozel = dict(btc_ayni=int(bool(bu) == (d > 0)), coin_ayni=int(bool(cu) if d > 0 else bool(cd)),
                             coin=path.stem, yon=d, stop_tipi=st_ad, hv=float(v[j] / v[j-96:j].mean()) if j >= 96 and v[j-96:j].mean() > 0 else np.nan, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
-                rows.append(dict(form="mustafa", **ozel, **res))
+                rows.append(dict(form="mustafa", **ozel, **ek, **res))
                 rr = int(rng.integers(500, n - 1000)); rd = 1 if rng.random() < 0.5 else -1; re_ = o[rr]
                 rres = cik(rd, re_, re_ * (1 - rd * risk / seviye), rr, h, l, c, dolum=False)
-                if rres: rows.append(dict(form="rastgele", **{**ozel, "yon": rd, "yil": int(pd.Timestamp(t[rr], unit="ms").year)}, **rres))
+                if rres: rows.append(dict(form="rastgele", **ek, **{**ozel, "yon": rd, "yil": int(pd.Timestamp(t[rr], unit="ms").year)}, **rres))
             break
     return rows
 if __name__ == "__main__":
