@@ -274,6 +274,16 @@ coinin kendi 4h trendi (EMA50) yönünde işlem; `MUSTAFA_MIN_RISK=0.01` stop en
 token'ları taranmaz. 2-5 Aralık tekrarı (146 coin): filtresiz 154 işlem −42R, filtreli 13 işlem +2.3R. `MUSTAFA_STOP_GENISLET=1` (2026-12-05d): %1'den dar stop atlanmaz, %1'e genişletilir (JTO 04.12 örneği); aynı tekrarda 44 işlem +10.8R, 100 coin geri testte genişletilen işlemler ~0R (rastgele −0.11R). 100 coin geri
 test (2020-2026, stop ≥ %1 + trend): tek kutu +0.01R, çakışma +0.04R işlem başı (rastgele giriş −0.06/−0.11R).
 
+**Formasyona göre trend + stop dersi (2026-12-06a):** `MUSTAFA_TREND=coin` (varsayılan) BTC'nin yönünü şart koşmaz,
+sadece coinin kendi 4h trendine bakar (BTC düşerken ETH vb. yükselebilir). BTC 4h EMA200'ün ters tarafındaysa emir
+mesajına "⚠️ BTC düşen/yükselen trendde" uyarısı eklenir. Geri testte sadece coin trendi ≈ BTC+coin (tek −0.003 /
++0.002R, çakışma −0.003 / +0.009R); hiç trend şartı olmadan −0.05/−0.06R. Eski davranış `MUSTAFA_TREND=ikisi`.
+`DERS=1`: stop olan her işleme `DERS_SAAT` (24) saat sonra bakılır; sahibine "📚 Ders" mesajı gider: stoptan önce
+lehe ne kadar gitti, TP1/TP2'ye ulaştı mı ve ulaştıysa kaç R'lik stop gerekirdi, giriş hangi seviyede olsaydı
+stop yemezdi; sonuç dört sınıftan biri (yarı yolda döndü / stop dar / giriş erken / yön yanlış). Günlük özette
+birikmiş sınıf sayıları, "stop 1.5R/2R olsaydı kaç stop TP1'e ulaşırdı" ve BTC ters/aynı işlemlerin toplam R'si
+gelir. Bu sadece stoplara bakar; ayarları otomatik değiştirmez, öneriler geri testle doğrulanmalı.
+
 | 30m/45m/1h, TP 1/2/3R | İlk 100 coin | Yeni 100 coin |
 |---|---|---|
 | LONG, BTC yükselişte | +0,08R (2020-23 +0,06 / 2024-26 +0,09) | +0,04R (+0,04 / +0,05) |

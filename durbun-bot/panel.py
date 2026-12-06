@@ -287,9 +287,10 @@ def arayuz() -> None:
         ("MUSTAFA_HACIM", "Hacim şartı (kırılım mumu / ortalama, 0 = kapalı)", "", None),
         ("MUSTAFA_GIRIS", "Giriş (kenar = Mustafa / aralik = 24 saatlik kırılım / ic = kutu içi)", "", ["kenar", "aralik", "ic"]),
         ("MUSTAFA_TEK", "Tek formasyon kutusu da alınsın (1) / sadece çakışma (0)", "", ["1", "0"]),
-        ("MUSTAFA_TREND", "Sadece BTC ve coin trendi yönünde (1) / her iki yön (0)", "", ["1", "0"]),
+        ("MUSTAFA_TREND", "Trend şartı: coin (sadece coinin trendi, BTC ters ise uyarı) / ikisi (BTC+coin) / 0 (yok)", "", ["coin", "ikisi", "0"]),
         ("MUSTAFA_MIN_RISK", "En küçük stop mesafesi (0.01 = %1)", "", None),
         ("MUSTAFA_STOP_GENISLET", "Dar stop %1'e genişletilsin (1) / kurulum atlansın (0)", "", ["1", "0"]),
+        ("DERS", "Stop olan işlemden 24 saat sonra ders mesajı (1 açık / 0 kapalı)", "", ["1", "0"]),
         ("HISSE_HARIC", "Hisse token'ları taranmasın (1) / taransın (0)", "", ["1", "0"]),
         ("MUSTAFA_ML", "Makine öğrenmesi filtresi (1 açık / 0 kapalı)", "", ["1", "0"]),
         ("KASA", "Kasa (USDT, pozisyon büyüklüğü için; boş olabilir)", "", None),
@@ -297,7 +298,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "kenar", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "1", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "kenar", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "coin", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     for i, (k, ad, tur, secenek) in enumerate(ALANLAR):
         ttk.Label(s4, text=ad).grid(row=i, column=0, sticky="w", pady=5, padx=(0, 12))

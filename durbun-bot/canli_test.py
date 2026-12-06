@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-05e · Mehmet modeli (Mustafa girişi, tek kutu, trend filtresi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-06a · Mehmet modeli (Mustafa girişi, tek kutu, coin trendi + BTC uyarısı, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -298,7 +298,12 @@ class Cfg:
             # trendinin (kapanış EMA50'nin doğru tarafında, EMA50 10 mumda aynı yönde) yönünde olmalı. Grup da
             # düşen piyasada short arıyor. Geri test (100 coin, stop >= %1): tek kutu +0.01R, çakışma +0.04R
             # (rastgele -0.06/-0.11R); filtresiz -0.04/-0.07R. 2-5 Aralık'ta BTC düşerken açılan longlar -37R.
-            self.mus_trend = os.getenv("MUSTAFA_TREND", "1") == "1"
+            # 2026-12-06: varsayılan "coin": formasyona göre, sadece coinin kendi 4h trendi şart (BTC düşerken ETH
+            # yükselebilir); BTC ters trenddeyse emir mesajına uyarı eklenir. Geri test: sadece coin trendi ≈ BTC+coin
+            # (tek -0.003 / +0.002R, çakışma -0.003 / +0.009R); hiç filtre yok -0.05/-0.06R.
+            # "ikisi" = BTC ve coin trendi ikisi de şart (eski "1"), "0"/"kapali" = filtre yok, sadece uyarı.
+            tr = os.getenv("MUSTAFA_TREND", "coin").strip().lower()
+            self.mus_trend = {"1": "coin", "coin": "coin", "ikisi": "ikisi", "2": "ikisi"}.get(tr, "")
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
             # formasyon zaman dilimleri: 30 dk'dan haftalığa kadar hepsi (her çift birbiriyle çakışabilir).
             # Geri test TP 1/2/3R (ilk 100 / yeni 100 coin): 30m..1d SHORT +0.13/+0.13R, LONG +0.03/+0.01R;
@@ -641,7 +646,9 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             + (f"(%{100 * cfg.p.min_stop:g}'e genişletildi: bölgedeki {'dip' if s.up else 'tepe'} çok yakındı)\n" if s.extra.get("genis")
                else f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic")
                else f"(bölgenin {'altı' if s.up else 'üstü'})\n")
-            + _mus_tps(s, cfg, s.H) +
+            + _mus_tps(s, cfg, s.H)
+            + (f"⚠️ <b>BTC {'düşen' if s.up else 'yükselen'} trendde</b> (4h EMA200 {'altında' if s.up else 'üstünde'}): "
+               f"coin formasyonu ve kendi trendi yüzünden girildi, risk daha yüksek\n" if rec.get("btc_ters") else "") +
             f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
             f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi"
             + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
@@ -1323,10 +1330,12 @@ class Live:
                     rec["notified"].append("tetik")
                     self.st["mus_tetik"][tkey] = tt
                     self._mus_ilk_kullanildi(key, rec)
+                    btc = getattr(self, "_btc_up", None)
+                    rec["btc_ters"] = btc is not None and btc != s.up
                     if cfg.mus_trend:
-                        btc = getattr(self, "_btc_up", None)
                         ct_ = self._coin_trend(rec["symbol"], s.up)
-                        if btc is None or btc != s.up or not ct_:
+                        btc_kotu = cfg.mus_trend == "ikisi" and (btc is None or btc != s.up)
+                        if btc_kotu or not ct_:
                             log.info("%s: trend tersi (BTC %s, coin 4h trendi %s), emir verilmedi", key,
                                      "?" if btc is None else ("yükselişte" if btc else "düşüşte"),
                                      "?" if ct_ is None else ("aynı yönde" if ct_ else "ters/yatay"))
@@ -1488,9 +1497,54 @@ class Live:
                 self.cuzdan.sure_doldu(key)
             self._record(rec, s)
             self.tg.send(msg_result(rec, s, cfg))
+            self._ders_kaydet(rec, s)
             del self.st["setups"][key]
             return
         rec["setup"] = to_dict(s)
+
+    def _ders_kaydet(self, rec: dict, s: Setup) -> None:
+        """Gerçek (gölge olmayan) işlemin BTC yönü istatistiği; stop olduysa DERS_SAAT sonra incelenmek üzere sıraya."""
+        if rec.get("golge") or self.cfg.model != "mustafa" or os.getenv("DERS", "1") != "1":
+            return
+        ist = self.st.setdefault("ders_ist", {"kat": {}, "gerekli1": [], "btc": {}})
+        b = ist["btc"].setdefault("ters" if rec.get("btc_ters") else "ayni", [0, 0.0])
+        b[0] += 1
+        b[1] = round(b[1] + s.r, 3)
+        if s.stage != STOP or not s.entry_time:
+            return
+        self.st.setdefault("ders_bekle", []).append({
+            "symbol": rec["symbol"], "up": s.up, "entry": s.entry, "stop": s.stop, "t0": s.entry_time,
+            "t1": s.exit_time, "btc_ters": bool(rec.get("btc_ters"))})
+
+    def ders_isle(self) -> None:
+        """Stoptan DERS_SAAT saat sonra: giriş/stop/çıkış ne olmalıydı, sahibine '📚 Ders' mesajı."""
+        import ders
+        saat = int(os.getenv("DERS_SAAT", "24"))
+        kalan = []
+        for d in self.st.get("ders_bekle", []):
+            if now_ms() - d["t1"] < saat * 3_600_000:
+                kalan.append(d)
+                continue
+            try:
+                n = min(1000, int((now_ms() - d["t0"]) / 900_000) + 4)
+                ms = data.fetch("binance", d["symbol"], "15m", limit=n)
+                ms = [c for c in ms if c.time <= d["t1"] + saat * 3_600_000]
+                a = ders.analiz(ms, d["up"], d["entry"], d["stop"], d["t0"], d["t1"], tuple(self.cfg.p.hedefler))
+            except Exception as ex:  # noqa: BLE001
+                log.warning("%s ders analizi yapılamadı: %s", d["symbol"], ex)
+                if now_ms() - d["t1"] < (saat + 24) * 3_600_000:
+                    kalan.append(d)
+                continue
+            if not a:
+                continue
+            ist = self.st.setdefault("ders_ist", {"kat": {}, "gerekli1": [], "btc": {}})
+            ist["kat"][a["kat"]] = ist["kat"].get(a["kat"], 0) + 1
+            g1 = a["gerekli"].get(self.cfg.p.hedefler[0])
+            if g1 is not None:
+                ist["gerekli1"] = (ist["gerekli1"] + [g1])[-200:]
+            set_tick(d["symbol"])
+            self.tg.send_sahip(ders.ders_mesaji(d["symbol"], d["up"], a, fmt=px, btc_ters=d["btc_ters"], saat=saat))
+        self.st["ders_bekle"] = kalan
 
     def _record(self, rec: dict, s: Setup) -> None:
         dosya = TRADES_FILE.with_name(TRADES_FILE.name.replace("islemler", "golge")) if rec.get("golge") else TRADES_FILE
@@ -1510,6 +1564,8 @@ class Live:
         self.update()
         if getattr(self, "cuzdan", None):
             self.cuzdan.tick(self.st["setups"])
+        if self.cfg.model == "mustafa":
+            self.ders_isle()
         self.gunluk_ozet()
         save_state(self.st)
         if getattr(self, "web", None):
@@ -1556,6 +1612,11 @@ class Live:
                      + (f"⚠️ Açık işlem sınırı yüzünden atlanan sinyal: {self.st.get('atlanan', 0)}\n" if self.st.get("atlanan") else "")
                      + (f"🤖 ML filtresinin elediği kurulum: {self.st.get('ml_elenen', 0)}\n" if self.st.get("ml_elenen") else "")
                      + f"📊 {stats_line()}")
+        if self.cfg.model == "mustafa":
+            import ders
+            o = ders.ozet(self.st.get("ders_ist", {}))
+            if o:
+                self.tg.send_sahip(o)
         self.st["atlanan"] = 0
         self.st["ml_elenen"] = 0
 
@@ -1653,7 +1714,7 @@ def main() -> None:
                    f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n")
                 + f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
-                + (" · sadece BTC ve coinin 4h trendi yönünde" if cfg.mus_trend else "")
+                + {"coin": " · coinin kendi 4h trendi yönünde (BTC ters ise uyarı)", "ikisi": " · sadece BTC ve coinin 4h trendi yönünde"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
