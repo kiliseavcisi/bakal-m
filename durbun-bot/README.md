@@ -278,6 +278,7 @@ test (2020-2026, stop ≥ %1 + trend): tek kutu +0.01R, çakışma +0.04R işlem
 sadece coinin kendi 4h trendine bakar (BTC düşerken ETH vb. yükselebilir). BTC 4h EMA200'ün ters tarafındaysa emir
 mesajına "⚠️ BTC düşen/yükselen trendde" uyarısı eklenir. Geri testte sadece coin trendi ≈ BTC+coin (tek −0.003 /
 +0.002R, çakışma −0.003 / +0.009R); hiç trend şartı olmadan −0.05/−0.06R. Eski davranış `MUSTAFA_TREND=ikisi`.
+2-6 Aralık tekrarı (146 coin, BTC düşüşte): `coin` 150 işlem −7.2R (BTC tersi 61 long −21.8R), `ikisi` 89 işlem +14.6R.
 `DERS=1`: stop olan her işleme `DERS_SAAT` (24) saat sonra bakılır; sahibine "📚 Ders" mesajı gider: stoptan önce
 lehe ne kadar gitti, TP1/TP2'ye ulaştı mı ve ulaştıysa kaç R'lik stop gerekirdi, giriş hangi seviyede olsaydı
 stop yemezdi; sonuç dört sınıftan biri (yarı yolda döndü / stop dar / giriş erken / yön yanlış). Günlük özette
