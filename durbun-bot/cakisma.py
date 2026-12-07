@@ -222,7 +222,7 @@ def coin(path):
                 bu = _btc.asof(ts_); cu = coin_up.asof(ts_); cd = coin_dn.asof(ts_)
                 bolge_boy = max(zu - zl, 1e-12)
                 giris_t = pd.Timestamp(t[j], unit="ms", tz="UTC")
-                ek_m = dict(flip=flip, gun=giris_t.weekday(), saat=giris_t.hour,
+                ek_m = dict(flip=flip, tt=int(t[j]), gun=giris_t.weekday(), saat=giris_t.hour,
                             pen=float((zu - ekst) / bolge_boy if d > 0 else (ekst - zl) / bolge_boy),   # bölgeye ne kadar girdi (0 kenar, 1 öbür uç)
                             sweep=int((ekst < l[max(0, k - 96):k].min()) if d > 0 else (ekst > h[max(0, k - 96):k].max())),  # 24 saatlik dip/tepe alındı mı
                             sure_tetik=(j - k) / 4.0)

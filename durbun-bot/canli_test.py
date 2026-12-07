@@ -344,6 +344,14 @@ class Cfg:
             # +0.097 / +0.161R), işlem sayısı yaklaşık yarısı. 2-6 Aralık tekrarı (146 coin, iz): kenar 44 işlem +20.0R,
             # ic2 22 işlem +35.7R (açık pozisyonlar son fiyatla).
             self.mus_giris = os.getenv("MUSTAFA_GIRIS", "ic2").lower()
+            # Fibonacci girişi (ic/ic2): limit, onay bacağının (bölgedeki uç -> kırılıma kadarki karşı uç) bu geri
+            # çekilmesinde (Mustafa "perfect entry": 0.618, kaçma riski varsa 0.5). 0 = kırılan seviyeye limit.
+            # Geri test (100 coin 2020-26, trend + iz): kırılım tek +0.064R / çakışma +0.127R; fib 0.618 +0.089 / +0.080R
+            # ama kurulumların sadece %19'unda dolar (toplam R 4'te 1); fib 0.5 +0.066 / +0.109R, %39 dolar.
+            # Yarısı kırılımda yarısı fibte: tek +0.041 / çakışma +0.082R. Bu yüzden varsayılan kapalı.
+            self.p.mus_fib = float(os.getenv("MUSTAFA_FIB", "0"))
+            # stop onay bacağının bu fib seviyesinin ötesinde (0 = bölgedeki uç). 0.5: tek +0.031 / çakışma +0.061R
+            self.p.mus_fib_stop = float(os.getenv("MUSTAFA_FIB_STOP", "0"))
             # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
             self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
             self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "1h,2h,4h,6h,12h,1d")
