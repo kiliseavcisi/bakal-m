@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-06a · Mehmet modeli (Mustafa girişi, tek kutu, coin trendi + BTC uyarısı, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-07a · Mehmet modeli (Mustafa girişi, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -153,6 +153,7 @@ class Cfg:
         self.mus_tek_tfs: list = []
         self.mus_btc_long = False
         self.mus_trend = False
+        self.mus_denge = self.mus_denge_ters = 0.0
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         self.coin_max = int(os.getenv("COIN_MAX", "1"))  # aynı coinde aynı anda en fazla açık işlem
         # pozisyon büyüklüğü: KASA (USDT) verilirse giriş mesajına işlem başı RISK_YUZDE riskle miktar yazılır
@@ -302,8 +303,16 @@ class Cfg:
             # yükselebilir); BTC ters trenddeyse emir mesajına uyarı eklenir. Geri test: sadece coin trendi ≈ BTC+coin
             # (tek -0.003 / +0.002R, çakışma -0.003 / +0.009R); hiç filtre yok -0.05/-0.06R.
             # "ikisi" = BTC ve coin trendi ikisi de şart (eski "1"), "0"/"kapali" = filtre yok, sadece uyarı.
-            tr = os.getenv("MUSTAFA_TREND", "coin").strip().lower()
-            self.mus_trend = {"1": "coin", "coin": "coin", "ikisi": "ikisi", "2": "ikisi"}.get(tr, "")
+            tr = os.getenv("MUSTAFA_TREND", "ikisi").strip().lower()
+            self.mus_trend = {"1": "ikisi", "coin": "coin", "ikisi": "ikisi", "2": "ikisi"}.get(tr, "")
+            # alıcı/satıcı dengesi: tetikten önceki 24 saatin (97 adet 15m
+            # mum) taker alış-satış farkı / toplam hacim, işlem yönünde en az MUSTAFA_DENGE olmalı. Geri test (69 coin,
+            # 2024-06..2026-11, stop C, TP 1/2/3R): coin trendi yönündeki işlemler denge > 0.02 ise tek kutu +0.023R /
+            # çakışma +0.052R, değilse -0.019 / -0.013R; her yılda ve 46/69 coinde aynı yönde. Kutunun içindeki denge
+            # (dokunuştan tetiğe) ise bir şey söylemedi. "coin" modunda BTC ters ise denge en az MUSTAFA_DENGE_TERS
+            # çakışma +0.064R, tek +0.019R ama 2026'da ikisi de ~-0.04R.
+            self.mus_denge = float(os.getenv("MUSTAFA_DENGE", "0.02"))
+            self.mus_denge_ters = float(os.getenv("MUSTAFA_DENGE_TERS", "0.04"))
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
             # formasyon zaman dilimleri: 30 dk'dan haftalığa kadar hepsi (her çift birbiriyle çakışabilir).
             # Geri test TP 1/2/3R (ilk 100 / yeni 100 coin): 30m..1d SHORT +0.13/+0.13R, LONG +0.03/+0.01R;
@@ -648,7 +657,10 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                else f"(bölgenin {'altı' if s.up else 'üstü'})\n")
             + _mus_tps(s, cfg, s.H)
             + (f"⚠️ <b>BTC {'düşen' if s.up else 'yükselen'} trendde</b> (4h EMA200 {'altında' if s.up else 'üstünde'}): "
-               f"coin formasyonu ve kendi trendi yüzünden girildi, risk daha yüksek\n" if rec.get("btc_ters") else "") +
+               f"coin formasyonu, kendi trendi ve {'alıcı' if s.up else 'satıcı'} dengesi yüzünden girildi, risk daha yüksek\n"
+               if rec.get("btc_ters") else "")
+            + (f"⚖️ Alıcı/satıcı dengesi (24 saat): {'alıcılar' if (rec['denge'] > 0) == s.up else 'satıcılar'} baskın "
+               f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "") +
             f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
             f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi"
             + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
@@ -1072,6 +1084,19 @@ class Live:
             log.debug("%s 4h trend alınamadı: %s", symbol, ex)
             return None
 
+    def _denge(self, symbol: str, up: bool, tt: int):
+        """Tetik mumu dahil son 97 adet 15m mumun (24 saat) taker alış-satış farkı / hacim, işlem yönünde (+ = lehte).
+        Veri yoksa None."""
+        try:
+            ms = [c for c in data.fetch("binance", symbol, "15m", limit=120) if c.time <= tt][-97:]
+        except Exception as ex:  # noqa: BLE001
+            log.debug("%s denge verisi alınamadı: %s", symbol, ex)
+            return None
+        if len(ms) < 90 or any(c.taker < 0 for c in ms):
+            return None
+        v = sum(c.volume for c in ms)
+        return ((1 if up else -1) * sum(2 * c.taker - c.volume for c in ms) / v) if v > 0 else None
+
     def _ml_ozellik(self, rec: dict, s: Setup, tt: int) -> dict:
         """mustafa_ml.OZ ile aynı özellikler (geri testteki tanımlar)."""
         from mustafa_ml import TFK
@@ -1332,6 +1357,19 @@ class Live:
                     self._mus_ilk_kullanildi(key, rec)
                     btc = getattr(self, "_btc_up", None)
                     rec["btc_ters"] = btc is not None and btc != s.up
+                    dng = self._denge(rec["symbol"], s.up, tt)
+                    if dng is not None:
+                        rec["denge"] = round(dng, 3)
+                    if cfg.mus_trend == "coin" and rec["btc_ters"]:
+                        if dng is not None and dng < cfg.mus_denge_ters:
+                            log.info("%s: BTC ters ve alıcı/satıcı dengesi %+.3f (< %+.2f), emir verilmedi", key, dng,
+                                     cfg.mus_denge_ters)
+                            del self.st["setups"][key]
+                            return
+                    elif cfg.mus_denge and dng is not None and dng < cfg.mus_denge:
+                        log.info("%s: alıcı/satıcı dengesi %+.3f (< %+.2f), emir verilmedi", key, dng, cfg.mus_denge)
+                        del self.st["setups"][key]
+                        return
                     if cfg.mus_trend:
                         ct_ = self._coin_trend(rec["symbol"], s.up)
                         btc_kotu = cfg.mus_trend == "ikisi" and (btc is None or btc != s.up)
@@ -1714,7 +1752,9 @@ def main() -> None:
                    f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n")
                 + f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
-                + {"coin": " · coinin kendi 4h trendi yönünde (BTC ters ise uyarı)", "ikisi": " · sadece BTC ve coinin 4h trendi yönünde"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
+                + {"coin": f" · coinin kendi 4h trendi yönünde (BTC tersse alıcı/satıcı dengesi ≥ {cfg.mus_denge_ters:g} şart)",
+                   "ikisi": " · sadece BTC ve coinin 4h trendi yönünde"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
+                + (f" · alıcı/satıcı dengesi (24s) işlem yönünde ≥ {cfg.mus_denge:g}" if cfg.mus_denge else "")
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")

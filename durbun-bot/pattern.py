@@ -31,6 +31,7 @@ class Candle:
     low: float
     close: float
     volume: float = 0.0
+    taker: float = -1.0  # taker alış hacmi (Binance kline alan 9); -1 = bilinmiyor
 
     @property
     def green(self) -> bool:

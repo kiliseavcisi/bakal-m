@@ -175,7 +175,8 @@ def fetch_binance(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
     rows = _vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/klines", params),
                         lambda: _get(f"{_base()}/api/v3/klines", params))
     candles = [
-        Candle(int(k[0]), float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5]))
+        Candle(int(k[0]), float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5]),
+               float(k[9]) if len(k) > 9 else -1.0)
         for k in rows
     ]
     return _only_closed(candles, interval)
