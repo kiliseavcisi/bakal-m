@@ -524,6 +524,9 @@ class Uygulayici:
     def _iz_takip(self, key: str, k: dict, setups: dict) -> None:
         """Kâğıt botun iz süren stopu ilerlediyse borsadaki stopu da oraya taşı. Binance aynı yönde iki
         closePosition stopuna izin vermediği için eskisi silinir, yenisi konur; konamazsa eskisi geri konur."""
+        if key not in setups:   # kâğıt işlem kapandı (iz stopu, süre) ama borsada pozisyon kaldı: kapat
+            self._kapat(key, k, "kâğıt işlem kapandı")
+            return
         trail = float(((setups.get(key) or {}).get("setup") or {}).get("extra", {}).get("trail", -1.0))
         if trail <= k.get("trail", -1.0):
             return

@@ -152,6 +152,8 @@ def test_iz_suren_stop_borsada_tasinir():
     u.tick(setups)
     acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
     assert len(acik) == 1 and acik[0]["tetik"] == 1960.0
+    u.tick({})   # kâğıt işlem kapandı, borsada pozisyon kaldıysa kapatılır
+    assert b.poz["ETHUSDT"] == 0.0 and "k1" not in st["borsa"]
 
 
 def test_kagit_iptal_borsa_emri_de_iptal():

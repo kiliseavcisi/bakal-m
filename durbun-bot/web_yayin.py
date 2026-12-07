@@ -48,9 +48,13 @@ def anlik(st: dict, surum: str = "", hedefler=(1, 2, 3)) -> dict:
         giris = _f(s.get("entry")) or _f(s.get("H"))
         stop = _f(s.get("stop"))
         risk = abs(giris - stop)
+        trail = (s.get("extra") or {}).get("trail")
+        iz = os.getenv("MUSTAFA_CIKIS", "iz").strip().lower() == "iz"
+        if iz and trail is not None and trail >= 0:   # iz süren stop: güncel stop seviyesi
+            stop = giris + (1 if up else -1) * trail * risk
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if up else "SHORT", "durum": ASAMA[s["stage"]],
                      "giris": giris, "stop": stop,
-                     "tp": [giris + (1 if up else -1) * k * risk for k in hedefler],
+                     "tp": [] if iz else [giris + (1 if up else -1) * k * risk for k in hedefler],
                      "kurulum": rec.get("tfler") or rec.get("htf") or "", "ml": rec.get("ml"),
                      "hacim": rec.get("hacim"),
                      "zaman": s.get("entry_time") or (s.get("extra") or {}).get("tetik") or 0})

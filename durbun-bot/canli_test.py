@@ -656,8 +656,11 @@ def msg_mustafa_plan(rec: dict, s: Setup, cfg: "Cfg") -> str:
     yon = "SHORT" if not s.up else "LONG"
     return (f"📌 <b>#{rec['symbol']}.P {yon} planı</b>\n"
             f"{rec.get('tfler', '')} formasyon kutuları çakışıyor: bölge {px(lo)}–{px(hi)}$ (fiyat bölgeye geldi)\n"
-            f"{rec.get('ltf', '15m')}'de <b>{px(s.H)}$ {'altında' if not s.up else 'üstünde'}</b> kapanış verir ve PULLBACK gelirse "
-            f"{'short' if not s.up else 'long'}lanacak. Alarm: {px(s.H)}$\n"
+            + (f"Bölgede {'tepe' if not s.up else 'dip'} oluştuktan sonra fiyatı bölgeye iten son {'dip' if not s.up else 'tepe'} "
+               f"{rec.get('ltf', '15m')} kapanışla kırılır ve PULLBACK gelirse {'short' if not s.up else 'long'}lanacak "
+               f"(kırılım seviyesi emir mesajında). Alarm: {px(s.H)}$ (bölge kenarı)\n" if cfg.mus_giris in ("ic", "ic2") else
+               f"{rec.get('ltf', '15m')}'de <b>{px(s.H)}$ {'altında' if not s.up else 'üstünde'}</b> kapanış verir ve PULLBACK gelirse "
+               f"{'short' if not s.up else 'long'}lanacak. Alarm: {px(s.H)}$\n") +
             f"{tv(rec['symbol'])} · <i>henüz işlem yok</i>")
 
 
@@ -1704,8 +1707,34 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
+AYAR_GOC = "20261207"
+_GOC_NOTU: list = []
+
+
+def ayar_goc() -> None:
+    """Tek seferlik: panelin eskiden .env'e yazdığı eski varsayılanları yenisine çevirir (kullanıcının sonradan
+    bilerek seçtiği değerlere dokunmaz: geçiş bir kez yapılır ve AYAR_GOC ile işaretlenir)."""
+    yol = HERE / ".env"
+    if not yol.exists() or os.getenv("AYAR_GOC", "") >= AYAR_GOC:
+        return
+    eski = {"MUSTAFA_GIRIS": ("kenar", "ic2"), "MUSTAFA_CIKIS": ("mustafa", "iz"), "MUSTAFA_TREND": ("1", "ikisi")}
+    satirlar = yol.read_text(encoding="utf-8").splitlines()
+    for i, s in enumerate(satirlar):
+        k, _, v = s.partition("=")
+        k = k.strip()
+        if k in eski and not s.lstrip().startswith("#") and v.strip().lower() == eski[k][0]:
+            satirlar[i] = f"{k}={eski[k][1]}"
+            os.environ[k] = eski[k][1]
+            _GOC_NOTU.append(f"{k}: {eski[k][0]} → {eski[k][1]}")
+    satirlar.append(f"AYAR_GOC={AYAR_GOC}")
+    os.environ["AYAR_GOC"] = AYAR_GOC
+    yol.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     load_env()
+    if os.getenv("MODEL", "").strip().lower() in ("mustafa", "mehmet"):
+        ayar_goc()
     _dosyalar()
     # kayıt hem pencereye hem dosyaya (canli_log_<model>.txt, 5 MB x 3 dosya): sorun olursa bu dosyayı gönder
     from logging.handlers import RotatingFileHandler
@@ -1747,6 +1776,9 @@ def main() -> None:
     cfg = Cfg()
     tg = Telegram(token, chats)
     live = Live(cfg, tg, load_state())
+    if _GOC_NOTU:
+        tg.send_sahip("⚙️ Ayarlar yeni sürüme göre güncellendi (eski varsayılanlar): " + ", ".join(_GOC_NOTU)
+                      + ". Eskiye dönmek için panelden seçebilirsin.")
     if cfg.model == "mustafa":
         import cuzdan
         live.cuzdan = cuzdan.Uygulayici(tg, live.st)
