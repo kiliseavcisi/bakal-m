@@ -145,7 +145,7 @@ def arayuz() -> None:
 
     kok = tk.Tk()
     kok.title("Dürbün Bot")
-    kok.geometry("1120x740")
+    kok.geometry("1240x820")
     kok.minsize(860, 560)
     kok.configure(bg=R["bg"])
     try:
@@ -165,11 +165,18 @@ def arayuz() -> None:
     st.configure("Baslik.TLabel", font=("Segoe UI", 16, "bold"))
     st.configure("Soluk.TLabel", foreground=R["soluk"])
     st.configure("TNotebook", background=R["bg"], borderwidth=0)
-    st.configure("TNotebook.Tab", background=R["kart"], foreground=R["soluk"], padding=(14, 6))
-    st.map("TNotebook.Tab", background=[("selected", R["cizgi"])], foreground=[("selected", R["yazi"])])
+    st.configure("TNotebook.Tab", background=R["kart"], foreground=R["soluk"], padding=(20, 10),
+                 bordercolor=R["bg"], lightcolor=R["kart"], focuscolor=R["mavi"])
+    st.configure("TNotebook", tabmargins=(0, 0, 0, 0), bordercolor=R["bg"], lightcolor=R["bg"], darkcolor=R["bg"])
+    st.configure("Bolum.TLabel", foreground=R["yazi"], font=("Segoe UI", 11, "bold"))
+    st.map("TNotebook.Tab", background=[("selected", R["cizgi"]), ("active", R["cizgi"])],
+           foreground=[("selected", R["yazi"])], expand=[("selected", (0, 0, 0, 0))],
+           padding=[("selected", (20, 10))])
     st.configure("Treeview", background=R["kart"], fieldbackground=R["kart"], foreground=R["yazi"],
-                 rowheight=24, borderwidth=0)
-    st.configure("Treeview.Heading", background=R["cizgi"], foreground=R["yazi"], relief="flat")
+                 rowheight=34, borderwidth=0, bordercolor=R["kart"], lightcolor=R["kart"], darkcolor=R["kart"])
+    st.configure("Treeview.Heading", background=R["kart"], foreground=R["soluk"], relief="flat", padding=(10, 10),
+                 bordercolor=R["kart"], lightcolor=R["kart"], darkcolor=R["kart"], font=("Segoe UI", 9, "bold"))
+    st.map("Treeview.Heading", background=[("active", R["cizgi"])])
     st.map("Treeview", background=[("selected", R["mavi"])])
     # klavyeyle gezinirken odak görünür olsun (Tab ile dolaşılan düğme/alanlar)
     st.configure("TButton", background=R["cizgi"], foreground=R["yazi"], borderwidth=0, padding=(12, 6),
@@ -193,13 +200,14 @@ def arayuz() -> None:
     kok.option_add("*TCombobox*Listbox.background", R["kart"])
     kok.option_add("*TCombobox*Listbox.foreground", R["yazi"])
     st.configure("Vertical.TScrollbar", background=R["cizgi"], troughcolor=R["kart"], arrowcolor=R["soluk"],
-                 bordercolor=R["kart"])
+                 bordercolor=R["kart"], lightcolor=R["cizgi"], darkcolor=R["cizgi"], gripcount=0, arrowsize=12)
+    st.map("Vertical.TScrollbar", background=[("active", R["soluk"])])
     st.configure("TCheckbutton", background=R["bg"], foreground=R["yazi"])
 
     durum = {"proc": None, "model": "mustafa"}
 
     # ---- üst bar
-    ust = ttk.Frame(kok, padding=(16, 12))
+    ust = ttk.Frame(kok, padding=(28, 20, 28, 16))
     ust.pack(fill="x")
     ttk.Label(ust, text="🔭 Dürbün Bot · Mehmet modeli", style="Baslik.TLabel").pack(side="left")
     isik = tk.Label(ust, text="●", fg=R["soluk"], bg=R["bg"], font=("Segoe UI", 16))
@@ -214,29 +222,29 @@ def arayuz() -> None:
     cuzdan_rozet.pack(side="right", padx=12)
 
     # ---- özet kartları
-    kartlar = ttk.Frame(kok, padding=(16, 0, 16, 8))
+    kartlar = ttk.Frame(kok, padding=(28, 0, 28, 20))
     kartlar.pack(fill="x")
     kart_deger = {}
     for i, (anahtar, ad) in enumerate((("toplam", "Toplam R"), ("islem", "Kapanan işlem"), ("kar", "Kârda kapanan"),
                                        ("ort", "İşlem başı"), ("acik", "Açık pozisyon"), ("emir", "Bekleyen emir"))):
-        k = ttk.Frame(kartlar, style="Kart.TFrame", padding=(14, 8))
-        k.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
+        k = ttk.Frame(kartlar, style="Kart.TFrame", padding=(20, 16))
+        k.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 14, 0))
         kartlar.columnconfigure(i, weight=1)
         ttk.Label(k, text=ad, style="Kart.TLabel").pack(anchor="w")
         lb = ttk.Label(k, text="-", style="Deger.TLabel")
-        lb.pack(anchor="w")
+        lb.pack(anchor="w", pady=(6, 0))
         kart_deger[anahtar] = lb
 
-    alt = ttk.Label(kok, text="", style="Soluk.TLabel", padding=(16, 0, 16, 8))
+    alt = ttk.Label(kok, text="", style="Soluk.TLabel", padding=(28, 4, 28, 14))
     alt.pack(side="bottom", fill="x")
     defter = ttk.Notebook(kok)
-    defter.pack(fill="both", expand=True, padx=16, pady=(0, 6))
+    defter.pack(fill="both", expand=True, padx=28, pady=(0, 8))
 
-    def tablo(ana, sutunlar):
-        cer = ttk.Frame(ana)
-        tv = ttk.Treeview(cer, columns=[s[0] for s in sutunlar], show="headings")
+    def tablo(ana, sutunlar, satir=10):
+        cer = ttk.Frame(ana, style="Kart.TFrame", padding=(8, 4, 4, 8))
+        tv = ttk.Treeview(cer, columns=[s[0] for s in sutunlar], show="headings", height=satir)
         for ad, gen in sutunlar:
-            tv.heading(ad, text=ad)
+            tv.heading(ad, text=ad.upper(), anchor="w")
             tv.column(ad, width=gen, anchor="w")
         kay = ttk.Scrollbar(cer, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=kay.set)
@@ -245,24 +253,25 @@ def arayuz() -> None:
         tv.tag_configure("kazanc", foreground=R["yesil"])
         tv.tag_configure("kayip", foreground=R["kirmizi"])
         tv.tag_configure("emir", foreground=R["sari"])
+        tv.tag_configure("cift", background="#223049")   # zebra: satırı gözle takip etmek kolay
         return cer, tv
 
     # ---- sekme: işlemler
-    s1 = ttk.Frame(defter, padding=8)
+    s1 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s1, text="İşlemler")
-    ttk.Label(s1, text="Açık pozisyonlar ve bekleyen limit emirler", style="Soluk.TLabel").pack(anchor="w")
+    ttk.Label(s1, text="Açık pozisyonlar ve bekleyen limit emirler", style="Bolum.TLabel").pack(anchor="w")
     c1, acik_tv = tablo(s1, [("Coin", 110), ("Yön", 60), ("Durum", 170), ("Giriş", 90), ("Stop", 90),
-                             ("Kurulum", 110), ("ML", 50), ("Zaman", 100)])
-    c1.pack(fill="both", expand=True, pady=(4, 10))
-    ttk.Label(s1, text="Kapanan işlemler (en yeni üstte)", style="Soluk.TLabel").pack(anchor="w")
+                             ("Kurulum", 110), ("ML", 50), ("Zaman", 100)], satir=4)
+    c1.pack(fill="x", pady=(10, 24))
+    ttk.Label(s1, text="Kapanan işlemler (en yeni üstte)", style="Bolum.TLabel").pack(anchor="w")
     c2, kapali_tv = tablo(s1, [("Coin", 110), ("Yön", 60), ("Sonuç", 120), ("R", 60), ("Giriş", 90),
                                ("Stop", 90), ("Kurulum", 110), ("Giriş zamanı", 100), ("Çıkış", 100)])
-    c2.pack(fill="both", expand=True, pady=(4, 0))
+    c2.pack(fill="both", expand=True, pady=(10, 0))
 
     # ---- sekme: kayıt
-    s2 = ttk.Frame(defter, padding=8)
+    s2 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s2, text="Kayıt")
-    kayit = tk.Text(s2, bg=R["kart"], fg=R["yazi"], insertbackground=R["yazi"], relief="flat",
+    kayit = tk.Text(s2, bg=R["kart"], fg=R["yazi"], insertbackground=R["yazi"], relief="flat", padx=18, pady=14, highlightthickness=0,
                     font=("Consolas", 10), wrap="none")
     kayit.tag_configure("WARNING", foreground=R["sari"])
     kayit.tag_configure("ERROR", foreground=R["kirmizi"])
@@ -273,12 +282,12 @@ def arayuz() -> None:
     ky.pack(side="right", fill="y")
 
     # ---- sekme: telegram
-    s3 = ttk.Frame(defter, padding=8)
+    s3 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s3, text="Telegram")
-    tg_bilgi = tk.Text(s3, height=9, bg=R["kart"], fg=R["yazi"], relief="flat", font=("Segoe UI", 10), wrap="word")
+    tg_bilgi = tk.Text(s3, height=9, bg=R["kart"], fg=R["yazi"], relief="flat", padx=18, pady=14, spacing1=2, spacing3=4, highlightthickness=0, font=("Segoe UI", 10), wrap="word")
     tg_bilgi.pack(fill="x")
     tg_btn = ttk.Frame(s3)
-    tg_btn.pack(fill="x", pady=8)
+    tg_btn.pack(fill="x", pady=16)
     c3, abone_tv = tablo(s3, [("Ad", 200), ("Chat ID", 160), ("Abone oldu", 140)])
     c3.pack(fill="both", expand=True)
 
@@ -288,7 +297,7 @@ def arayuz() -> None:
     # 20+ ayar küçük pencereye sığmıyordu: kaydırılabilir alan (fare tekerleği de çalışır)
     s4_tuval = tk.Canvas(s4_dis, bg=R["bg"], highlightthickness=0)
     s4_kay = ttk.Scrollbar(s4_dis, orient="vertical", command=s4_tuval.yview)
-    s4 = ttk.Frame(s4_tuval, padding=12)
+    s4 = ttk.Frame(s4_tuval, padding=(4, 20, 16, 16))
     s4_pen = s4_tuval.create_window((0, 0), window=s4, anchor="nw")
     s4.bind("<Configure>", lambda _e: s4_tuval.configure(scrollregion=s4_tuval.bbox("all")))
     s4_tuval.bind("<Configure>", lambda e: s4_tuval.itemconfigure(s4_pen, width=e.width))
@@ -333,14 +342,14 @@ def arayuz() -> None:
     SAYI = {"TOP_N": (10, 600), "MUSTAFA_HACIM": (0, 10), "MUSTAFA_MIN_RISK": (0, 0.05), "KASA": (0, 1e9),
             "RISK_YUZDE": (0.01, 10)}
     for i, (k, ad, tur, secenek) in enumerate(ALANLAR):
-        ttk.Label(s4, text=ad, wraplength=520, justify="left").grid(row=2 * i, column=0, sticky="w", pady=5, padx=(0, 12))
+        ttk.Label(s4, text=ad, wraplength=520, justify="left").grid(row=2 * i, column=0, sticky="w", pady=8, padx=(0, 24))
         v = tk.StringVar()
         girdiler[k] = v
         if secenek:
             w = ttk.Combobox(s4, textvariable=v, values=secenek, state="readonly", width=40)
         else:
             w = ttk.Entry(s4, textvariable=v, width=44, show="•" if tur == "gizli" else "")
-        w.grid(row=2 * i, column=1, sticky="w", pady=5)
+        w.grid(row=2 * i, column=1, sticky="w", pady=8, ipady=3)
         alan_w[k] = w
         alan_sira[k] = 2 * i   # tek satırlar hata mesajı için boş kalır
     s4.columnconfigure(2, weight=1)
@@ -434,9 +443,9 @@ def arayuz() -> None:
     kok.bind_all("<Control-s>", lambda _e: ayarlari_kaydet() if defter.select() == str(s4_dis) else None)
 
     # ---- sekme: makine öğrenmesi
-    s6 = ttk.Frame(defter, padding=12)
+    s6 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s6, text="🤖 Makine Öğrenmesi")
-    ml_txt = tk.Text(s6, bg=R["kart"], fg=R["yazi"], relief="flat", font=("Segoe UI", 10), wrap="word", height=22)
+    ml_txt = tk.Text(s6, bg=R["kart"], fg=R["yazi"], relief="flat", padx=18, pady=14, spacing1=2, spacing3=4, highlightthickness=0, font=("Segoe UI", 10), wrap="word", height=22)
     ml_txt.pack(fill="both", expand=True)
     for ad, renk in (("b", None), ("ok", R["yesil"]), ("yok", R["kirmizi"]), ("uyar", R["sari"])):
         ml_txt.tag_configure(ad, foreground=renk or R["yazi"], font=("Segoe UI", 11, "bold") if ad == "b" else None)
@@ -531,10 +540,10 @@ def arayuz() -> None:
     ml_guncelle_btn.configure(command=ml_guncelle)
 
     # ---- sekme: cüzdan
-    s5 = ttk.Frame(defter, padding=12)
+    s5 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s5, text="🏦 Cüzdan")
     sol = ttk.Frame(s5)
-    sol.pack(side="left", fill="y", padx=(0, 14))
+    sol.pack(side="left", fill="y", padx=(0, 28))
     sag = ttk.Frame(s5)
     sag.pack(side="left", fill="both", expand=True)
 
@@ -574,7 +583,7 @@ def arayuz() -> None:
     acil_btn = ttk.Button(alt_btn, text="🛑 Acil kapat", style="Dur.TButton")
     acil_btn.pack(side="left", padx=8)
 
-    cz = tk.Text(sag, bg=R["kart"], fg=R["yazi"], relief="flat", font=("Segoe UI", 10), wrap="word")
+    cz = tk.Text(sag, bg=R["kart"], fg=R["yazi"], relief="flat", padx=18, pady=14, spacing1=2, spacing3=4, highlightthickness=0, font=("Segoe UI", 10), wrap="word")
     cz.pack(fill="both", expand=True)
     for ad, renk in (("b", None), ("ok", R["yesil"]), ("yok", R["kirmizi"]), ("uyar", R["sari"])):
         cz.tag_configure(ad, foreground=renk or R["yazi"], font=("Segoe UI", 11, "bold") if ad == "b" else None)
@@ -906,9 +915,10 @@ def arayuz() -> None:
         if son_kayit["imza"] != imza:
             son_kayit["imza"] = imza
             kapali_tv.delete(*kapali_tv.get_children())
-            for r in reversed(rows[-300:]):
+            for j, r in enumerate(reversed(rows[-300:])):
                 rr = float(r.get("r") or 0)
-                kapali_tv.insert("", "end", tags=("kazanc" if rr > 0 else "kayip" if rr < 0 else "",), values=(
+                kapali_tv.insert("", "end", tags=("kazanc" if rr > 0 else "kayip" if rr < 0 else "",
+                                                  "cift" if j % 2 else ""), values=(
                     r.get("sembol"), "LONG" if r.get("yon") == "UP" else "SHORT", r.get("sonuc"), f"{rr:+.2f}",
                     fiyat(r.get("giris")), fiyat(r.get("stop")), r.get("periyot") or r.get("kurulum") or "",
                     r.get("giris_zamani"), r.get("cikis_zamani")))
@@ -940,8 +950,8 @@ def arayuz() -> None:
                 f"{rec['ml']:.2f}" if isinstance(rec.get("ml"), (int, float)) else "",
                 zaman(s.get("entry_time") or (s.get("extra") or {}).get("tetik")))))
         acik_tv.delete(*acik_tv.get_children())
-        for sira, v in sorted(satirlar, key=lambda x: x[0]):
-            acik_tv.insert("", "end", values=v, tags=("" if sira == 0 else "emir",))
+        for j, (sira, v) in enumerate(sorted(satirlar, key=lambda x: x[0])):
+            acik_tv.insert("", "end", values=v, tags=("" if sira == 0 else "emir", "cift" if j % 2 else ""))
         kart_deger["acik"].configure(text=str(acik))
         kart_deger["emir"].configure(text=str(emir))
 
