@@ -27,6 +27,7 @@ TOL = float(os.getenv("TOL", "0"))
 ONAY_TF = os.getenv("ONAY_TF", "15m")   # orantili: canlı bot gibi (büyük formasyon 6h-1d ise 1h, değilse 15m)
 ONAY_MS = {"15m": 900_000, "30m": 1800_000, "1h": 3600_000, "orantili": 900_000}[ONAY_TF]   # onay kapanışının zaman dilimi
 GFIB = float(os.getenv("GFIB", "0"))   # >0: limit onay bacağının (bölge içi uç -> tetik mumu ucu) bu oranında geri çekilmede
+GSTOP = float(os.getenv("GSTOP", "0"))   # >0 (ic/ic2): stop, onay bacağının bu Fibonacci seviyesinin ötesinde (ör. 0.5)
 STOPMIN = float(os.getenv("STOPMIN", "0"))   # >0: stop bundan darsa atlanmaz, bu mesafeye genişletilir   # giriş limiti çizginin bu oran ötesine (short: altına) kadar kabul
 def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
 def cik(d, e, stop, s, h, l, c, dolum=True):
@@ -191,7 +192,17 @@ def coin(path):
             if GFIB and GIRIS == "kenar":
                 uc = (l[j - onay_ms // M + 1:j + 1].min() if d < 0 else h[j - onay_ms // M + 1:j + 1].max())
                 seviye = uc + GFIB * (ekst - uc)   # long: tepe - f*(tepe - dip)
+            fib_st = None
+            if (GFIB or GSTOP) and GIRIS in ("ic", "ic2"):
+                # onay bacağı: bölgedeki uç (fib 1) -> kırılım mumuna kadarki karşı uç (fib 0)
+                uc = l[iext:j + 1].min() if d < 0 else h[iext:j + 1].max()
+                if GFIB: seviye = uc + GFIB * (ekst - uc)
+                if GSTOP:
+                    fs = uc + GSTOP * (ekst - uc)
+                    fib_st = fs * (1.001 if d < 0 else 0.999)
+                    if (fib_st <= seviye) if d < 0 else (fib_st >= seviye): continue
             sA, sB = uzak * (1.001 if d < 0 else 0.999), ekst * (1.001 if d < 0 else 0.999)
+            if fib_st is not None: sB = fib_st
             sC = min(sA, sB) if d < 0 else max(sA, sB)   # C: ikisinden yakın olanı (Mustafa'nın stopları)
             for st_ad, stop in (("A", sA), ("B", sB), ("C", sC)):
                 if STOPMIN and abs(seviye - stop) < STOPMIN * seviye:

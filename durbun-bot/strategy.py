@@ -49,6 +49,9 @@ class Params:
     rsi: float = 0.0  # >0: yükselişte 4 mumdan birinin RSI'ı <= rsi, düşüşte >= 100-rsi
     kosu: bool = False  # kademeli: son 1/4 TP4'te kapanmaz, kaydırmalı stopla taşınır
     denge: float = -1.0  # >=0: alıcı/satıcı dengesi (CMF) filtresi; long için CMF > denge, short için < -denge
+    mus_fib: float = 0.0       # >0 (ic/ic2): limit, onay bacağının (bölgedeki uç -> kırılım mumuna kadarki karşı uç)
+    #                            bu Fibonacci geri çekilmesinde (Mustafa'nın "perfect entry"si: 0.5 / 0.618)
+    mus_fib_stop: float = 0.0  # >0 (ic/ic2): stop, onay bacağının bu Fibonacci seviyesinin ötesinde (ör. 0.5)
     fib: float = 0.0  # >0: giriş, onay hareketinin bu Fibonacci geri çekilmesinde (ör. 0.618); stop hareketin dibinde
     hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
     ilk_tp: float = 0.5    # exit="yarim": ilk kâr alma seviyesi (R)
@@ -528,6 +531,18 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
             continue
         if (c.close > piv) if up else (c.close < piv):
             stop = uc * (0.999 if up else 1.001)
+            if p.mus_fib > 0 or p.mus_fib_stop > 0:
+                # onay bacağı: fib 1 = bölgedeki uç, fib 0 = kırılım mumuna kadarki karşı uç
+                bas = max(x.high for x in m[iuc:q + 1]) if up else min(x.low for x in m[iuc:q + 1])
+                fseviye = (lambda f: bas - f * (bas - uc)) if up else (lambda f: bas + f * (uc - bas))
+                if p.mus_fib > 0:
+                    piv = fseviye(p.mus_fib)
+                    s.extra["fib"] = p.mus_fib
+                if p.mus_fib_stop > 0:
+                    fs = fseviye(p.mus_fib_stop) * (0.999 if up else 1.001)
+                    if (fs >= piv) if up else (fs <= piv):
+                        continue
+                    stop = fs
             risk = (piv - stop) if up else (stop - piv)
             if risk > p.max_risk * piv:
                 s.stage = RISK_BUYUK
