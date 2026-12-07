@@ -63,6 +63,12 @@ def coin(path):
     t = (df.index.astype("int64") // 10**6).values
     o, h, l, c = (df[k].values for k in ("open", "high", "low", "close"))
     v = df["volume"].values if "volume" in df else np.ones(len(c))
+    # alıcı/satıcı dengesi: TAKER=<klasör> ile taker alış hacmi (Binance kline alan 9); delta = alış - satış
+    dl = vv = None
+    if os.getenv("TAKER") and (Path(os.getenv("TAKER")) / path.name).exists():
+        tk_ = pd.read_parquet(Path(os.getenv("TAKER")) / path.name).set_index("date").sort_index()
+        tk_ = tk_[~tk_.index.duplicated()].reindex(df.index)
+        vv = tk_.volume.values; dl = (2 * tk_.taker - tk_.volume).values
     n = len(c)
     forms = []
     for tf, step in TFS.items():
@@ -160,6 +166,11 @@ def coin(path):
                           uzak=float(d * uzak4.asof(ts_)))
                 ozel = dict(btc_ayni=int(bool(bu) == (d > 0)), coin_ayni=int(bool(cu) if d > 0 else bool(cd)),
                             coin=path.stem, yon=d, stop_tipi=st_ad, hv=float(v[j] / v[j-96:j].mean()) if j >= 96 and v[j-96:j].mean() > 0 else np.nan, tfler=f"{tfa}+{tfb}", yil=int(pd.Timestamp(t[mm], unit="ms").year), risk=risk / seviye)
+                if dl is not None:
+                    def _o(a_, b_):
+                        sv = np.nansum(vv[a_:b_]); return float(d * np.nansum(dl[a_:b_]) / sv) if sv > 0 and not np.isnan(vv[a_:b_]).all() else np.nan
+                    ek.update(d_tetik=_o(j, j + 1), d_bolge=_o(k, j + 1), d_24=_o(max(0, j - 96), j + 1),
+                              d_once=_o(max(0, k - 96), k), d_4=_o(max(0, j - 16), j + 1))
                 rows.append(dict(form="mustafa", **ozel, **ek, **res))
                 rr = int(rng.integers(500, n - 1000)); rd = 1 if rng.random() < 0.5 else -1; re_ = o[rr]
                 rres = cik(rd, re_, re_ * (1 - rd * risk / seviye), rr, h, l, c, dolum=False)
