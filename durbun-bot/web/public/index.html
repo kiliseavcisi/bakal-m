@@ -4,23 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f1f5f9" media="(prefers-color-scheme: light)">
 <title>Dürbün Bot</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>">
 <style>
-:root{--bg:#0f172a;--kart:#1e293b;--cizgi:#334155;--yazi:#e2e8f0;--soluk:#94a3b8;--yesil:#22c55e;--kirmizi:#ef4444;--sari:#eab308;--mavi:#3b82f6}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f1f5f9;--kart:#ffffff;--cizgi:#e2e8f0;--yazi:#0f172a;--soluk:#64748b;--yesil:#16a34a;--kirmizi:#dc2626;--sari:#a16207;--mavi:#2563eb}}
-:root[data-theme="light"]{--bg:#f1f5f9;--kart:#ffffff;--cizgi:#e2e8f0;--yazi:#0f172a;--soluk:#64748b;--yesil:#16a34a;--kirmizi:#dc2626;--sari:#a16207;--mavi:#2563eb}
+:root{color-scheme:dark;--bg:#0f172a;--kart:#1e293b;--cizgi:#334155;--yazi:#e2e8f0;--soluk:#94a3b8;--yesil:#22c55e;--kirmizi:#ef4444;--sari:#eab308;--mavi:#3b82f6}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#f1f5f9;--kart:#ffffff;--cizgi:#e2e8f0;--yazi:#0f172a;--soluk:#64748b;--yesil:#16a34a;--kirmizi:#dc2626;--sari:#a16207;--mavi:#2563eb}}
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light;--bg:#f1f5f9;--kart:#ffffff;--cizgi:#e2e8f0;--yazi:#0f172a;--soluk:#64748b;--yesil:#16a34a;--kirmizi:#dc2626;--sari:#a16207;--mavi:#2563eb}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--yazi);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.kap{max-width:1100px;margin:0 auto;padding:16px}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;touch-action:manipulation;background:var(--bg);color:var(--yazi);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.kap{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-h1{font-size:20px;margin:0}
+h1{font-size:20px;margin:0;text-wrap:balance}
 h2{font-size:15px;margin:22px 0 8px;color:var(--soluk);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .rozet{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--kart);color:var(--soluk);border:1px solid var(--cizgi)}
 .rozet.canli{color:var(--yesil)} .rozet.eski{color:var(--sari)}
 .bosluk{flex:1}
 button{font:inherit;background:var(--kart);color:var(--yazi);border:1px solid var(--cizgi);border-radius:8px;padding:6px 12px;cursor:pointer}
-button:hover{border-color:var(--mavi)}
+button{transition:border-color .15s,background-color .15s}
+button:hover{border-color:var(--mavi);background:var(--cizgi)}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--mavi);outline-offset:2px}
+input:focus-visible,select:focus-visible{outline-offset:0;border-color:var(--mavi)}
+a:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.atla{position:absolute;left:8px;top:-40px;background:var(--kart);padding:6px 10px;border-radius:8px;z-index:9}
+.atla:focus{top:8px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
 .kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .k{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px 14px}
 .k .e{font-size:12px;color:var(--soluk)} .k .d{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -31,7 +44,7 @@ svg{display:block;width:100%;height:auto}
 .is{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px;border-left:4px solid var(--mavi)}
 .is.long{border-left-color:var(--yesil)} .is.short{border-left-color:var(--kirmizi)}
 .is .ust{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.is b{font-size:16px} .is .alt{font-size:13px;color:var(--soluk);margin-top:6px}
+.is .ust b{min-width:0;overflow-wrap:anywhere} .is b{font-size:16px} .is .alt{font-size:13px;color:var(--soluk);margin-top:6px}
 .is table{width:100%;font-size:13px;margin-top:6px;border-collapse:collapse} .is td{padding:1px 0} .is td+td{text-align:right;font-variant-numeric:tabular-nums}
 .etiket{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--cizgi)}
 .filtre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
@@ -50,21 +63,22 @@ a{color:var(--mavi);text-decoration:none}
 </style>
 </head>
 <body>
+<a class="atla" href="#ana">İçeriğe geç</a>
 <div id="giris" class="giris gizli">
-  <h1>🔭 Dürbün Bot</h1>
+  <h1><span aria-hidden="true">🔭 </span>Dürbün Bot</h1>
   <p style="color:var(--soluk)">Mehmet modeli işlemleri. Şifreyi botun sahibinden al.</p>
-  <form id="gform"><input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
-  <button type="submit" style="width:100%">Gir</button></form>
-  <p id="ghata" class="neg"></p>
+  <form id="gform"><label for="sifre" class="sr">Şifre</label><input id="sifre" name="sifre" type="password" placeholder="Şifre…" autocomplete="current-password" spellcheck="false" required>
+  <button id="gbtn" type="submit" style="width:100%">Giriş Yap</button></form>
+  <p id="ghata" class="neg" role="alert" aria-live="polite"></p>
 </div>
 
-<div id="ana" class="kap gizli">
+<main id="ana" class="kap gizli" tabindex="-1">
   <header>
-    <h1>🔭 Dürbün Bot · Mehmet modeli</h1>
-    <span id="tazelik" class="rozet">…</span>
+    <h1><span aria-hidden="true">🔭 </span>Dürbün Bot · Mehmet modeli</h1>
+    <span id="tazelik" class="rozet" role="status" aria-live="polite">Yükleniyor…</span>
     <span class="bosluk"></span>
-    <button id="tema" title="Tema">◐</button>
-    <button id="cikis">Çıkış</button>
+    <button id="tema" type="button" title="Temayı değiştir" aria-label="Temayı değiştir"><span aria-hidden="true">◐</span></button>
+    <button id="cikis" type="button">Çıkış Yap</button>
   </header>
 
   <div class="kartlar">
@@ -77,28 +91,28 @@ a{color:var(--mavi);text-decoration:none}
   </div>
 
   <h2>Birikimli R</h2>
-  <div class="grafik"><svg id="egri" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Birikimli R grafiği"></svg></div>
+  <div class="grafik"><div id="egriYazi" class="e" style="font-size:14px;margin:0 0 4px 4px;font-variant-numeric:tabular-nums"></div><svg id="egri" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Birikimli R grafiği"></svg></div>
 
   <h2>Açık pozisyonlar ve limit emirler</h2>
   <div id="acik" class="liste"></div>
 
-  <h2>Makine öğrenmesi</h2>
+  <div id="mlBolum"><h2>Makine öğrenmesi</h2>
   <div class="kartlar">
     <div class="k"><div class="e">ML'nin aldığı</div><div class="d" id="ml_a">-</div></div>
     <div class="k"><div class="e">ML'nin elediği (izlendi)</div><div class="d" id="ml_e">-</div></div>
-  </div>
+  </div></div>
 
   <h2>Kapanan işlemler</h2>
   <div class="filtre">
-    <input id="f_coin" placeholder="Coin ara (ör. HBAR)">
-    <select id="f_yon"><option value="">Yön: hepsi</option><option>LONG</option><option>SHORT</option></select>
-    <select id="f_son"><option value="">Sonuç: hepsi</option><option value="k">Kârlı</option><option value="z">Zararlı</option></select>
+    <input id="f_coin" name="coin" type="search" aria-label="Coin ara" placeholder="Coin ara, ör. HBAR…" autocomplete="off" spellcheck="false" autocapitalize="characters">
+    <select id="f_yon" name="yon" aria-label="Yön"><option value="">Yön: hepsi</option><option>LONG</option><option>SHORT</option></select>
+    <select id="f_son" name="sonuc" aria-label="Sonuç"><option value="">Sonuç: hepsi</option><option value="k">Kârlı</option><option value="z">Zararlı</option></select>
   </div>
-  <div class="tablo"><table class="t"><thead><tr><th>Coin</th><th>Yön</th><th>Sonuç</th><th>R</th><th>Giriş</th><th>Stop</th><th>Kurulum</th><th>ML</th><th>Giriş zamanı</th><th>Çıkış</th></tr></thead><tbody id="kapali"></tbody></table></div>
+  <div class="tablo"><table class="t"><caption class="sr">Kapanan işlemler</caption><thead><tr><th>Coin</th><th>Yön</th><th>Sonuç</th><th>R</th><th>Giriş</th><th>Stop</th><th>Kurulum</th><th>ML</th><th>Giriş zamanı</th><th>Çıkış</th></tr></thead><tbody id="kapali"></tbody></table></div>
 
-  <div id="dahaKap" style="text-align:center;margin-top:8px" class="gizli"><button id="daha">Daha fazla göster</button></div>
+  <div id="dahaKap" style="text-align:center;margin-top:8px" class="gizli"><button id="daha" type="button">Daha Fazla Göster</button></div>
   <p class="not">Kâğıt üstünde test sonuçlarıdır, yatırım tavsiyesi değildir. Sayfa açıkken dakikada bir yenilenir.</p>
-</div>
+</main>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -138,7 +152,7 @@ async function yenile() {
   try { veri = await getir(s); ciz(); }
   catch (e) {
     if (e.message === "sifre") { depo.koy(AN, null); return girisGoster("Şifre değişmiş, tekrar gir."); }
-    $("tazelik").textContent = "bağlantı yok"; $("tazelik").className = "rozet eski";
+    $("tazelik").textContent = "bağlantı yok · tekrar denenecek"; $("tazelik").className = "rozet eski";
   }
 }
 
@@ -147,10 +161,12 @@ function girisGoster(mesaj = "") {
 }
 
 $("gform").onsubmit = async (ev) => {
-  ev.preventDefault(); const s = $("sifre").value;
+  ev.preventDefault(); const s = $("sifre").value; const b = $("gbtn");
+  b.disabled = true; b.textContent = "Giriş yapılıyor…"; $("ghata").textContent = "";
   try { veri = await getir(s); depo.koy(AN, s); try { sessionStorage.setItem(AN, s); } catch {}
         $("giris").classList.add("gizli"); $("ana").classList.remove("gizli"); ciz(); basla(); }
-  catch (e) { $("ghata").textContent = e.message === "sifre" ? "Şifre yanlış." : "Bağlanılamadı: " + e.message; }
+  catch (e) { $("ghata").textContent = e.message === "sifre" ? "Şifre yanlış. Botun sahibinden güncel şifreyi iste." : "Bağlanılamadı (" + e.message + "). İnternet bağlantını kontrol edip tekrar dene."; $("sifre").focus(); }
+  finally { b.disabled = false; b.textContent = "Giriş Yap"; }
 };
 $("cikis").onclick = () => { depo.koy(AN, null); try { sessionStorage.removeItem(AN); } catch {} girisGoster(); };
 // sekme açık değilken istek atma (Netlify ücretsiz kotası için)
@@ -172,6 +188,7 @@ function ciz() {
   $("k_acik").textContent = o.acik ?? 0; $("k_emir").textContent = o.emir ?? 0;
 
   const ml = veri.ml || {};
+  $("mlBolum").classList.toggle("gizli", !ml.elenen_n);   // ML filtresi kapalıyken bölüm gizli
   $("ml_a").innerHTML = ml.alinan_n ? `<span class="${sinif(ml.alinan_ort)}">${rYaz(ml.alinan_ort)}</span> <small style="font-size:13px;color:var(--soluk)">${ml.alinan_n} işlem</small>` : "-";
   $("ml_e").innerHTML = ml.elenen_n ? `<span class="${sinif(ml.elenen_ort)}">${rYaz(ml.elenen_ort)}</span> <small style="font-size:13px;color:var(--soluk)">${ml.elenen_n} kurulum</small>` : "-";
 
@@ -182,8 +199,9 @@ function ciz() {
       <span class="etiket">${a.durum === "pozisyon" ? "🎯 pozisyonda" : "📝 limit emir"}</span></div>
       <div class="${a.yon === "LONG" ? "pos" : "neg"}">${a.yon}</div>
       <table><tr><td>Giriş</td><td>${fiyat(a.giris)}</td></tr><tr><td>Stop</td><td class="neg">${fiyat(a.stop)}</td></tr>
-      ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}</table>
-      <div class="alt">${esc(a.kurulum)} çakışma${a.ml != null ? " · 🤖 ML " + esc(a.ml) : ""}${a.hacim ? " · hacim " + esc(a.hacim) + "x" : ""} · ${tarih(a.zaman)}</div>
+      ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}
+      ${a.iz ? `<tr><td>Hedef</td><td>iz süren stop${a.trail > 0 ? " · +" + a.trail + "R kilitli" : a.trail === 0 ? " · stop girişte" : ""}</td></tr>` : ""}</table>
+      <div class="alt">${esc(a.kurulum)}${String(a.kurulum || "").includes("+") ? " çakışma" : " kutu"}${a.fib ? " · fib " + esc(a.fib) : ""}${a.ml != null ? " · 🤖 ML " + esc(a.ml) : ""}${a.hacim ? " · hacim " + esc(a.hacim) + "x" : ""} · ${tarih(a.zaman)}</div>
     </div>`).join("") : '<div class="bos">Şu an açık pozisyon veya bekleyen emir yok.</div>';
   tabloCiz(); egriCiz();
 }
@@ -201,11 +219,19 @@ function tabloCiz() {
     : '<tr><td colspan="10" style="color:var(--soluk)">Kapanan işlem yok.</td></tr>';
 }
 $("daha").onclick = () => { goster += 100; tabloCiz(); };
-["f_coin", "f_yon", "f_son"].forEach((id) => $(id).addEventListener("input", () => veri && tabloCiz()));
+// filtreler adres çubuğunda (paylaşılabilir / yenilemede kalır)
+const q = new URLSearchParams(location.search);
+[["f_coin", "coin"], ["f_yon", "yon"], ["f_son", "sonuc"]].forEach(([id, ad]) => {
+  if (q.get(ad)) $(id).value = q.get(ad);
+  $(id).addEventListener("input", () => {
+    const u = new URL(location.href); $(id).value ? u.searchParams.set(ad, $(id).value) : u.searchParams.delete(ad);
+    history.replaceState(null, "", u); goster = 50; if (veri) tabloCiz();
+  });
+});
 
 function egriCiz() {
   const k = veri?.kapali || [], svg = $("egri");
-  if (k.length < 2) { svg.innerHTML = `<text x="500" y="115" text-anchor="middle" fill="currentColor" opacity=".5" font-size="18">Grafik için en az 2 kapanan işlem gerekiyor</text>`; return; }
+  if (k.length < 2) { svg.innerHTML = ""; $("egriYazi").textContent = "Grafik için en az 2 kapanan işlem gerekiyor."; return; }
   let t = 0; const p = [0, ...k.map((r) => (t += Number(r.r) || 0))];
   const mn = Math.min(0, ...p), mx = Math.max(0, ...p), W = 1000, H = 220, pad = 14;
   const x = (i) => pad + (i / (p.length - 1)) * (W - 2 * pad), yy = (v) => H - pad - ((v - mn) / ((mx - mn) || 1)) * (H - 2 * pad);
@@ -213,8 +239,8 @@ function egriCiz() {
   const yol = p.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${yy(v).toFixed(1)}`).join(" ");
   svg.innerHTML = `<line x1="${pad}" x2="${W - pad}" y1="${yy(0)}" y2="${yy(0)}" stroke="var(--cizgi)" stroke-dasharray="4 4"/>
     <path d="${yol} L${x(p.length - 1)},${yy(0)} L${x(0)},${yy(0)} Z" fill="${renk}" opacity=".12"/>
-    <path d="${yol}" fill="none" stroke="${renk}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
-    <text x="${pad + 4}" y="${pad + 12}" fill="currentColor" font-size="16">${rYaz(t)}</text>`;
+    <path d="${yol}" fill="none" stroke="${renk}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  $("egriYazi").innerHTML = `<span class="${sinif(t)}">${rYaz(t)}</span> <span style="color:var(--soluk)">· son ${k.length} işlem</span>`;
 }
 
 if (depo.al(AN)) { yenile(); basla(); } else girisGoster();

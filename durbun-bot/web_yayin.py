@@ -56,7 +56,8 @@ def anlik(st: dict, surum: str = "", hedefler=(1, 2, 3)) -> dict:
                      "giris": giris, "stop": stop,
                      "tp": [] if iz else [giris + (1 if up else -1) * k * risk for k in hedefler],
                      "kurulum": rec.get("tfler") or rec.get("htf") or "", "ml": rec.get("ml"),
-                     "hacim": rec.get("hacim"),
+                     "hacim": rec.get("hacim"), "iz": iz, "trail": trail,
+                     "fib": (s.get("extra") or {}).get("fib"),
                      "zaman": s.get("entry_time") or (s.get("extra") or {}).get("tetik") or 0})
     kapali = [{"sembol": r.get("sembol"), "yon": "LONG" if r.get("yon") == "UP" else "SHORT",
                "sonuc": r.get("sonuc"), "r": round(_f(r.get("r")), 3), "giris": _f(r.get("giris")),
