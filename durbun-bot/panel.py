@@ -160,7 +160,7 @@ def arayuz() -> None:
     st.configure("TFrame", background=R["bg"])
     st.configure("Kart.TFrame", background=R["kart"])
     st.configure("TLabel", background=R["bg"], foreground=R["yazi"])
-    st.configure("Kart.TLabel", background=R["kart"], foreground=R["soluk"], font=("Segoe UI", 9))
+    st.configure("Kart.TLabel", background=R["kart"], foreground=R["soluk"], font=("Segoe UI", 10))
     st.configure("Deger.TLabel", background=R["kart"], foreground=R["yazi"], font=("Segoe UI", 17, "bold"))
     st.configure("Baslik.TLabel", font=("Segoe UI", 16, "bold"))
     st.configure("Soluk.TLabel", foreground=R["soluk"])
@@ -171,7 +171,11 @@ def arayuz() -> None:
                  rowheight=24, borderwidth=0)
     st.configure("Treeview.Heading", background=R["cizgi"], foreground=R["yazi"], relief="flat")
     st.map("Treeview", background=[("selected", R["mavi"])])
-    st.configure("TButton", background=R["cizgi"], foreground=R["yazi"], borderwidth=0, padding=(12, 6))
+    # klavyeyle gezinirken odak görünür olsun (Tab ile dolaşılan düğme/alanlar)
+    st.configure("TButton", background=R["cizgi"], foreground=R["yazi"], borderwidth=0, padding=(12, 6),
+                 focuscolor=R["mavi"], focusthickness=2)
+    st.configure("TCheckbutton", focuscolor=R["mavi"])
+    st.configure("Hata.TLabel", foreground=R["kirmizi"])
     st.map("TButton", background=[("active", R["mavi"]), ("disabled", R["kart"])],
            foreground=[("disabled", R["soluk"])])
     st.configure("Basla.TButton", background="#15803d")
@@ -179,6 +183,9 @@ def arayuz() -> None:
     st.configure("Dur.TButton", background="#b91c1c")
     st.map("Dur.TButton", background=[("active", R["kirmizi"]), ("disabled", R["kart"])])
     st.configure("TEntry", foreground=R["yazi"], insertcolor=R["yazi"])
+    st.map("TEntry", bordercolor=[("focus", R["mavi"])], lightcolor=[("focus", R["mavi"])])
+    st.configure("Hata.TEntry", foreground=R["yazi"], bordercolor=R["kirmizi"], lightcolor=R["kirmizi"])
+    st.map("Hata.TEntry", bordercolor=[("focus", R["kirmizi"])], lightcolor=[("focus", R["kirmizi"])])
     st.configure("TCombobox", foreground=R["yazi"], arrowcolor=R["yazi"], background=R["cizgi"])
     st.map("TCombobox", fieldbackground=[("readonly", R["kart"]), ("disabled", R["bg"])],
            foreground=[("readonly", R["yazi"]), ("disabled", R["soluk"])],
@@ -211,7 +218,7 @@ def arayuz() -> None:
     kartlar.pack(fill="x")
     kart_deger = {}
     for i, (anahtar, ad) in enumerate((("toplam", "Toplam R"), ("islem", "Kapanan işlem"), ("kar", "Kârda kapanan"),
-                                       ("tp1", "TP1 gören"), ("acik", "Açık pozisyon"), ("emir", "Bekleyen emir"))):
+                                       ("ort", "İşlem başı"), ("acik", "Açık pozisyon"), ("emir", "Bekleyen emir"))):
         k = ttk.Frame(kartlar, style="Kart.TFrame", padding=(14, 8))
         k.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
         kartlar.columnconfigure(i, weight=1)
@@ -256,7 +263,7 @@ def arayuz() -> None:
     s2 = ttk.Frame(defter, padding=8)
     defter.add(s2, text="Kayıt")
     kayit = tk.Text(s2, bg=R["kart"], fg=R["yazi"], insertbackground=R["yazi"], relief="flat",
-                    font=("Consolas", 9), wrap="none")
+                    font=("Consolas", 10), wrap="none")
     kayit.tag_configure("WARNING", foreground=R["sari"])
     kayit.tag_configure("ERROR", foreground=R["kirmizi"])
     kayit.tag_configure("onemli", foreground=R["yesil"])
@@ -276,8 +283,25 @@ def arayuz() -> None:
     c3.pack(fill="both", expand=True)
 
     # ---- sekme: ayarlar
-    s4 = ttk.Frame(defter, padding=12)
-    defter.add(s4, text="Ayarlar")
+    s4_dis = ttk.Frame(defter)
+    defter.add(s4_dis, text="Ayarlar")
+    # 20+ ayar küçük pencereye sığmıyordu: kaydırılabilir alan (fare tekerleği de çalışır)
+    s4_tuval = tk.Canvas(s4_dis, bg=R["bg"], highlightthickness=0)
+    s4_kay = ttk.Scrollbar(s4_dis, orient="vertical", command=s4_tuval.yview)
+    s4 = ttk.Frame(s4_tuval, padding=12)
+    s4_pen = s4_tuval.create_window((0, 0), window=s4, anchor="nw")
+    s4.bind("<Configure>", lambda _e: s4_tuval.configure(scrollregion=s4_tuval.bbox("all")))
+    s4_tuval.bind("<Configure>", lambda e: s4_tuval.itemconfigure(s4_pen, width=e.width))
+    s4_tuval.configure(yscrollcommand=s4_kay.set)
+    s4_tuval.pack(side="left", fill="both", expand=True)
+    s4_kay.pack(side="right", fill="y")
+
+    def _teker(e):
+        if defter.select() == str(s4_dis):
+            s4_tuval.yview_scroll(int(-e.delta / 120) if e.delta else (-1 if e.num == 4 else 1), "units")
+    kok.bind_all("<MouseWheel>", _teker, add="+")
+    kok.bind_all("<Button-4>", _teker, add="+")
+    kok.bind_all("<Button-5>", _teker, add="+")
     ALANLAR = [
         ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
         ("TELEGRAM_CHAT_ID", "Senin chat ID'n (virgülle birden fazla)", "", None),
@@ -303,20 +327,30 @@ def arayuz() -> None:
     ]
     VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic2", "MUSTAFA_FIB": "0.618", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "ikisi", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "iz", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
+    alan_w: dict[str, ttk.Widget] = {}
+    alan_sira: dict[str, int] = {}
+    # sayı olması gereken alanlar: (en küçük, en büyük); yanlış değer botu başlatmaz
+    SAYI = {"TOP_N": (10, 600), "MUSTAFA_HACIM": (0, 10), "MUSTAFA_MIN_RISK": (0, 0.05), "KASA": (0, 1e9),
+            "RISK_YUZDE": (0.01, 10)}
     for i, (k, ad, tur, secenek) in enumerate(ALANLAR):
-        ttk.Label(s4, text=ad).grid(row=i, column=0, sticky="w", pady=5, padx=(0, 12))
+        ttk.Label(s4, text=ad, wraplength=520, justify="left").grid(row=2 * i, column=0, sticky="w", pady=5, padx=(0, 12))
         v = tk.StringVar()
         girdiler[k] = v
         if secenek:
             w = ttk.Combobox(s4, textvariable=v, values=secenek, state="readonly", width=40)
         else:
             w = ttk.Entry(s4, textvariable=v, width=44, show="•" if tur == "gizli" else "")
-        w.grid(row=i, column=1, sticky="w", pady=5)
+        w.grid(row=2 * i, column=1, sticky="w", pady=5)
+        alan_w[k] = w
+        alan_sira[k] = 2 * i   # tek satırlar hata mesajı için boş kalır
     s4.columnconfigure(2, weight=1)
+    ay_hata = ttk.Label(s4, text="", style="Hata.TLabel")
     ay_btn = ttk.Frame(s4)
-    ay_btn.grid(row=len(ALANLAR), column=0, columnspan=3, sticky="w", pady=(14, 0))
-    ttk.Label(s4, text="Kaydedince .env dosyası güncellenir. Botu durdurup yeniden başlatınca geçerli olur.",
-              style="Soluk.TLabel").grid(row=len(ALANLAR) + 1, column=0, columnspan=3, sticky="w", pady=(10, 0))
+    ay_btn.grid(row=2 * len(ALANLAR), column=0, columnspan=3, sticky="w", pady=(14, 0))
+    ay_hata.grid(row=2 * len(ALANLAR) + 1, column=0, columnspan=3, sticky="w", pady=(8, 0))
+    ttk.Label(s4, text="Kaydedince .env dosyası güncellenir. Botu durdurup yeniden başlatınca geçerli olur. "
+                       "Kısayol: Ctrl+S kaydeder.",
+              style="Soluk.TLabel").grid(row=2 * len(ALANLAR) + 2, column=0, columnspan=3, sticky="w", pady=(6, 0))
 
     def ayarlari_yukle():
         e = env_oku()
@@ -325,24 +359,58 @@ def arayuz() -> None:
 
     def ayarlari_kaydet():
         yeni = {k: v.get().strip() for k, v in girdiler.items()}
+        for w in alan_w.values():
+            if isinstance(w, ttk.Entry) and not isinstance(w, ttk.Combobox):
+                w.configure(style="TEntry")
+        ay_hata.configure(text="")
+        ay_hata.grid_configure(row=2 * len(ALANLAR) + 1, column=0, columnspan=3, pady=(8, 0))
+
+        def hata(k, mesaj):   # hatayı alanın yanında göster, alana odaklan
+            if isinstance(alan_w[k], ttk.Entry) and not isinstance(alan_w[k], ttk.Combobox):
+                alan_w[k].configure(style="Hata.TEntry")
+            ay_hata.configure(text="⚠ " + mesaj)
+            ay_hata.grid_configure(row=alan_sira[k] + 1, column=1, columnspan=2, pady=(0, 6))   # alanın hemen altında
+            alan_w[k].focus_set()
+            s4_tuval.yview_moveto(max(0.0, alan_w[k].winfo_y() / max(1, s4.winfo_height()) - 0.1))
         if not yeni["TELEGRAM_BOT_TOKEN"] or ":" not in yeni["TELEGRAM_BOT_TOKEN"]:
-            messagebox.showwarning("Ayarlar", "Telegram bot token'ı eksik ya da hatalı (BotFather'dan alınır).")
+            hata("TELEGRAM_BOT_TOKEN", "Telegram bot token'ı eksik ya da hatalı. BotFather'dan alınan tam token'ı yapıştır.")
             return
+        for k, (a, b) in SAYI.items():
+            if not yeni.get(k):
+                continue
+            try:
+                x = float(yeni[k].replace(",", "."))
+            except ValueError:
+                hata(k, f"Bu alana sayı yaz (ör. {VARSAYILAN.get(k, a)}).")
+                return
+            if not a <= x <= b:
+                hata(k, f"Değer {a:g} ile {b:g} arasında olmalı.")
+                return
+            yeni[k] = yeni[k].replace(",", ".")
         env_yaz(yeni)
         messagebox.showinfo("Ayarlar", "Kaydedildi. Çalışan botun ayarı alması için Durdur → Başlat yap."
                             if durum["proc"] else "Kaydedildi.")
 
     def chat_id_bul():
-        import requests
         tok = girdiler["TELEGRAM_BOT_TOKEN"].get().strip()
         if not tok:
             messagebox.showwarning("Chat ID", "Önce token'ı yaz.")
             return
-        try:
-            res = requests.post(f"https://api.telegram.org/bot{tok}/getUpdates", timeout=20).json()
-        except Exception as ex:  # noqa: BLE001
-            messagebox.showerror("Chat ID", f"Telegram'a bağlanılamadı: {ex}")
-            return
+        chat_btn.state(["disabled"])
+        chat_btn.configure(text="Aranıyor…")
+
+        def is_():   # ağ isteği pencereyi dondurmasın
+            import requests
+            try:
+                res = requests.post(f"https://api.telegram.org/bot{tok}/getUpdates", timeout=20).json()
+            except Exception as ex:  # noqa: BLE001
+                res = {"ok": False, "description": f"bağlanılamadı ({ex}). İnternetini kontrol edip tekrar dene"}
+            kok.after(0, lambda: chat_sonuc(res))
+        threading.Thread(target=is_, daemon=True).start()
+
+    def chat_sonuc(res):
+        chat_btn.state(["!disabled"])
+        chat_btn.configure(text="Chat ID'mi bul")
         if not res.get("ok"):
             messagebox.showerror("Chat ID", f"Telegram: {res.get('description')}\n(Bot çalışıyorsa önce durdur.)")
             return
@@ -355,8 +423,15 @@ def arayuz() -> None:
         messagebox.showinfo("Chat ID", "Mesaj bulunamadı. Telegram'da botuna herhangi bir mesaj yaz, sonra tekrar dene.")
 
     ttk.Button(ay_btn, text="💾 Kaydet", command=ayarlari_kaydet).pack(side="left")
-    ttk.Button(ay_btn, text="Chat ID'mi bul", command=chat_id_bul).pack(side="left", padx=8)
-    ttk.Button(ay_btn, text="Geri al", command=ayarlari_yukle).pack(side="left")
+    chat_btn = ttk.Button(ay_btn, text="Chat ID'mi bul", command=chat_id_bul)
+    chat_btn.pack(side="left", padx=8)
+
+    def geri_al():
+        if messagebox.askyesno("Ayarlar", "Kaydedilmemiş değişiklikler silinip kayıtlı ayarlara dönülsün mü?"):
+            ayarlari_yukle()
+            ay_hata.configure(text="")
+    ttk.Button(ay_btn, text="Kaydedilmemişleri geri al", command=geri_al).pack(side="left")
+    kok.bind_all("<Control-s>", lambda _e: ayarlari_kaydet() if defter.select() == str(s4_dis) else None)
 
     # ---- sekme: makine öğrenmesi
     s6 = ttk.Frame(defter, padding=12)
@@ -387,7 +462,7 @@ def arayuz() -> None:
         ml_txt.delete("1.0", "end")
         ml_txt.insert("end", "Makine öğrenmesi filtresi\n", "b")
         e_ = env_oku()
-        acik = e_.get("MUSTAFA_ML", "1") != "0" and (e_.get("MUSTAFA_GIRIS", "kenar") not in ("kenar", "ic")
+        acik = e_.get("MUSTAFA_ML", "1") != "0" and (e_.get("MUSTAFA_GIRIS", "ic2") not in ("kenar", "ic", "ic2")
                                                       or e_.get("MUSTAFA_ML_KENAR", "0") == "1")
         try:
             import lightgbm  # noqa: F401
@@ -395,7 +470,10 @@ def arayuz() -> None:
         except Exception:  # noqa: BLE001
             lgb_ok = False
         meta = json_oku(M.META, {})
-        ml_txt.insert("end", ("✅ Açık" if acik else "⬜ Kapalı (Ayarlar > Makine öğrenmesi)") + "\n", "ok" if acik else "uyar")
+        ml_txt.insert("end", ("✅ Açık" if acik else
+                              "⬜ Kapalı: model eski giriş tipiyle eğitildi, şimdiki girişte (ic2/kenar) kullanılmıyor"
+                              if e_.get("MUSTAFA_ML", "1") != "0" else "⬜ Kapalı (Ayarlar > Makine öğrenmesi)") + "\n",
+                      "ok" if acik else "uyar")
         ml_txt.insert("end", ("✅ LightGBM kurulu" if lgb_ok else "❌ LightGBM kurulu değil") + "\n", "ok" if lgb_ok else "yok")
         if meta:
             ml_txt.insert("end", f"Model {meta.get('n', 0):,} geçmiş kurulumla eğitildi · sadece en iyi "
@@ -466,6 +544,7 @@ def arayuz() -> None:
                       ("gercek", "Gerçek hesap – gerçek para")):
         tk.Radiobutton(sol, text=ad, variable=cm, value=deger, bg=R["bg"], fg=R["yazi"], selectcolor=R["kart"],
                        activebackground=R["bg"], activeforeground=R["yazi"], anchor="w",
+                       highlightbackground=R["bg"], highlightcolor=R["mavi"],
                        command=lambda: anahtar_goster()).pack(anchor="w", pady=1)
 
     ttk.Label(sol, text="API anahtarı (seçili mod için)", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(10, 0))
@@ -511,9 +590,13 @@ def arayuz() -> None:
         cz.configure(state="normal")
         cz.delete("1.0", "end")
         cz.insert("end", "Nasıl çalışır\n", "b")
+        iz = env_oku().get("MUSTAFA_CIKIS", "iz").strip().lower() == "iz"
         cz.insert("end", "Bot 📝 limit emir verdiğinde aynı emir Binance vadeli hesabına da gönderilir. Emir dolunca "
-                         "stop ve TP1/TP2/TP3 (1/3'er) konur, TP1 dolunca stop girişe çekilir. Bot emri silerse "
-                         "borsadaki emir de silinir. Hesap mesajları sadece sana gider, abonelere gitmez.\n\n")
+                         + ("sadece stop konur (hedef yok): fiyat 1R gidince stop girişe, sonra her +1R'de stop 1R "
+                            "kaydırılır; bot borsadaki stopu da taşır. " if iz else
+                            "stop ve TP1/TP2/TP3 (1/3'er) konur, TP1 dolunca stop girişe çekilir. ")
+                         + "Bot emri silerse borsadaki emir de silinir. Hesap mesajları sadece sana gider, abonelere "
+                           "gitmez.\n\n")
         if cz_durum["test"]:
             cz.insert("end", "Bağlantı testi\n", "b")
             for x in cz_durum["test"]:
@@ -634,21 +717,33 @@ def arayuz() -> None:
         yol = BASE / "canli_state_mustafa.json"
         stt = json_oku(yol, {})
         semboller = sorted({k["sym"] for k in (stt.get("borsa") or {}).values()})
-        b = C.Borsa(m, *a)
-        sonuc = []
-        try:
-            b.saat_esitle()
-            for sym in semboller:
-                b.hepsini_iptal(sym)
-                amt = b.pozisyon(sym)
-                if amt:
-                    b.piyasa_kapat(sym, "SELL" if amt > 0 else "BUY", C._ondalik(abs(amt)))
-                sonuc.append(sym)
-            stt["borsa"] = {}
-            yol.write_text(json.dumps(stt), encoding="utf-8")
-            messagebox.showinfo("Acil", "Kapatıldı: " + (", ".join(sonuc) or "botun açık pozisyonu yoktu"))
-        except Exception as ex:  # noqa: BLE001
-            messagebox.showerror("Acil", f"Hata: {ex}\nBinance'ten elle kontrol et!")
+        acil_btn.state(["disabled"])
+        acil_btn.configure(text="Kapatılıyor…")
+
+        def is_():   # borsa istekleri pencereyi dondurmasın
+            b = C.Borsa(m, *a)
+            sonuc = []
+            try:
+                b.saat_esitle()
+                for sym in semboller:
+                    b.hepsini_iptal(sym)
+                    amt = b.pozisyon(sym)
+                    if amt:
+                        b.piyasa_kapat(sym, "SELL" if amt > 0 else "BUY", C._ondalik(abs(amt)))
+                    sonuc.append(sym)
+                stt["borsa"] = {}
+                yol.write_text(json.dumps(stt), encoding="utf-8")
+                bitti = (messagebox.showinfo, "Kapatıldı: " + (", ".join(sonuc) or "botun açık pozisyonu yoktu"))
+            except Exception as ex:  # noqa: BLE001
+                bitti = (messagebox.showerror, f"Hata: {ex}\nKapatılanlar: {', '.join(sonuc) or 'yok'}. "
+                                                "Binance'te açık pozisyon ve emirleri elle kontrol et!")
+
+            def yaz():
+                acil_btn.state(["!disabled"])
+                acil_btn.configure(text="🛑 Acil kapat")
+                bitti[0]("Acil", bitti[1])
+            kok.after(0, yaz)
+        threading.Thread(target=is_, daemon=True).start()
 
     ttk.Button(ab, text="Anahtarı kaydet", command=anahtar_kaydet).pack(side="left")
     ttk.Button(ab, text="Bağlantıyı test et", command=baglanti_test).pack(side="left", padx=6)
@@ -674,7 +769,7 @@ def arayuz() -> None:
         e = env_oku()
         if not e.get("TELEGRAM_BOT_TOKEN") or not e.get("TELEGRAM_CHAT_ID"):
             messagebox.showwarning("Başlat", "Önce Ayarlar sekmesinden Telegram token ve chat ID'yi kaydet.")
-            defter.select(s4)
+            defter.select(s4_dis)
             return
         model = secili_model()
         if disarida_calisiyor(model) and not messagebox.askyesno(
@@ -741,6 +836,8 @@ def arayuz() -> None:
     def deneme_mesaji():
         import requests
         e = env_oku()
+        deneme_btn.state(["disabled"])
+        kok.after(4000, lambda: deneme_btn.state(["!disabled"]))
 
         def is_():
             try:
@@ -754,7 +851,8 @@ def arayuz() -> None:
         threading.Thread(target=is_, daemon=True).start()
 
     ttk.Button(tg_btn, text="🔄 Kontrol et", command=tg_kontrol).pack(side="left")
-    ttk.Button(tg_btn, text="✉ Bana deneme mesajı", command=deneme_mesaji).pack(side="left", padx=8)
+    deneme_btn = ttk.Button(tg_btn, text="✉ Bana deneme mesajı", command=deneme_mesaji)
+    deneme_btn.pack(side="left", padx=8)
     ttk.Button(tg_btn, text="Seçili aboneyi çıkar", command=abone_cikar).pack(side="left")
 
     # ---- yenileme (her 3 sn)
@@ -798,12 +896,12 @@ def arayuz() -> None:
         n = len(rows)
         tot = sum(float(r.get("r") or 0) for r in rows)
         kar = sum(float(r.get("r") or 0) > 0 for r in rows)
-        tp1 = sum((r.get("sonuc") or "").startswith(("TP", "HEDEF")) or float(r.get("r") or 0) > 0 for r in rows)
         kart_deger["toplam"].configure(text=f"{tot:+.2f}R" if n else "-",
                                        foreground=R["yesil"] if tot > 0 else R["kirmizi"] if tot < 0 else R["yazi"])
         kart_deger["islem"].configure(text=str(n))
         kart_deger["kar"].configure(text=f"%{100 * kar / n:.0f}" if n else "-")
-        kart_deger["tp1"].configure(text=f"%{100 * tp1 / n:.0f}" if n else "-")
+        kart_deger["ort"].configure(text=f"{tot / n:+.2f}R" if n else "-",
+                                    foreground=R["yesil"] if n and tot > 0 else R["kirmizi"] if n and tot < 0 else R["yazi"])
         imza = (model, n)
         if son_kayit["imza"] != imza:
             son_kayit["imza"] = imza
@@ -830,8 +928,14 @@ def arayuz() -> None:
                 emir += 1
             else:
                 continue
+            ex = s.get("extra") or {}
+            ek_d = ""
+            if asama == "pozisyonda" and isinstance(ex.get("trail"), (int, float)) and ex["trail"] >= 0:
+                ek_d = " · stop girişte" if ex["trail"] == 0 else f" · +{ex['trail']:g}R kilitli"
+            elif asama == "geri_test_bekleniyor" and ex.get("fib"):
+                ek_d = f" · fib {ex['fib']:g}"
             satirlar.append((0 if asama == "pozisyonda" else 1, (
-                rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", ASAMA.get(asama, asama),
+                rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", ASAMA.get(asama, asama) + ek_d,
                 fiyat(s.get("entry") or s.get("H")), fiyat(s.get("stop")), rec.get("tfler") or rec.get("htf") or "",
                 f"{rec['ml']:.2f}" if isinstance(rec.get("ml"), (int, float)) else "",
                 zaman(s.get("entry_time") or (s.get("extra") or {}).get("tetik")))))
@@ -870,7 +974,7 @@ def arayuz() -> None:
             guncel = datetime.fromtimestamp((BASE / f"canli_state{ek(model)}.json").stat().st_mtime).strftime("%H:%M:%S")
         except OSError:
             guncel = "-"
-        alt.configure(text=f"Klasör: {BASE}   ·   son güncelleme: {guncel}   ·   kâğıt üstünde test, yatırım tavsiyesi değildir")
+        alt.configure(text=f"Son güncelleme: {guncel}   ·   kâğıt üstünde test, yatırım tavsiyesi değildir   ·   klasör: {BASE}")
 
     def dongu():
         try:
@@ -889,7 +993,7 @@ def arayuz() -> None:
     kok.protocol("WM_DELETE_WINDOW", kapat)
     ayarlari_yukle()
     if not (BASE / ".env").exists():
-        defter.select(s4)
+        defter.select(s4_dis)
         kok.after(500, lambda: messagebox.showinfo(
             "Hoş geldin", "İlk kurulum: Telegram bot token'ını yaz, botuna Telegram'da bir mesaj at, "
                           "'Chat ID'mi bul' ve 'Kaydet'e bas. Sonra ▶ Başlat."))
