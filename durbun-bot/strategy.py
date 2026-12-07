@@ -536,6 +536,7 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
                 bas = max(x.high for x in m[iuc:q + 1]) if up else min(x.low for x in m[iuc:q + 1])
                 fseviye = (lambda f: bas - f * (bas - uc)) if up else (lambda f: bas + f * (uc - bas))
                 if p.mus_fib > 0:
+                    s.extra["kirilan"] = piv
                     piv = fseviye(p.mus_fib)
                     s.extra["fib"] = p.mus_fib
                 if p.mus_fib_stop > 0:

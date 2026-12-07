@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-07b · Mehmet modeli (swing kırılımı girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-07c · Mehmet modeli (swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -348,8 +348,9 @@ class Cfg:
             # çekilmesinde (Mustafa "perfect entry": 0.618, kaçma riski varsa 0.5). 0 = kırılan seviyeye limit.
             # Geri test (100 coin 2020-26, trend + iz): kırılım tek +0.064R / çakışma +0.127R; fib 0.618 +0.089 / +0.080R
             # ama kurulumların sadece %19'unda dolar (toplam R 4'te 1); fib 0.5 +0.066 / +0.109R, %39 dolar.
-            # Yarısı kırılımda yarısı fibte: tek +0.041 / çakışma +0.082R. Bu yüzden varsayılan kapalı.
-            self.p.mus_fib = float(os.getenv("MUSTAFA_FIB", "0"))
+            # Yarısı kırılımda yarısı fibte: tek +0.041 / çakışma +0.082R. 2026-12-07c: kullanıcı isteğiyle varsayılan
+            # 0.618 (Mustafa'nın tarifi); MUSTAFA_FIB=0 eski davranış (kırılan seviyeye limit, toplam R daha yüksek).
+            self.p.mus_fib = float(os.getenv("MUSTAFA_FIB", "0.618"))
             # stop onay bacağının bu fib seviyesinin ötesinde (0 = bölgedeki uç). 0.5: tek +0.031 / çakışma +0.061R
             self.p.mus_fib_stop = float(os.getenv("MUSTAFA_FIB_STOP", "0"))
             # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
@@ -677,7 +678,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
     risk = abs(s.H - s.stop)
     yon = "LONG 🟢" if s.up else "SHORT 🔴"
     return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
-            f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n"
+            + (f"Giriş {px(s.H)}$ (onay hareketinin {s.extra['fib']:g} Fibonacci geri çekilmesi, perfect entry)\n"
+               if s.extra.get("fib") else f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n") +
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} "
             + (f"(%{100 * cfg.p.min_stop:g}'e genişletildi: bölgedeki {'dip' if s.up else 'tepe'} çok yakındı)\n" if s.extra.get("genis")
                else f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic", "ic2")
@@ -689,7 +691,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             + (f"⚖️ Alıcı/satıcı dengesi (24 saat): {'alıcılar' if (rec['denge'] > 0) == s.up else 'satıcılar'} baskın "
                f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "")
             + ("" if cfg.p.exit == "yarim" else f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n") +
-            f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi"
+            f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.extra.get('kirilan', s.H))}$ {'üstünde' if s.up else 'altında'} geldi"
             + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
             + (f" · 🤖 ML puanı {rec['ml']}/100" if rec.get("ml") is not None else "") + "\n"
             f"⏱ {24 * data.INTERVAL_MS.get(rec.get('ltf', '15m'), 900_000) // 3_600_000} saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
@@ -1816,7 +1818,8 @@ def main() -> None:
                 + ("fiyat bölgeye girer, kırılım kutunun içinde: bölgedeki tepeden/dipten önceki son dip/tepe 15m "
                    "kapanışla kırılınca o seviyeye pullback limiti (Mustafa girişi)\n" if cfg.mus_giris == "ic" else
                    "fiyat bölgeye girer, bölgedeki tepeden/dipten önceki son dip/tepe (fiyatı bölgeye iten swing) "
-                   "kapanışla kırılınca o seviyeye pullback limiti\n" if cfg.mus_giris == "ic2" else
+                   + (f"kapanışla kırılınca onay hareketinin {cfg.p.mus_fib:g} Fibonacci geri çekilmesine limit\n"
+                      if cfg.p.mus_fib > 0 else "kapanışla kırılınca o seviyeye pullback limiti\n") if cfg.mus_giris == "ic2" else
                    "fiyat bölgeye girip yakın kenarın dışında kapanınca kenara pullback limiti\n"
                    if cfg.mus_giris in ("kenar", "ic", "ic2") else
                    f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n")

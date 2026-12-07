@@ -307,6 +307,11 @@ tekrarı (146 coin, BTC+coin): denge şartı yok 89 işlem +14.6R; > 0 ise 44 i�
 |---|---|---|
 | Kazananı koşturmak: iz süren stop (1R'de giriş, her +1R'de stop 1R kayar, hedef yok, 10 gün) | tek −0.005 → +0.040, çakışma +0.014 → +0.087; 7 yılın hepsinde daha iyi | `MUSTAFA_CIKIS=iz` (varsayılan) |
 | Kırılım = fiyatı kutuya iten son tepe/dip kırılır (kutu kenarı değil) | iz ile tek +0.040 → +0.064, çakışma +0.087 → +0.127; işlem sayısı ~yarı | `MUSTAFA_GIRIS=ic2` (varsayılan) |
+| Altın oran "perfect entry": kırılımdan sonra limit, onay hareketinin (bölgedeki uç → kırılıma kadarki karşı uç) 0.618 geri çekilmesinde | tek +0.064 → +0.089, çakışma +0.127 → +0.080; kurulumların %19'unda dolar, toplam R ~4'te 1 | `MUSTAFA_FIB=0.618` (varsayılan, kullanıcı isteği); `0` = kırılan seviye |
+| Fib 0.5 girişi | tek +0.066, çakışma +0.109; %39 dolar | `MUSTAFA_FIB=0.5` |
+| Yarısı kırılımda, yarısı fib 0.618'de | tek +0.041, çakışma +0.082 | eklenmedi |
+| Stop onay hareketinin 0.5 seviyesinin altında | tek +0.031, çakışma +0.061 | `MUSTAFA_FIB_STOP=0.5` (kapalı) |
+| Tek başına fib 0.5–0.75 kutusu (kutu/kırılım olmadan) | rastgele girişten farksız | eklenmedi |
 | Hafta sonu işlem yok | tersi: hafta sonu daha iyi | eklenmedi |
 | Stop %2'den genişse girme | fark yok | eklenmedi |
 | Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
