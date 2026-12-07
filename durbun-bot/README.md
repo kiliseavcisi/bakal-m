@@ -314,6 +314,7 @@ tekrarı (146 coin, BTC+coin): denge şartı yok 89 işlem +14.6R; > 0 ise 44 i�
 | BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |
 | İlerlemeyen işlemi 12 saatte kapat | fark yok | eklenmedi |
 | Onay 30m kapanışla (15m yerine) | aynı | eklenmedi |
+| Kutu flip (kırılan kutudan ters yönde işlem) | tek kutuda her yıl zararda (−0.055R); çakışmada +0.072R ama normal kurulumlardan zayıf | eklenmedi |
 
 2-6 Aralık tekrarı (146 coin): eski (kenar, TP 1/2/3R) 44 işlem +14.8R; kenar + iz 44 işlem +20.0R; ic2 + iz 22 işlem
 +35.7R (açık pozisyonlar son fiyatla). İz süren stopta işlemler daha uzun açık kalır; cüzdan borsadaki stopu kâğıt
