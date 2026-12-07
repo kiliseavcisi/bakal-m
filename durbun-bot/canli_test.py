@@ -269,7 +269,11 @@ class Cfg:
             self.p.exit = "mustafa"
             # çıkış: mustafa = TP 1/2/3R üçte bir (varsayılan), bot = tek TP 0.5R (gruptaki kripto botu gibi,
             # başarı ~%71 ama işlem başı ~+0.03R)
-            self.mus_cikis = os.getenv("MUSTAFA_CIKIS", "mustafa").lower()
+            # iz (2026-12-07b varsayılan): sabit hedef yok, 1R'de stop girişe, sonra her +1R'de stop 1R kayar
+            # (1R'de giriş, 2R'de +1R, 3R'de +2R...), en fazla MUSTAFA_GUN (10) gün. Mustafa kazananları 5-10R'ye
+            # taşıyor; geri test (100 coin 2020-26, BTC+coin trendi): tek kutu -0.005 -> +0.040R, çakışma +0.014 ->
+            # +0.087R, 7 yılın hepsinde daha iyi. mustafa = TP 1/2/3R üçte bir (eski).
+            self.mus_cikis = os.getenv("MUSTAFA_CIKIS", "iz").lower()
             # geri test aynı coinde üst üste sinyallere izin veriyordu; tek işlem sınırı sinyallerin ~%58'ini
             # atlatıyordu (atlananlar ortalamada daha iyiydi). Mustafa modelinde coin başına 3, toplam 60.
             self.coin_max = int(os.getenv("COIN_MAX", "3"))
@@ -277,6 +281,8 @@ class Cfg:
             self.p.hedefler = (0.5,) if self.mus_cikis == "bot" else \
                 tuple(float(x) for x in os.getenv("HEDEFLER", "1,2,3").split(","))
             self.p.tp_r = max(self.p.hedefler)
+            if self.mus_cikis == "iz":
+                self.p.exit, self.p.ilk_tp, self.p.ilk_oran = "yarim", 1.0, 0.0
             self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
             self.p.kalite = False
             self.p.denge = -1.0
@@ -632,6 +638,9 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
 def _mus_tps(s: Setup, cfg: "Cfg", giris: float) -> str:
     risk = abs(giris - s.stop)
     d = 1 if s.up else -1
+    if cfg.p.exit == "yarim":
+        return (f"Hedef yok, iz süren stop: 1R ({px(giris + d * risk)}$) gelince stop girişe, sonra her +1R'de "
+                f"stop 1R kayar (2R'de +1R, 3R'de +2R...). En fazla {cfg.kutu_gun:g} gün.\n")
     return "".join(f"TP {k} 🟢 {px(giris + d * r * risk)}$ ({r:g}R)\n" for k, r in enumerate(cfg.p.hedefler, 1))
 
 
@@ -662,8 +671,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                f"coin formasyonu, kendi trendi ve {'alıcı' if s.up else 'satıcı'} dengesi yüzünden girildi, risk daha yüksek\n"
                if rec.get("btc_ters") else "")
             + (f"⚖️ Alıcı/satıcı dengesi (24 saat): {'alıcılar' if (rec['denge'] > 0) == s.up else 'satıcılar'} baskın "
-               f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "") +
-            f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n"
+               f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "")
+            + ("" if cfg.p.exit == "yarim" else f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n") +
             f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.H)}$ {'üstünde' if s.up else 'altında'} geldi"
             + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
             + (f" · 🤖 ML puanı {rec['ml']}/100" if rec.get("ml") is not None else "") + "\n"
@@ -797,6 +806,10 @@ def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
         return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ "
                 f"({'1' if k == 1 else f'{cfg.p.boy_kat:g}'}× formasyon boyu)"
                 + (" · %50 kapat, stopu girişe çek" if k == 1 else ""))
+    if cfg.model == "mustafa" and cfg.p.exit == "yarim":
+        n = int(s.extra.get("best", 1))
+        return (f"📈 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · +{n}R görüldü · stopu "
+                + ("girişe çek" if n <= 1 else f"+{n - 1}R'ye çek ({px(tp_price(s, n - 1))}$)") + " · hedef yok, taşınıyor")
     if cfg.p.exit == "yarim":
         return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP1 ✅ ({cfg.p.ilk_tp:g}R) · "
                 f"%{100 * cfg.p.ilk_oran:.0f} kapat, stopu girişe çek, kalanı taşı")
@@ -818,6 +831,8 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
         icon = ("🎉 TP – İŞLEM BAŞARILI (TP4)" if s.stage == "TP4"
                 else f"✅ {s.stage} görüldü, kalanı girişte kapandı" if s.stage in ("TP2", "TP3")
                 else "➖ TP1 görüldü, kalanı stop oldu")
+    elif cfg.model == "mustafa" and cfg.p.exit == "yarim" and s.stage.startswith("TP"):
+        icon = "✅ İZ SÜREN STOP" if s.r > 0.05 else "➖ GİRİŞTE KAPANDI"
     elif cfg.p.exit in ("mustafa", "boyhedef") and s.stage.startswith("TP"):
         k = int(s.stage[2:] or 0)
         icon = (f"✅ {s.stage} — tamamı kapandı" if k >= (2 if cfg.p.exit == "boyhedef" else len(cfg.p.hedefler))
@@ -1518,8 +1533,14 @@ class Live:
             elif p.exit == "kaydir":
                 manage_trail(s, new, p)
             elif p.exit == "yarim":
-                for _ in manage_yarim(s, new, p):
-                    self.tg.send(msg_tp(rec, s, 1, cfg))
+                once = s.extra.get("best", 0)
+                olay = manage_yarim(s, new, p)
+                if cfg.model == "mustafa":
+                    if s.stage == POZISYONDA and s.extra.get("best", 0) > once:
+                        self.tg.send(msg_tp(rec, s, 1, cfg))   # yeni +nR: stop kaydırma bildirimi
+                else:
+                    for _ in olay:
+                        self.tg.send(msg_tp(rec, s, 1, cfg))
             elif p.exit == "boyhedef":
                 pp = boy_hedefleri(s, p)
                 for k in manage_hedefler(s, new, pp):

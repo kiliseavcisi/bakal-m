@@ -94,7 +94,7 @@ class TG:
 
 
 def kur(mod="demo", **env):
-    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR"):
+    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR", "MUSTAFA_CIKIS"):
         os.environ.pop(k, None)
     os.environ["CUZDAN_MOD"] = mod
     os.environ.update(env)
@@ -107,7 +107,7 @@ def setup(H=2000.0, stop=2020.0, yon="DOWN"):
 
 
 def test_akis_emir_dolum_tp1_kapanis():
-    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u, b, tg, st = kur(CUZDAN_RISK="1", MUSTAFA_CIKIS="mustafa")
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     giris = b.emirler[1]
     assert giris["side"] == "SELL" and giris["fiyat"] == 2000.0
@@ -135,6 +135,23 @@ def test_akis_emir_dolum_tp1_kapanis():
     u.tick(setups)
     assert "k1" not in st["borsa"]
     assert all(e["status"] != "NEW" for e in b.emirler.values())
+
+
+def test_iz_suren_stop_borsada_tasinir():
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    b.doldur(1)
+    u.tick(setups)
+    assert not [e for e in b.emirler.values() if e["reduce"]]   # TP emri yok
+    setups["k1"]["setup"]["extra"]["trail"] = 0.0   # 1R görüldü: stop girişe
+    u.tick(setups)
+    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    assert len(acik) == 1 and acik[0]["tetik"] == 2000.0
+    setups["k1"]["setup"]["extra"]["trail"] = 2.0   # 3R: stop +2R (short: 2000 - 2*20)
+    u.tick(setups)
+    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    assert len(acik) == 1 and acik[0]["tetik"] == 1960.0
 
 
 def test_kagit_iptal_borsa_emri_de_iptal():

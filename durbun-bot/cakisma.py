@@ -23,6 +23,9 @@ if os.getenv("TFS"): TFS = {k: _MS[k] for k in os.getenv("TFS").split(",")}
 TEK = os.getenv("TEK", "0") == "1"   # 1 = tek formasyon kutusu yeter (çakışma şartı yok)
 YAS = int(os.getenv("YAS", "192"))   # formasyondan sonra dokunuş için beklenen 15m mum (192 = 2 gün, 576 = 6 gün)
 TOL = float(os.getenv("TOL", "0"))
+ONAY_TF = os.getenv("ONAY_TF", "15m")   # orantili: canlı bot gibi (büyük formasyon 6h-1d ise 1h, değilse 15m)
+ONAY_MS = {"15m": 900_000, "30m": 1800_000, "1h": 3600_000, "orantili": 900_000}[ONAY_TF]   # onay kapanışının zaman dilimi
+GFIB = float(os.getenv("GFIB", "0"))   # >0: limit onay bacağının (bölge içi uç -> tetik mumu ucu) bu oranında geri çekilmede
 STOPMIN = float(os.getenv("STOPMIN", "0"))   # >0: stop bundan darsa atlanmaz, bu mesafeye genişletilir   # giriş limiti çizginin bu oran ötesine (short: altına) kadar kabul
 def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
 def cik(d, e, stop, s, h, l, c, dolum=True):
@@ -114,6 +117,7 @@ def coin(path):
             zl, zu = max(la, lb), min(ua, ub)
             if zu <= zl: continue
             d = da
+            onay_ms = (3600_000 if max(TFS[tfa], TFS[tfb]) > 14400_000 else 900_000) if ONAY_TF == "orantili" else ONAY_MS
             k0 = int(np.searchsorted(t, tb)); k1 = min(k0 + YAS, n)
             if k0 <= son_kur or k0 >= n - 300: continue
             # dokunuş: short -> bölgenin alt kenarına (zl) yukarı doğru değme; long -> üst kenara (zu)
@@ -132,7 +136,7 @@ def coin(path):
                     if (c[q] > uzak) if d < 0 else (c[q] < uzak): break
                     if (h[q] >= yakin) if d < 0 else (l[q] <= yakin):
                         icerde = True; ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
-                    if icerde and ((c[q] < yakin) if d < 0 else (c[q] > yakin)):
+                    if icerde and (t[q] + M) % onay_ms == 0 and ((c[q] < yakin) if d < 0 else (c[q] > yakin)):
                         if abs(ekst * (1.001 if d < 0 else 0.999) - yakin) >= 0.003 * yakin: j = q; break
                         icerde = False
             elif GIRIS in ("ic", "ic2"):
@@ -163,6 +167,9 @@ def coin(path):
             if j is None: continue
             son_kur = j
             if TOL: seviye = seviye * (1 - TOL) if d < 0 else seviye * (1 + TOL)
+            if GFIB and GIRIS == "kenar":
+                uc = (l[j - onay_ms // M + 1:j + 1].min() if d < 0 else h[j - onay_ms // M + 1:j + 1].max())
+                seviye = uc + GFIB * (ekst - uc)   # long: tepe - f*(tepe - dip)
             sA, sB = uzak * (1.001 if d < 0 else 0.999), ekst * (1.001 if d < 0 else 0.999)
             sC = min(sA, sB) if d < 0 else max(sA, sB)   # C: ikisinden yakın olanı (Mustafa'nın stopları)
             for st_ad, stop in (("A", sA), ("B", sB), ("C", sC)):

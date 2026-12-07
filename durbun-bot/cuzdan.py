@@ -302,6 +302,8 @@ class Uygulayici:
         self.kaldirac = int(float(os.getenv("CUZDAN_KALDIRAC", "5")))
         self.gunluk_zarar = float(os.getenv("CUZDAN_GUNLUK_ZARAR", "3"))
         self.max_poz = int(float(os.getenv("CUZDAN_MAX_POZ", "5")))
+        # iz süren stop (MUSTAFA_CIKIS=iz): TP emri yok, kâğıt botun stop kaydırmasını borsadaki stop izler
+        self.iz = os.getenv("MUSTAFA_CIKIS", "iz").strip().lower() == "iz"
         self.b = borsa
         self.hazir = False
         self.son_deneme = 0.0
@@ -459,6 +461,11 @@ class Uygulayici:
                 return
             self._sahip(f"🚨 {sym} STOP KONULAMADI: {e}. Pozisyonu elle kontrol et!")
             log.error("Cüzdan stop hatası %s: %s", sym, e)
+        if self.iz:
+            k["trail"] = -1.0
+            self._sahip(f"🎯 {sym} borsada emir doldu · {k['adet']} adet · stop {self.b.fiyat_yuvarla(sym, k['stop'])} · "
+                        f"hedef yok, stop her +1R'de kaydırılacak")
+            return
         bi = self.b.bilgi(sym)
         uc = self.b.adet_yuvarla(sym, float(adet) / 3)
         parcalar = [uc, uc, adet - 2 * uc] if uc >= bi["min_adet"] and float(uc) * k["giris"] >= bi["min_tutar"] \
@@ -499,6 +506,8 @@ class Uygulayici:
                     bk = self.b.bakiye()
                     self._sahip(f"✅ {k['sym']} borsadaki pozisyon kapandı · bakiye {bk['toplam']:,.2f} USDT")
                     del self.k[key]
+                elif self.iz:
+                    self._iz_takip(key, k, setups)
                 elif not k["be"] and float(k.get("tp1_adet", 0)) > 0 and \
                         amt <= float(k["adet"]) - 0.5 * float(k["tp1_adet"]):
                     # TP1 doldu: stop girişe
@@ -511,6 +520,34 @@ class Uygulayici:
                     self._sahip(f"🎉 {k['sym']} TP1 doldu, borsada stop girişe çekildi")
             except Exception as e:  # noqa: BLE001
                 log.warning("Cüzdan takip hatası %s: %s", k["sym"], e)
+
+    def _iz_takip(self, key: str, k: dict, setups: dict) -> None:
+        """Kâğıt botun iz süren stopu ilerlediyse borsadaki stopu da oraya taşı. Binance aynı yönde iki
+        closePosition stopuna izin vermediği için eskisi silinir, yenisi konur; konamazsa eskisi geri konur."""
+        trail = float(((setups.get(key) or {}).get("setup") or {}).get("extra", {}).get("trail", -1.0))
+        if trail <= k.get("trail", -1.0):
+            return
+        risk = abs(k["giris"] - k["stop"])
+        sev = lambda r_: k["giris"] + (1 if k["up"] else -1) * r_ * risk
+        seviye = sev(trail)
+        ters = "SELL" if k["up"] else "BUY"
+        h = hashlib.md5(key.encode()).hexdigest()[:16]
+        if k.get("stop_id"):
+            self.b.algo_iptal(k["stop_id"])
+        try:
+            r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], seviye), f"mz{int(trail)}_{h}")
+        except BorsaHata as e:
+            if e.code == -2021:  # fiyat yeni stopun ötesine geçmiş: kapat
+                self._kapat(key, k, f"iz süren stop {trail:+g}R seviyesi geçildi")
+                return
+            eski = sev(k.get("trail", -1.0))
+            r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], eski), f"mr{int(time.time()) % 10**6}_{h}")
+            k["stop_id"] = r.get("algoId")
+            self._sahip(f"⚠️ {k['sym']} stop {trail:+g}R'ye taşınamadı ({str(e)[:80]}), eski stop geri kondu")
+            return
+        k["stop_id"], k["trail"], k["be"] = r.get("algoId"), trail, True
+        self._sahip(f"📈 {k['sym']} borsadaki stop {'girişe' if trail == 0 else f'+{trail:g}R seviyesine'} taşındı "
+                    f"({self.b.fiyat_yuvarla(k['sym'], seviye)})")
 
     def hepsini_kapat(self) -> list[str]:
         """Acil durdurma: bu botun açtığı tüm emir ve pozisyonları kapat."""
