@@ -342,7 +342,7 @@ class Cfg:
             # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
             self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
             self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "1h,2h,4h,6h,12h,1d")
-            if self.mus_giris in ("kenar", "ic") and os.getenv("MUSTAFA_ML_KENAR", "0") != "1":
+            if self.mus_giris in ("kenar", "ic", "ic2") and os.getenv("MUSTAFA_ML_KENAR", "0") != "1":
                 self.mus_ml = False
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
             # 1w -> 4h); 15m = hepsi 15 dk. Dokunuş/tetik/geri test süreleri confirme mumu sayısıyla ölçülür.
@@ -664,7 +664,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n"
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} "
             + (f"(%{100 * cfg.p.min_stop:g}'e genişletildi: bölgedeki {'dip' if s.up else 'tepe'} çok yakındı)\n" if s.extra.get("genis")
-               else f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic")
+               else f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic", "ic2")
                else f"(bölgenin {'altı' if s.up else 'üstü'})\n")
             + _mus_tps(s, cfg, s.H)
             + (f"⚠️ <b>BTC {'düşen' if s.up else 'yükselen'} trendde</b> (4h EMA200 {'altında' if s.up else 'üstünde'}): "
@@ -1765,13 +1765,15 @@ def main() -> None:
                       f"Çözüm: DurbunBot'u kapatıp yeniden aç (ya da BASLAT_MEHMET.bat; lightgbm kurulur).\n")
         else:
             ml_txt = ("🤖 Makine öğrenmesi filtresi: kapalı (Mustafa girişi için yeniden eğitilene kadar)\n"
-                      if cfg.mus_giris in ("kenar", "ic") else "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n")
+                      if cfg.mus_giris in ("kenar", "ic", "ic2") else "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n")
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MEHMET modeli</b> (çakışma + kırılım) · sürüm {SURUM}\n" + ml_txt +
                 f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
                 + ("fiyat bölgeye girer, kırılım kutunun içinde: bölgedeki tepeden/dipten önceki son dip/tepe 15m "
                    "kapanışla kırılınca o seviyeye pullback limiti (Mustafa girişi)\n" if cfg.mus_giris == "ic" else
+                   "fiyat bölgeye girer, bölgedeki tepeden/dipten önceki son dip/tepe (fiyatı bölgeye iten swing) "
+                   "kapanışla kırılınca o seviyeye pullback limiti\n" if cfg.mus_giris == "ic2" else
                    "fiyat bölgeye girip yakın kenarın dışında kapanınca kenara pullback limiti\n"
-                   if cfg.mus_giris in ("kenar", "ic") else
+                   if cfg.mus_giris in ("kenar", "ic", "ic2") else
                    f"son 24 saatin {'dibi' if cfg.directions == {'DOWN'} else 'dibi/tepesi'} 15m kapanışla kırılınca pullback'e limit emir\n")
                 + f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
@@ -1779,7 +1781,7 @@ def main() -> None:
                    "ikisi": " · sadece BTC ve coinin 4h trendi yönünde"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
                 + (f" · alıcı/satıcı dengesi (24s) işlem yönünde > {cfg.mus_denge:g}" if cfg.mus_denge is not None else "")
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
-                + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic") else " · stop bölgenin öbür ucu · ")
+                + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic", "ic2") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
     elif cfg.model == "mtf":
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MTF modeli</b> (altın botlarının mantığı)\n"

@@ -340,8 +340,8 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
          Risk %0.3'ten küçükse tetik sayılmaz: fiyat bölgeye yeniden girip tekrar kırmalı."""
     if giris == "kenar":
         return _kenar_entry(s, m, p, dokunus_ms, tetik_mum, test_mum)
-    if giris == "ic":
-        return _ic_entry(s, m, p, dokunus_ms, tetik_mum, test_mum)
+    if giris in ("ic", "ic2"):
+        return _ic_entry(s, m, p, dokunus_ms, tetik_mum, test_mum, icerde=giris == "ic")
     up = s.up
     yakin, uzak = s.line, s.invalid
     s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
@@ -486,10 +486,11 @@ def _kenar_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, teti
 
 
 def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_mum: int,
-              test_mum: int, pivot: int = 2) -> Setup:
+              test_mum: int, pivot: int = 2, icerde: bool = True) -> Setup:
     """cakisma_entry(giris="ic"): kırılım kutunun İÇİNDE (Mustafa'nın tarifi). Fiyat bölgeye girer, bölgedeki uç
     (short: tepe) izlenir; uçtan önceki son pivot dip (2+2 mum, bölgenin içinde) 15m kapanışla kırılınca (ChoCh)
-    o seviyeye pullback limiti, stop uç ±%0.1. Uzak kenar kapanışla kırılırsa iptal."""
+    o seviyeye pullback limiti, stop uç ±%0.1. Uzak kenar kapanışla kırılırsa iptal.
+    icerde=False (giris="ic2"): kırılan pivot bölgenin dışında da olabilir (fiyatı bölgeye iten son tepe/dip)."""
     up = s.up
     yakin, uzak = s.line, s.invalid
     s.extra["bolge"] = [min(yakin, uzak), max(yakin, uzak)]
@@ -523,7 +524,7 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
             if (m[pp].high >= max(x.high for x in w)) if up else (m[pp].low <= min(x.low for x in w)):
                 piv = m[pp].high if up else m[pp].low
                 break
-        if piv is None or ((piv > yakin) if up else (piv < yakin)):  # kırılan seviye bölgenin içinde olmalı
+        if piv is None or (icerde and ((piv > yakin) if up else (piv < yakin))):  # ic: kırılan seviye bölgenin içinde
             continue
         if (c.close > piv) if up else (c.close < piv):
             stop = uc * (0.999 if up else 1.001)
