@@ -153,7 +153,7 @@ class Cfg:
         self.mus_tek_tfs: list = []
         self.mus_btc_long = False
         self.mus_trend = False
-        self.mus_denge = self.mus_denge_ters = 0.0
+        self.mus_denge, self.mus_denge_ters = None, 0.0
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
         self.coin_max = int(os.getenv("COIN_MAX", "1"))  # aynı coinde aynı anda en fazla açık işlem
         # pozisyon büyüklüğü: KASA (USDT) verilirse giriş mesajına işlem başı RISK_YUZDE riskle miktar yazılır
@@ -311,7 +311,9 @@ class Cfg:
             # çakışma +0.052R, değilse -0.019 / -0.013R; her yılda ve 46/69 coinde aynı yönde. Kutunun içindeki denge
             # (dokunuştan tetiğe) ise bir şey söylemedi. "coin" modunda BTC ters ise denge en az MUSTAFA_DENGE_TERS
             # çakışma +0.064R, tek +0.019R ama 2026'da ikisi de ~-0.04R.
-            self.mus_denge = float(os.getenv("MUSTAFA_DENGE", "0.02"))
+            # 2-6 Aralık tekrarı (146 coin): denge şartı yok 89 işlem +14.6R, > 0 ise 44 işlem +14.8R, > 0.02 ise 33 işlem +9.1R
+            dg = os.getenv("MUSTAFA_DENGE", "0").strip().lower()
+            self.mus_denge = None if dg in ("kapali", "kapalı", "yok", "off") else float(dg)
             self.mus_denge_ters = float(os.getenv("MUSTAFA_DENGE_TERS", "0.04"))
             self.directions = {"short": {"DOWN"}, "long": {"UP"}}.get(yon, {"UP", "DOWN"})
             # formasyon zaman dilimleri: 30 dk'dan haftalığa kadar hepsi (her çift birbiriyle çakışabilir).
@@ -1366,8 +1368,8 @@ class Live:
                                      cfg.mus_denge_ters)
                             del self.st["setups"][key]
                             return
-                    elif cfg.mus_denge and dng is not None and dng < cfg.mus_denge:
-                        log.info("%s: alıcı/satıcı dengesi %+.3f (< %+.2f), emir verilmedi", key, dng, cfg.mus_denge)
+                    elif cfg.mus_denge is not None and dng is not None and dng <= cfg.mus_denge:
+                        log.info("%s: alıcı/satıcı dengesi %+.3f (<= %+.2f), emir verilmedi", key, dng, cfg.mus_denge)
                         del self.st["setups"][key]
                         return
                     if cfg.mus_trend:
@@ -1754,7 +1756,7 @@ def main() -> None:
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
                 + {"coin": f" · coinin kendi 4h trendi yönünde (BTC tersse alıcı/satıcı dengesi ≥ {cfg.mus_denge_ters:g} şart)",
                    "ikisi": " · sadece BTC ve coinin 4h trendi yönünde"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
-                + (f" · alıcı/satıcı dengesi (24s) işlem yönünde ≥ {cfg.mus_denge:g}" if cfg.mus_denge else "")
+                + (f" · alıcı/satıcı dengesi (24s) işlem yönünde > {cfg.mus_denge:g}" if cfg.mus_denge is not None else "")
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")

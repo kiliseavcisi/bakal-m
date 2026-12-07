@@ -281,8 +281,8 @@ mesajına "⚠️ BTC düşen/yükselen trendde" uyarısı eklenir. Geri testte 
 2-6 Aralık tekrarı (146 coin, BTC düşüşte): `coin` 150 işlem −7.2R (BTC tersi 61 long −21.8R), `ikisi` 89 işlem +14.6R.
 Bu yüzden 2026-12-07a'da varsayılan tekrar `ikisi`.
 
-**Alıcı/satıcı dengesi (2026-12-07a, `MUSTAFA_DENGE=0.02`):** tetik mumu dahil son 24 saatin (97 adet 15m mum) taker
-alış hacmi − satış hacmi, toplam hacme bölünür ve işlem yönünde (long: alıcılar, short: satıcılar) en az 0.02 olmalı.
+**Alıcı/satıcı dengesi (2026-12-07a, `MUSTAFA_DENGE=0`):** tetik mumu dahil son 24 saatin (97 adet 15m mum) taker
+alış hacmi − satış hacmi, toplam hacme bölünür ve işlem yönünde (long: alıcılar, short: satıcılar) 0'dan büyük olmalı (`kapali` = şart yok).
 Geri test (69 coin, spot taker verisi 2024-06..2026-11, stop C, TP 1/2/3R üçte bir):
 
 | Grup | denge > 0.02 | değil |
@@ -296,6 +296,9 @@ Geri test (69 coin, spot taker verisi 2024-06..2026-11, stop C, TP 1/2/3R üçte
 Her yılda (2024/2025/2026) ve 46/69 coinde aynı yönde. Kutunun içindeki denge (dokunuştan tetiğe) ve tetik mumunun
 kendi dengesi ise sonucu ayırmadı; önemli olan önceki 24 saat. BTC ters işlemler güçlü dengeyle 2024-25'te kârlı
 ama 2026'da yine zararda (~−0.04R), bu yüzden `MUSTAFA_TREND=coin` (BTC tersse denge ≥ 0.04) seçenek olarak duruyor.
+Geri testte eşik 0 da işe yarıyor (BTC+coin tek +0.027 / değil −0.016R; çakışma +0.052 / +0.012R). 2-6 Aralık
+tekrarı (146 coin, BTC+coin): denge şartı yok 89 işlem +14.6R; > 0 ise 44 işlem +14.8R; > 0.02 ise 33 işlem +9.1R;
+`coin` modu + denge 51 işlem −1.6R. Varsayılan eşik 0.
 `DERS=1`: stop olan her işleme `DERS_SAAT` (24) saat sonra bakılır; sahibine "📚 Ders" mesajı gider: stoptan önce
 lehe ne kadar gitti, TP1/TP2'ye ulaştı mı ve ulaştıysa kaç R'lik stop gerekirdi, giriş hangi seviyede olsaydı
 stop yemezdi; sonuç dört sınıftan biri (yarı yolda döndü / stop dar / giriş erken / yön yanlış). Günlük özette
