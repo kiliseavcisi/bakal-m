@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-07a · Mehmet modeli (Mustafa girişi, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-07b · Mehmet modeli (swing kırılımı girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -338,7 +338,12 @@ class Cfg:
             # kenar girişte ML filtresi MUSTAFA_ML_KENAR=1 olmadıkça kapalı (yeni girişlerle yeniden eğitilmeli).
             # ic = kırılım kutunun içinde (Mustafa'nın tarifi): bölgedeki uçtan önceki son pivot
             # 15m kapanışla kırılınca o seviyeye pullback limiti, stop uç ötesi.
-            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "kenar").lower()
+            # ic2 (2026-12-07b varsayılan): fiyatı bölgeye iten son tepe/dip (bölgedeki uçtan önceki son pivot)
+            # kapanışla kırılınca o seviyeye limit; Mustafa'nın tarifi. Geri test (100 coin 2020-26, BTC+coin trendi,
+            # iz süren stop): tek kutu kenar +0.040 -> ic2 +0.064R, çakışma +0.087 -> +0.127R (alıcı dengesi lehteyse
+            # +0.097 / +0.161R), işlem sayısı yaklaşık yarısı. 2-6 Aralık tekrarı (146 coin, iz): kenar 44 işlem +20.0R,
+            # ic2 22 işlem +35.7R (açık pozisyonlar son fiyatla).
+            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "ic2").lower()
             # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
             self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
             self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "1h,2h,4h,6h,12h,1d")

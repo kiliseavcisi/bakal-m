@@ -299,6 +299,25 @@ ama 2026'da yine zararda (~−0.04R), bu yüzden `MUSTAFA_TREND=coin` (BTC terss
 Geri testte eşik 0 da işe yarıyor (BTC+coin tek +0.027 / değil −0.016R; çakışma +0.052 / +0.012R). 2-6 Aralık
 tekrarı (146 coin, BTC+coin): denge şartı yok 89 işlem +14.6R; > 0 ise 44 işlem +14.8R; > 0.02 ise 33 işlem +9.1R;
 `coin` modu + denge 51 işlem −1.6R. Varsayılan eşik 0.
+
+**Mustafa'nın mesajlarından eksik kurallar (2026-12-07b):** grubun tüm mesajları taranıp ölçülebilen kurallar
+100 coin 2020-26 geri testinde denendi (BTC+coin trendi yönündeki işlemler, işlem başı R):
+
+| Kural | Sonuç | Bota |
+|---|---|---|
+| Kazananı koşturmak: iz süren stop (1R'de giriş, her +1R'de stop 1R kayar, hedef yok, 10 gün) | tek −0.005 → +0.040, çakışma +0.014 → +0.087; 7 yılın hepsinde daha iyi | `MUSTAFA_CIKIS=iz` (varsayılan) |
+| Kırılım = fiyatı kutuya iten son tepe/dip kırılır (kutu kenarı değil) | iz ile tek +0.040 → +0.064, çakışma +0.087 → +0.127; işlem sayısı ~yarı | `MUSTAFA_GIRIS=ic2` (varsayılan) |
+| Hafta sonu işlem yok | tersi: hafta sonu daha iyi | eklenmedi |
+| Stop %2'den genişse girme | fark yok | eklenmedi |
+| Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
+| Fiyat kutunun derinine girsin | tutarsız | eklenmedi |
+| BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |
+| İlerlemeyen işlemi 12 saatte kapat | fark yok | eklenmedi |
+| Onay 30m kapanışla (15m yerine) | aynı | eklenmedi |
+
+2-6 Aralık tekrarı (146 coin): eski (kenar, TP 1/2/3R) 44 işlem +14.8R; kenar + iz 44 işlem +20.0R; ic2 + iz 22 işlem
++35.7R (açık pozisyonlar son fiyatla). İz süren stopta işlemler daha uzun açık kalır; cüzdan borsadaki stopu kâğıt
+botla birlikte taşır (TP emri konmaz).
 `DERS=1`: stop olan her işleme `DERS_SAAT` (24) saat sonra bakılır; sahibine "📚 Ders" mesajı gider: stoptan önce
 lehe ne kadar gitti, TP1/TP2'ye ulaştı mı ve ulaştıysa kaç R'lik stop gerekirdi, giriş hangi seviyede olsaydı
 stop yemezdi; sonuç dört sınıftan biri (yarı yolda döndü / stop dar / giriş erken / yön yanlış). Günlük özette
