@@ -39,6 +39,22 @@ def cik(d, e, stop, s, h, l, c, dolum=True):
         while k < 3 and fav[j] >= k + 1: k += 1; kar += k / 3; st = 0.0
         if k == 3: res = kar; break
     out["m123"] = (res if res is not None else kar + (3 - k) / 3 * son) - cost
+    # kademeli iz süren stop (her tam R'de stop bir R arkaya: 1R'de giriş, 2R'de +1R...), hedef yok, 10 gün
+    M = np.maximum.accumulate(np.where(np.isfinite(fav), fav, -np.inf))
+    st_ = np.concatenate(([-1.0], np.maximum(np.floor(M[:-1]) - 1, -1.0)))
+    st_[st_ == 0] = 0.0
+    jx = ilk(adv <= st_)
+    out["iz"] = (st_[jx] if jx < len(H) else son) - cost
+    # 1/3 1R'de, 1/3 2R'de, son 1/3 iz süren stopla (Mustafa: TP sonrası pozisyonun bir kısmı kalır)
+    j1, j2 = ilk(fav >= 1), ilk(fav >= 2)
+    if js < j1: out["m12iz"] = -1 - cost
+    else:
+        a2 = (2 if j2 < len(H) and j2 < ilk(adv[j1:] <= 0) + j1 else (0 if ilk(adv[j1:] <= 0) + j1 < len(H) else son))
+        out["m12iz"] = 1 / 3 + a2 / 3 + (out["iz"] + cost) / 3 - cost
+    # zaman stopu: 48 mumda (12 saat) 0.5R görülmediyse 48. mum kapanışında çık (m123 aksi halde)
+    if len(H) > 48 and np.nanmax(fav[:48]) < 0.5 and ilk(adv[:48] <= -1) >= 48:
+        out["m123_zs"] = d * (c[s + 47] - e) / risk - cost
+    else: out["m123_zs"] = out["m123"]
     return out
 _btc = None
 def coin(path):
@@ -48,7 +64,11 @@ def coin(path):
     if _btc is None:
         b = pd.read_parquet(path.parent / "BTC.parquet").set_index("date").sort_index().resample("4h").agg(AGG).dropna()
         _btc = (b.close > b.close.ewm(span=200, adjust=False).mean()).shift(1)
-        global _btc_yas, _btc_g
+        global _btc_yas, _btc_g, _btc_atr, _btc_konum
+        tr = pd.concat([b.high - b.low, (b.high - b.close.shift()).abs(), (b.low - b.close.shift()).abs()], axis=1).max(axis=1)
+        _btc_atr = (tr.rolling(14).mean() / tr.rolling(100).mean()).shift(1)   # < 0.7: sıkışma
+        lo18, hi18 = b.low.rolling(18).min(), b.high.rolling(18).max()
+        _btc_konum = ((b.close - lo18) / (hi18 - lo18)).shift(1)   # 72 saatlik aralıkta BTC'nin yeri
         bt = _btc.astype(float); _btc_yas = bt.groupby((bt != bt.shift()).cumsum()).cumcount() * 4.0  # saat
         bd = b.close.resample("1D").last().dropna()
         _btc_g = (bd > bd.ewm(span=50, adjust=False).mean()).shift(1)   # günlük trend (yavaş)
@@ -156,12 +176,19 @@ def coin(path):
                 jd, jk = ilk(dol), ilk(kac)
                 if jd >= len(dol) or jk < jd: continue
                 mm = j + 1 + jd
-                if (h[mm] >= stop) if d < 0 else (l[mm] <= stop): res = {k_: -1 - FEE * seviye / risk for k_ in ("r0.5","r1","r2","r3","m123")}
+                if (h[mm] >= stop) if d < 0 else (l[mm] <= stop): res = {k_: -1 - FEE * seviye / risk for k_ in ("r0.5","r1","r2","r3","m123","iz","m12iz","m123_zs")}
                 else: res = cik(d, seviye, stop, mm, h, l, c)
                 if not res: continue
                 ts_ = pd.Timestamp(t[j], unit="ms", tz="UTC")
                 bu = _btc.asof(ts_); cu = coin_up.asof(ts_); cd = coin_dn.asof(ts_)
-                ek = dict(btc_yas=float(_btc_yas.asof(ts_)), coin_yas=float(coin_yas.asof(ts_)),
+                bolge_boy = max(zu - zl, 1e-12)
+                giris_t = pd.Timestamp(t[j], unit="ms", tz="UTC")
+                ek_m = dict(gun=giris_t.weekday(), saat=giris_t.hour,
+                            pen=float((zu - ekst) / bolge_boy if d > 0 else (ekst - zl) / bolge_boy),   # bölgeye ne kadar girdi (0 kenar, 1 öbür uç)
+                            sweep=int((ekst < l[max(0, k - 96):k].min()) if d > 0 else (ekst > h[max(0, k - 96):k].max())),  # 24 saatlik dip/tepe alındı mı
+                            sure_tetik=(j - k) / 4.0)
+                ek_m.update(btc_atr=float(_btc_atr.asof(ts_)), btc_konum=float(_btc_konum.asof(ts_)))
+                ek = dict(**ek_m, btc_yas=float(_btc_yas.asof(ts_)), coin_yas=float(coin_yas.asof(ts_)),
                           btc_g=int(bool(_btc_g.asof(ts_)) == (d > 0)), coin_g=int(bool(cg.asof(ts_)) == (d > 0)),
                           uzak=float(d * uzak4.asof(ts_)))
                 ozel = dict(btc_ayni=int(bool(bu) == (d > 0)), coin_ayni=int(bool(cu) if d > 0 else bool(cd)),
@@ -186,4 +213,4 @@ if __name__ == "__main__":
         for f in ("mustafa", "rastgele"):
             x = D[(D.stop_tipi == st) & (D.form == f)]
             print(f"stop {st} {f:8s} n={len(x):5d} risk %{100*x.risk.median():.2f} | " + " ".join(
-                f"{k} {x[k].mean():+.3f}({x[x.yil<=2023][k].mean():+.2f}/{x[x.yil>=2024][k].mean():+.2f})" for k in ("r0.5","r1","r3","m123")))
+                f"{k} {x[k].mean():+.3f}({x[x.yil<=2023][k].mean():+.2f}/{x[x.yil>=2024][k].mean():+.2f})" for k in ("r0.5","r1","r3","m123","iz","m12iz","m123_zs")))
