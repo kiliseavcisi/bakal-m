@@ -20,7 +20,8 @@ TFS = {"1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000, "12h": 
 _MS = {"15min": 900_000, "30min": 1800_000, "45min": 2700_000, "1h": 3600_000, "2h": 7200_000, "4h": 14400_000, "6h": 21600_000,
        "12h": 43200_000, "1D": 86400_000}
 if os.getenv("TFS"): TFS = {k: _MS[k] for k in os.getenv("TFS").split(",")}
-TEK = os.getenv("TEK", "0") == "1"   # 1 = tek formasyon kutusu yeter (çakışma şartı yok)
+TEK = os.getenv("TEK", "0") == "1"
+FLIP = os.getenv("FLIP", "0") == "1"   # kutu uzak kenardan kapanışla kırılırsa ters yönde aynı bölgeden kurulum (kenar)   # 1 = tek formasyon kutusu yeter (çakışma şartı yok)
 YAS = int(os.getenv("YAS", "192"))   # formasyondan sonra dokunuş için beklenen 15m mum (192 = 2 gün, 576 = 6 gün)
 TOL = float(os.getenv("TOL", "0"))
 ONAY_TF = os.getenv("ONAY_TF", "15m")   # orantili: canlı bot gibi (büyük formasyon 6h-1d ise 1h, değilse 15m)
@@ -108,6 +109,21 @@ def coin(path):
                 forms.append((int(T[i]) + step, tf, 1 if sig.direction == "UP" else -1, a_, u_))
     forms.sort()
     rows = []; rng = np.random.default_rng(abs(hash(path.stem)) % 2**32); son_kur = -1
+
+    def kenar_bul(d, k0, zl, zu, onay_ms):
+        """kenar girişi: dokunuş + bölge içi uç + yakın kenarın dışında onay kapanışı. (k, j, ekst, yakin, uzak, kirilma)"""
+        k1 = min(k0 + YAS, n); yakin = zl if d < 0 else zu; uzak = zu if d < 0 else zl
+        tk = ilk((h[k0:k1] >= yakin) if d < 0 else (l[k0:k1] <= yakin))
+        if tk >= k1 - k0: return None
+        k = k0 + tk; ekst = h[k] if d < 0 else l[k]; icerde = False
+        for q in range(k, min(k + 96, n - 30)):
+            if (c[q] > uzak) if d < 0 else (c[q] < uzak): return (k, None, ekst, yakin, uzak, q)
+            if (h[q] >= yakin) if d < 0 else (l[q] <= yakin):
+                icerde = True; ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
+            if icerde and (t[q] + M) % onay_ms == 0 and ((c[q] < yakin) if d < 0 else (c[q] > yakin)):
+                if abs(ekst * (1.001 if d < 0 else 0.999) - yakin) >= 0.003 * yakin: return (k, q, ekst, yakin, uzak, None)
+                icerde = False
+        return (k, None, ekst, yakin, uzak, None)
     for a in range(len(forms)):
         ta, tfa, da, la, ua = forms[a]
         for b in ([a] if TEK else range(a + 1, len(forms))):
@@ -131,9 +147,9 @@ def coin(path):
             if GIRIS == "kenar":
                 # Mustafa girişi (strategy._kenar_entry): bölge içi uç izlenir, yakın kenarın dışında kapanış = tetik,
                 # yakın kenara limit, stop bölge içi uç ±%0.1; risk < %0.3 ise yeniden giriş beklenir
-                seviye = yakin; icerde = False
+                seviye = yakin; icerde = False; kirilma = None
                 for q in range(k, min(k + 96, n - 30)):
-                    if (c[q] > uzak) if d < 0 else (c[q] < uzak): break
+                    if (c[q] > uzak) if d < 0 else (c[q] < uzak): kirilma = q; break
                     if (h[q] >= yakin) if d < 0 else (l[q] <= yakin):
                         icerde = True; ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
                     if icerde and (t[q] + M) % onay_ms == 0 and ((c[q] < yakin) if d < 0 else (c[q] > yakin)):
@@ -164,6 +180,11 @@ def coin(path):
                     ekst = max(ekst, h[q]) if d < 0 else min(ekst, l[q])
                     if (c[q] > uzak) if d < 0 else (c[q] < uzak): break   # bölge kırıldı: iptal
                     if (c[q] < seviye) if d < 0 else (c[q] > seviye): j = q; break
+            flip = 0
+            if j is None and FLIP and GIRIS == "kenar" and kirilma is not None:
+                r_ = kenar_bul(-d, kirilma + 1, zl, zu, onay_ms)
+                if r_ and r_[1] is not None:
+                    k, j, ekst, yakin, uzak, _ = r_; d = -d; seviye = yakin; flip = 1
             if j is None: continue
             son_kur = j
             if TOL: seviye = seviye * (1 - TOL) if d < 0 else seviye * (1 + TOL)
@@ -190,7 +211,7 @@ def coin(path):
                 bu = _btc.asof(ts_); cu = coin_up.asof(ts_); cd = coin_dn.asof(ts_)
                 bolge_boy = max(zu - zl, 1e-12)
                 giris_t = pd.Timestamp(t[j], unit="ms", tz="UTC")
-                ek_m = dict(gun=giris_t.weekday(), saat=giris_t.hour,
+                ek_m = dict(flip=flip, gun=giris_t.weekday(), saat=giris_t.hour,
                             pen=float((zu - ekst) / bolge_boy if d > 0 else (ekst - zl) / bolge_boy),   # bölgeye ne kadar girdi (0 kenar, 1 öbür uç)
                             sweep=int((ekst < l[max(0, k - 96):k].min()) if d > 0 else (ekst > h[max(0, k - 96):k].max())),  # 24 saatlik dip/tepe alındı mı
                             sure_tetik=(j - k) / 4.0)
