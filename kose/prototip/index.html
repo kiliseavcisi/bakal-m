@@ -114,7 +114,7 @@ main{min-height:60vh}
 /* Bölüm başlığı */
 .sh{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px}
 .sh h2{font-size:1.6rem}
-.sh a{font-size:.9rem;color:var(--brand);font-weight:600;text-decoration:none}
+.sh a{font-size:.9rem;color:var(--brand);font-weight:600;text-decoration:none;white-space:nowrap;flex:none}
 .sh a:hover{text-decoration:underline}
 
 /* Kategoriler */
@@ -137,7 +137,7 @@ main{min-height:60vh}
 .badge{position:absolute;left:10px;top:10px;font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:99px;background:#fff;color:var(--ink)}
 .badge.sale{background:var(--ink);color:#fff}
 .badge.new{background:var(--gold);color:var(--ink)}
-.card .nm{font-size:.94rem;line-height:1.35}
+.card .nm{font-size:.94rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2em * 1.35)}
 .card .cat-l{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .price{display:flex;gap:8px;align-items:baseline;font-variant-numeric:tabular-nums}
 .price b{font-weight:600}
@@ -452,11 +452,13 @@ header.top{background:rgba(255,253,249,.94)}
 .hphoto img{display:block;width:100%;height:100%;object-fit:cover;max-height:560px}
 
 /* Vesileler */
-.occs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.occs{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:14px}
 .occ{display:grid;gap:10px;justify-items:center;text-decoration:none;font-weight:500;text-align:center;padding:14px 8px 16px;border-radius:var(--r);border:1px solid var(--line);background:#fff;transition:border-color .15s,transform .2s}
 .occ:hover{border-color:var(--brand);transform:translateY(-2px)}
 .occ-im{width:100%;max-width:150px;aspect-ratio:1/1;display:grid;place-items:center}
 .occ-im svg{width:100%;height:auto}
+.occ-im img{display:block;width:100%;height:100%;object-fit:contain}
+img.pimg{display:block;max-width:100%}
 
 /* Kartlar */
 .tray-im{background:radial-gradient(circle at 50% 40%,#fffaf3 0%,var(--ice) 100%)}
@@ -564,7 +566,7 @@ textarea:focus{border-color:var(--brand)}
 .warn{font-size:.86rem;background:#fff4e0;color:#7a4300;padding:10px 14px;border-radius:10px}
 
 @media (max-width:1000px){
-  .occs{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .occs{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
   .htext{padding:40px 28px}
   .bld{grid-template-columns:minmax(0,1fr);gap:24px}
   .bprev-col{position:static}
@@ -630,11 +632,11 @@ textarea:focus{border-color:var(--brand)}
 /* Normal ürünler */
 .prod-im{background:radial-gradient(circle at 50% 40%,#fffaf3 0%,var(--ice) 100%);overflow:hidden}
 .prod-im .pimg{width:78%;height:auto;max-height:100%;object-fit:contain}
-.prod-im img.pimg{width:100%;height:100%;object-fit:cover}
+.prod-im img.pimg{width:100%;height:100%;object-fit:contain}
 .gal .main.prod-im{aspect-ratio:1/1;display:grid;place-items:center;border-radius:var(--r-lg)}
 .gal .main.prod-im .pimg.big{width:70%}
-.gal .main.prod-im img.pimg.big{width:100%;height:100%}
-.it .im img,.mini .im img{width:100%;height:100%;object-fit:cover}
+.gal .main.prod-im img.pimg.big{width:78%;height:78%}
+.it .im img,.mini .im img{width:100%;height:100%;object-fit:contain}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -939,16 +941,16 @@ let PROD=[
  {id:"pr-lule",cat:"kutite",price:9.5,old:0,pop:64,icon:"flower",on:true,
   n:{sq:"Buqetë me lule të thata",en:"Dried flower bouquet",tr:"Kuru çiçek buketi",sr:"Buket suvog cveća"},
   d:{sq:"Gjipsofila e thatë e lidhur me shirit, shoqëruese e bukur për çdo tabaka.",en:"Dried gypsophila tied with ribbon, a lovely companion to any tray.",tr:"Kurdeleyle bağlanmış kuru cipsofil; her tepsiye yakışır.",sr:"Suva gipsofila vezana mašnom, lep dodatak svakom poslužavniku."}},
- {id:"pr-hurci-beyaz",cat:"embelsira",price:5.5,old:0,pop:82,nw:1,icon:"box",on:true,img:"img/hurci-beyaz.jpg",
+ {id:"pr-hurci-beyaz",cat:"embelsira",price:5.5,old:0,pop:82,nw:1,icon:"box",on:true,img:"img/hurci-beyaz.webp",
   n:{sq:"Hurci hurma me çokollatë të bardhë 250 g",en:"Hurci white chocolate dates 250 g",tr:"Hurci beyaz çikolatalı hurma 250 g",sr:"Hurci urme u beloj čokoladi 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë të bardhë. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in white chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, beyaz çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u beloj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
- {id:"pr-hurci-bitter",cat:"embelsira",price:5.5,old:0,pop:86,nw:1,icon:"box",on:true,img:"img/hurci-bitter.jpg",
+ {id:"pr-hurci-bitter",cat:"embelsira",price:5.5,old:0,pop:86,nw:1,icon:"box",on:true,img:"img/hurci-bitter.webp",
   n:{sq:"Hurci hurma me çokollatë bitter 250 g",en:"Hurci dark chocolate dates 250 g",tr:"Hurci bitter çikolatalı hurma 250 g",sr:"Hurci urme u crnoj čokoladi 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë të zezë (bitter). Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in dark chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, bitter çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u crnoj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
- {id:"pr-hurci-frambuaz",cat:"embelsira",price:5.5,old:0,pop:78,nw:1,icon:"box",on:true,img:"img/hurci-frambuaz.jpg",
+ {id:"pr-hurci-frambuaz",cat:"embelsira",price:5.5,old:0,pop:78,nw:1,icon:"box",on:true,img:"img/hurci-frambuaz.webp",
   n:{sq:"Hurci hurma me çokollatë mjedre 250 g",en:"Hurci raspberry chocolate dates 250 g",tr:"Hurci frambuaz çikolatalı hurma 250 g",sr:"Hurci urme u čokoladi s malinom 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë me shije mjedre. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in raspberry-flavoured chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, frambuaz aromalı çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u čokoladi s ukusom maline. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
- {id:"pr-hurci-sutlu",cat:"embelsira",price:5.5,old:0,pop:90,nw:1,icon:"box",on:true,img:"img/hurci-sutlu.jpg",
+ {id:"pr-hurci-sutlu",cat:"embelsira",price:5.5,old:0,pop:90,nw:1,icon:"box",on:true,img:"img/hurci-sutlu.webp",
   n:{sq:"Hurci hurma me çokollatë qumështi 250 g",en:"Hurci milk chocolate dates 250 g",tr:"Hurci sütlü çikolatalı hurma 250 g",sr:"Hurci urme u mlečnoj čokoladi 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë qumështi. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in milk chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, sütlü çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u mlečnoj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}}
 ];
