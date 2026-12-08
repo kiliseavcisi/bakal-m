@@ -28,6 +28,8 @@ ONAY_TF = os.getenv("ONAY_TF", "15m")   # orantili: canlı bot gibi (büyük for
 ONAY_MS = {"15m": 900_000, "30m": 1800_000, "1h": 3600_000, "orantili": 900_000}[ONAY_TF]   # onay kapanışının zaman dilimi
 GFIB = float(os.getenv("GFIB", "0"))   # >0: limit onay bacağının (bölge içi uç -> tetik mumu ucu) bu oranında geri çekilmede
 GSTOP = float(os.getenv("GSTOP", "0"))   # >0 (ic/ic2): stop, onay bacağının bu Fibonacci seviyesinin ötesinde (ör. 0.5)
+KARSI_TF = int(os.getenv("KARSI_TF", "0"))   # karşı bölge en küçük zaman dilimi (ms), 14400000 = 4h
+KARSI_GUN = float(os.getenv("KARSI_GUN", "7"))   # karşı bölge için geriye bakılan gün
 STOPMIN = float(os.getenv("STOPMIN", "0"))   # >0: stop bundan darsa atlanmaz, bu mesafeye genişletilir   # giriş limiti çizginin bu oran ötesine (short: altına) kadar kabul
 def ilk(m): return int(np.argmax(m)) if m.any() else len(m)
 def cik(d, e, stop, s, h, l, c, dolum=True):
@@ -226,6 +228,19 @@ def coin(path):
                             pen=float((zu - ekst) / bolge_boy if d > 0 else (ekst - zl) / bolge_boy),   # bölgeye ne kadar girdi (0 kenar, 1 öbür uç)
                             sweep=int((ekst < l[max(0, k - 96):k].min()) if d > 0 else (ekst > h[max(0, k - 96):k].max())),  # 24 saatlik dip/tepe alındı mı
                             sure_tetik=(j - k) / 4.0)
+                # karşı bölge: işlem yönünde önümüzdeki en yakın ters yönlü taze kutu (short için altta alıcılı/yeşil bölge)
+                kr = np.nan; kmax = int(np.searchsorted([f_[0] for f_ in forms], t[j], side="right"))
+                for f_ in forms[max(0, kmax - 400):kmax]:
+                    if f_[2] == d or t[j] - f_[0] > KARSI_GUN * 86400_000 or TFS[f_[1]] < KARSI_TF: continue
+                    kf = int(np.searchsorted(t, f_[0]))
+                    if d < 0:
+                        if f_[3] >= seviye or (kf < j and c[kf:j].min() < f_[3]): continue   # giriş kutunun içindeyse eksi
+                        x_ = (seviye - f_[4]) / risk
+                    else:
+                        if f_[4] <= seviye or (kf < j and c[kf:j].max() > f_[4]): continue
+                        x_ = (f_[3] - seviye) / risk
+                    kr = x_ if np.isnan(kr) else min(kr, x_)
+                ek_m.update(karsi=float(kr))
                 ek_m.update(btc_atr=float(_btc_atr.asof(ts_)), btc_konum=float(_btc_konum.asof(ts_)))
                 ek = dict(**ek_m, btc_yas=float(_btc_yas.asof(ts_)), coin_yas=float(coin_yas.asof(ts_)),
                           btc_g=int(bool(_btc_g.asof(ts_)) == (d > 0)), coin_g=int(bool(cg.asof(ts_)) == (d > 0)),
