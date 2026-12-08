@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-07c · Mehmet modeli (swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-08 · Mehmet modeli (swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -105,8 +105,11 @@ class Cfg:
         self.formasyonlar = [f for f in csv("FORMASYONLAR", "durbun,nal") if f in AD]
         self.nal_gun = int(os.getenv("NAL_GUN", "60"))
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
-        # tarama özeti: hata = sadece veri alınamazsa (+ açılıştaki ilk tarama), 1 = her taramada, 0 = hiç
+        # tarama özeti: hata = sadece veri alınamazsa (+ açılıştaki ilk tarama), her = her taramada, 0 = hiç.
+        # Eski .env'lerdeki SCAN_NOTIFY=1 artık "hata" sayılır: 15 dk'lık özetler işlem mesajlarını yukarıda bırakıyordu.
         self.scan_notify = os.getenv("SCAN_NOTIFY", "hata").strip().lower()
+        if self.scan_notify in ("1", "evet"):
+            self.scan_notify = "hata"
         self.notify_kutu = os.getenv("NOTIFY_KUTU", "0") == "1"  # kutu modeli: 📦 kutuya dönüş mesajları
         self.gunluk = os.getenv("GUNLUK_OZET", "1") == "1"        # her gece önceki günün özeti
         self.directions = {d.upper() for d in csv("DIRECTIONS", "UP,DOWN")}
@@ -951,7 +954,9 @@ class Live:
                       self._errors[0])
         ilk = not getattr(self, "_ilk_tarama_bildirildi", False)
         cok_hata = errs > len(jobs) // 2
-        if (self.cfg.scan_notify in ("1", "evet") or ilk
+        if self.cfg.scan_notify in ("0", "hayir", "hayır") and not cok_hata:
+            return
+        if (self.cfg.scan_notify == "her" or ilk
                 or (self.cfg.scan_notify == "hata" and cok_hata
                     and now_ms() - self.st.get("hata_bildirim", 0) > 3_600_000)):
             if cok_hata:
@@ -1717,7 +1722,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261207"
+AYAR_GOC = "20261208"
 _GOC_NOTU: list = []
 
 
@@ -1727,7 +1732,8 @@ def ayar_goc() -> None:
     yol = HERE / ".env"
     if not yol.exists() or os.getenv("AYAR_GOC", "") >= AYAR_GOC:
         return
-    eski = {"MUSTAFA_GIRIS": ("kenar", "ic2"), "MUSTAFA_CIKIS": ("mustafa", "iz"), "MUSTAFA_TREND": ("1", "ikisi")}
+    eski = {"MUSTAFA_GIRIS": ("kenar", "ic2"), "MUSTAFA_CIKIS": ("mustafa", "iz"), "MUSTAFA_TREND": ("1", "ikisi"),
+            "SCAN_NOTIFY": ("1", "hata")}
     satirlar = yol.read_text(encoding="utf-8").splitlines()
     for i, s in enumerate(satirlar):
         k, _, v = s.partition("=")
@@ -1736,7 +1742,7 @@ def ayar_goc() -> None:
             satirlar[i] = f"{k}={eski[k][1]}"
             os.environ[k] = eski[k][1]
             _GOC_NOTU.append(f"{k}: {eski[k][0]} → {eski[k][1]}")
-    satirlar.append(f"AYAR_GOC={AYAR_GOC}")
+    satirlar = [x for x in satirlar if x.partition("=")[0].strip() != "AYAR_GOC"] + [f"AYAR_GOC={AYAR_GOC}"]
     os.environ["AYAR_GOC"] = AYAR_GOC
     yol.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
 

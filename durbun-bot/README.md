@@ -226,7 +226,7 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 - **Zamanlama:** bot her dakika başının 3 saniye sonrasında çalışır; sadece kapanmış mumlara bakar. Formasyon/ChoCh kararı mum kapanışından en geç ~1 dakika sonra gelir.
 - **TP/stop takibi:** açık işlemler 1 dakikalık mumlarla izlenir; TP/stop mesajı en geç ~1 dakika gecikir (kayıtlar yine iğneye göre doğru).
 - **Geç kalan sinyal:** bilgisayar uykudaysa ya da internet yoksa ve sinyal 20 dakikadan geç fark edilirse işleme alınmaz (bayat fiyattan giriş yok).
-- **Mesajlar:** tarama özeti sadece açılışta ve veri alınamazsa gelir (`SCAN_NOTIFY`); kutu modelinin 📦 ara mesajları kapalı (`NOTIFY_KUTU=1` ile açılır); her gece 🗓 günlük özet gelir.
+- **Mesajlar:** tarama özeti sadece açılışta ve veri alınamazsa gelir (`SCAN_NOTIFY=hata`; eski `.env`lerdeki `SCAN_NOTIFY=1` otomatik `hata` yapılır, 15 dk özetler işlem mesajlarını yukarıda bırakmasın; her taramada özet için `SCAN_NOTIFY=her`); kutu modelinin 📦 ara mesajları kapalı (`NOTIFY_KUTU=1` ile açılır); her gece 🗓 günlük özet gelir.
 - **Sınırlar:** model başına en fazla 20 açık işlem, coin başına bir.
 - **Durum dosyası** güvenli yazılır (elektrik kesilse de bozulmaz). Telegram sınırına takılan mesajlar bekleyip tekrar gönderilir.
 
