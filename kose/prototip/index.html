@@ -129,7 +129,7 @@ main{min-height:60vh}
 .card .lnk{text-decoration:none;color:inherit}
 .card .lnk::after{content:"";position:absolute;inset:0;z-index:1;border-radius:var(--r)}
 .card .lnk:focus-visible{outline:none}
-.card:focus-within .im{outline:2px solid var(--brand);outline-offset:3px}
+.card:has(:focus-visible) .im{outline:2px solid var(--brand);outline-offset:3px}
 .card:hover .lnk{color:var(--brand)}
 .card .im{aspect-ratio:1/1;max-width:100%;border-radius:var(--r);display:grid;place-items:center;position:relative;overflow:hidden;transition:transform .3s}
 .card:hover .im svg{transform:scale(1.06)}
@@ -143,7 +143,9 @@ main{min-height:60vh}
 .price b{font-weight:600}
 .price s{color:var(--muted);font-size:.86rem}
 .quick{z-index:2;position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:var(--brand);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px -8px rgba(14,26,51,.4);transition:background .15s,color .15s}
-.quick:hover{background:var(--brand);color:#fff}
+@media (hover:hover){.quick:hover{background:var(--brand);color:#fff}}
+.quick svg{color:inherit;transform:none!important}
+.quick.ok{background:var(--good,#2f7a4f);color:#fff}
 
 /* Kampanya */
 .camp{border-radius:var(--r-lg);background:var(--glow);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:40px 44px;position:relative;overflow:hidden}
@@ -797,6 +799,19 @@ textarea:focus{border-color:var(--brand)}
   .sum{padding:22px}
 }
 @media (prefers-reduced-motion:reduce){.itembtn,.trayopt{transition:none}}
+/* Düzenleyici: adet + sepette notu */
+#bfoot .buyrow{display:flex;gap:12px;align-items:center}
+#bfoot .buyrow .btn{flex:1}
+.bdone{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;color:var(--good,#2f7a4f);text-decoration:none;font-weight:600}
+.bdone u{color:var(--brand);text-underline-offset:3px;margin-left:4px}
+.bdone svg{flex:none}
+.bdone.sm{font-size:.76rem;font-weight:600}
+.cartbar>.step,.bmini>.step{display:flex;line-height:normal;flex:none}
+.btn.p.ok,.btn.ok{background:var(--good,#2f7a4f);border-color:var(--good,#2f7a4f)}
+.step.sm button{width:32px;height:40px}
+.step.sm output{min-width:20px}
+@media (min-width:981px){.bmini{grid-template-columns:minmax(0,1fr) auto auto}.bmini .bdone{grid-column:1/-1;padding-top:10px;border-top:1px solid var(--line)}}
+@media (max-width:640px){.bbar{gap:10px}.bbar .step{flex:none;background:#fff}.bbar .btn{padding:12px 14px}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -853,7 +868,7 @@ tr1:"Sot me Wolt",tr1s:"Prishtinë dhe Ferizaj",tr2:"Pagesa në dorëzim",tr2s:"
 occT:"Për çdo rast",howT:"Si funksionon",how:[["Zgjidh tabakanë","E artë drejtkëndëshe ose kristali e rrumbullakët."],["Mbushe si të duash","Llokum, fruta të thata, arra dhe çokollata, ndarje për ndarje."],["Ne e dërgojmë","Sot me Wolt në Prishtinë e Ferizaj, me korrier kudo tjetër."]],
 readyT:"Tabakatë e gatshme",readyS:"Të përgatitura për rastin. Mund t'i ndryshosh para se t'i porositësh.",seeAll:"Shiko të gjitha",soonT:"Së shpejti në Urime",soonS:"Lule të freskëta nga lulishtet partnere dhe më shumë dhurata.",soon:"Së shpejti",flowersCat:"Lule",giftsCat:"Dhurata të tjera",
 bT:"Krijo tabakanë tënde",bTpl:"Personalizoje si të duash.",b1:"Tabakaja",b2:"Mbushja",b2s:"Zgjidh një ndarje, pastaj çfarë do të vendosësh në të.",b3:"Shiriti dhe lulet",b4:"Etiketa",b5:"Kartolina",slot:"Ndarja {n}",empty:"Bosh",flowers:"Lule të thata (gjipsofila)",custom:"Tekst tjetër",customP:"Shkruaj etiketën",msgP:"Shkruaj mesazhin që do të printohet në kartolinë",chars:"{n}/{m}",
-pTray:"Tabakaja dhe ambalazhi",pFill:"Mbushja",pFlowers:"Lulet",fillAll:"Mbush të gjitha ndarjet",fillLeft:"Edhe {n} ndarje bosh",
+pTray:"Tabakaja dhe ambalazhi",pFill:"Mbushja",pFlowers:"Lulet",fillAll:"Mbush të gjitha ndarjet",fillLeft:"Edhe {n} ndarje bosh",inCartN:"Në shportë: {n}",addedS:"U shtua",
 add:"Shto në shportë",saveEdit:"Ruaj ndryshimet",added:"U shtua në shportë",updated:"Ndryshimet u ruajtën",view:"Shiko shportën",qty:"Sasia",edit:"Ndrysho",customName:"Tabaka jote",
 ribbon:"Shiriti",tag:"Etiketa",card:"Kartolina",per:"ndarje",
 iDelT:"Dërgesa",iDel1:"Sot me Wolt në Prishtinë dhe Ferizaj, në orën që zgjedh.",iDel2:"Me korrier: 1–3 ditë në Kosovë, 3–5 ditë në Ballkan.",iCod:"Pagesa në dorëzim",iCodS:"Me para në dorë kur të vjen porosia. Pagesa me kartë së shpejti.",
@@ -893,7 +908,7 @@ tr1:"Today with Wolt",tr1s:"Prishtina and Ferizaj",tr2:"Cash on delivery",tr2s:"
 occT:"For every occasion",howT:"How it works",how:[["Pick a tray","Gold rectangular or round crystal."],["Fill it your way","Lokum, dried fruit, nuts and chocolates, one section at a time."],["We deliver it","Same day with Wolt in Prishtina and Ferizaj, by courier everywhere else."]],
 readyT:"Ready-made trays",readyS:"Prepared for the occasion. You can change them before ordering.",seeAll:"See all",soonT:"Coming soon to Urime",soonS:"Fresh flowers from partner florists, and more gifts.",soon:"Soon",flowersCat:"Flowers",giftsCat:"More gifts",
 bT:"Build your tray",bTpl:"Make it your own.",b1:"Tray",b2:"Filling",b2s:"Pick a section, then choose what goes in it.",b3:"Ribbon and flowers",b4:"Tag",b5:"Card",slot:"Section {n}",empty:"Empty",flowers:"Dried flowers (gypsophila)",custom:"Other text",customP:"Write the tag",msgP:"Write the message we'll print on the card",chars:"{n}/{m}",
-pTray:"Tray and wrapping",pFill:"Filling",pFlowers:"Flowers",fillAll:"Fill every section",fillLeft:"{n} sections still empty",
+pTray:"Tray and wrapping",pFill:"Filling",pFlowers:"Flowers",fillAll:"Fill every section",fillLeft:"{n} sections still empty",inCartN:"In cart: {n}",addedS:"Added",
 add:"Add to cart",saveEdit:"Save changes",added:"Added to cart",updated:"Changes saved",view:"View cart",qty:"Quantity",edit:"Edit",customName:"Your tray",
 ribbon:"Ribbon",tag:"Tag",card:"Card",per:"section",
 iDelT:"Delivery",iDel1:"Same day with Wolt in Prishtina and Ferizaj, at the time you choose.",iDel2:"By courier: 1–3 days in Kosovo, 3–5 days in the Balkans.",iCod:"Cash on delivery",iCodS:"Pay in cash when the order arrives. Card payments coming soon.",
@@ -933,7 +948,7 @@ tr1:"Wolt ile bugün",tr1s:"Priştine ve Ferizaj",tr2:"Kapıda ödeme",tr2s:"Kos
 occT:"Her vesileye",howT:"Nasıl çalışır",how:[["Tepsini seç","Altın dikdörtgen ya da yuvarlak kristal."],["İstediğin gibi doldur","Lokum, kuru meyve, kuruyemiş ve çikolata, bölme bölme."],["Biz teslim edelim","Priştine ve Ferizaj'da Wolt ile bugün, diğer yerlere kuryeyle."]],
 readyT:"Hazır tepsiler",readyS:"Vesileye göre hazırlandı. Sipariş vermeden önce değiştirebilirsin.",seeAll:"Tümünü gör",soonT:"Yakında Urime'de",soonS:"Anlaşmalı çiçekçilerden taze çiçekler ve daha fazla hediye.",soon:"Yakında",flowersCat:"Çiçek",giftsCat:"Diğer hediyeler",
 bT:"Tepsini oluştur",bTpl:"İstediğin gibi kişiselleştir.",b1:"Tepsi",b2:"İçerik",b2s:"Bir bölme seç, sonra içine ne koyacağını seç.",b3:"Kurdele ve çiçek",b4:"Etiket",b5:"Kart",slot:"Bölme {n}",empty:"Boş",flowers:"Kuru çiçek (cipsofil)",custom:"Başka metin",customP:"Etiketi yaz",msgP:"Karta basılacak mesajını yaz",chars:"{n}/{m}",
-pTray:"Tepsi ve ambalaj",pFill:"İçerik",pFlowers:"Çiçek",fillAll:"Tüm bölmeleri doldur",fillLeft:"{n} bölme hâlâ boş",
+pTray:"Tepsi ve ambalaj",pFill:"İçerik",pFlowers:"Çiçek",fillAll:"Tüm bölmeleri doldur",fillLeft:"{n} bölme hâlâ boş",inCartN:"Sepette: {n}",addedS:"Eklendi",
 add:"Sepete ekle",saveEdit:"Değişiklikleri kaydet",added:"Sepete eklendi",updated:"Değişiklikler kaydedildi",view:"Sepeti gör",qty:"Adet",edit:"Düzenle",customName:"Senin tepsin",
 ribbon:"Kurdele",tag:"Etiket",card:"Kart",per:"bölme",
 iDelT:"Teslimat",iDel1:"Priştine ve Ferizaj'da Wolt ile bugün, seçtiğin saatte.",iDel2:"Kuryeyle: Kosova'da 1–3 gün, Balkanlar'da 3–5 gün.",iCod:"Kapıda ödeme",iCodS:"Sipariş gelince nakit ödersin. Kartla ödeme yakında.",
@@ -973,7 +988,7 @@ tr1:"Danas uz Wolt",tr1s:"Priština i Uroševac",tr2:"Plaćanje pouzećem",tr2s:
 occT:"Za svaku priliku",howT:"Kako funkcioniše",how:[["Izaberi poslužavnik","Zlatni pravougaoni ili okrugli kristalni."],["Napuni ga po želji","Ratluk, suvo voće, orašasti plodovi i čokolada, pregradu po pregradu."],["Mi dostavljamo","Danas uz Wolt u Prištini i Uroševcu, kurirom svuda drugde."]],
 readyT:"Gotovi poslužavnici",readyS:"Pripremljeni za priliku. Možeš ih promeniti pre porudžbine.",seeAll:"Pogledaj sve",soonT:"Uskoro na Urime",soonS:"Sveže cveće od partnerskih cvećara i još poklona.",soon:"Uskoro",flowersCat:"Cveće",giftsCat:"Ostali pokloni",
 bT:"Napravi svoj poslužavnik",bTpl:"Prilagodi ga po želji.",b1:"Poslužavnik",b2:"Punjenje",b2s:"Izaberi pregradu, pa šta ide u nju.",b3:"Mašna i cveće",b4:"Etiketa",b5:"Čestitka",slot:"Pregrada {n}",empty:"Prazno",flowers:"Suvo cveće (gipsofila)",custom:"Drugi tekst",customP:"Napiši etiketu",msgP:"Napiši poruku koju ćemo odštampati na čestitki",chars:"{n}/{m}",
-pTray:"Poslužavnik i pakovanje",pFill:"Punjenje",pFlowers:"Cveće",fillAll:"Popuni sve pregrade",fillLeft:"Još {n} praznih pregrada",
+pTray:"Poslužavnik i pakovanje",pFill:"Punjenje",pFlowers:"Cveće",fillAll:"Popuni sve pregrade",fillLeft:"Još {n} praznih pregrada",inCartN:"U korpi: {n}",addedS:"Dodato",
 add:"Dodaj u korpu",saveEdit:"Sačuvaj izmene",added:"Dodato u korpu",updated:"Izmene su sačuvane",view:"Pogledaj korpu",qty:"Količina",edit:"Izmeni",customName:"Tvoj poslužavnik",
 ribbon:"Mašna",tag:"Etiketa",card:"Čestitka",per:"pregrada",
 iDelT:"Dostava",iDel1:"Danas uz Wolt u Prištini i Uroševcu, u vreme koje izabereš.",iDel2:"Kurirom: 1–3 dana na Kosovu, 3–5 dana na Balkanu.",iCod:"Plaćanje pouzećem",iCodS:"Plaćaš gotovinom kad porudžbina stigne. Plaćanje karticom uskoro.",
@@ -1444,12 +1459,17 @@ function bInit(key){
   if(S.b){const c=S.b.cfg;c.slots=c.slots.map(k=>k&&itemOn(k)?k:null);if(!RIB[c.rib])c.rib=Object.keys(RIB)[0];const e=c.slots.findIndex(x=>!x);if(e>=0)S.b.sel=e}
 }
 function bPrice(){const c=S.b.cfg,fill=c.slots.reduce((a,k)=>a+(k?ITEMS[k]:0),0);return {tray:TRAYS[c.tray].base,fill,fl:c.fl?FLOWER:0,total:cfgPrice(c)}}
+const bInCart=()=>S.cart.filter(i=>!i.prod&&i.tpl===S.b.tpl&&JSON.stringify(i.cfg)===JSON.stringify(S.b.cfg)).reduce((a,i)=>a+i.qty,0);
+const bRoom=()=>Math.max(0,10-bInCart());
+function bQ(){const r=bRoom();S.b.q=Math.max(1,Math.min(S.b.q||1,r||1));return S.b.q}
+function bStep(cls){if(S.b.edit>=0)return "";const q=bQ(),r=bRoom();return `<div class="step ${cls||""}" role="group" aria-label="${t("qty")}"><button data-bq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-bq="1" aria-label="+" ${q>=r?"disabled":""}>+</button></div>`}
+function bNote(){if(S.b.edit>=0)return "";const n=bInCart();return n?`<a class="bdone" href="#cart">${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,15,' stroke-width="2.4"')}<span>${t("inCartN",{n})}</span><u>${t("view")}</u></a>`:""}
 function bFooter(){
-  const p=bPrice(),left=S.b.cfg.slots.filter(x=>!x).length,ed=S.b.edit>=0;
+  const p=bPrice(),left=S.b.cfg.slots.filter(x=>!x).length,ed=S.b.edit>=0,q=ed?1:bQ(),full=!ed&&!bRoom();
   return `<div class="bsum"><div class="row"><span>${t("pTray")}</span><span>${eur(p.tray)}</span></div><div class="row"><span>${t("pFill")}</span><span>${eur(p.fill)}</span></div>${p.fl?`<div class="row"><span>${t("pFlowers")}</span><span>${eur(p.fl)}</span></div>`:""}
     <div class="row t"><span>${t("total")}</span><span id="btotal">${eur(p.total)}</span></div>
     ${left?`<p class="stock" id="bleft">${t("fillLeft",{n:left})}</p>`:""}
-    <button class="btn p w" id="bAdd"${left?" disabled":""}>${ed?t("saveEdit"):t("add")} · ${eur(p.total)}</button></div>`;
+    <div class="buyrow">${bStep()}<button class="btn p" id="bAdd"${left||full?" disabled":""}>${ed?t("saveEdit"):t("add")} · ${eur(p.total*q)}</button></div>${bNote()}</div>`;
 }
 function vBuilder(key){
   bInit(key); if(!S.b) return vNotFound();
@@ -1460,7 +1480,7 @@ function vBuilder(key){
   <div class="bld">
     <div class="bprev-col"><div class="bprev stage" id="bprev"><div class="b3d" id="b3d"></div><div class="b2d" id="b2d">${traySVG(c,{interactive:true,sel:b.sel,label:nm,cls:"big"})}</div>
         <div class="bpbar"><span class="b3dhint" id="b3dHint" aria-live="polite"></span>${K3.supported()?`<button type="button" class="vtog" id="vtog">${S.v3d?t("v2"):t("v3")}</button>`:""}</div></div>
-      <div class="bmini"><div><span class="cb-l">${t("total")}</span><b id="bminiT">${eur(p.total)}</b><span class="stock" id="bminiL">${left?t("fillLeft",{n:left}):""}</span></div><button class="btn p" id="bAdd3"${left?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button></div>
+      <div class="bmini"><div><span class="cb-l">${t("total")}</span><b id="bminiT">${eur(p.total*(b.edit>=0?1:bQ()))}</b><span class="stock" id="bminiL">${left?t("fillLeft",{n:left}):""}</span></div>${bStep()}<button class="btn p" id="bAdd3"${left||(b.edit<0&&!bRoom())?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button>${bNote()}</div>
       ${tp&&tp.img?`<figure class="breal"><img src="${tp.img}" alt="${esc(nm)}" loading="lazy"><figcaption>${t("realT")}</figcaption></figure>`:""}
       <ul class="trow">
         <li>${iBolt}<span><b>${t("iDelT")}</b>${t("iDel1")}</span></li>
@@ -1486,7 +1506,7 @@ function vBuilder(key){
       <div id="bfoot">${bFooter()}</div>
     </div>
   </div>
-  <div class="cartbar bbar"><span class="bthumb" id="bthumb">${traySVG(c,{label:""})}</span><div><span class="cb-l">${t("total")}</span><b id="bbarT">${eur(p.total)}</b>${left?`<span class="stock" id="bbarL">${t("fillLeft",{n:left})}</span>`:""}</div><button class="btn p" id="bAdd2"${left?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button></div>
+  <div class="cartbar bbar">${b.edit>=0?`<span class="bthumb" id="bthumb">${traySVG(c,{label:""})}</span>`:bStep("sm")}<div><span class="cb-l">${t("total")}</span><b id="bbarT">${eur(p.total*(b.edit>=0?1:bQ()))}</b>${left?`<span class="stock" id="bbarL">${t("fillLeft",{n:left})}</span>`:b.edit<0&&bInCart()?`<a class="bdone sm" href="#cart">${t("inCartN",{n:bInCart()})}</a>`:""}</div><button class="btn p" id="bAdd2"${left||(b.edit<0&&!bRoom())?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button></div>
   </div>`;
 }
 function swatch(k){
@@ -1500,10 +1520,10 @@ function bRefresh(full){
   if(K3.ready&&S.v3d)K3.update(c,S.b.sel);
   document.getElementById("bprice").textContent=eur(p.total);
   document.getElementById("bfoot").innerHTML=bFooter();
-  document.getElementById("bbarT").textContent=eur(p.total);
-  document.getElementById("bthumb").innerHTML=traySVG(c,{label:""});
+  const qq=S.b.edit>=0?1:bQ();document.getElementById("bbarT").textContent=eur(p.total*qq);
+  const th=document.getElementById("bthumb");if(th)th.innerHTML=traySVG(c,{label:""});
   const mt=document.getElementById("bminiT"),ml=document.getElementById("bminiL"),ma=document.getElementById("bAdd3");
-  if(mt)mt.textContent=eur(p.total);if(ml)ml.textContent=left?t("fillLeft",{n:left}):"";if(ma)ma.disabled=!!left;
+  if(mt)mt.textContent=eur(p.total*qq);if(ml)ml.textContent=left?t("fillLeft",{n:left}):"";if(ma)ma.disabled=!!left;
 }
 function attach3D(){
   const pv=document.getElementById("bprev"),box=document.getElementById("b3d"),hint=document.getElementById("b3dHint");if(!pv||!box)return;
@@ -1968,10 +1988,10 @@ function startTimer(){timer=setInterval(()=>{const b=document.getElementById("re
 /* ================= Sepet, favori, sipariş ================= */
 let toastT;
 function toast(msg,link,href){const to=document.getElementById("toast"),a=document.getElementById("toastLink");document.getElementById("toastTxt").textContent=msg;a.textContent=link||"";a.href=href||"#cart";a.hidden=!link;to.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>to.classList.remove("on"),3200)}
-function addCfg(tpl,cfg){
-  const x=lack([...S.cart,{cfg,qty:1}]);if(x){toast(t("noStock",{x}));return false}
-  const ex=S.cart.find(i=>i.tpl===tpl&&JSON.stringify(i.cfg)===JSON.stringify(cfg));
-  if(ex)ex.qty=Math.min(10,ex.qty+1);else S.cart.push({tpl,cfg:clone(cfg),qty:1});
+function addCfg(tpl,cfg,q=1){
+  const x=lack([...S.cart,{cfg,qty:q}]);if(x){toast(t("noStock",{x}));return false}
+  const ex=S.cart.find(i=>!i.prod&&i.tpl===tpl&&JSON.stringify(i.cfg)===JSON.stringify(cfg));
+  if(ex)ex.qty=Math.min(10,ex.qty+q);else S.cart.push({tpl,cfg:clone(cfg),qty:Math.min(10,q)});
   save();updCount();return true;
 }
 function addProd(id,q){
@@ -2005,8 +2025,9 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#altch")){S.form.ch=S.form.ch==="sms"?"wa":"sms";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
   const wb=e.target.closest("[data-wa]");if(wb&&S.order){S.order.status=wb.dataset.wa==="yes"?"confirmed":"change";S.order.waReplied=true;pushEv(S.order.status,S.order.no);const ix=S.orders.findIndex(x=>x.no===S.order.no);if(ix>=0)S.orders[ix]=S.order;save();route({keepFocus:true});document.getElementById("h-wa")?.focus();return}
   const fb=e.target.closest("[data-fav]");if(fb){e.preventDefault();toggleFav(fb.dataset.fav);return}
-  const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;if(addCfg(tp.id,{...clone(tp.cfg),msg:""}))toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart");return}
-  const qp=e.target.closest("[data-qp]");if(qp){e.preventDefault();addProd(qp.dataset.qp,1);return}
+const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add("ok");el.innerHTML=ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,18,' stroke-width="2.4"');clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove("ok");el.innerHTML=o},1300)};
+  const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;if(addCfg(tp.id,{...clone(tp.cfg),msg:""})){qOk(qb);toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart")}return}
+  const qp=e.target.closest("[data-qp]");if(qp){e.preventDefault();if(addProd(qp.dataset.qp,1))qOk(qp);return}
   {const hh=(location.hash||"").slice(1);if(hh.startsWith("pr-")){const pq=e.target.closest("[data-pq]");if(pq){S.pq[hh]=Math.max(1,(S.pq[hh]||1)+ +pq.dataset.pq);route({keepFocus:true});app.querySelector(`[data-pq="${pq.dataset.pq}"]:not([disabled])`)?.focus();return}
     if(e.target.closest("#pAdd")){if(addProd(hh,S.pq[hh]||1)){S.pq[hh]=1;route({keepFocus:true});app.querySelector("#pAdd")?.focus()}return}}}
   const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();route({keepFocus:true,keepQ:true});lb.focus();return}
@@ -2025,9 +2046,11 @@ document.addEventListener("click",e=>{
       const live=document.getElementById("bLive");if(live)live.textContent=`${t("slot",{n:was+1})}: ${L().cItem[it.dataset.item]}`;return}
     const rb=e.target.closest("[data-rib]");if(rb){c.rib=rb.dataset.rib;refocus(`[data-rib="${c.rib}"]`);return}
     const tg=e.target.closest("[data-tag]");if(tg){c.tag=tg.dataset.tag;refocus(`[data-tag="${CSS.escape(c.tag)}"]`);return}
-    if(e.target.closest("#bAdd,#bAdd2,#bAdd3")){if(c.slots.some(x=>!x))return;
+    const bq=e.target.closest("[data-bq]");if(bq){const d=+bq.dataset.bq,nq=bQ()+d;if(d>0){const x=lack([...S.cart,{cfg:c,qty:nq}]);if(x){toast(t("noStock",{x}));return}}b.q=Math.max(1,Math.min(nq,bRoom()));const inBar=!!bq.closest(".bbar"),inMini=!!bq.closest(".bmini");bRefresh(true);app.querySelector(`${inBar?".bbar ":inMini?".bmini ":"#bfoot "}[data-bq="${d}"]:not([disabled])`)?.focus();return}
+    const ab=e.target.closest("#bAdd,#bAdd2,#bAdd3");if(ab){if(c.slots.some(x=>!x))return;
       if(b.edit>=0){S.cart[b.edit].cfg=clone(c);save();toast(t("updated"),t("view"),"#cart");S.bKey="";go("#cart");return}
-      if(addCfg(b.tpl,c))toast(`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")}`,t("view"),"#cart");return}
+      const q=bQ(),id=ab.id;if(addCfg(b.tpl,c,q)){b.q=1;bRefresh(true);const nb=document.getElementById(id);if(nb){const old=nb.innerHTML;nb.classList.add("ok");nb.innerHTML=`${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,17,' stroke-width="2.4"')} ${t("addedS")}`;nb.focus();setTimeout(()=>{if(nb.isConnected){nb.classList.remove("ok");nb.innerHTML=old}},1600)}
+        const live=document.getElementById("bLive");if(live)live.textContent=`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")} × ${q}`}return}
   }
   const cq=e.target.closest("[data-cq]");if(cq){const ix=+cq.dataset.cq,it=S.cart[ix],d=+cq.dataset.d;if(d>0){const tmp=S.cart.map((x,j)=>j===ix?{...x,qty:x.qty+1}:x),x=lack(tmp);if(x){toast(t("noStock",{x}));return}}it.qty=Math.max(1,Math.min(10,it.qty+d));save();route({keepFocus:true});app.querySelector(`[data-cq="${ix}"][data-d="${cq.dataset.d}"]:not([disabled])`)?.focus();return}
   const rm=e.target.closest("[data-rm]");if(rm){S.cart.splice(+rm.dataset.rm,1);save();route({keepFocus:true});(app.querySelector("[data-rm]")||app.querySelector("h1"))?.focus();return}
