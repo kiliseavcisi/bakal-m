@@ -736,6 +736,67 @@ textarea:focus{border-color:var(--brand)}
   .ob{gap:10px}.ob-t{padding:14px}
 }
 @media (prefers-reduced-motion:reduce){.hx-tray .sl,.hx-tray .bw{animation:none}.ob-t,.ob-art svg,.hx-tag{transition:none}}
+
+/* ================= Ürün, düzenleyici, sepet ================= */
+.stage{background:radial-gradient(70% 60% at 50% 38%,#fffdf8 0%,#f7eddc 62%,#efe0c6 100%);position:relative;isolation:isolate;overflow:hidden;border:1px solid #eadbc2}
+.stage::after{content:"";position:absolute;left:18%;right:18%;bottom:6%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(92,52,30,.22),rgba(92,52,30,0));z-index:-1;pointer-events:none}
+.gal .main.stage{border-radius:24px}
+.gal .main.stage img.pimg.big{filter:drop-shadow(0 18px 22px rgba(70,35,20,.22))}
+.bprev.stage{border-radius:24px;padding:18px}
+.bprev.stage .b2d svg{filter:drop-shadow(0 16px 22px rgba(70,35,20,.2))}
+.gal{position:sticky;top:calc(env(safe-area-inset-top,0px) + 130px)}
+.pinfo{position:static;gap:24px}
+.pinfo h1,.bhead h1{font-family:var(--f-display);letter-spacing:-.015em;line-height:1.08;text-wrap:balance}
+.pinfo h1{font-size:clamp(1.9rem,3.4vw,2.8rem)}
+.pinfo .buyrow{padding:18px;border-radius:18px;background:var(--ice-2);border:1px solid var(--line)}
+.trow{list-style:none;margin:0;padding:0;display:grid;gap:0;border-top:1px solid var(--line)}
+.trow li{display:flex;gap:14px;align-items:flex-start;padding:14px 2px;border-bottom:1px solid var(--line);font-size:.88rem;color:var(--muted);line-height:1.45}
+.trow li b{display:block;color:var(--ink);font-weight:600;font-size:.92rem}
+.trow svg{flex:none;width:20px;height:20px;color:var(--brand);margin-top:1px}
+.trow.sm{border-top:0;margin-top:4px}
+.trow.sm li{padding:10px 0;font-size:.82rem;border-bottom:0;gap:10px}
+.trow.sm svg{width:18px;height:18px}
+.bmini{display:none}
+.breal{margin:0;border-radius:18px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.breal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.breal figcaption{position:absolute;left:12px;bottom:12px;background:rgba(255,253,249,.92);color:var(--ink);font-size:.78rem;font-weight:600;padding:6px 10px;border-radius:999px}
+.bsec{padding-top:28px;gap:14px}
+.bsec h2{font-family:var(--f-display);font-size:1.3rem;font-weight:600}
+.itemgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.itembtn{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;justify-items:center;text-align:center;row-gap:4px;padding:12px 8px 10px;border-radius:14px;transition:border-color .2s,transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s}
+.itembtn:hover{transform:translateY(-2px);box-shadow:0 10px 20px -14px rgba(70,30,30,.5)}
+.itembtn .sw-im{grid-row:auto;width:56px;height:56px;margin-bottom:4px}
+.itembtn .in{font-size:.8rem;font-weight:500;min-height:2.5em;display:flex;align-items:center}
+.trayopt{border-radius:16px;padding:14px 10px;transition:border-color .2s,transform .25s cubic-bezier(.16,1,.3,1)}
+.trayopt:hover{transform:translateY(-2px)}
+.bsum{border-radius:20px}
+.cartv .items-list{border-top:0;gap:12px}
+.cartv .it{border:1px solid var(--line);border-radius:18px;padding:16px;background:#fff;grid-template-columns:104px minmax(0,1fr) auto;gap:18px}
+.cartv .it .im{width:104px;height:104px;border-radius:14px;background:radial-gradient(70% 60% at 50% 40%,#fffdf8,#f3e6cf)}
+.cartv .two h1{font-family:var(--f-display);font-size:clamp(2rem,3.6vw,2.8rem)}
+.sum{border-radius:24px;border:1px solid var(--line);background:linear-gradient(180deg,#fff 0%,var(--ice-2) 100%);padding:28px}
+.sum h2{font-family:var(--f-display);font-size:1.4rem}
+.sum .row.t{font-size:1.15rem}
+.tph{width:100%;height:100%;object-fit:cover}
+.tray-im:has(.tph){padding:0;overflow:hidden}
+.hx-real{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px;box-shadow:0 24px 40px -20px rgba(20,4,8,.6)}
+@media (min-width:981px){
+  .bmini{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:16px 18px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 14px 30px -22px rgba(60,25,25,.45)}
+  .bmini>div{display:grid;line-height:1.2}
+  .bmini .cb-l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .bmini b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+  .bmini .stock:empty{display:none}
+  .bmini .btn{padding:14px 22px}
+}
+@media (max-width:980px){.gal{position:static}.bprev-col .trow{display:none}}
+@media (max-width:640px){
+  .itemgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .itembtn .sw-im{width:46px;height:46px}
+  .cartv .it{padding:12px;grid-template-columns:72px minmax(0,1fr);gap:12px}
+  .cartv .it .im{width:72px;height:72px}
+  .sum{padding:22px}
+}
+@media (prefers-reduced-motion:reduce){.itembtn,.trayopt{transition:none}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1055,10 +1116,10 @@ let PROD=[
 ];
 const STOCK_DEF={tray:{rect9:15,round7:20,round4:25},item:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,40])),prod:{"pr-llokum":20,"pr-hurma":12,"pr-lule":6,"pr-hurci-beyaz":24,"pr-hurci-bitter":24,"pr-hurci-frambuaz":24,"pr-hurci-sutlu":24}};
 /* ================= Panel ayarları (admin.html ile ortak hafıza) ================= */
-Object.assign(T.sq,{custT:"Personalizoje",endT:"Gati për ta bërë dikë të lumtur?",endS:"Krijo tabakanë në pak minuta. Ne e përgatisim me dorë dhe e dërgojmë.",stageL:"Shembuj tabakash sipas rastit",giftsN:"{n} dhurata",giftN:"1 dhuratë"});
-Object.assign(T.en,{custT:"Customise",endT:"Ready to make someone's day?",endS:"Build your tray in a few minutes. We prepare it by hand and deliver it.",stageL:"Example trays by occasion",giftsN:"{n} gifts",giftN:"1 gift"});
-Object.assign(T.tr,{custT:"Kişiselleştir",endT:"Birini mutlu etmeye hazır mısın?",endS:"Tepsini birkaç dakikada oluştur. Biz elde hazırlar, teslim ederiz.",stageL:"Vesileye göre örnek tepsiler",giftsN:"{n} hediye",giftN:"1 hediye"});
-Object.assign(T.sr,{custT:"Prilagodi",endT:"Spreman da nekome ulepšaš dan?",endS:"Napravi poslužavnik za nekoliko minuta. Mi ga ručno pripremamo i dostavljamo.",stageL:"Primeri poslužavnika po prilici",giftsN:"{n} poklona",giftN:"1 poklon"});
+Object.assign(T.sq,{custT:"Personalizoje",endT:"Gati për ta bërë dikë të lumtur?",endS:"Krijo tabakanë në pak minuta. Ne e përgatisim me dorë dhe e dërgojmë.",stageL:"Shembuj tabakash sipas rastit",waConf:"Pas porosisë të shkruajmë në WhatsApp për ta konfirmuar",realT:"Kështu duket në realitet",giftsN:"{n} dhurata",giftN:"1 dhuratë"});
+Object.assign(T.en,{custT:"Customise",endT:"Ready to make someone's day?",endS:"Build your tray in a few minutes. We prepare it by hand and deliver it.",stageL:"Example trays by occasion",waConf:"After you order, we message you on WhatsApp to confirm",realT:"How it looks in real life",giftsN:"{n} gifts",giftN:"1 gift"});
+Object.assign(T.tr,{custT:"Kişiselleştir",endT:"Birini mutlu etmeye hazır mısın?",endS:"Tepsini birkaç dakikada oluştur. Biz elde hazırlar, teslim ederiz.",stageL:"Vesileye göre örnek tepsiler",waConf:"Siparişten sonra onay için WhatsApp'tan yazarız",realT:"Gerçekte böyle görünüyor",giftsN:"{n} hediye",giftN:"1 hediye"});
+Object.assign(T.sr,{custT:"Prilagodi",endT:"Spreman da nekome ulepšaš dan?",endS:"Napravi poslužavnik za nekoliko minuta. Mi ga ručno pripremamo i dostavljamo.",stageL:"Primeri poslužavnika po prilici",waConf:"Posle porudžbine pišemo ti na WhatsApp radi potvrde",realT:"Ovako izgleda u stvarnosti",giftsN:"{n} poklona",giftN:"1 poklon"});
 Object.assign(T.sq,{out:"E shitur"});Object.assign(T.en,{out:"Sold out"});Object.assign(T.tr,{out:"Tükendi"});Object.assign(T.sr,{out:"Rasprodato"});
 Object.assign(T.sq,{stS:"Në rrugë",stD:"U dorëzua",stR:"Nuk u pranua",stK:"Anuluar",blockedMsg:"Për këtë numër nuk mund të pranojmë porosi me pagesë në dorëzim. Na shkruaj në WhatsApp: {p}.",admin:"Paneli i administrimit"});
 Object.assign(T.en,{stS:"On the way",stD:"Delivered",stR:"Not accepted",stK:"Cancelled",blockedMsg:"We can't accept cash-on-delivery orders for this number. Message us on WhatsApp: {p}.",admin:"Admin panel"});
@@ -1087,7 +1148,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     if(Array.isArray(c.tags)&&c.tags.length)TAGS=c.tags.filter(Boolean);
     if(c.flower!=null)FLOWER=+c.flower;
     if(Array.isArray(c.occ)&&c.occ.length){OCC=c.occ.filter(o=>o.on!==false).map(o=>o.id);c.occ.forEach(o=>LANGS.forEach(l=>{T[l].cOcc[o.id]=(o.n&&o.n[l])||(o.n&&o.n.sq)||o.id}))}
-    if(Array.isArray(c.tpl)&&c.tpl.length){TPL=c.tpl.map(x=>({id:x.id,occ:x.occ,pop:+x.pop||0,best:x.best?1:0,nw:x.nw?1:0,on:x.on!==false,cfg:x.cfg}));
+    if(Array.isArray(c.tpl)&&c.tpl.length){TPL=c.tpl.map(x=>({id:x.id,occ:x.occ,pop:+x.pop||0,best:x.best?1:0,nw:x.nw?1:0,on:x.on!==false,cfg:x.cfg,img:x.img||null}));
       c.tpl.forEach(x=>LANGS.forEach(l=>{T[l].tpl[x.id]=(x.n&&x.n[l])||(x.n&&x.n.sq)||x.id}));TPL_OFF=TPL.filter(x=>!x.on).map(x=>x.id)}
     if(Array.isArray(c.products))PROD=c.products.map(x=>({...x,price:+x.price||0,old:+x.old||0,pop:+x.pop||0}));
     if(c.lowStock!=null)LOWSTOCK=+c.lowStock;
@@ -1249,7 +1310,7 @@ const favBtn=(id,name,cls)=>`<button class="${cls||"favb"}" data-fav="${id}" ari
 function card(tp){
   const nm=tplName(tp),pr=cfgPrice(tp.cfg);
   return `<article class="card">
-    <div class="im tray-im">${!tplInStock(tp)?`<span class="badge out">${t("out")}</span>`:tp.best?`<span class="badge sale">${t("best")}</span>`:tp.nw?`<span class="badge new">${t("nw")}</span>`:""}${traySVG(tp.cfg,{label:nm})}${favBtn(tp.id,nm)}
+    <div class="im tray-im">${!tplInStock(tp)?`<span class="badge out">${t("out")}</span>`:tp.best?`<span class="badge sale">${t("best")}</span>`:tp.nw?`<span class="badge new">${t("nw")}</span>`:""}${tp.img?`<img class="tph" src="${tp.img}" alt="${esc(nm)}" loading="lazy">`:traySVG(tp.cfg,{label:nm})}${favBtn(tp.id,nm)}
       ${!tplInStock(tp)?"":`<button class="quick" data-quick="${tp.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${ic(`<path d="M12 5v14M5 12h14"/>`,18,' stroke-width="2.2"')}</button>`}</div>
     <a class="nm lnk" href="#b-${tp.id}">${esc(nm)}</a>
     <span class="meta">${L().cOcc[tp.occ]} · ${L().cTray[tp.cfg.tray]}</span>${rate(tp.id)}
@@ -1293,7 +1354,7 @@ function vProduct(id){
   return `<div class="view" style="gap:0">
   <nav class="crumbs" aria-label="breadcrumb"><a href="#home">${esc(BRAND.name)}</a><span aria-hidden="true">/</span><a href="#c-${p.cat}">${esc(L().cOcc[p.cat]||"")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(pnm(p))}</span></nav>
   <div class="pd">
-    <div class="gal"><div class="main prod-im">${!st?`<span class="badge out">${t("out")}</span>`:p.old?`<span class="badge sale">−${Math.round((1-p.price/p.old)*100)}%</span>`:""}${prodArt(p,"pimg big")}</div></div>
+    <div class="gal"><div class="main prod-im stage">${!st?`<span class="badge out">${t("out")}</span>`:p.old?`<span class="badge sale">−${Math.round((1-p.price/p.old)*100)}%</span>`:""}${prodArt(p,"pimg big")}</div></div>
     <div class="pinfo">
       <div style="display:grid;gap:10px"><h1>${esc(pnm(p))}</h1>
         <div class="price"><b>${eur(p.price)}</b>${p.old?`<s>${eur(p.old)}</s><span class="save">${t("saveX",{x:eur(p.old-p.price)})}</span>`:""}${favBtn(p.id,pnm(p),"favb lg")}</div>
@@ -1302,7 +1363,10 @@ function vProduct(id){
       <div class="buyrow">${room?`<div class="step" role="group" aria-label="${t("qty")}"><button data-pq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-pq="1" aria-label="+" ${q>=room?"disabled":""}>+</button></div>`:""}
         <button class="btn p" id="pAdd"${room?"":" disabled"}>${room?t("add"):t("out")}</button></div>
       ${pdesc(p)?`<div style="display:grid;gap:8px"><h2 style="font-size:1.1rem">${t("descT")}</h2><p style="color:var(--muted);max-width:60ch">${esc(pdesc(p))}</p></div>`:""}
-      <div class="info"><div>${iBolt}<p><b>${t("iDelT")}</b><span>${t("iDel1")} ${t("iDel2")}</span></p></div><div>${iCash}<p><b>${t("iCod")}</b><span>${t("iCodS")}</span></p></div></div>
+      <ul class="trow">
+        <li>${iBolt}<span><b>${t("iDelT")}</b>${t("iDel1")} ${t("iDel2")}</span></li>
+        <li>${iCash}<span><b>${t("iCod")}</b>${t("iCodS")}</span></li>
+        <li>${iWa}<span>${t("waConf")}</span></li></ul>
     </div></div>
   ${rel.length?`<section style="margin-top:56px" aria-labelledby="h-relp"><div class="sh"><h2 id="h-relp">${t("moreT")}</h2></div><div class="grid">${rel.map(pcard).join("")}</div></section>`:""}
   </div>`;
@@ -1317,11 +1381,12 @@ function hxStage(){
   if(!H.length)return `<div class="hx-tray">${traySVG({tray:"rect9",slots:Array(9).fill(null),rib:"bordo",fl:true,tag:"Urime"},{anim:1})}</div>`;
   const tp=H[0];
   return `<div class="hx-occ" role="group" aria-label="${esc(t("stageL"))}">${H.map((x,k)=>`<button type="button" data-hx="${x.id}" aria-pressed="${k===0}">${L().cOcc[x.occ]}</button>`).join("")}</div>
-    <div class="hx-tray" id="hxTray">${traySVG(tp.cfg,{anim:1,label:tplName(tp)})}</div>
+    <div class="hx-tray" id="hxTray">${hxArt(tp)}</div>
     <a class="hx-tag" id="hxTag" href="#b-${tp.id}">${hxTag(tp)}</a>`;
 }
+const hxArt=tp=>tp.img?`<img class="hx-real" src="${tp.img}" alt="${esc(tplName(tp))}">`:traySVG(tp.cfg,{anim:1,label:tplName(tp)});
 function hxShow(id,user){const tp=TPL.find(x=>x.id===id),tr=document.getElementById("hxTray"),tg=document.getElementById("hxTag");if(!tp||!tr)return;
-  if(user)HX.user=true;HX.cur=id;tr.innerHTML=traySVG(tp.cfg,{anim:1,label:tplName(tp)});tg.href="#b-"+tp.id;tg.innerHTML=hxTag(tp);
+  if(user)HX.user=true;HX.cur=id;tr.innerHTML=hxArt(tp);tg.href="#b-"+tp.id;tg.innerHTML=hxTag(tp);
   document.querySelectorAll("[data-hx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hx===id))}
 const HX={user:false,cur:"",hold:false};
 setInterval(()=>{if(HX.user||HX.hold||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const bs=[...document.querySelectorAll("[data-hx]")];if(bs.length<2)return;
@@ -1329,7 +1394,7 @@ setInterval(()=>{if(HX.user||HX.hold||document.hidden||matchMedia("(prefers-redu
 function vHome(){
   HX.user=false;HX.hold=false;
   const ready=TPL.filter(tplVisible).sort((a,b)=>tplInStock(b)-tplInStock(a)||b.pop-a.pop).slice(0,4);
-  const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.pop-a.pop)[0],pr=!tp&&PROD.find(x=>x.cat===o&&prodVisible(x));return tp?traySVG(tp.cfg,{label:""}):pr?prodArt(pr):traySVG({tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""},{label:""})};
+  const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.pop-a.pop)[0],pr=!tp&&PROD.find(x=>x.cat===o&&prodVisible(x));return tp?(tp.img?`<img src="${tp.img}" alt="" loading="lazy">`:traySVG(tp.cfg,{label:""})):pr?prodArt(pr):traySVG({tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""},{label:""})};
   const occN=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
   const sFill=TPL[0]?TPL[0].cfg:{tray:"rect9",slots:Array(9).fill("rose"),rib:"bordo",fl:true,tag:"Urime"};
   return `<div class="view home">
@@ -1393,11 +1458,14 @@ function vBuilder(key){
   return `<div class="view" style="gap:0">
   <nav class="crumbs" aria-label="breadcrumb"><a href="#home">${esc(BRAND.name)}</a><span aria-hidden="true">/</span><a href="#shop">${t("readyT")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(nm)}</span></nav>
   <div class="bld">
-    <div class="bprev-col"><div class="bprev" id="bprev"><div class="b3d" id="b3d"></div><div class="b2d" id="b2d">${traySVG(c,{interactive:true,sel:b.sel,label:nm,cls:"big"})}</div>
+    <div class="bprev-col"><div class="bprev stage" id="bprev"><div class="b3d" id="b3d"></div><div class="b2d" id="b2d">${traySVG(c,{interactive:true,sel:b.sel,label:nm,cls:"big"})}</div>
         <div class="bpbar"><span class="b3dhint" id="b3dHint" aria-live="polite"></span>${K3.supported()?`<button type="button" class="vtog" id="vtog">${S.v3d?t("v2"):t("v3")}</button>`:""}</div></div>
-      <div class="info">
-        <div>${iBolt}<p><b>${t("iDelT")}</b><span>${t("iDel1")} ${t("iDel2")}</span></p></div>
-        <div>${iCash}<p><b>${t("iCod")}</b><span>${t("iCodS")}</span></p></div></div></div>
+      <div class="bmini"><div><span class="cb-l">${t("total")}</span><b id="bminiT">${eur(p.total)}</b><span class="stock" id="bminiL">${left?t("fillLeft",{n:left}):""}</span></div><button class="btn p" id="bAdd3"${left?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button></div>
+      ${tp&&tp.img?`<figure class="breal"><img src="${tp.img}" alt="${esc(nm)}" loading="lazy"><figcaption>${t("realT")}</figcaption></figure>`:""}
+      <ul class="trow">
+        <li>${iBolt}<span><b>${t("iDelT")}</b>${t("iDel1")}</span></li>
+        <li>${iCash}<span><b>${t("iCod")}</b>${t("iCodS")}</span></li>
+        <li>${iWa}<span>${t("waConf")}</span></li></ul></div>
     <div class="bctl">
       <div class="bhead"><h1>${esc(nm)}</h1>${tp?rate(tp.id):""}<p class="cnt">${tp?t("bTpl"):t("heroS")}</p>
         <div class="price"><b id="bprice">${eur(p.total)}</b>${tp?favBtn(tp.id,nm,"favb lg"):""}</div></div>
@@ -1434,6 +1502,8 @@ function bRefresh(full){
   document.getElementById("bfoot").innerHTML=bFooter();
   document.getElementById("bbarT").textContent=eur(p.total);
   document.getElementById("bthumb").innerHTML=traySVG(c,{label:""});
+  const mt=document.getElementById("bminiT"),ml=document.getElementById("bminiL"),ma=document.getElementById("bAdd3");
+  if(mt)mt.textContent=eur(p.total);if(ml)ml.textContent=left?t("fillLeft",{n:left}):"";if(ma)ma.disabled=!!left;
 }
 function attach3D(){
   const pv=document.getElementById("bprev"),box=document.getElementById("b3d"),hint=document.getElementById("b3dHint");if(!pv||!box)return;
@@ -1460,12 +1530,13 @@ function summary(withItems){
    ${m==="courier"?`<div class="free${left>0?"":" ok"}"><span id="freeTxt">${left>0?t("toFree",{x:eur(left)}):t("gotFree")}</span><div class="bar" role="progressbar" aria-labelledby="freeTxt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pr}"><i style="width:${pr}%"></i></div></div>`:""}
    <div class="row t"><span>${t("total")}</span><span>${eur(s+sh)}</span></div>
    ${withItems?"":`<a class="btn p w" href="#checkout">${t("checkout")}</a>`}
+   <ul class="trow sm"><li>${iCash}<span>${t("iCodS")}</span></li><li>${iWa}<span>${t("waConf")}</span></li></ul>
   </aside>`;
 }
 function vCart(){
   if(!S.cart.length) return emptyState(ibag(34),t("emptyC"),t("emptyCS"),`<div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#shop">${t("heroB2")}</a></div>`);
   const s=sub(),sh=shipCost(s);
-  return `<div class="view"><div class="two"><div>${steps(1)}<h1>${t("cart")} <span class="cnt-inline">(${tn("items",count())})</span></h1><ul class="items-list">${S.cart.map((i,ix)=>{const c=i.cfg;
+  return `<div class="view cartv"><div class="two"><div>${steps(1)}<h1>${t("cart")} <span class="cnt-inline">(${tn("items",count())})</span></h1><ul class="items-list">${S.cart.map((i,ix)=>{const c=i.cfg;
     if(isP(i)){const pp=prodById(i.prod)||{},mx=Math.min(10,stk("prod",i.prod));return `<li class="it"><a class="im" href="#${i.prod}" tabindex="-1" aria-hidden="true">${lineThumb(i)}</a>
       <div style="display:grid;gap:4px;min-width:0"><a class="nm" href="#${i.prod}">${esc(lineTitle(i))}</a><span class="vr">${esc(L().cOcc[pp.cat]||"")}</span><span class="price"><b>${eur(lineUnit(i))}</b>${pp.old?`<s>${eur(pp.old)}</s>`:""}</span>${stk("prod",i.prod)<=LOWSTOCK?`<span class="stock">${t("lowS",{n:stk("prod",i.prod)})}</span>`:""}</div>
       <div class="rt"><div class="step" role="group" aria-label="${t("qty")}: ${esc(lineTitle(i))}"><button data-cq="${ix}" data-d="-1" aria-label="−" ${i.qty<=1?"disabled":""}>−</button><output aria-live="polite">${i.qty}</output><button data-cq="${ix}" data-d="1" aria-label="+" ${i.qty>=mx?"disabled":""}>+</button></div><button class="rm" data-rm="${ix}">${t("remove")}<span class="sr">: ${esc(lineTitle(i))}</span></button></div></li>`}
@@ -1954,7 +2025,7 @@ document.addEventListener("click",e=>{
       const live=document.getElementById("bLive");if(live)live.textContent=`${t("slot",{n:was+1})}: ${L().cItem[it.dataset.item]}`;return}
     const rb=e.target.closest("[data-rib]");if(rb){c.rib=rb.dataset.rib;refocus(`[data-rib="${c.rib}"]`);return}
     const tg=e.target.closest("[data-tag]");if(tg){c.tag=tg.dataset.tag;refocus(`[data-tag="${CSS.escape(c.tag)}"]`);return}
-    if(e.target.closest("#bAdd,#bAdd2")){if(c.slots.some(x=>!x))return;
+    if(e.target.closest("#bAdd,#bAdd2,#bAdd3")){if(c.slots.some(x=>!x))return;
       if(b.edit>=0){S.cart[b.edit].cfg=clone(c);save();toast(t("updated"),t("view"),"#cart");S.bKey="";go("#cart");return}
       if(addCfg(b.tpl,c))toast(`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")}`,t("view"),"#cart");return}
   }
