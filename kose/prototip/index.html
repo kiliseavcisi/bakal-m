@@ -18,7 +18,7 @@
    Tek tema: bilinçli olarak sıcak açık zemin (hediye dünyası: bordo, şampanya, altın). */
 :root{
   /* Hediye dünyası: bordo aksiyon, şampanya ve altın detay, sıcak beyaz zemin */
-  --brand:#6e1a2a; --brand-hover:#561320; --ink:#2a1d20; --muted:#6c5d60; --line:#ebe1d6;
+  --brand:#6e1a2a; --brand-hover:#561320; --ink:#2a1d20; --muted:#544649; --line:#ebe1d6;
   --ice:#f5ece1; --ice-2:#fbf7f1; --white:#fffdf9; --gold:#a8812f; --gold-t:#76561a; --gold-l:#e3c98e; --ok:#1f7a4d; --err:#b42318; --heart:#c2255c;
   --glow:linear-gradient(135deg,#6e1a2a 0%,#8f2f40 100%);
   --f-display:"Playfair Display",Georgia,"Times New Roman",serif;
@@ -709,7 +709,7 @@ textarea:focus{border-color:var(--brand)}
 .end{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:center;gap:24px;padding:48px 56px;border-radius:28px;background:var(--tone-1);overflow:hidden}
 .end h2{font-family:var(--f-display);font-size:clamp(1.8rem,3.6vw,2.9rem);line-height:1.08;letter-spacing:-.02em;max-width:16ch;text-wrap:balance}
 .end p{color:var(--muted);margin:14px 0 24px;max-width:44ch;line-height:1.6}
-.end-art{display:grid;place-items:center}.end-art svg{width:100%;max-width:300px;height:auto;transform:rotate(-6deg);filter:drop-shadow(0 18px 24px rgba(60,25,20,.22))}
+.end-art{display:grid;place-items:center}.end-art svg{width:100%;max-width:300px;height:auto;filter:drop-shadow(0 18px 24px rgba(60,25,20,.22))}
 @media (max-width:1100px){
   .hx-in{padding:48px 36px 40px;column-gap:24px}
   .ob{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -729,7 +729,7 @@ textarea:focus{border-color:var(--brand)}
   .end-art svg{max-width:200px}
 }
 @media (max-width:480px){
-  .hx{border-radius:22px;margin-inline:-6px}
+  .hx{border-radius:22px}
   .hx h1{font-size:clamp(2.1rem,10vw,2.6rem)}
   .hx-occ{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:100%;scrollbar-width:none;border-radius:999px}
   .hx-occ::-webkit-scrollbar{display:none}
@@ -889,6 +889,12 @@ body:has(.toast.on) .wafab{opacity:0;pointer-events:none}
   .fgrid a,.fgrid ul a{min-height:44px;display:inline-flex;align-items:center}
   .it .nm,.it a.lnk{display:inline-flex;align-items:center;min-height:44px}
 }
+/* taste-skill düzeltmeleri */
+html{scroll-padding-top:calc(var(--hh,120px) + 16px)}
+.wafab{width:56px;height:56px;padding:0;justify-content:center}
+.wafab span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.view.home>section:has(.ob){padding-bottom:8px}
+.hx-fact{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-weight:600;font-size:.92rem;color:#fff}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1139,7 +1145,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  stP:"Čeka potvrdu",stX:"Pozvaćemo te",waFrom:"Urime · poslovni nalog"});
 /* ================= Ek metinler: WhatsApp, teslim tarihi, takip, koşullar, alerjenler ================= */
 [["sq",{
- etaL:"Arrin",woltSL:"Në ditën dhe orën që zgjedh",maxCart:"Në shportë ke sasinë maksimale",woltToday:"Sot me Wolt në Prishtinë dhe Ferizaj, nëse porosit brenda {x}",woltBy:"Sot me Wolt në Prishtinë dhe Ferizaj për porosi deri në {x}",woltTom:"Porosit tani, me Wolt nesër në Prishtinë dhe Ferizaj",hm:"{h} orë {m} min",mOnly:"{m} min",
+ etaL:"Arrin",fromP:"Tabaka të gatshme nga {p}",woltSL:"Në ditën dhe orën që zgjedh",maxCart:"Në shportë ke sasinë maksimale",woltToday:"Sot me Wolt në Prishtinë dhe Ferizaj, nëse porosit brenda {x}",woltBy:"Sot me Wolt në Prishtinë dhe Ferizaj për porosi deri në {x}",woltTom:"Porosit tani, me Wolt nesër në Prishtinë dhe Ferizaj",hm:"{h} orë {m} min",mOnly:"{m} min",
  waAsk:"Pyet në WhatsApp",waAskMsg:"Përshëndetje! Kam një pyetje për: {p}",waHi:"Përshëndetje Urime! Kam një pyetje.",waChat:"Na shkruaj në WhatsApp",share:"Ndaje",
  trackT:"Gjurmo porosinë",trackS:"Shkruaj numrin e porosisë dhe 4 shifrat e fundit të telefonit.",trackNo:"Numri i porosisë",trackPh:"4 shifrat e fundit të telefonit",trackB:"Gjurmo",
  trackErr:"Nuk e gjetëm këtë porosi. Kontrollo numrin ose na shkruaj në WhatsApp.",trackDemo:"Prototip: gjurmohen vetëm porositë e bëra në këtë shfletues.",
@@ -1156,7 +1162,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
   privacy:["Kërkojmë vetëm atë që na duhet për dërgesën: emrin, telefonin, adresën dhe, për dhurata, emrin e telefonin e marrësit.","Këto të dhëna i përdorim për ta konfirmuar porosinë në WhatsApp ose SMS dhe për ta dërguar. Adresën dhe telefonin ia japim vetëm korrierit ose Wolt-it.","Nuk i shesim të dhënat dhe nuk dërgojmë reklama pa pëlqimin tënd.","Për t'i parë ose fshirë të dhënat, na shkruaj në WhatsApp ose me email."],
   returns:["Tabakatë dhe ëmbëlsirat janë ushqim dhe shpesh të personalizuara, ndaj nuk kthehen pasi dorëzohen, përveç rasteve më poshtë.","Nëse porosia arrin e dëmtuar ose e gabuar, na dërgo një foto në WhatsApp brenda 24 orëve. Ta zëvendësojmë ose ta kthejmë paranë.","Mund ta anulosh falas deri sa të fillojmë përgatitjen (zakonisht në mëngjesin e ditës së dërgesës)."]}
 }],["en",{
- etaL:"Arrives",woltSL:"On the day and at the time you choose",maxCart:"You already have the maximum in your cart",woltToday:"Today with Wolt in Prishtina and Ferizaj if you order within {x}",woltBy:"Today with Wolt in Prishtina and Ferizaj for orders by {x}",woltTom:"Order now for Wolt delivery tomorrow in Prishtina and Ferizaj",hm:"{h} h {m} min",mOnly:"{m} min",
+ etaL:"Arrives",fromP:"Ready-made trays from {p}",woltSL:"On the day and at the time you choose",maxCart:"You already have the maximum in your cart",woltToday:"Today with Wolt in Prishtina and Ferizaj if you order within {x}",woltBy:"Today with Wolt in Prishtina and Ferizaj for orders by {x}",woltTom:"Order now for Wolt delivery tomorrow in Prishtina and Ferizaj",hm:"{h} h {m} min",mOnly:"{m} min",
  waAsk:"Ask on WhatsApp",waAskMsg:"Hello! I have a question about: {p}",waHi:"Hello Urime! I have a question.",waChat:"Chat with us on WhatsApp",share:"Share",
  trackT:"Track your order",trackS:"Enter your order number and the last 4 digits of your phone.",trackNo:"Order number",trackPh:"Last 4 digits of your phone",trackB:"Track",
  trackErr:"We couldn't find that order. Check the number or message us on WhatsApp.",trackDemo:"Prototype: only orders placed in this browser can be tracked.",
@@ -1173,7 +1179,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
   privacy:["We ask only for what we need to deliver: your name, phone and address and, for gifts, the recipient's name and phone.","We use this data to confirm the order on WhatsApp or SMS and to deliver it. We share the address and phone only with the courier or Wolt.","We don't sell your data or send advertising without your consent.","To see or delete your data, message us on WhatsApp or by email."],
   returns:["Trays and sweets are food and often personalised, so they can't be returned once delivered, except as below.","If your order arrives damaged or wrong, send us a photo on WhatsApp within 24 hours. We replace it or refund you.","You can cancel free of charge until we start preparing the order (usually on the morning of the delivery day)."]}
 }],["tr",{
- etaL:"Teslim",woltSL:"Seçtiğin gün ve saatte",maxCart:"Sepetinde alabileceğin en fazla adet var",woltToday:"Priştine ve Ferizaj'a bugün Wolt ile: {x} içinde sipariş ver",woltBy:"Priştine ve Ferizaj'a bugün Wolt ile, son sipariş saati {x}",woltTom:"Şimdi sipariş ver, yarın Wolt ile Priştine ve Ferizaj'da",hm:"{h} sa {m} dk",mOnly:"{m} dk",
+ etaL:"Teslim",fromP:"Hazır tepsiler {p} başlangıç fiyatıyla",woltSL:"Seçtiğin gün ve saatte",maxCart:"Sepetinde alabileceğin en fazla adet var",woltToday:"Priştine ve Ferizaj'a bugün Wolt ile: {x} içinde sipariş ver",woltBy:"Priştine ve Ferizaj'a bugün Wolt ile, son sipariş saati {x}",woltTom:"Şimdi sipariş ver, yarın Wolt ile Priştine ve Ferizaj'da",hm:"{h} sa {m} dk",mOnly:"{m} dk",
  waAsk:"WhatsApp'tan sor",waAskMsg:"Merhaba! Şu ürün hakkında bir sorum var: {p}",waHi:"Merhaba Urime! Bir sorum var.",waChat:"WhatsApp'tan bize yaz",share:"Paylaş",
  trackT:"Siparişimi takip et",trackS:"Sipariş numaranı ve telefonunun son 4 hanesini yaz.",trackNo:"Sipariş numarası",trackPh:"Telefonun son 4 hanesi",trackB:"Takip et",
  trackErr:"Bu siparişi bulamadık. Numarayı kontrol et ya da WhatsApp'tan yaz.",trackDemo:"Prototip: yalnızca bu tarayıcıda verilen siparişler takip edilebilir.",
@@ -1190,7 +1196,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
   privacy:["Yalnızca teslimat için gerekenleri isteriz: adın, telefonun, adresin ve hediyelerde alıcının adı ile telefonu.","Bu bilgileri siparişi WhatsApp veya SMS ile onaylamak ve teslim etmek için kullanırız. Adres ve telefonu yalnızca kuryeyle ya da Wolt ile paylaşırız.","Bilgilerini satmayız, iznin olmadan reklam göndermeyiz.","Bilgilerini görmek veya sildirmek için WhatsApp'tan ya da e-postayla yaz."],
   returns:["Tepsiler ve tatlılar gıda ürünüdür ve çoğu zaman kişiye özeldir; aşağıdaki durumlar dışında teslimattan sonra iade alınmaz.","Sipariş hasarlı ya da yanlış gelirse 24 saat içinde WhatsApp'tan fotoğrafını gönder. Yenisini göndeririz ya da paranı iade ederiz.","Hazırlığa başlayana kadar (genellikle teslimat günü sabahı) ücretsiz iptal edebilirsin."]}
 }],["sr",{
- etaL:"Stiže",woltSL:"Dana i u vreme koje izabereš",maxCart:"U korpi već imaš najveću moguću količinu",woltToday:"Danas uz Wolt u Prištini i Uroševcu ako naručiš u roku od {x}",woltBy:"Danas uz Wolt u Prištini i Uroševcu za porudžbine do {x}",woltTom:"Naruči sada, sutra uz Wolt u Prištini i Uroševcu",hm:"{h} h {m} min",mOnly:"{m} min",
+ etaL:"Stiže",fromP:"Gotovi poslužavnici od {p}",woltSL:"Dana i u vreme koje izabereš",maxCart:"U korpi već imaš najveću moguću količinu",woltToday:"Danas uz Wolt u Prištini i Uroševcu ako naručiš u roku od {x}",woltBy:"Danas uz Wolt u Prištini i Uroševcu za porudžbine do {x}",woltTom:"Naruči sada, sutra uz Wolt u Prištini i Uroševcu",hm:"{h} h {m} min",mOnly:"{m} min",
  waAsk:"Pitaj na WhatsApp-u",waAskMsg:"Zdravo! Imam pitanje o: {p}",waHi:"Zdravo Urime! Imam pitanje.",waChat:"Piši nam na WhatsApp",share:"Podeli",
  trackT:"Prati porudžbinu",trackS:"Unesi broj porudžbine i poslednje 4 cifre telefona.",trackNo:"Broj porudžbine",trackPh:"Poslednje 4 cifre telefona",trackB:"Prati",
  trackErr:"Nismo pronašli tu porudžbinu. Proveri broj ili nam piši na WhatsApp.",trackDemo:"Prototip: mogu se pratiti samo porudžbine iz ovog pregledača.",
@@ -1222,7 +1228,8 @@ let TPL=[
  {id:"mini",occ:"faleminderit",pop:76,cfg:{tray:"round4",slots:["sarma","almond","apricot","choco"],rib:"champ",fl:false,tag:"Faleminderit"}}
 ];
 let OCC=["fejese","bajram","ditelindje","lindje","faleminderit"];
-const RATE={fejese:[4.9,86],bajram:[4.8,61],faleminderit:[4.8,47],ditelindje:[4.7,22],lindje:[4.9,15],mini:[4.6,38]};
+/* Puanlar yalnızca gerçek müşteri yorumlarından gelir; şimdilik yok. Örnek: {fejese:[4.9,86]} */
+const RATE={};
 let COUNTRIES={XK:{},AL:{},MK:{},ME:{},RS:{}};
 const PH=[
  {c:"XK",p:"+383",re:/^4[3-9]\d{6}$/,ex:"44 123 456",g:[2,3,3]},{c:"AL",p:"+355",re:/^6[7-9]\d{7}$/,ex:"69 123 4567",g:[2,3,4]},
@@ -1564,7 +1571,7 @@ function vHome(){
   const sFill=TPL[0]?TPL[0].cfg:{tray:"rect9",slots:Array(9).fill("rose"),rib:"bordo",fl:true,tag:"Urime"};
   return `<div class="view home">
   <section class="hx" aria-labelledby="h-hero"><div class="hx-in">
-    <div class="hx-copy"><h1 id="h-hero">${t("heroT")}</h1><p>${t("heroS")}</p></div>
+    <div class="hx-copy"><h1 id="h-hero">${t("heroT")}</h1><p>${t("heroS")}</p>${(()=>{const pr=TPL.filter(tplVisible).map(x=>cfgPrice(x.cfg));return pr.length?`<p class="hx-fact">${t("fromP",{p:eur(Math.min(...pr))})}</p>`:""})()}</div>
     <div class="hx-stage">${hxStage()}</div>
     <div class="hx-cta"><a class="btn hx-p" href="#b-new">${iPlus}${t("heroB")}</a><a class="btn hx-g" href="#shop">${t("heroB2")}</a></div>
     <ul class="hx-trust" aria-label="${esc(t("iDelT"))}">
@@ -1577,9 +1584,9 @@ function vHome(){
   <section class="hw" aria-labelledby="h-how"><div class="sh"><h2 id="h-how">${t("howT")}</h2></div>
     <ol>${L().how.map(([a,b],k)=>`<li><span class="hw-art">${k===0?traySVG({...sFill,slots:sFill.slots.map(()=>null)},{bare:1}):k===1?traySVG(sFill,{bare:1}):traySVG(sFill,{})}</span><span class="hw-n">${k+1}</span><b>${a}</b><span>${b}</span></li>`).join("")}</ol></section>
   ${(()=>{const pr=PROD.filter(prodVisible).sort((a,b)=>prodInStock(b)-prodInStock(a)||(b.pop||0)-(a.pop||0)).slice(0,4);return pr.length?`<section aria-labelledby="h-more"><div class="sh"><div><h2 id="h-more">${t("moreT")}</h2><p class="cnt">${t("moreS")}</p></div><a href="#shop">${t("seeAll")} →</a></div><div class="grid">${pr.map(pcard).join("")}</div></section>`:""})()}
-  <section class="end" aria-labelledby="h-end"><div class="end-tx"><h2 id="h-end">${t("endT")}</h2><p>${t("endS")}</p><a class="btn p" href="#b-new">${t("heroB")}</a></div><span class="end-art">${traySVG(TPL[2]?TPL[2].cfg:sFill,{})}</span></section>
   <section class="soon" aria-labelledby="h-soon"><div><h2 id="h-soon">${t("soonT")}</h2><p>${t("soonS")}</p></div>
     <ul><li>${iFlower}${t("flowersCat")}<span class="pill">${t("soon")}</span></li><li>${iShirt}${t("giftsCat")}<span class="pill">${t("soon")}</span></li></ul></section>
+  <section class="end" aria-labelledby="h-end"><div class="end-tx"><h2 id="h-end">${t("endT")}</h2><p>${t("endS")}</p><a class="btn p" href="#b-new">${t("heroB")}</a></div><span class="end-art">${traySVG(TPL[2]?TPL[2].cfg:sFill,{})}</span></section>
   </div>`;
 }
 const nrm=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ı/g,"i").replace(/đ/g,"dj");
@@ -2184,7 +2191,8 @@ function catSheet(cur){
   ${OCC.map((o,k)=>{const n=occCount(o);return `<li><a href="#c-${o}"${cur===o?' aria-current="page"':""} style="--tone:var(--tone-${k%4})"><span class="cs-a">${occArt(o)}</span><span><b>${L().cOcc[o]}</b><small>${n===1?t("giftN"):t("giftsN",{n})}</small></span>${iArrow}</a></li>`}).join("")}</ul>
   <a class="btn p w" href="#b-new">${iPlus} ${t("heroB")}</a>`;
 }
-function chrome(cur,tab){
+const setHH=()=>{const h=document.querySelector("header.top");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};addEventListener("resize",setHH);
+function chrome(cur,tab){setHH();
   document.documentElement.lang=S.lang==="sr"?"sr-Latn":S.lang;
   document.getElementById("stripTxt").innerHTML=t("strip");
   document.getElementById("protoTxt").textContent=t("proto");
