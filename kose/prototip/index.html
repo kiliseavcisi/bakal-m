@@ -869,6 +869,26 @@ body.nofab .wafab{display:none}
 .bulk{margin-top:16px;display:grid;gap:10px;justify-items:start}
 .bulk .btn,.help>p .btn,.trk>.btn{display:inline-flex;align-items:center;gap:8px}
 .ord-a{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+/* QA düzeltmeleri: toast, kart adı, dokunma alanları */
+.toast{border-radius:20px}
+.toast span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+body:has(.toast.on) .wafab{opacity:0;pointer-events:none}
+.card .nm{padding-bottom:.08em}
+@media (max-width:640px){.card .nm{-webkit-line-clamp:3}}
+@media (pointer:coarse){
+  .it .rm{min-height:44px;min-width:44px;padding-inline:8px}
+  .lang button{min-width:42px}
+  .hx-occ button{min-height:44px}
+  .chips .chip,.chip{min-height:44px;display:inline-flex;align-items:center}
+  .slotbtn,.ribs button,.tags button,.crumbs a{min-height:44px}
+  .crumbs a{display:inline-flex;align-items:center}
+  .sh a{display:inline-flex;align-items:center;min-height:44px}
+  .card .quick,.card .favb{width:44px;height:44px}
+  .lang button{min-height:44px}
+  .catnav a,#catnav a{min-height:44px;display:inline-flex;align-items:center}
+  .fgrid a,.fgrid ul a{min-height:44px;display:inline-flex;align-items:center}
+  .it .nm,.it a.lnk{display:inline-flex;align-items:center;min-height:44px}
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -921,7 +941,7 @@ body.nofab .wafab{display:none}
 (function(){
 /* ================= Metinler (4 dil) ================= */
 const T={
-sq:{strip:"<b>Me Wolt sot</b> në Prishtinë dhe Ferizaj · Pagesa në dorëzim në Kosovë dhe Ballkan",proto:"Prototip · porositë nuk dërgohen",search:"Kërko tabaka ose ëmbëlsira…",cart:"Shporta",cartA:"Shporta, {n} artikuj",cartA1:"Shporta, 1 artikull",all:"Të gjitha",
+sq:{strip:"<b>Me Wolt të njëjtën ditë</b> në Prishtinë dhe Ferizaj · Pagesa në dorëzim në Kosovë dhe Ballkan",proto:"Prototip · porositë nuk dërgohen",search:"Kërko tabaka ose ëmbëlsira…",cart:"Shporta",cartA:"Shporta, {n} artikuj",cartA1:"Shporta, 1 artikull",all:"Të gjitha",
 heroT:"Tabakaja e dhuratës, ashtu siç e do ti.",heroS:"Zgjidh tabakanë, mbushe me llokum, fruta të thata dhe çokollata, shto shiritin dhe mesazhin tënd. Ne e përgatisim dhe e dërgojmë.",heroB:"Krijo tabakanë",heroB2:"Tabakatë e gatshme",
 tr1:"Sot me Wolt",tr1s:"Prishtinë dhe Ferizaj",tr2:"Pagesa në dorëzim",tr2s:"Në Kosovë dhe Ballkan",tr3:"Kartolinë falas",tr3s:"Me mesazhin tënd",tr4:"Përgatitur me dorë",tr4s:"Ditën e dërgesës",
 occT:"Për çdo rast",howT:"Si funksionon",how:[["Zgjidh tabakanë","E artë drejtkëndëshe ose kristali e rrumbullakët."],["Mbushe si të duash","Llokum, fruta të thata, arra dhe çokollata, ndarje për ndarje."],["Ne e dërgojmë","Sot me Wolt në Prishtinë e Ferizaj, me korrier kudo tjetër."]],
@@ -1001,7 +1021,7 @@ cRib:{bordo:"Burgundy",champ:"Champagne",blush:"Blush pink",ivory:"Ivory"},
 cOcc:{fejese:"Engagement",bajram:"Eid",ditelindje:"Birthday",lindje:"New baby",faleminderit:"Thank you"},
 cCountry:{XK:"Kosovo",AL:"Albania",MK:"North Macedonia",ME:"Montenegro",RS:"Serbia"},
 tpl:{fejese:"Engagement tray",bajram:"Eid tray",faleminderit:"Thank you, crystal",ditelindje:"Happy birthday",lindje:"Welcome, baby",mini:"Thank you, small"}},
-tr:{strip:"<b>Wolt ile bugün</b> Priştine ve Ferizaj'da · Kosova ve Balkanlar'da kapıda ödeme",proto:"Prototip · siparişler gönderilmez",search:"Tepsi veya tatlı ara…",cart:"Sepet",cartA:"Sepet, {n} ürün",cartA1:"Sepet, 1 ürün",all:"Tümü",
+tr:{strip:"<b>Wolt ile aynı gün</b> Priştine ve Ferizaj'da · Kosova ve Balkanlar'da kapıda ödeme",proto:"Prototip · siparişler gönderilmez",search:"Tepsi veya tatlı ara…",cart:"Sepet",cartA:"Sepet, {n} ürün",cartA1:"Sepet, 1 ürün",all:"Tümü",
 heroT:"Hediye tepsisi, tam istediğin gibi.",heroS:"Tepsini seç, lokum, kuru meyve ve çikolatayla doldur, kurdeleni ve mesajını ekle. Biz hazırlar, teslim ederiz.",heroB:"Tepsini oluştur",heroB2:"Hazır tepsiler",
 tr1:"Wolt ile bugün",tr1s:"Priştine ve Ferizaj",tr2:"Kapıda ödeme",tr2s:"Kosova ve Balkanlar",tr3:"Ücretsiz kart",tr3s:"Senin mesajınla",tr4:"El yapımı",tr4s:"Teslimat günü hazırlanır",
 occT:"Her vesileye",howT:"Nasıl çalışır",how:[["Tepsini seç","Altın dikdörtgen ya da yuvarlak kristal."],["İstediğin gibi doldur","Lokum, kuru meyve, kuruyemiş ve çikolata, bölme bölme."],["Biz teslim edelim","Priştine ve Ferizaj'da Wolt ile bugün, diğer yerlere kuryeyle."]],
@@ -1041,7 +1061,7 @@ cRib:{bordo:"Bordo",champ:"Şampanya",blush:"Pudra pembe",ivory:"Fildişi"},
 cOcc:{fejese:"Nişan",bajram:"Bayram",ditelindje:"Doğum günü",lindje:"Yeni bebek",faleminderit:"Teşekkür"},
 cCountry:{XK:"Kosova",AL:"Arnavutluk",MK:"Kuzey Makedonya",ME:"Karadağ",RS:"Sırbistan"},
 tpl:{fejese:"Nişan tepsisi",bajram:"Bayram tepsisi",faleminderit:"Teşekkürler, kristal",ditelindje:"Mutlu yıllar",lindje:"Hoş geldin bebek",mini:"Teşekkürler, küçük"}},
-sr:{strip:"<b>Danas uz Wolt</b> u Prištini i Uroševcu · Plaćanje pouzećem na Kosovu i Balkanu",proto:"Prototip · porudžbine se ne šalju",search:"Pretraži poslužavnike ili slatkiše…",cart:"Korpa",cartA:"Korpa, {n} stavki",cartA1:"Korpa, 1 stavka",all:"Sve",
+sr:{strip:"<b>Isti dan uz Wolt</b> u Prištini i Uroševcu · Plaćanje pouzećem na Kosovu i Balkanu",proto:"Prototip · porudžbine se ne šalju",search:"Pretraži poslužavnike ili slatkiše…",cart:"Korpa",cartA:"Korpa, {n} stavki",cartA1:"Korpa, 1 stavka",all:"Sve",
 heroT:"Poklon poslužavnik, baš onakav kakav želiš.",heroS:"Izaberi poslužavnik, napuni ga ratlukom, suvim voćem i čokoladom, dodaj mašnu i svoju poruku. Mi ga pripremamo i dostavljamo.",heroB:"Napravi poslužavnik",heroB2:"Gotovi poslužavnici",
 tr1:"Danas uz Wolt",tr1s:"Priština i Uroševac",tr2:"Plaćanje pouzećem",tr2s:"Kosovo i Balkan",tr3:"Besplatna čestitka",tr3s:"Sa tvojom porukom",tr4:"Ručno pravljeno",tr4s:"Na dan dostave",
 occT:"Za svaku priliku",howT:"Kako funkcioniše",how:[["Izaberi poslužavnik","Zlatni pravougaoni ili okrugli kristalni."],["Napuni ga po želji","Ratluk, suvo voće, orašasti plodovi i čokolada, pregradu po pregradu."],["Mi dostavljamo","Danas uz Wolt u Prištini i Uroševcu, kurirom svuda drugde."]],
@@ -1119,7 +1139,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  stP:"Čeka potvrdu",stX:"Pozvaćemo te",waFrom:"Urime · poslovni nalog"});
 /* ================= Ek metinler: WhatsApp, teslim tarihi, takip, koşullar, alerjenler ================= */
 [["sq",{
- etaL:"Arrin",woltToday:"Sot me Wolt në Prishtinë dhe Ferizaj, nëse porosit brenda {x}",woltBy:"Sot me Wolt në Prishtinë dhe Ferizaj për porosi deri në {x}",woltTom:"Porosit tani, me Wolt nesër në Prishtinë dhe Ferizaj",hm:"{h} orë {m} min",mOnly:"{m} min",
+ etaL:"Arrin",woltSL:"Në ditën dhe orën që zgjedh",maxCart:"Në shportë ke sasinë maksimale",woltToday:"Sot me Wolt në Prishtinë dhe Ferizaj, nëse porosit brenda {x}",woltBy:"Sot me Wolt në Prishtinë dhe Ferizaj për porosi deri në {x}",woltTom:"Porosit tani, me Wolt nesër në Prishtinë dhe Ferizaj",hm:"{h} orë {m} min",mOnly:"{m} min",
  waAsk:"Pyet në WhatsApp",waAskMsg:"Përshëndetje! Kam një pyetje për: {p}",waHi:"Përshëndetje Urime! Kam një pyetje.",waChat:"Na shkruaj në WhatsApp",share:"Ndaje",
  trackT:"Gjurmo porosinë",trackS:"Shkruaj numrin e porosisë dhe 4 shifrat e fundit të telefonit.",trackNo:"Numri i porosisë",trackPh:"4 shifrat e fundit të telefonit",trackB:"Gjurmo",
  trackErr:"Nuk e gjetëm këtë porosi. Kontrollo numrin ose na shkruaj në WhatsApp.",trackDemo:"Prototip: gjurmohen vetëm porositë e bëra në këtë shfletues.",
@@ -1136,7 +1156,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
   privacy:["Kërkojmë vetëm atë që na duhet për dërgesën: emrin, telefonin, adresën dhe, për dhurata, emrin e telefonin e marrësit.","Këto të dhëna i përdorim për ta konfirmuar porosinë në WhatsApp ose SMS dhe për ta dërguar. Adresën dhe telefonin ia japim vetëm korrierit ose Wolt-it.","Nuk i shesim të dhënat dhe nuk dërgojmë reklama pa pëlqimin tënd.","Për t'i parë ose fshirë të dhënat, na shkruaj në WhatsApp ose me email."],
   returns:["Tabakatë dhe ëmbëlsirat janë ushqim dhe shpesh të personalizuara, ndaj nuk kthehen pasi dorëzohen, përveç rasteve më poshtë.","Nëse porosia arrin e dëmtuar ose e gabuar, na dërgo një foto në WhatsApp brenda 24 orëve. Ta zëvendësojmë ose ta kthejmë paranë.","Mund ta anulosh falas deri sa të fillojmë përgatitjen (zakonisht në mëngjesin e ditës së dërgesës)."]}
 }],["en",{
- etaL:"Arrives",woltToday:"Today with Wolt in Prishtina and Ferizaj if you order within {x}",woltBy:"Today with Wolt in Prishtina and Ferizaj for orders by {x}",woltTom:"Order now for Wolt delivery tomorrow in Prishtina and Ferizaj",hm:"{h} h {m} min",mOnly:"{m} min",
+ etaL:"Arrives",woltSL:"On the day and at the time you choose",maxCart:"You already have the maximum in your cart",woltToday:"Today with Wolt in Prishtina and Ferizaj if you order within {x}",woltBy:"Today with Wolt in Prishtina and Ferizaj for orders by {x}",woltTom:"Order now for Wolt delivery tomorrow in Prishtina and Ferizaj",hm:"{h} h {m} min",mOnly:"{m} min",
  waAsk:"Ask on WhatsApp",waAskMsg:"Hello! I have a question about: {p}",waHi:"Hello Urime! I have a question.",waChat:"Chat with us on WhatsApp",share:"Share",
  trackT:"Track your order",trackS:"Enter your order number and the last 4 digits of your phone.",trackNo:"Order number",trackPh:"Last 4 digits of your phone",trackB:"Track",
  trackErr:"We couldn't find that order. Check the number or message us on WhatsApp.",trackDemo:"Prototype: only orders placed in this browser can be tracked.",
@@ -1153,7 +1173,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
   privacy:["We ask only for what we need to deliver: your name, phone and address and, for gifts, the recipient's name and phone.","We use this data to confirm the order on WhatsApp or SMS and to deliver it. We share the address and phone only with the courier or Wolt.","We don't sell your data or send advertising without your consent.","To see or delete your data, message us on WhatsApp or by email."],
   returns:["Trays and sweets are food and often personalised, so they can't be returned once delivered, except as below.","If your order arrives damaged or wrong, send us a photo on WhatsApp within 24 hours. We replace it or refund you.","You can cancel free of charge until we start preparing the order (usually on the morning of the delivery day)."]}
 }],["tr",{
- etaL:"Teslim",woltToday:"Priştine ve Ferizaj'a bugün Wolt ile: {x} içinde sipariş ver",woltBy:"Priştine ve Ferizaj'a bugün Wolt ile, son sipariş saati {x}",woltTom:"Şimdi sipariş ver, yarın Wolt ile Priştine ve Ferizaj'da",hm:"{h} sa {m} dk",mOnly:"{m} dk",
+ etaL:"Teslim",woltSL:"Seçtiğin gün ve saatte",maxCart:"Sepetinde alabileceğin en fazla adet var",woltToday:"Priştine ve Ferizaj'a bugün Wolt ile: {x} içinde sipariş ver",woltBy:"Priştine ve Ferizaj'a bugün Wolt ile, son sipariş saati {x}",woltTom:"Şimdi sipariş ver, yarın Wolt ile Priştine ve Ferizaj'da",hm:"{h} sa {m} dk",mOnly:"{m} dk",
  waAsk:"WhatsApp'tan sor",waAskMsg:"Merhaba! Şu ürün hakkında bir sorum var: {p}",waHi:"Merhaba Urime! Bir sorum var.",waChat:"WhatsApp'tan bize yaz",share:"Paylaş",
  trackT:"Siparişimi takip et",trackS:"Sipariş numaranı ve telefonunun son 4 hanesini yaz.",trackNo:"Sipariş numarası",trackPh:"Telefonun son 4 hanesi",trackB:"Takip et",
  trackErr:"Bu siparişi bulamadık. Numarayı kontrol et ya da WhatsApp'tan yaz.",trackDemo:"Prototip: yalnızca bu tarayıcıda verilen siparişler takip edilebilir.",
@@ -1170,7 +1190,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
   privacy:["Yalnızca teslimat için gerekenleri isteriz: adın, telefonun, adresin ve hediyelerde alıcının adı ile telefonu.","Bu bilgileri siparişi WhatsApp veya SMS ile onaylamak ve teslim etmek için kullanırız. Adres ve telefonu yalnızca kuryeyle ya da Wolt ile paylaşırız.","Bilgilerini satmayız, iznin olmadan reklam göndermeyiz.","Bilgilerini görmek veya sildirmek için WhatsApp'tan ya da e-postayla yaz."],
   returns:["Tepsiler ve tatlılar gıda ürünüdür ve çoğu zaman kişiye özeldir; aşağıdaki durumlar dışında teslimattan sonra iade alınmaz.","Sipariş hasarlı ya da yanlış gelirse 24 saat içinde WhatsApp'tan fotoğrafını gönder. Yenisini göndeririz ya da paranı iade ederiz.","Hazırlığa başlayana kadar (genellikle teslimat günü sabahı) ücretsiz iptal edebilirsin."]}
 }],["sr",{
- etaL:"Stiže",woltToday:"Danas uz Wolt u Prištini i Uroševcu ako naručiš u roku od {x}",woltBy:"Danas uz Wolt u Prištini i Uroševcu za porudžbine do {x}",woltTom:"Naruči sada, sutra uz Wolt u Prištini i Uroševcu",hm:"{h} h {m} min",mOnly:"{m} min",
+ etaL:"Stiže",woltSL:"Dana i u vreme koje izabereš",maxCart:"U korpi već imaš najveću moguću količinu",woltToday:"Danas uz Wolt u Prištini i Uroševcu ako naručiš u roku od {x}",woltBy:"Danas uz Wolt u Prištini i Uroševcu za porudžbine do {x}",woltTom:"Naruči sada, sutra uz Wolt u Prištini i Uroševcu",hm:"{h} h {m} min",mOnly:"{m} min",
  waAsk:"Pitaj na WhatsApp-u",waAskMsg:"Zdravo! Imam pitanje o: {p}",waHi:"Zdravo Urime! Imam pitanje.",waChat:"Piši nam na WhatsApp",share:"Podeli",
  trackT:"Prati porudžbinu",trackS:"Unesi broj porudžbine i poslednje 4 cifre telefona.",trackNo:"Broj porudžbine",trackPh:"Poslednje 4 cifre telefona",trackB:"Prati",
  trackErr:"Nismo pronašli tu porudžbinu. Proveri broj ili nam piši na WhatsApp.",trackDemo:"Prototip: mogu se pratiti samo porudžbine iz ovog pregledača.",
@@ -1505,7 +1525,7 @@ function vProduct(id){
         <span class="vat">${t("vat")}</span></div>
       ${!st?`<p class="stock out">${t("outS")}</p>`:st<=LOWSTOCK?`<p class="stock">${t("lowS",{n:st})}</p>`:""}
       <div class="buyrow">${room?`<div class="step" role="group" aria-label="${t("qty")}"><button data-pq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-pq="1" aria-label="+" ${q>=room?"disabled":""}>+</button></div>`:""}
-        <button class="btn p" id="pAdd"${room?"":" disabled"}>${room?t("add"):t("out")}</button></div>
+        <button class="btn p" id="pAdd"${room?"":" disabled"}>${room?t("add"):st?t("maxCart"):t("out")}</button></div>
       ${pdesc(p)?`<div style="display:grid;gap:8px"><h2 style="font-size:1.1rem">${t("descT")}</h2><p style="color:var(--muted);max-width:60ch">${esc(pdesc(p))}</p></div>`:""}
       ${prodInfo(p)}
       <ul class="trow">
@@ -1562,11 +1582,12 @@ function vHome(){
     <ul><li>${iFlower}${t("flowersCat")}<span class="pill">${t("soon")}</span></li><li>${iShirt}${t("giftsCat")}<span class="pill">${t("soon")}</span></li></ul></section>
   </div>`;
 }
+const nrm=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ı/g,"i").replace(/đ/g,"dj");
 function vList(occ){
   let tl=TPL.filter(x=>tplVisible(x)&&(!occ||x.occ===occ)),pl=PROD.filter(x=>prodVisible(x)&&(!occ||x.cat===occ));
-  const q=S.q.trim().toLowerCase();
-  if(q){tl=tl.filter(tp=>Object.values(T).some(Lx=>(Lx.tpl[tp.id]||"").toLowerCase().includes(q)||(Lx.cOcc[tp.occ]||"").toLowerCase().includes(q)||tp.cfg.slots.some(k=>(Lx.cItem[k]||"").toLowerCase().includes(q))));
-    pl=pl.filter(p=>[...Object.values(p.n||{}),...Object.values(p.d||{}),...Object.values(T).map(Lx=>Lx.cOcc[p.cat]||"")].some(v=>String(v).toLowerCase().includes(q)))}
+  const q=nrm(S.q.trim());
+  if(q){tl=tl.filter(tp=>Object.values(T).some(Lx=>nrm(Lx.tpl[tp.id]||"").includes(q)||nrm(Lx.cOcc[tp.occ]||"").includes(q)||tp.cfg.slots.some(k=>nrm(Lx.cItem[k]||"").includes(q))));
+    pl=pl.filter(p=>[...Object.values(p.n||{}),...Object.values(p.d||{}),...Object.values(T).map(Lx=>Lx.cOcc[p.cat]||"")].some(v=>nrm(v).includes(q)))}
   let list=[...tl.map(x=>({k:"t",x,pr:cfgPrice(x.cfg),pop:x.pop,ok:tplInStock(x)})),...pl.map(x=>({k:"p",x,pr:x.price,pop:x.pop||0,ok:prodInStock(x)}))];
   list.sort((a,b)=>(b.ok-a.ok)||(S.sort==="low"?a.pr-b.pr:S.sort==="high"?b.pr-a.pr:b.pop-a.pop));
   const title=q?t("searchFor",{q:esc(S.q.trim())}):occ?L().cOcc[occ]:t("allP");
@@ -1719,6 +1740,7 @@ function vCheckout(){
   const f=S.form,u=S.user;
   if(u){if(!f.name)f.name=u.name||"";if(!f.addr&&u.addr){f.addr=u.addr;f.city=u.city;f.country=u.country||"XK"}}
   const m=method(),s=sub(),tot=s+shipCost(s),xk=f.country==="XK",inWolt=xk&&WOLT_CITIES.includes(f.city);
+  if(m==="wolt")fixWolt(f);
   return `<div class="view"><div class="two"><div>${steps(2)}<h1>${t("whereT")}</h1>
   <form class="co" id="co" novalidate>
     <fieldset class="grp"><legend>${t("youT")}</legend>
@@ -1739,15 +1761,15 @@ function vCheckout(){
     </div>
     ${fld("addr",t("address"),`<input id="addr" autocomplete="street-address" required placeholder="${esc(t("addressP"))}" value="${esc(f.addr)}" aria-describedby="e-addr">`,"",t("errAddr"))}
     <div class="fld"><span class="lbl" id="lbl-m">${t("howDel")}</span><div class="opts" role="radiogroup" aria-labelledby="lbl-m">
-      ${inWolt?`<label class="opt${m==="wolt"?" on":""}"><input type="radio" name="m" value="wolt"${m==="wolt"?" checked":""}><span class="oi">${iBolt}</span><span><b>${t("wolt")}</b><span>${t("woltS")}</span></span><b class="op">${eur(FEE.wolt)}</b></label>`:""}
+      ${inWolt?`<label class="opt${m==="wolt"?" on":""}"><input type="radio" name="m" value="wolt"${m==="wolt"?" checked":""}><span class="oi">${iBolt}</span><span><b>${t("wolt")}</b><span>${asapOk()?t("woltS"):t("woltSL")}</span></span><b class="op">${eur(FEE.wolt)}</b></label>`:""}
       ${xk?`<label class="opt${m==="courier"?" on":""}"><input type="radio" name="m" value="courier"${m==="courier"?" checked":""}><span class="oi">${iTruck}</span><span><b>${t("courier")}</b><span>${t("courierS")} · ${t("etaL")} ${etaRange("courier")}</span></span><b class="op">${s>=FREE?t("free"):eur(FEE.courier)}</b></label>`
           :`<label class="opt on"><input type="radio" name="m" value="balkan" checked><span class="oi">${iTruck}</span><span><b>${t("balkan")}</b><span>${t("balkanS")} · ${t("etaL")} ${etaRange("balkan")}</span></span><b class="op">${eur(FEE.balkan)}</b></label>`}
     </div></div>
     ${m==="wolt"?`<div class="fld"><span class="lbl" id="lbl-w">${t("when")}</span><div class="whens" role="radiogroup" aria-labelledby="lbl-w">
-      <button type="button" role="radio" aria-checked="${f.when==="asap"}" data-when="asap"><b>${t("asap")}</b><span>${t("asapS")}</span></button>
+      ${asapOk()?`<button type="button" role="radio" aria-checked="${f.when==="asap"}" data-when="asap"><b>${t("asap")}</b><span>${t("asapS")}</span></button>`:""}
       <button type="button" role="radio" aria-checked="${f.when==="later"}" data-when="later"><b>${t("day")} / ${t("slotL")}</b><span>${dayLabel(f.day)} · ${f.slot}</span></button></div>
-      ${f.when==="later"?`<div class="pair"><div class="fld"><label for="wDay">${t("day")}</label><select id="wDay">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}"${f.day===n?" selected":""}>${dayLabel(n)}</option>`).join("")}</select></div>
-        <div class="fld"><label for="wSlot">${t("slotL")}</label><select id="wSlot">${SLOTS.map(x=>`<option${f.slot===x?" selected":""}>${x}</option>`).join("")}</select></div></div>`:""}</div>`:""}
+      ${f.when==="later"?`<div class="pair"><div class="fld"><label for="wDay">${t("day")}</label><select id="wDay">${[0,1,2,3,4,5,6,7].filter(n=>n>=firstDay()&&n<firstDay()+7).map(n=>`<option value="${n}"${f.day===n?" selected":""}>${dayLabel(n)}</option>`).join("")}</select></div>
+        <div class="fld"><label for="wSlot">${t("slotL")}</label><select id="wSlot">${slotsFor(f.day).map(x=>`<option${f.slot===x?" selected":""}>${x}</option>`).join("")}</select></div></div>`:""}</div>`:""}
     ${fld("note",t("note"),`<input id="note" maxlength="140" placeholder="${esc(t("noteP"))}" value="${esc(f.note)}">`,"","",true)}
     </fieldset>
     <fieldset class="grp"><legend>${t("pay")}</legend>
@@ -1777,7 +1799,7 @@ function vVerify(){
 function orderMini(items){return `<div class="mini">${items.map(i=>`<div><span class="im">${i.prod?prodArt(prodById(i.prod)||{icon:"box"}):traySVG(i.cfg,{label:""})}</span><span>${esc(i.name)} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur((i.price??cfgPrice(i.cfg))*i.qty)}</b></div>`).join("")}</div>`}
 function whenText(o){return o.method==="wolt"?(o.when==="asap"?`${t("wolt")} · ${t("asap")} (${t("asapS")})`:`${t("wolt")} · ${dayLabel(o.day)} · ${o.slot}`):o.method==="balkan"?`${t("balkan")} · ${t("balkanS")}`:`${t("courier")} · ${t("courierS")}`}
 function stPill(o){const st=o.status||"confirmed",M={pending:["stP",""],confirmed:["st","ok"],preparing:["st","ok"],shipped:["stS","ok"],delivered:["stD","ok"],change:["stX",""],refused:["stR","bad"],cancelled:["stK","bad"]},m=M[st]||M.confirmed;return `<span class="pill ${m[1]}">${t(m[0])}</span>`}
-function waText(o){const items=o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur((i.price??cfgPrice(i.cfg))*i.qty)}`).join("\n");
+function waText(o){const items=o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur((i.price??cfgPrice(i.cfg))*i.qty)}`+(i.cfg?`\n   ${L().cTray[i.cfg.tray]||""}: ${i.cfg.slots.map(k=>L().cItem[k]||k).join(", ")}`+(i.cfg.tag?`\n   ${t("b4")}: ${i.cfg.tag}`:"")+(i.cfg.msg?`\n   ${t("card")}: “${i.cfg.msg}”`:""):"")).join("\n")+(o.gift?`\n\n${t("rName")}: ${o.rName}${o.rPhone?", "+o.rPhone:""}`:"");
   return t("waMsg",{n:o.first,no:o.no,items,d:whenText(o),a:`${o.addr}, ${o.city}`,t:eur(o.total)})}
 function waBlock(o){
   const st=o.status||"confirmed",tm=new Date(o.at),hh=String(tm.getHours()).padStart(2,"0")+":"+String(tm.getMinutes()).padStart(2,"0");
@@ -1839,6 +1861,12 @@ const waNum=()=>(BRAND.phone||"").replace(/\D/g,"");
 const waLink=txt=>`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
 const fmtShort=d=>fmtDate(d,true);
 const cutMin=()=>{const m=/^(\d{1,2}):(\d{2})/.exec(BRAND.cutoff||"18:00");return m?+m[1]*60+ +m[2]:18*60};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const openMin=()=>{const m=/^(\d{1,2}):(\d{2})/.exec(BRAND.hours||"09:00");return m?+m[1]*60+ +m[2]:540};
+const asapOk=()=>nowMin()>=openMin()&&nowMin()<cutMin();
+const slotsFor=n=>n>0?SLOTS:(nowMin()<cutMin()?SLOTS.filter(x=>+x.slice(0,2)*60+ +x.slice(3,5)>=nowMin()+60):[]);
+const firstDay=()=>slotsFor(0).length?0:1;
+function fixWolt(f){if(f.when==="asap"&&!asapOk())f.when="later";if(!(f.day>=firstDay()))f.day=firstDay();const sl=slotsFor(f.day);if(!sl.includes(f.slot))f.slot=sl[0]}
 function addWork(d,n){const x=new Date(d);while(n>0){x.setDate(x.getDate()+1);if(x.getDay()!==0)n--}return x}
 function etaRange(m){const now=new Date(),late=now.getHours()*60+now.getMinutes()>=cutMin()?1:0,[a,b]=m==="balkan"?[3,5]:[1,3];
   return `${fmtShort(addWork(now,a+late))} – ${fmtShort(addWork(now,b+late))}`}
@@ -2118,14 +2146,15 @@ function route(opts){
   const h=(location.hash||"#home").slice(1);
   let html,cur="",title="",tab="";
   clearInterval(timer);
+  if(h!=="shop"&&!h.startsWith("c-")&&!(opts&&opts.keepQ)&&S.q){S.q="";qIn.value=""}
   if(h==="shop"){html=vList();cur="shop";tab="shop";title=S.q.trim()?t("searchFor",{q:S.q.trim()}):t("allP")}
   else if(h.startsWith("pr-")){const pp=prodById(h);html=vProduct(h);cur=pp?pp.cat:"";tab="shop";title=pp?pnm(pp):t("nf")}
   else if(h.startsWith("c-")&&OCC.includes(h.slice(2))){if(!opts||!opts.keepQ){S.q="";qIn.value=""}html=vList(h.slice(2));cur=h.slice(2);tab="shop";title=L().cOcc[cur]}
   else if(h.startsWith("b-")){html=vBuilder(h.slice(2));cur="make";tab=h==="b-new"?"make":"shop";title=S.b?(S.b.tpl?L().tpl[S.b.tpl]:t("bT")):t("nf")}
   else if(h==="cart"){html=vCart();title=t("cart");tab="cart"}
-  else if(h==="gate"){if(!S.cart.length){location.replace("#cart");return}if(S.user){location.replace("#checkout");return}html=vGate("checkout");title=t("gateT");tab="cart"}
-  else if(h==="checkout"){if(!S.cart.length){location.replace("#cart");return}if(!S.user&&!S.guest){location.replace("#gate");return}html=vCheckout();title=t("whereT");tab="cart"}
-  else if(h==="verify"){if(!S.code){location.replace(S.otpFor==="login"?"#account":"#checkout");return}html=vVerify();title=t("verT");tab=S.otpFor==="login"?"acc":"cart"}
+  else if(h==="gate"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(S.user){location.replace("#checkout");return}html=vGate("checkout");title=t("gateT");tab="cart"}
+  else if(h==="checkout"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(!S.user&&!S.guest){location.replace("#gate");return}html=vCheckout();title=t("whereT");tab="cart"}
+  else if(h==="verify"){if(!S.code){location.replace(S.order&&S.otpFor!=="login"?"#home":S.otpFor==="login"?"#account":"#checkout");return}html=vVerify();title=t("verT");tab=S.otpFor==="login"?"acc":"cart"}
   else if(h==="done"){if(!S.order){location.replace("#home");return}html=vDone();title=t("ordNo")}
   else if(h==="account"){html=vAccount();title=t("account");tab="acc"}
   else if(h==="favorites"){html=vFav();title=t("fav");tab="acc"}
@@ -2204,14 +2233,14 @@ function toggleFav(id){
   if(location.hash==="#favorites"&&on)route({keepFocus:true});
 }
 function placeOrder(){
-  const f=S.form,s=sub(),sh=shipCost(s),m=method();
+  const f=S.form,s=sub(),sh=shipCost(s),m=method();if(m==="wolt")fixWolt(f);
   S.order={no:"KS-"+String(Date.now()).slice(-6),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
     country:f.country,city:f.city,addr:f.addr,method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i)})),ship:sh,total:s+sh,status:"pending",lang:S.lang};
   S.orders.push(S.order);pushEv("new",S.order.no);
   {const n=needs(S.cart);for(const k in n)for(const id in n[k]){const before=stk(k,id),after=Math.max(0,before-n[k][id]);STK[k][id]=after;
     if(before>LOWSTOCK&&after<=LOWSTOCK||after===0&&before>0)pushEv("low","",{kind:k,id,qty:after,name:k==="prod"?pnm(prodById(id)):k==="tray"?T.sq.cTray[id]:T.sq.cItem[id]})}saveStock()}
   if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
-  S.cart=[];S.code="";S.guest=false;save();updCount();go("#done");
+  S.cart=[];S.code="";S.guest=false;save();updCount();location.replace("#done");
 }
 
 /* ================= Olaylar ================= */
@@ -2237,16 +2266,16 @@ const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add(
   if(e.target.closest("#vtog")){S.v3d=!S.v3d;store.set("v3d",S.v3d);bRefresh(true);document.getElementById("vtog")?.focus();return}
   if(S.b){const b=S.b,c=b.cfg;
     const refocus=sel=>{bRefresh(true);app.querySelector(sel)?.focus()};
-    const tr=e.target.closest("[data-tray]");if(tr){const k=tr.dataset.tray;if(k!==c.tray){const old=c.slots;c.tray=k;c.slots=Array(TRAYS[k].slots).fill(null).map((_,i)=>old[i]||null);b.sel=Math.min(b.sel,TRAYS[k].slots-1)}refocus(`[data-tray="${k}"]`);return}
+    const tr=e.target.closest("[data-tray]");if(tr){const k=tr.dataset.tray;if(k!==c.tray){const old=c.slots,mem=b.mem||[],n=TRAYS[k].slots;b.mem=Array.from({length:Math.max(mem.length,old.length)},(_,i)=>i<old.length?old[i]:mem[i]||null);c.tray=k;c.slots=Array(n).fill(null).map((_,i)=>b.mem[i]||null);const em=c.slots.findIndex(x=>!x);b.sel=em>=0?em:Math.min(b.sel,n-1)}refocus(`[data-tray="${k}"]`);return}
     const sp=e.target.closest("[data-slot]");if(sp){b.sel=+sp.dataset.slot;refocus(`[data-sel="${b.sel}"]`);return}
     const sb=e.target.closest("[data-sel]");if(sb){b.sel=+sb.dataset.sel;refocus(`[data-sel="${b.sel}"]`);return}
     const it=e.target.closest("[data-item]");if(it){c.slots[b.sel]=it.dataset.item;const nx=c.slots.findIndex((x,i)=>!x&&i>b.sel),nx2=nx<0?c.slots.findIndex(x=>!x):nx;const was=b.sel;if(nx2>=0)b.sel=nx2;bRefresh(true);app.querySelector(`[data-item="${it.dataset.item}"]`)?.focus();
       const live=document.getElementById("bLive");if(live)live.textContent=`${t("slot",{n:was+1})}: ${L().cItem[it.dataset.item]}`;return}
     const rb=e.target.closest("[data-rib]");if(rb){c.rib=rb.dataset.rib;refocus(`[data-rib="${c.rib}"]`);return}
-    const tg=e.target.closest("[data-tag]");if(tg){c.tag=tg.dataset.tag;refocus(`[data-tag="${CSS.escape(c.tag)}"]`);return}
+    const tg=e.target.closest("[data-tag]");if(tg){c.tag=tg.dataset.tag;b.lastTag=c.tag;refocus(`[data-tag="${CSS.escape(c.tag)}"]`);return}
     const bq=e.target.closest("[data-bq]");if(bq){const d=+bq.dataset.bq,nq=bQ()+d;if(d>0){const x=lack([...S.cart,{cfg:c,qty:nq}]);if(x){toast(t("noStock",{x}));return}}b.q=Math.max(1,Math.min(nq,bRoom()));const inBar=!!bq.closest(".bbar"),inMini=!!bq.closest(".bmini");bRefresh(true);app.querySelector(`${inBar?".bbar ":inMini?".bmini ":"#bfoot "}[data-bq="${d}"]:not([disabled])`)?.focus();return}
     const ab=e.target.closest("#bAdd,#bAdd2,#bAdd3");if(ab){if(c.slots.some(x=>!x))return;
-      if(b.edit>=0){S.cart[b.edit].cfg=clone(c);save();toast(t("updated"),t("view"),"#cart");S.bKey="";go("#cart");return}
+      if(b.edit>=0){const x=lack(S.cart.map((it,j)=>j===b.edit?{...it,cfg:c}:it));if(x){toast(t("noStock",{x}));return}S.cart[b.edit].cfg=clone(c);save();toast(t("updated"),t("view"),"#cart");S.bKey="";go("#cart");return}
       const q=bQ(),id=ab.id;if(addCfg(b.tpl,c,q)){b.q=1;bRefresh(true);const nb=document.getElementById(id);if(nb){const old=nb.innerHTML;nb.classList.add("ok");nb.innerHTML=`${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,17,' stroke-width="2.4"')} ${t("addedS")}`;nb.focus();setTimeout(()=>{if(nb.isConnected){nb.classList.remove("ok");nb.innerHTML=old}},1600)}
         const live=document.getElementById("bLive");if(live)live.textContent=`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")} × ${q}`}return}
   }
@@ -2276,12 +2305,12 @@ document.addEventListener("change",e=>{
     if(id==="phonePre"||id==="rPhonePre"){return}
   }
 });
-qIn.addEventListener("input",()=>{S.q=qIn.value;if(location.hash.slice(1)!=="shop")history.replaceState(null,"","#shop");route({keepFocus:true,keepQ:true})});
+qIn.addEventListener("input",()=>{S.q=qIn.value;if(location.hash.slice(1)!=="shop")history.pushState(null,"","#shop");route({keepFocus:true,keepQ:true})});
 const clearBad=el=>{const f=el.closest(".fld");if(f&&f.classList.contains("bad")){f.classList.remove("bad");el.removeAttribute("aria-invalid")}};
 const markBad=bad=>{let fb=null;for(const k in bad){const box=document.getElementById("f-"+k),el=document.getElementById(k);if(!box||!el)continue;box.classList.toggle("bad",bad[k]);if(bad[k])el.setAttribute("aria-invalid","true");else el.removeAttribute("aria-invalid");if(bad[k]&&!fb)fb=k}if(fb)document.getElementById(fb).focus();return !fb};
 document.addEventListener("input",e=>{
   const id=e.target.id;
-  if(S.b&&id==="bTag"){const v=e.target.value.slice(0,TAGMAX);S.b.cfg.tag=v||"Faleminderit";document.getElementById("h-bTag").textContent=t("chars",{n:v.length,m:TAGMAX});
+  if(S.b&&id==="bTag"){const v=e.target.value.slice(0,TAGMAX);S.b.cfg.tag=v||S.b.lastTag||TAGS[0]||"";document.getElementById("h-bTag").textContent=t("chars",{n:v.length,m:TAGMAX});
     document.querySelectorAll("[data-tag]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tag===S.b.cfg.tag&&!v?"true":"false"));bRefresh(false);return}
   if(S.b&&id==="bMsg"){S.b.cfg.msg=e.target.value.slice(0,MSGMAX);document.getElementById("h-bMsg").textContent=t("chars",{n:S.b.cfg.msg.length,m:MSGMAX});return}
   if(e.target.closest("#co")){readForm();clearBad(e.target)}

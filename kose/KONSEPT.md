@@ -60,3 +60,13 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
 6. **Sırbistan'a gönderim:** Kosova–Sırbistan arasında gümrük ve ticaret kısıtlamaları zaman zaman değişiyor; kurye ve gıda belgeleri ayrıca teyit edilmeli. Sırbistan'ın para birimi dinar (RSD).
 7. **Gerçek panel için:** sunucu ve veritabanı; girişin sunucuda doğrulanması (prototipteki tarayıcı içi şifre, sayfa kodu herkese açık olduğu için gerçek güvenlik sağlamaz), roller (sahip, sipariş personeli), telefona anlık bildirim (push/WhatsApp), WhatsApp ve kurye entegrasyonları.
 9. **Fiyatlar ve kargo ücretleri prototipte örnek:** tepsi 10–24 €, bölme 3–5,50 €, çiçek 2,50 €, Wolt 2,50 €, kurye 2 € (30 € üstü bedava), Balkan 6 €.
+
+## Rakip analizi ve hata taraması sonrası eklenenler (08.12.2026)
+
+- **WhatsApp:** her sayfada (sepet/ödeme hariç) yüzen "Bize yazın" düğmesi; ürün sayfasında "WhatsApp'tan sor" ve "Paylaş"; yardım sayfasında toplu/organizasyon siparişi bölümü. Numara panelde Marka → Telefon/WhatsApp alanından gelir.
+- **Teslim tarihi:** ürün ve tepsi sayfasında "bugün Wolt ile" ya da son saat geçtiyse "yarın Wolt ile"; kurye ve Balkan seçeneklerinde tahmini tarih aralığı. Son sipariş saati panelde Marka → İletişim'den ayarlanır (varsayılan 18:00). Saat geçince ödeme ekranında "en kısa sürede" ve geçmiş saat dilimleri çıkmaz.
+- **Sipariş takibi:** #track sayfası (sipariş no + telefonun son 4 hanesi); hesap sayfasında "Tekrar sipariş ver".
+- **Koşul sayfaları:** #terms, #privacy, #returns: taslak metin, işletme ve hukukçu tarafından kontrol edilmeli.
+- **Ürün bilgileri:** panelde ağırlık, raf ömrü ve alerjenler (alerjen satırı yalnızca "kontrol edildi" işaretliyse görünür). Tepsilerde alerjen satırı bölme içeriklerinden otomatik çıkar.
+- **Kart mesajı önerileri** vesileye göre 4 dilde.
+- **Bekleyen (gerçek veri gerekir):** gerçek yorumlar, ürün başına birden çok fotoğraf, hediye gönderenin önden ödemesi (havale), bayram takvimi.
