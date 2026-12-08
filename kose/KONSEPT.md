@@ -70,3 +70,4 @@ Referanslar: `arastirma/referans/tepsi-dikdortgen-altin.jpg`, `arastirma/referan
 - **Ürün bilgileri:** panelde ağırlık, raf ömrü ve alerjenler (alerjen satırı yalnızca "kontrol edildi" işaretliyse görünür). Tepsilerde alerjen satırı bölme içeriklerinden otomatik çıkar.
 - **Kart mesajı önerileri** vesileye göre 4 dilde.
 - **Bekleyen (gerçek veri gerekir):** gerçek yorumlar, ürün başına birden çok fotoğraf, hediye gönderenin önden ödemesi (havale), bayram takvimi.
+- **Panelde otomatik çeviri (08.12.2026):** ürün, hazır tepsi ve kategori adlarını tek bir dilde yazmak yeterli. Boş diller kaydederken MyMemory ücretsiz çeviri servisiyle doldurulur (sarı arka planla işaretlenir); "Boş dilleri çevir" ile önceden görülebilir. Servise ulaşılamazsa boş diller yazılan metinle doldurulur. Sırpça çeviri Latin harflere çevrilir. Günlük ücretsiz kota sınırlıdır; gerçek sistemde ücretli bir çeviri API'si (DeepL/Google) ya da Claude kullanılabilir.
