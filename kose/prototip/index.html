@@ -831,6 +831,44 @@ textarea:focus{border-color:var(--brand)}
 .cs-a.cs-all{background:var(--ice)}.cs-a.cs-all svg{width:26px;height:26px;color:var(--brand)}
 .csheet>.btn{margin:4px 16px 0;width:calc(100% - 32px);display:flex;justify-content:center;gap:8px}
 @media (prefers-reduced-motion:reduce){.csheet[open]{animation:none}}
+/* WhatsApp, takip, koşullar, alerjen */
+.wafab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:50;display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 20px 0 16px;border-radius:99px;background:#1f7a4d;color:#fff;text-decoration:none;font-weight:600;font-size:.92rem;box-shadow:0 12px 28px -12px rgba(20,60,40,.6)}
+.wafab:hover{background:#17663f}
+.wafab:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+body.nofab .wafab{display:none}
+@media (max-width:640px){.wafab{width:52px;height:52px;padding:0;justify-content:center;right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px))}.wafab span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.sharerow{display:flex;gap:10px;flex-wrap:wrap}
+.sharerow .btn{display:inline-flex;align-items:center;gap:8px}
+.sharerow svg{width:18px;height:18px}
+.alrow{font-size:.86rem;color:var(--muted);margin-top:12px;line-height:1.5}
+.alrow b{color:var(--ink)}
+.alrow span{display:block;font-size:.8rem}
+.pfacts{display:grid;gap:10px}
+.pfacts h2{font-size:1.1rem}
+.pfacts dl{display:grid;gap:0;margin:0;border-top:1px solid var(--line)}
+.pfacts dl>div{display:grid;grid-template-columns:minmax(110px,30%) 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.pfacts dt{color:var(--muted)}
+.pfacts dd{margin:0}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.sugs .cnt{width:100%;font-size:.84rem}
+.sug{border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 12px;font:inherit;font-size:.86rem;text-align:left;cursor:pointer;color:var(--ink);max-width:100%;min-height:44px}
+.sug:hover{border-color:var(--brand)}
+.trkf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,180px) auto;gap:12px;align-items:end;margin:8px 0 16px}
+@media (max-width:640px){.trkf{grid-template-columns:1fr}}
+.trk-r{margin:8px 0 16px}
+.trk-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tline{list-style:none;margin:16px 0;padding:0;display:grid;gap:0}
+.tline li{position:relative;padding:0 0 18px 30px;color:var(--muted);font-size:.94rem}
+.tline li>span{position:absolute;left:0;top:2px;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.tline li:not(:last-child)::after{content:"";position:absolute;left:7px;top:20px;bottom:2px;width:2px;background:var(--line)}
+.tline li.done{color:var(--ink)}.tline li.done>span{background:var(--brand);border-color:var(--brand)}
+.tline li.done::after{background:var(--brand)}
+.tline li.now{color:var(--ink);font-weight:600}.tline li.now>span{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)}
+.polL{display:grid;gap:12px;padding-left:22px;max-width:70ch;line-height:1.6}
+.pol .chips{margin:4px 0 8px}
+.bulk{margin-top:16px;display:grid;gap:10px;justify-items:start}
+.bulk .btn,.help>p .btn,.trk>.btn{display:inline-flex;align-items:center;gap:8px}
+.ord-a{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -869,6 +907,7 @@ textarea:focus{border-color:var(--brand)}
 <footer>
   <div class="in">
     <div class="fgrid" id="foot"></div>
+    <a class="wafab" id="wafab" target="_blank" rel="noopener"></a>
     <div class="fbot"><span>© 2026 Urime · Prishtinë, Kosovë</span><span id="footProto"></span></div>
   </div>
 </footer>
@@ -1078,6 +1117,76 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  waMsg:"Zdravo {n}! Tvoja Urime porudžbina ({no}):\n{items}\nDostava: {d}\nAdresa: {a}\nUkupno: {t} (plaćanje pouzećem)\n\nDa li je sve u redu?",
  waYes:"Da, potvrđujem",waNo:"Želim izmenu",waOk:"Hvala! Porudžbina {no} je potvrđena i priprema se.",waChg:"U redu. Pozvaćemo te u roku od 15 minuta da izmenimo porudžbinu.",
  stP:"Čeka potvrdu",stX:"Pozvaćemo te",waFrom:"Urime · poslovni nalog"});
+/* ================= Ek metinler: WhatsApp, teslim tarihi, takip, koşullar, alerjenler ================= */
+[["sq",{
+ etaL:"Arrin",woltToday:"Sot me Wolt në Prishtinë dhe Ferizaj, nëse porosit brenda {x}",woltBy:"Sot me Wolt në Prishtinë dhe Ferizaj për porosi deri në {x}",woltTom:"Porosit tani, me Wolt nesër në Prishtinë dhe Ferizaj",hm:"{h} orë {m} min",mOnly:"{m} min",
+ waAsk:"Pyet në WhatsApp",waAskMsg:"Përshëndetje! Kam një pyetje për: {p}",waHi:"Përshëndetje Urime! Kam një pyetje.",waChat:"Na shkruaj në WhatsApp",share:"Ndaje",
+ trackT:"Gjurmo porosinë",trackS:"Shkruaj numrin e porosisë dhe 4 shifrat e fundit të telefonit.",trackNo:"Numri i porosisë",trackPh:"4 shifrat e fundit të telefonit",trackB:"Gjurmo",
+ trackErr:"Nuk e gjetëm këtë porosi. Kontrollo numrin ose na shkruaj në WhatsApp.",trackDemo:"Prototip: gjurmohen vetëm porositë e bëra në këtë shfletues.",
+ tl:["Porosia u mor","U konfirmua në WhatsApp","Në përgatitje","Në rrugë","U dorëzua"],
+ again:"Porosit përsëri",againOk:"Artikujt u shtuan në shportë",
+ msgSug:"Ide për mesazhin",
+ sug:{fejese:["Urime për fejesën! Ju uroj një jetë të lumtur së bashku.","Ky fillim i ëmbël qoftë nisja e një jete të bukur bashkë."],bajram:["Bajrami juaj qoftë i bekuar! Tryeza plot e shtëpia me gëzim.","Ju urojmë juve dhe familjes një Bajram të gëzuar."],ditelindje:["Gëzuar ditëlindjen! Ky vit qoftë i ëmbël si kjo tabaka.","Për shumë vjet, me dashuri."],lindje:["Mirë se erdhe në jetë, i vogël! Urime gjithë familjes.","Urime për bebin! Ju urojmë shëndet e lumturi."],faleminderit:["Faleminderit nga zemra.","Një falënderim i vogël e i ëmbël për gjithçka."],_:["Me dashuri dhe urimet më të mira.","Diçka e ëmbël, vetëm për ty."]},
+ alT:"Alergjenë",alHas:"Përmban: {x}.",alNone:"Pa alergjenë kryesorë në përbërje.",alTrace:"Përgatitet në një kuzhinë ku përdoren fruta me lëvozhgë dhe qumësht; mund të ketë gjurmë.",
+ al:{nuts:"fruta me lëvozhgë",milk:"qumësht",gluten:"gluten",soy:"soje",eggs:"vezë",sesame:"susam"},
+ infoT:"Informacione",wT:"Pesha",keepT:"Afati i ruajtjes",keepV:"{n} ditë",
+ bulkT:"Porosi për ngjarje dhe firma",bulkS:"Për fejesa, dasma dhe dhurata Bajrami për kolegët përgatisim 10 e më shumë tabaka ose kuti me të njëjtin dizajn. Na shkruaj sasinë dhe datën.",bulkMsg:"Përshëndetje! Dua një porosi për ngjarje. Sasia: ___, data: ___.",
+ polDraft:"Tekst draft: do të rishikohet nga biznesi para publikimit.",
+ pol:{terms:["Çmimet janë në euro dhe përfshijnë TVSH-në. Dërgesa shfaqet veçmas para se të porositësh.","Paguan me para në dorë kur të vjen porosia. E fillojmë përgatitjen vetëm pasi ta konfirmosh porosinë në WhatsApp.","Tabakatë përgatiten me dorë ditën e dërgesës. Nëse mbaron ndonjë artikull, të telefonojmë para se ta zëvendësojmë me diçka me vlerë të njëjtë.","Dërgesa: me Wolt të njëjtën ditë në Prishtinë dhe Ferizaj; me korrier 1–3 ditë pune në Kosovë dhe 3–5 ditë pune në Shqipëri, Maqedoninë e Veriut, Mal të Zi dhe Serbi.","Për ndryshim ose anulim, na shkruaj në WhatsApp para se të fillojmë përgatitjen."],
+  privacy:["Kërkojmë vetëm atë që na duhet për dërgesën: emrin, telefonin, adresën dhe, për dhurata, emrin e telefonin e marrësit.","Këto të dhëna i përdorim për ta konfirmuar porosinë në WhatsApp ose SMS dhe për ta dërguar. Adresën dhe telefonin ia japim vetëm korrierit ose Wolt-it.","Nuk i shesim të dhënat dhe nuk dërgojmë reklama pa pëlqimin tënd.","Për t'i parë ose fshirë të dhënat, na shkruaj në WhatsApp ose me email."],
+  returns:["Tabakatë dhe ëmbëlsirat janë ushqim dhe shpesh të personalizuara, ndaj nuk kthehen pasi dorëzohen, përveç rasteve më poshtë.","Nëse porosia arrin e dëmtuar ose e gabuar, na dërgo një foto në WhatsApp brenda 24 orëve. Ta zëvendësojmë ose ta kthejmë paranë.","Mund ta anulosh falas deri sa të fillojmë përgatitjen (zakonisht në mëngjesin e ditës së dërgesës)."]}
+}],["en",{
+ etaL:"Arrives",woltToday:"Today with Wolt in Prishtina and Ferizaj if you order within {x}",woltBy:"Today with Wolt in Prishtina and Ferizaj for orders by {x}",woltTom:"Order now for Wolt delivery tomorrow in Prishtina and Ferizaj",hm:"{h} h {m} min",mOnly:"{m} min",
+ waAsk:"Ask on WhatsApp",waAskMsg:"Hello! I have a question about: {p}",waHi:"Hello Urime! I have a question.",waChat:"Chat with us on WhatsApp",share:"Share",
+ trackT:"Track your order",trackS:"Enter your order number and the last 4 digits of your phone.",trackNo:"Order number",trackPh:"Last 4 digits of your phone",trackB:"Track",
+ trackErr:"We couldn't find that order. Check the number or message us on WhatsApp.",trackDemo:"Prototype: only orders placed in this browser can be tracked.",
+ tl:["Order received","Confirmed on WhatsApp","Being prepared","On the way","Delivered"],
+ again:"Order again",againOk:"Items added to your cart",
+ msgSug:"Message ideas",
+ sug:{fejese:["Congratulations on your engagement! Wishing you a lifetime of happiness together.","May this sweet beginning lead to a beautiful life together."],bajram:["Happy Eid! May your table always be full and your home full of joy.","Wishing you and your family a blessed Eid."],ditelindje:["Happy birthday! May this year be as sweet as this tray.","Many happy returns, with love."],lindje:["Welcome to the world, little one! Congratulations to the whole family.","Congratulations on your new baby! Wishing you health and happiness."],faleminderit:["Thank you from the bottom of our hearts.","A small, sweet thank-you for everything."],_:["With love and best wishes.","Something sweet, just for you."]},
+ alT:"Allergens",alHas:"Contains: {x}.",alNone:"No major allergens in the ingredients.",alTrace:"Prepared in a kitchen that handles nuts and milk; may contain traces.",
+ al:{nuts:"nuts",milk:"milk",gluten:"gluten",soy:"soy",eggs:"eggs",sesame:"sesame"},
+ infoT:"Product info",wT:"Weight",keepT:"Shelf life",keepV:"{n} days",
+ bulkT:"Event and corporate orders",bulkS:"For engagements, weddings and Eid gifts for colleagues we prepare 10 or more trays or boxes in the same design. Tell us how many and the date.",bulkMsg:"Hello! I'd like an event order. Quantity: ___, date: ___.",
+ polDraft:"Draft text: to be reviewed by the business before launch.",
+ pol:{terms:["Prices are in euros and include VAT. Delivery is shown separately before you order.","You pay in cash on delivery. We start preparing an order only after you confirm it on WhatsApp.","Trays are prepared by hand on the delivery day. If an item runs out, we call you before replacing it with something of equal value.","Delivery: Wolt the same day in Prishtina and Ferizaj; courier 1–3 working days in Kosovo and 3–5 working days to Albania, North Macedonia, Montenegro and Serbia.","To change or cancel, message us on WhatsApp before we start preparing the order."],
+  privacy:["We ask only for what we need to deliver: your name, phone and address and, for gifts, the recipient's name and phone.","We use this data to confirm the order on WhatsApp or SMS and to deliver it. We share the address and phone only with the courier or Wolt.","We don't sell your data or send advertising without your consent.","To see or delete your data, message us on WhatsApp or by email."],
+  returns:["Trays and sweets are food and often personalised, so they can't be returned once delivered, except as below.","If your order arrives damaged or wrong, send us a photo on WhatsApp within 24 hours. We replace it or refund you.","You can cancel free of charge until we start preparing the order (usually on the morning of the delivery day)."]}
+}],["tr",{
+ etaL:"Teslim",woltToday:"Priştine ve Ferizaj'a bugün Wolt ile: {x} içinde sipariş ver",woltBy:"Priştine ve Ferizaj'a bugün Wolt ile, son sipariş saati {x}",woltTom:"Şimdi sipariş ver, yarın Wolt ile Priştine ve Ferizaj'da",hm:"{h} sa {m} dk",mOnly:"{m} dk",
+ waAsk:"WhatsApp'tan sor",waAskMsg:"Merhaba! Şu ürün hakkında bir sorum var: {p}",waHi:"Merhaba Urime! Bir sorum var.",waChat:"WhatsApp'tan bize yaz",share:"Paylaş",
+ trackT:"Siparişimi takip et",trackS:"Sipariş numaranı ve telefonunun son 4 hanesini yaz.",trackNo:"Sipariş numarası",trackPh:"Telefonun son 4 hanesi",trackB:"Takip et",
+ trackErr:"Bu siparişi bulamadık. Numarayı kontrol et ya da WhatsApp'tan yaz.",trackDemo:"Prototip: yalnızca bu tarayıcıda verilen siparişler takip edilebilir.",
+ tl:["Sipariş alındı","WhatsApp'ta onaylandı","Hazırlanıyor","Yolda","Teslim edildi"],
+ again:"Tekrar sipariş ver",againOk:"Ürünler sepete eklendi",
+ msgSug:"Mesaj önerileri",
+ sug:{fejese:["Nişanınız kutlu olsun! Bir ömür boyu mutluluklar dilerim.","Bu tatlı başlangıç güzel bir hayatın ilk adımı olsun."],bajram:["Bayramınız mübarek olsun! Sofranız bereketli, eviniz neşeli olsun.","Size ve ailenize nice güzel bayramlar."],ditelindje:["İyi ki doğdun! Bu yıl bu tepsi kadar tatlı geçsin.","Nice mutlu yıllara, sevgiyle."],lindje:["Hoş geldin minik! Tüm aileyi tebrik ederiz.","Bebeğiniz sağlıkla, mutlulukla büyüsün."],faleminderit:["Her şey için yürekten teşekkürler.","Küçük, tatlı bir teşekkür."],_:["Sevgiyle ve en iyi dileklerle.","Sadece senin için tatlı bir şey."]},
+ alT:"Alerjenler",alHas:"İçerir: {x}.",alNone:"İçeriğinde başlıca alerjen yok.",alTrace:"Kuruyemiş ve süt kullanılan bir mutfakta hazırlanır; eser miktarda içerebilir.",
+ al:{nuts:"kuruyemiş",milk:"süt",gluten:"gluten",soy:"soya",eggs:"yumurta",sesame:"susam"},
+ infoT:"Ürün bilgileri",wT:"Ağırlık",keepT:"Raf ömrü",keepV:"{n} gün",
+ bulkT:"Organizasyon ve kurumsal sipariş",bulkS:"Nişan, düğün ve çalışanlara bayram hediyesi için aynı tasarımda 10 ve üzeri tepsi veya kutu hazırlıyoruz. Adedi ve tarihi yazman yeterli.",bulkMsg:"Merhaba! Organizasyon siparişi vermek istiyorum. Adet: ___, tarih: ___.",
+ polDraft:"Taslak metin: yayından önce işletme tarafından gözden geçirilecek.",
+ pol:{terms:["Fiyatlar euro cinsindendir ve KDV dahildir. Teslimat ücreti sipariş vermeden önce ayrıca gösterilir.","Ödemeyi kapıda nakit yaparsın. Siparişi WhatsApp'ta onayladıktan sonra hazırlamaya başlarız.","Tepsiler teslimat günü elde hazırlanır. Bir ürün biterse, aynı değerde başka bir ürünle değiştirmeden önce seni ararız.","Teslimat: Priştine ve Ferizaj'da aynı gün Wolt ile; kuryeyle Kosova'da 1–3 iş günü, Arnavutluk, Kuzey Makedonya, Karadağ ve Sırbistan'a 3–5 iş günü.","Değişiklik veya iptal için hazırlığa başlamadan önce WhatsApp'tan yaz."],
+  privacy:["Yalnızca teslimat için gerekenleri isteriz: adın, telefonun, adresin ve hediyelerde alıcının adı ile telefonu.","Bu bilgileri siparişi WhatsApp veya SMS ile onaylamak ve teslim etmek için kullanırız. Adres ve telefonu yalnızca kuryeyle ya da Wolt ile paylaşırız.","Bilgilerini satmayız, iznin olmadan reklam göndermeyiz.","Bilgilerini görmek veya sildirmek için WhatsApp'tan ya da e-postayla yaz."],
+  returns:["Tepsiler ve tatlılar gıda ürünüdür ve çoğu zaman kişiye özeldir; aşağıdaki durumlar dışında teslimattan sonra iade alınmaz.","Sipariş hasarlı ya da yanlış gelirse 24 saat içinde WhatsApp'tan fotoğrafını gönder. Yenisini göndeririz ya da paranı iade ederiz.","Hazırlığa başlayana kadar (genellikle teslimat günü sabahı) ücretsiz iptal edebilirsin."]}
+}],["sr",{
+ etaL:"Stiže",woltToday:"Danas uz Wolt u Prištini i Uroševcu ako naručiš u roku od {x}",woltBy:"Danas uz Wolt u Prištini i Uroševcu za porudžbine do {x}",woltTom:"Naruči sada, sutra uz Wolt u Prištini i Uroševcu",hm:"{h} h {m} min",mOnly:"{m} min",
+ waAsk:"Pitaj na WhatsApp-u",waAskMsg:"Zdravo! Imam pitanje o: {p}",waHi:"Zdravo Urime! Imam pitanje.",waChat:"Piši nam na WhatsApp",share:"Podeli",
+ trackT:"Prati porudžbinu",trackS:"Unesi broj porudžbine i poslednje 4 cifre telefona.",trackNo:"Broj porudžbine",trackPh:"Poslednje 4 cifre telefona",trackB:"Prati",
+ trackErr:"Nismo pronašli tu porudžbinu. Proveri broj ili nam piši na WhatsApp.",trackDemo:"Prototip: mogu se pratiti samo porudžbine iz ovog pregledača.",
+ tl:["Porudžbina primljena","Potvrđena na WhatsApp-u","U pripremi","Na putu","Isporučena"],
+ again:"Poruči ponovo",againOk:"Artikli su dodati u korpu",
+ msgSug:"Ideje za poruku",
+ sug:{fejese:["Čestitamo na veridbi! Želimo vam ceo život sreće zajedno.","Neka ovaj slatki početak bude početak lepog zajedničkog života."],bajram:["Srećan Bajram! Neka vam trpeza uvek bude puna, a dom radostan.","Vama i vašoj porodici želimo blagoslovljen Bajram."],ditelindje:["Srećan rođendan! Neka ova godina bude slatka kao ovaj poslužavnik.","Mnogo sreće, s ljubavlju."],lindje:["Dobrodošla, mala bebo! Čestitke celoj porodici.","Čestitamo na prinovi! Želimo zdravlje i sreću."],faleminderit:["Hvala vam od srca.","Malo, slatko hvala za sve."],_:["S ljubavlju i najlepšim željama.","Nešto slatko, samo za tebe."]},
+ alT:"Alergeni",alHas:"Sadrži: {x}.",alNone:"Bez glavnih alergena u sastavu.",alTrace:"Priprema se u kuhinji u kojoj se koriste orašasti plodovi i mleko; može sadržati tragove.",
+ al:{nuts:"orašaste plodove",milk:"mleko",gluten:"gluten",soy:"soju",eggs:"jaja",sesame:"susam"},
+ infoT:"Informacije",wT:"Težina",keepT:"Rok trajanja",keepV:"{n} dana",
+ bulkT:"Porudžbine za proslave i firme",bulkS:"Za veridbe, venčanja i bajramske poklone za kolege pripremamo 10 i više poslužavnika ili kutija u istom dizajnu. Napiši koliko i za koji datum.",bulkMsg:"Zdravo! Želim porudžbinu za proslavu. Količina: ___, datum: ___.",
+ polDraft:"Nacrt teksta: firma će ga pregledati pre objave.",
+ pol:{terms:["Cene su u evrima i uključuju PDV. Dostava se prikazuje posebno pre nego što naručiš.","Plaćaš gotovinom pri preuzimanju. Porudžbinu počinjemo da pripremamo tek kad je potvrdiš na WhatsApp-u.","Poslužavnici se ručno pripremaju na dan dostave. Ako nešto ponestane, zovemo te pre nego što ga zamenimo nečim iste vrednosti.","Dostava: Wolt istog dana u Prištini i Uroševcu; kurirom 1–3 radna dana na Kosovu i 3–5 radnih dana do Albanije, Severne Makedonije, Crne Gore i Srbije.","Za izmenu ili otkazivanje piši nam na WhatsApp pre nego što počnemo pripremu."],
+  privacy:["Tražimo samo ono što nam treba za dostavu: ime, telefon, adresu i, za poklone, ime i telefon primaoca.","Ove podatke koristimo da potvrdimo porudžbinu preko WhatsApp-a ili SMS-a i da je isporučimo. Adresu i telefon delimo samo sa kurirom ili Wolt-om.","Ne prodajemo tvoje podatke i ne šaljemo reklame bez tvoje saglasnosti.","Da vidiš ili obrišeš svoje podatke, piši nam na WhatsApp ili mejlom."],
+  returns:["Poslužavnici i slatkiši su hrana i često personalizovani, pa se posle isporuke ne vraćaju, osim u slučajevima ispod.","Ako porudžbina stigne oštećena ili pogrešna, pošalji nam fotografiju na WhatsApp u roku od 24 sata. Zamenićemo je ili vratiti novac.","Možeš besplatno da otkažeš dok ne počnemo pripremu (obično ujutru na dan dostave)."]}
+}]].forEach(([l,o])=>Object.assign(T[l],o));
 /* ================= Katalog ================= */
 let TRAYS={rect9:{slots:9,base:24,size:"40 × 30 cm"},round7:{slots:7,base:18,size:"Ø 36 cm"},round4:{slots:4,base:10,size:"Ø 26 cm"}};
 let ITEMS={sarma:5.5,rose:3.5,plain:3,coco:4,apricot:3.5,dates:3.5,choco:4.5,pist:5,almond:4,walnut:4,hazel:3.5,fig:3.5};
@@ -1136,16 +1245,16 @@ let PROD=[
  {id:"pr-lule",cat:"kutite",price:9.5,old:0,pop:64,icon:"flower",on:true,
   n:{sq:"Buqetë me lule të thata",en:"Dried flower bouquet",tr:"Kuru çiçek buketi",sr:"Buket suvog cveća"},
   d:{sq:"Gjipsofila e thatë e lidhur me shirit, shoqëruese e bukur për çdo tabaka.",en:"Dried gypsophila tied with ribbon, a lovely companion to any tray.",tr:"Kurdeleyle bağlanmış kuru cipsofil; her tepsiye yakışır.",sr:"Suva gipsofila vezana mašnom, lep dodatak svakom poslužavniku."}},
- {id:"pr-hurci-beyaz",cat:"embelsira",price:5.5,old:0,pop:82,nw:1,icon:"box",on:true,img:"img/hurci-beyaz.webp",
+ {id:"pr-hurci-beyaz",cat:"embelsira",price:5.5,old:0,pop:82,nw:1,icon:"box",on:true,w:"250 g",img:"img/hurci-beyaz.webp",
   n:{sq:"Hurci hurma me çokollatë të bardhë 250 g",en:"Hurci white chocolate dates 250 g",tr:"Hurci beyaz çikolatalı hurma 250 g",sr:"Hurci urme u beloj čokoladi 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë të bardhë. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in white chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, beyaz çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u beloj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
- {id:"pr-hurci-bitter",cat:"embelsira",price:5.5,old:0,pop:86,nw:1,icon:"box",on:true,img:"img/hurci-bitter.webp",
+ {id:"pr-hurci-bitter",cat:"embelsira",price:5.5,old:0,pop:86,nw:1,icon:"box",on:true,w:"250 g",img:"img/hurci-bitter.webp",
   n:{sq:"Hurci hurma me çokollatë bitter 250 g",en:"Hurci dark chocolate dates 250 g",tr:"Hurci bitter çikolatalı hurma 250 g",sr:"Hurci urme u crnoj čokoladi 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë të zezë (bitter). Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in dark chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, bitter çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u crnoj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
- {id:"pr-hurci-frambuaz",cat:"embelsira",price:5.5,old:0,pop:78,nw:1,icon:"box",on:true,img:"img/hurci-frambuaz.webp",
+ {id:"pr-hurci-frambuaz",cat:"embelsira",price:5.5,old:0,pop:78,nw:1,icon:"box",on:true,w:"250 g",img:"img/hurci-frambuaz.webp",
   n:{sq:"Hurci hurma me çokollatë mjedre 250 g",en:"Hurci raspberry chocolate dates 250 g",tr:"Hurci frambuaz çikolatalı hurma 250 g",sr:"Hurci urme u čokoladi s malinom 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë me shije mjedre. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in raspberry-flavoured chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, frambuaz aromalı çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u čokoladi s ukusom maline. Pojedinačno pakovane, idealne za poslužavnik i goste."}},
- {id:"pr-hurci-sutlu",cat:"embelsira",price:5.5,old:0,pop:90,nw:1,icon:"box",on:true,img:"img/hurci-sutlu.webp",
+ {id:"pr-hurci-sutlu",cat:"embelsira",price:5.5,old:0,pop:90,nw:1,icon:"box",on:true,w:"250 g",img:"img/hurci-sutlu.webp",
   n:{sq:"Hurci hurma me çokollatë qumështi 250 g",en:"Hurci milk chocolate dates 250 g",tr:"Hurci sütlü çikolatalı hurma 250 g",sr:"Hurci urme u mlečnoj čokoladi 250 g"},
   d:{sq:"Hurma me bajame brenda, të veshura me çokollatë qumështi. Të paketuara një nga një, ideale për tabaka dhe për mysafirë.",en:"Almond-filled dates coated in milk chocolate. Individually wrapped, ideal for trays and guests.",tr:"İçi bademli, sütlü çikolata kaplı hurma. Tek tek paketli; tepsiye ve misafire çok yakışır.",sr:"Urme punjene bademom, prelivene u mlečnoj čokoladi. Pojedinačno pakovane, idealne za poslužavnik i goste."}}
 ];
@@ -1162,7 +1271,7 @@ Object.assign(T.tr,{stS:"Yolda",stD:"Teslim edildi",stR:"Teslim alınmadı",stK:
 Object.assign(T.sr,{stS:"Na putu",stD:"Isporučeno",stR:"Nije preuzeto",stK:"Otkazano",blockedMsg:"Za ovaj broj ne možemo da primimo porudžbinu pouzećem. Piši nam na WhatsApp: {p}.",admin:"Admin panel"});
 const LANGS=["sq","en","tr","sr"];
 const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
-let BRAND={name:"Urime",color:"#6e1a2a",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@urime.example",hours:"09:00–21:00",soonFlowers:true,card:true};
+let BRAND={name:"Urime",color:"#6e1a2a",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@urime.example",hours:"09:00–21:00",soonFlowers:true,card:true,cutoff:"18:00"};
 let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
 (function applyCfg(){
   const ls=k=>{try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):null}catch(e){return null}};
@@ -1398,10 +1507,12 @@ function vProduct(id){
       <div class="buyrow">${room?`<div class="step" role="group" aria-label="${t("qty")}"><button data-pq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-pq="1" aria-label="+" ${q>=room?"disabled":""}>+</button></div>`:""}
         <button class="btn p" id="pAdd"${room?"":" disabled"}>${room?t("add"):t("out")}</button></div>
       ${pdesc(p)?`<div style="display:grid;gap:8px"><h2 style="font-size:1.1rem">${t("descT")}</h2><p style="color:var(--muted);max-width:60ch">${esc(pdesc(p))}</p></div>`:""}
+      ${prodInfo(p)}
       <ul class="trow">
-        <li>${iBolt}<span><b>${t("iDelT")}</b>${t("iDel1")} ${t("iDel2")}</span></li>
+        <li>${iBolt}<span><b>${t("iDelT")}</b>${woltLine()}. ${t("courier")}: ${etaRange("courier")}.</span></li>
         <li>${iCash}<span><b>${t("iCod")}</b>${t("iCodS")}</span></li>
         <li>${iWa}<span>${t("waConf")}</span></li></ul>
+      ${shareRow(pnm(p))}
     </div></div>
   ${rel.length?`<section style="margin-top:56px" aria-labelledby="h-relp"><div class="sh"><h2 id="h-relp">${t("moreT")}</h2></div><div class="grid">${rel.map(pcard).join("")}</div></section>`:""}
   </div>`;
@@ -1502,9 +1613,9 @@ function vBuilder(key){
       <div class="bmini"><div><span class="cb-l">${t("total")}</span><b id="bminiT">${eur(p.total*(b.edit>=0?1:bQ()))}</b><span class="stock" id="bminiL">${left?t("fillLeft",{n:left}):""}</span></div>${bStep()}<button class="btn p" id="bAdd3"${left||(b.edit<0&&!bRoom())?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button>${bNote()}</div>
       ${tp&&tp.img?`<figure class="breal"><img src="${tp.img}" alt="${esc(nm)}" loading="lazy"><figcaption>${t("realT")}</figcaption></figure>`:""}
       <ul class="trow">
-        <li>${iBolt}<span><b>${t("iDelT")}</b>${t("iDel1")}</span></li>
+        <li>${iBolt}<span><b>${t("iDelT")}</b>${woltLine()}.</span></li>
         <li>${iCash}<span><b>${t("iCod")}</b>${t("iCodS")}</span></li>
-        <li>${iWa}<span>${t("waConf")}</span></li></ul></div>
+        <li>${iWa}<span>${t("waConf")}</span></li></ul>${tp?shareRow(nm):""}</div>
     <div class="bctl">
       <div class="bhead"><h1>${esc(nm)}</h1>${tp?rate(tp.id):""}<p class="cnt">${tp?t("bTpl"):t("heroS")}</p>
         <div class="price"><b id="bprice">${eur(p.total)}</b>${tp?favBtn(tp.id,nm,"favb lg"):""}</div></div>
@@ -1512,7 +1623,7 @@ function vBuilder(key){
         <div class="trays" role="radiogroup" aria-labelledby="bs1">${Object.keys(TRAYS).filter(trayOn).map(k=>`<button role="radio" aria-checked="${c.tray===k}" data-tray="${k}" class="trayopt">${traySVG({tray:k,slots:Array(TRAYS[k].slots).fill(null),rib:c.rib,fl:false,tag:""},{label:""})}<b>${L().cTray[k]}</b><span>${TRAYS[k].size} · ${TRAYS[k].slots} ${t("per")}</span><span class="from">${eur(TRAYS[k].base)}</span></button>`).join("")}</div></section>
       <section class="bsec" aria-labelledby="bs2"><h2 id="bs2"><span class="n">2</span>${t("b2")}</h2><p class="cnt">${t("b2s")}</p>
         <div class="slotlist" role="radiogroup" aria-label="${esc(t("b2"))}">${c.slots.map((k,i)=>`<button role="radio" aria-checked="${b.sel===i}" data-sel="${i}" class="slotbtn${k?"":" empty"}"><span class="sn">${i+1}</span>${k?L().cItem[k]:t("empty")}</button>`).join("")}</div>
-        <div class="itemgrid" role="group" aria-label="${esc(t("slot",{n:b.sel+1}))}">${Object.keys(ITEMS).filter(itemOn).map(k=>`<button data-item="${k}" aria-pressed="${c.slots[b.sel]===k}" class="itembtn"><span class="sw-im">${swatch(k)}</span><span class="in">${L().cItem[k]}</span><span class="ip">${eur(ITEMS[k])}</span></button>`).join("")}</div></section>
+        <div class="itemgrid" role="group" aria-label="${esc(t("slot",{n:b.sel+1}))}">${Object.keys(ITEMS).filter(itemOn).map(k=>`<button data-item="${k}" aria-pressed="${c.slots[b.sel]===k}" class="itembtn"><span class="sw-im">${swatch(k)}</span><span class="in">${L().cItem[k]}</span><span class="ip">${eur(ITEMS[k])}</span></button>`).join("")}</div>${alRow(cfgAl(c))}</section>
       <section class="bsec" aria-labelledby="bs3"><h2 id="bs3"><span class="n">3</span>${t("b3")}</h2>
         <div class="ribs" role="radiogroup" aria-label="${esc(t("ribbon"))}">${Object.keys(RIB).map(k=>`<button role="radio" aria-checked="${c.rib===k}" data-rib="${k}"><i style="background:${RIB[k]}" aria-hidden="true"></i>${L().cRib[k]}</button>`).join("")}</div>
         <label class="check"><input type="checkbox" id="bFl"${c.fl?" checked":""}><span>${t("flowers")}</span><b>+${eur(FLOWER)}</b></label></section>
@@ -1520,7 +1631,7 @@ function vBuilder(key){
         <div class="tags" role="radiogroup" aria-labelledby="bs4">${TAGS.map(x=>`<button role="radio" aria-checked="${c.tag===x}" data-tag="${esc(x)}" lang="${x==="Afiyet olsun"?"tr":x==="Thank you"?"en":"sq"}">${esc(x)}</button>`).join("")}</div>
         ${fld("bTag",t("custom"),`<input id="bTag" maxlength="${TAGMAX}" placeholder="${esc(t("customP"))}" value="${presetTag?"":esc(c.tag)}" aria-describedby="h-bTag">`,t("chars",{n:presetTag?0:c.tag.length,m:TAGMAX}),"",true)}</section>
       <section class="bsec" aria-labelledby="bs5"><h2 id="bs5"><span class="n">5</span>${t("b5")}</h2>
-        ${fld("bMsg",t("card"),`<textarea id="bMsg" rows="3" maxlength="${MSGMAX}" placeholder="${esc(t("msgP"))}" aria-describedby="h-bMsg">${esc(c.msg||"")}</textarea>`,t("chars",{n:msgLen,m:MSGMAX}),"",true)}</section>
+        ${fld("bMsg",t("card"),`<textarea id="bMsg" rows="3" maxlength="${MSGMAX}" placeholder="${esc(t("msgP"))}" aria-describedby="h-bMsg">${esc(c.msg||"")}</textarea>`,t("chars",{n:msgLen,m:MSGMAX}),"",true)}${sugBox(tp?tp.occ:"")}</section>
       <p id="bLive" class="sr" aria-live="polite"></p>
       <div id="bfoot">${bFooter()}</div>
     </div>
@@ -1629,8 +1740,8 @@ function vCheckout(){
     ${fld("addr",t("address"),`<input id="addr" autocomplete="street-address" required placeholder="${esc(t("addressP"))}" value="${esc(f.addr)}" aria-describedby="e-addr">`,"",t("errAddr"))}
     <div class="fld"><span class="lbl" id="lbl-m">${t("howDel")}</span><div class="opts" role="radiogroup" aria-labelledby="lbl-m">
       ${inWolt?`<label class="opt${m==="wolt"?" on":""}"><input type="radio" name="m" value="wolt"${m==="wolt"?" checked":""}><span class="oi">${iBolt}</span><span><b>${t("wolt")}</b><span>${t("woltS")}</span></span><b class="op">${eur(FEE.wolt)}</b></label>`:""}
-      ${xk?`<label class="opt${m==="courier"?" on":""}"><input type="radio" name="m" value="courier"${m==="courier"?" checked":""}><span class="oi">${iTruck}</span><span><b>${t("courier")}</b><span>${t("courierS")}</span></span><b class="op">${s>=FREE?t("free"):eur(FEE.courier)}</b></label>`
-          :`<label class="opt on"><input type="radio" name="m" value="balkan" checked><span class="oi">${iTruck}</span><span><b>${t("balkan")}</b><span>${t("balkanS")}</span></span><b class="op">${eur(FEE.balkan)}</b></label>`}
+      ${xk?`<label class="opt${m==="courier"?" on":""}"><input type="radio" name="m" value="courier"${m==="courier"?" checked":""}><span class="oi">${iTruck}</span><span><b>${t("courier")}</b><span>${t("courierS")} · ${t("etaL")} ${etaRange("courier")}</span></span><b class="op">${s>=FREE?t("free"):eur(FEE.courier)}</b></label>`
+          :`<label class="opt on"><input type="radio" name="m" value="balkan" checked><span class="oi">${iTruck}</span><span><b>${t("balkan")}</b><span>${t("balkanS")} · ${t("etaL")} ${etaRange("balkan")}</span></span><b class="op">${eur(FEE.balkan)}</b></label>`}
     </div></div>
     ${m==="wolt"?`<div class="fld"><span class="lbl" id="lbl-w">${t("when")}</span><div class="whens" role="radiogroup" aria-labelledby="lbl-w">
       <button type="button" role="radio" aria-checked="${f.when==="asap"}" data-when="asap"><b>${t("asap")}</b><span>${t("asapS")}</span></button>
@@ -1694,7 +1805,7 @@ function vDone(){
       <section aria-labelledby="h-items"><h2 id="h-items">${t("summary")}</h2>${orderMini(o.items)}
         <div class="row" style="margin-top:12px"><span>${t("ship")}</span><span${o.ship?"":' class="good"'}>${o.ship?eur(o.ship):t("free")}</span></div><div class="row t"><span>${t("total")}</span><span>${eur(o.total)}</span></div></section>
     </div>
-    <div class="center" style="padding-top:0"><a class="btn p" href="#home">${t("home")}</a></div></div>`;
+    <div class="center" style="padding-top:0;display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><a class="btn p" href="#home">${t("home")}</a><a class="btn g" href="#track" data-trk="${o.no}">${t("trackT")}</a></div></div>`;
 }
 function vAccount(){
   const u=S.user; if(!u) return vGate("account");
@@ -1703,7 +1814,7 @@ function vAccount(){
     <div class="acc-h"><div><h1>${u.name?t("hi",{n:esc(u.name.split(/\s+/)[0])}):t("hiAnon")}</h1><p class="cnt">${esc(u.phone)} · <span class="good">${t("verified")}</span></p></div>
       <button class="btn g" type="button" data-logout>${t("logout")}</button></div>
     <section class="panel" aria-labelledby="h-ord"><h2 id="h-ord">${t("myOrders")}</h2>
-      ${mine.length?mine.slice().reverse().map(o=>`<div class="ord"><b>${o.no}</b>${stPill(o)}<span class="cnt">${fmtDate(new Date(o.at))} · ${tn("items",o.items.reduce((a,i)=>a+i.qty,0))}${o.gift?" · "+esc(o.rName):""}</span><b style="justify-self:end;font-variant-numeric:tabular-nums">${eur(o.total)}</b></div>`).join(""):`<p class="cnt">${t("noOrders")}</p>`}
+      ${mine.length?mine.slice().reverse().map(o=>`<div class="ord"><b>${o.no}</b>${stPill(o)}<span class="cnt">${fmtDate(new Date(o.at))} · ${tn("items",o.items.reduce((a,i)=>a+i.qty,0))}${o.gift?" · "+esc(o.rName):""}</span><b style="justify-self:end;font-variant-numeric:tabular-nums">${eur(o.total)}</b><span class="ord-a"><a class="linkbtn" href="#track" data-trk="${o.no}">${t("trackT")}</a><button class="btn g sm" type="button" data-again="${o.no}">${t("again")}</button></span></div>`).join(""):`<p class="cnt">${t("noOrders")}</p>`}
     </section>
     <div class="acc-2">
       <section class="panel" aria-labelledby="h-adr"><h2 id="h-adr">${t("addrT")}</h2>${u.addr?`<p>${esc(u.addr)}, ${esc(u.city)}, ${L().cCountry[u.country||"XK"]}</p>`:`<p class="cnt">${t("noAddr")}</p>`}</section>
@@ -1718,9 +1829,61 @@ function vFav(){
 function vHelp(){
   return `<div class="view"><div class="help"><h1>${t("helpT")}</h1><p class="note">${t("helpS")}</p>
     <div class="faq">${L().faq.map(([q,a],i)=>`<details${i===0?" open":""}><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
-    <div class="info" style="margin-top:8px"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div></div></div>`;
+    <section class="panel bulk" aria-labelledby="h-bulk"><h2 id="h-bulk">${t("bulkT")}</h2><p>${t("bulkS")}</p><a class="btn p" href="${waLink(t("bulkMsg"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a></section>
+    <div class="info" style="margin-top:8px"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div>
+    <p><a class="btn g" href="${waLink(t("waHi"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a> <a class="btn g" href="#track">${t("trackT")}</a></p></div></div>`;
 }
 
+/* ================= WhatsApp, teslim tarihi, takip, koşullar, alerjenler ================= */
+const waNum=()=>(BRAND.phone||"").replace(/\D/g,"");
+const waLink=txt=>`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
+const fmtShort=d=>fmtDate(d,true);
+const cutMin=()=>{const m=/^(\d{1,2}):(\d{2})/.exec(BRAND.cutoff||"18:00");return m?+m[1]*60+ +m[2]:18*60};
+function addWork(d,n){const x=new Date(d);while(n>0){x.setDate(x.getDate()+1);if(x.getDay()!==0)n--}return x}
+function etaRange(m){const now=new Date(),late=now.getHours()*60+now.getMinutes()>=cutMin()?1:0,[a,b]=m==="balkan"?[3,5]:[1,3];
+  return `${fmtShort(addWork(now,a+late))} – ${fmtShort(addWork(now,b+late))}`}
+function woltLine(){const now=new Date(),left=cutMin()-(now.getHours()*60+now.getMinutes());
+  if(left<=0)return t("woltTom");if(left>180)return t("woltBy",{x:BRAND.cutoff||"18:00"});const h=Math.floor(left/60),m=left%60;return t("woltToday",{x:h?t("hm",{h,m}):t("mOnly",{m})})}
+const ITEM_AL={sarma:["nuts"],pist:["nuts"],almond:["nuts"],walnut:["nuts"],hazel:["nuts"],choco:["milk"]};
+const AL_KEYS=["nuts","milk","gluten","soy","eggs","sesame"];
+function alText(keys){const k=AL_KEYS.filter(x=>keys.includes(x));return k.length?t("alHas",{x:k.map(x=>L().al[x]).join(", ")}):t("alNone")}
+const cfgAl=c=>[...new Set(c.slots.flatMap(k=>ITEM_AL[k]||[]))];
+function alRow(keys){return `<p class="alrow"><b>${t("alT")}:</b> ${alText(keys)} <span>${t("alTrace")}</span></p>`}
+function prodInfo(p){const rows=[];if(p.w)rows.push([t("wT"),esc(p.w)]);if(+p.keep)rows.push([t("keepT"),t("keepV",{n:+p.keep})]);if(Array.isArray(p.al))rows.push([t("alT"),alText(p.al)]);
+  return rows.length?`<div class="pfacts"><h2>${t("infoT")}</h2><dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>${Array.isArray(p.al)?`<p class="cnt">${t("alTrace")}</p>`:""}</div>`:""}
+function shareRow(name){
+  return `<div class="sharerow"><a class="btn g sm" href="${waLink(t("waAskMsg",{p:name}))}" target="_blank" rel="noopener">${iWa}${t("waAsk")}</a>
+    <a class="btn g sm" href="https://wa.me/?text=${encodeURIComponent(name+" – "+location.href)}" target="_blank" rel="noopener">${ic(`<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>`,18)}${t("share")}</a></div>`}
+function sugBox(occ){const L_=L().sug,list=(L_[occ]||L_._);
+  return `<div class="sugs" role="group" aria-label="${esc(t("msgSug"))}"><span class="cnt">${t("msgSug")}</span>${list.map(m=>`<button type="button" class="sug" data-sug="${esc(m)}">${esc(m)}</button>`).join("")}</div>`}
+function vTrack(){
+  const q=S.trk||{},o=q.no?S.orders.find(x=>x.no.toUpperCase()===q.no.toUpperCase().trim()&&(x.phone||"").replace(/\D/g,"").endsWith(q.ph)):null;
+  const order=["pending","confirmed","preparing","shipped","delivered"],st=o&&(o.status||"confirmed"),bad=st==="cancelled"||st==="refused"||st==="change",ix=o?Math.max(0,order.indexOf(st)):0;
+  return `<div class="view"><div class="help trk"><h1>${t("trackT")}</h1><p class="note">${t("trackS")}</p>
+    <form id="trkf" class="trkf" novalidate>
+      ${fld("tNo",t("trackNo"),`<input id="tNo" required autocomplete="off" value="${esc(q.no||"")}">`,"","")}
+      ${fld("tPh",t("trackPh"),`<input id="tPh" required inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" value="${esc(q.ph||"")}">`,"","")}
+      <button class="btn p" type="submit">${t("trackB")}</button></form>
+    ${q.no&&!o?`<p class="warn" role="alert">${t("trackErr")}</p>`:""}
+    ${o?`<section class="panel trk-r" aria-labelledby="h-trk"><div class="trk-h"><h2 id="h-trk">${o.no}</h2>${stPill(o)}</div><p class="cnt">${fmtDate(new Date(o.at))} · ${whenText(o)}</p>
+      ${bad?"":`<ol class="tline">${L().tl.map((x,i)=>`<li class="${i<ix?"done":i===ix?"now":""}"${i===ix?' aria-current="step"':""}><span aria-hidden="true"></span>${x}</li>`).join("")}</ol>`}
+      ${orderMini(o.items)}</section>`:""}
+    <p class="demo">${t("trackDemo")}</p>
+    <a class="btn g" href="${waLink(t("waHi"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a></div></div>`;
+}
+function vPolicy(sec){
+  const H={terms:L().fc[1],privacy:L().fc[2],returns:L().fl[2]};
+  return `<div class="view"><div class="help pol"><h1>${H[sec]}</h1><p class="note">${t("polDraft")}</p>
+    <div class="chips" role="group" aria-label="${esc(t("helpT"))}">${["terms","privacy","returns"].map(k=>`<a class="chip" href="#${k}"${k===sec?' aria-current="page"':""}>${H[k]}</a>`).join("")}</div>
+    <ol class="polL">${L().pol[sec].map(x=>`<li>${x}</li>`).join("")}</ol>
+    <div class="info"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div></div></div>`;
+}
+function reorder(no){const o=S.orders.find(x=>x.no===no);if(!o)return;let ok=0;
+  for(const i of o.items){const line=i.prod?{prod:i.prod,qty:i.qty}:{tpl:i.tpl||null,cfg:clone(i.cfg),qty:i.qty};
+    if(i.prod&&!prodVisible(prodById(i.prod)))continue;const x=lack([...S.cart,line]);if(x){toast(t("noStock",{x}));continue}
+    const ex=S.cart.find(c=>i.prod?c.prod===i.prod:(!c.prod&&c.tpl===line.tpl&&JSON.stringify(c.cfg)===JSON.stringify(line.cfg)));
+    if(ex)ex.qty=Math.min(10,ex.qty+line.qty);else S.cart.push(line);ok++}
+  if(ok){save();updCount();toast(t("againOk"),t("view"),"#cart")}}
 /* ================= 3D tepsi önizlemesi (Three.js r147, ihtiyaç olunca yüklenir) ================= */
 const K3=(()=>{
   const V="0.147.0",BASE=`https://cdn.jsdelivr.net/npm/three@${V}/`;
@@ -1967,10 +2130,13 @@ function route(opts){
   else if(h==="account"){html=vAccount();title=t("account");tab="acc"}
   else if(h==="favorites"){html=vFav();title=t("fav");tab="acc"}
   else if(h==="help"){html=vHelp();title=t("helpT")}
+  else if(h==="track"){html=vTrack();title=t("trackT")}
+  else if(h==="terms"||h==="privacy"||h==="returns"){html=vPolicy(h);title=h==="returns"?L().fl[2]:L().fc[h==="terms"?1:2]}
   else if(h===""||h==="home"){html=vHome();title="Urime";tab="home"}
   else {html=vNotFound();title=t("nf")}
   if(!h.startsWith("b-")){S.bKey="";S.b=null;K3.unmount()}
   app.innerHTML=html;
+  document.body.classList.toggle("nofab",/^(b-|cart|gate|checkout|verify|done)/.test(h));
   document.body.classList.toggle("has-cartbar",(h==="cart"&&S.cart.length>0)||(h.startsWith("b-")&&!!S.b));
   document.title=title==="Urime"?BRAND.name:title+" · "+BRAND.name;
   chrome(cur,tab);
@@ -2002,14 +2168,15 @@ function chrome(cur,tab){
   const nav=document.getElementById("catnav");nav.setAttribute("aria-label",t("occT"));
   nav.innerHTML=`<a class="mkl" href="#b-new"${cur==="make"?' aria-current="page"':""}>${iPlus}${t("heroB")}</a><a href="#shop"${cur==="shop"?' aria-current="page"':""}>${t("readyT")}</a>`+OCC.map(o=>`<a href="#c-${o}"${cur===o?' aria-current="page"':""}>${L().cOcc[o]}</a>`).join("")+`${BRAND.soonFlowers?`<span class="soonl">${t("flowersCat")} <small>${t("soon")}</small></span>`:""}`;
   catSheet(cur);
+  const fab=document.getElementById("wafab");fab.href=waLink(t("waHi"));fab.setAttribute("aria-label",t("waChat"));fab.innerHTML=`${ic(`<path d="M3.5 20.5l1.3-4.6A8.5 8.5 0 1 1 8 19.2z"/><path d="M9 8.6c.2-.6.6-.7 1-.7l.6.1.9 2.1c.1.3 0 .5-.2.7l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.2.5-.3.7-.2l2.1.9.1.6c0 .4-.2.9-.8 1.1-1.6.6-6.6-2.4-7.4-6.6z" fill="currentColor" stroke="none"/>`,26)}<span>${t("waChat")}</span>`;
   const tb=[["home","#home",iHome,t("tabHome")],["shop","#shop",iGrid,t("tabShop")],["make","#b-new",iPlus,t("tabMake")],["cart","#cart",ibag(22),t("cart")],["acc","#account",iUser,t("tabAcc")]];
   document.getElementById("tabbar").innerHTML=tb.map(([k,href,icn,lb])=>`<a href="${href}"${k==="shop"?' data-cs aria-haspopup="dialog"':""}${tab===k?' aria-current="page"':""}>${icn}<span>${lb}</span>${k==="cart"?`<span class="n" id="tabN"${count()?"":" hidden"}>${count()}</span>`:""}</a>`).join("");
   updCount();
   const L_=L();
   document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(26)}<span style="font-size:1.35rem">${esc(BRAND.name.toLowerCase())}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
    <nav aria-labelledby="fh5"><h2 id="fh5">${t("tabShop")}</h2><ul><li><a href="#shop">${t("allT")}</a></li>${OCC.map(o=>`<li><a href="#c-${o}">${L_.cOcc[o]}</a></li>`).join("")}</ul></nav>
-   <nav aria-labelledby="fh2"><h2 id="fh2">${t("f2")}</h2><ul>${L_.fl.map(x=>`<li><a href="#help">${x}</a></li>`).join("")}</ul></nav>
-   <nav aria-labelledby="fh3"><h2 id="fh3">${t("f3")}</h2><ul>${L_.fc.map(x=>`<li><a href="#help">${x}</a></li>`).join("")}</ul></nav>
+   <nav aria-labelledby="fh2"><h2 id="fh2">${t("f2")}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li></ul></nav>
+   <nav aria-labelledby="fh3"><h2 id="fh3">${t("f3")}</h2><ul>${L_.fc.map((x,i)=>`<li><a href="${["#help","#terms","#privacy"][i]||"#help"}">${x}</a></li>`).join("")}</ul></nav>
    <div><h2>${t("f4")}</h2><ul><li>${esc(BRAND.phone)}</li><li>${esc(BRAND.email)}</li><li>${esc(BRAND.hours)}</li><li><a href="admin.html">${t("admin")}</a></li></ul></div>`;
   applyBrand();
 }
@@ -2083,6 +2250,9 @@ const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add(
       const q=bQ(),id=ab.id;if(addCfg(b.tpl,c,q)){b.q=1;bRefresh(true);const nb=document.getElementById(id);if(nb){const old=nb.innerHTML;nb.classList.add("ok");nb.innerHTML=`${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,17,' stroke-width="2.4"')} ${t("addedS")}`;nb.focus();setTimeout(()=>{if(nb.isConnected){nb.classList.remove("ok");nb.innerHTML=old}},1600)}
         const live=document.getElementById("bLive");if(live)live.textContent=`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")} × ${q}`}return}
   }
+  const sg=e.target.closest("[data-sug]");if(sg&&S.b){const ta=document.getElementById("bMsg");if(ta){ta.value=sg.dataset.sug.slice(0,MSGMAX);ta.dispatchEvent(new Event("input",{bubbles:true}));ta.focus()}return}
+  const ag=e.target.closest("[data-again]");if(ag){reorder(ag.dataset.again);return}
+  const tk=e.target.closest("[data-trk]");if(tk){const o=S.orders.find(x=>x.no===tk.dataset.trk);S.trk={no:tk.dataset.trk,ph:o?(o.phone||"").replace(/\D/g,"").slice(-4):""}}
   const cq=e.target.closest("[data-cq]");if(cq){const ix=+cq.dataset.cq,it=S.cart[ix],d=+cq.dataset.d;if(d>0){const tmp=S.cart.map((x,j)=>j===ix?{...x,qty:x.qty+1}:x),x=lack(tmp);if(x){toast(t("noStock",{x}));return}}it.qty=Math.max(1,Math.min(10,it.qty+d));save();route({keepFocus:true});app.querySelector(`[data-cq="${ix}"][data-d="${cq.dataset.d}"]:not([disabled])`)?.focus();return}
   const rm=e.target.closest("[data-rm]");if(rm){S.cart.splice(+rm.dataset.rm,1);save();route({keepFocus:true});(app.querySelector("[data-rm]")||app.querySelector("h1"))?.focus();return}
   const wh=e.target.closest("[data-when]");if(wh){S.form.when=wh.dataset.when;route({keepFocus:true});app.querySelector(`[data-when="${S.form.when}"]`)?.focus();return}
@@ -2125,6 +2295,7 @@ document.addEventListener("paste",e=>{if(!/^o\d$/.test(e.target.id||""))return;c
 document.addEventListener("keydown",e=>{const m=/^o(\d)$/.exec(e.target.id||"");if(m&&e.key==="Backspace"&&!e.target.value&&+m[1]>0)document.getElementById("o"+(+m[1]-1)).focus()});
 document.addEventListener("submit",e=>{
   e.preventDefault();
+  if(e.target.id==="trkf"){S.trk={no:document.getElementById("tNo").value.trim(),ph:document.getElementById("tPh").value.replace(/\D/g,"").slice(-4)};route({keepFocus:true});(document.getElementById("h-trk")||document.querySelector(".trk .warn"))?.scrollIntoView({block:"nearest"});return}
   if(e.target.id==="co"){
     readForm();const f=S.form;
     const bad={name:f.name.split(/\s+/).filter(Boolean).length<2,phone:!S.user&&!okPhone(f.pre,f.phone),rName:f.gift&&f.rName.length<2,rPhone:f.gift&&!okPhone(f.rPre,f.rPhone),city:!f.city,addr:f.addr.length<5};
