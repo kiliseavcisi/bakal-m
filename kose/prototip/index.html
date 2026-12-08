@@ -637,6 +637,105 @@ textarea:focus{border-color:var(--brand)}
 .gal .main.prod-im .pimg.big{width:70%}
 .gal .main.prod-im img.pimg.big{width:78%;height:78%}
 .it .im img,.mini .im img{width:100%;height:100%;object-fit:contain}
+
+/* ================= Ana sayfa: sahne ================= */
+:root{--tone-0:#f4e3df;--tone-1:#f1e7d3;--tone-2:#e9ece2;--tone-3:#f6efe6;--wine-2:#4f111d;--champ:#ead7b0}
+.home{gap:72px}
+.hx{border-radius:28px;background:radial-gradient(120% 90% at 78% 42%,#8a2638 0%,var(--brand) 46%,var(--wine-2) 100%);color:#fff;overflow:hidden;position:relative;isolation:isolate}
+.hx-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-areas:"copy stage" "cta stage" "trust stage";column-gap:40px;padding:64px 56px 48px;align-items:center}
+.hx-copy{grid-area:copy;align-self:end}
+.hx h1{font-family:var(--f-display);font-size:clamp(2.4rem,5vw,4.3rem);line-height:1.02;letter-spacing:-.02em;font-weight:600;max-width:12ch;text-wrap:balance;color:#fff}
+.hx-copy p{margin-top:20px;font-size:1.08rem;line-height:1.6;max-width:42ch;color:#f3dfe2}
+.hx-cta{grid-area:cta;display:flex;gap:12px;flex-wrap:wrap;margin-top:30px;align-self:start}
+.hx-p{background:var(--champ);color:var(--wine-2);font-weight:600;gap:8px}
+.hx-p:hover{background:#f4e6c8}
+.hx-p svg{width:20px;height:20px}
+.hx-g{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.42)}
+.hx-g:hover{background:rgba(255,255,255,.1);border-color:#fff}
+.hx .btn:focus-visible,.hx button:focus-visible,.hx a:focus-visible{outline:2px solid var(--champ);outline-offset:3px}
+.hx-trust{grid-area:trust;list-style:none;margin:40px 0 0;padding:22px 0 0;border-top:1px solid rgba(255,255,255,.18);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;align-self:end}
+.hx-trust li{display:flex;gap:12px;align-items:flex-start;font-size:.84rem;line-height:1.4;color:#ecd3d7}
+.hx-trust svg{flex:none;width:20px;height:20px;color:var(--champ);margin-top:1px}
+.hx-trust b{display:block;color:#fff;font-weight:600;font-size:.9rem}
+.hx-stage{grid-area:stage;position:relative;display:grid;justify-items:center;gap:18px;padding-top:4px}
+.hx-stage::before{content:"";position:absolute;left:8%;right:8%;top:16%;bottom:14%;background:radial-gradient(closest-side,rgba(240,206,150,.34),rgba(240,206,150,0));z-index:-1}
+.hx-occ{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.12)}
+.hx-occ button{border:0;background:transparent;color:#f1dbde;font:inherit;font-size:.86rem;font-weight:500;padding:8px 14px;min-height:36px;border-radius:999px;cursor:pointer;transition:background-color .25s,color .25s}
+.hx-occ button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.hx-occ button[aria-pressed="true"]{background:var(--champ);color:var(--wine-2)}
+.hx-tray{width:min(100%,520px);aspect-ratio:400/420;position:relative}
+.hx-tray::after{content:"";position:absolute;left:12%;right:12%;bottom:1%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,4,8,.45),rgba(20,4,8,0));z-index:-1}
+.hx-tray svg{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 24px rgba(30,5,10,.35))}
+.hx-tray .sl{transform-box:fill-box;transform-origin:50% 50%;animation:hxIn .7s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*85ms + 120ms)}
+.hx-tray .bw{transform-box:fill-box;transform-origin:50% 0;animation:hxBow .8s cubic-bezier(.16,1,.3,1) both;animation-delay:.95s}
+@keyframes hxIn{from{opacity:0;transform:translateY(-14px) scale(.86)}}
+@keyframes hxBow{from{opacity:0;transform:translateY(-22px) scale(.9)}}
+.hx-tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 18px;width:min(100%,420px);padding:14px 18px;border-radius:16px;background:#fffaf3;color:var(--ink);text-decoration:none;box-shadow:0 14px 30px -12px rgba(25,4,9,.55);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.hx-tag:hover{transform:translateY(-2px)}
+.hx-tn{display:grid;min-width:0}.hx-tn b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hx-tn small{color:var(--muted);font-size:.8rem}
+.hx-pr{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.hx-go{grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:600;font-size:.86rem;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.hx-go svg{width:16px;height:16px;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.hx-tag:hover .hx-go svg{transform:translateX(4px)}
+.hx-photo{margin:0;width:100%;border-radius:20px;overflow:hidden}.hx-photo img{display:block;width:100%;height:auto}
+/* kategori mozaiği */
+.ob{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(168px,auto);gap:14px}
+.ob-t{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:16px 16px 14px;border-radius:20px;background:var(--tone);color:var(--ink);text-decoration:none;overflow:hidden;transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s}
+.ob-t:hover{transform:translateY(-3px);box-shadow:0 16px 30px -18px rgba(60,20,25,.45)}
+.ob-t:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.ob-t.big{grid-column:span 2;grid-row:span 2;padding:24px}
+.ob-art{display:grid;place-items:center;min-height:0}
+.ob-art svg,.ob-art img{width:100%;max-width:150px;height:auto;max-height:150px;object-fit:contain;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.ob-t.big .ob-art svg,.ob-t.big .ob-art img{max-width:340px;max-height:340px}
+.ob-t:hover .ob-art svg,.ob-t:hover .ob-art img{transform:scale(1.04) rotate(-1.5deg)}
+.ob-tx{display:grid;gap:1px;padding-right:34px}
+.ob-tx b{font-weight:600;font-size:.98rem;line-height:1.25}
+.ob-t.big .ob-tx b{font-family:var(--f-display);font-size:clamp(1.4rem,2.4vw,2rem);font-weight:600}
+.ob-tx small{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.ob-ar{position:absolute;right:14px;bottom:14px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.75);display:grid;place-items:center;color:var(--brand)}
+.ob-ar svg{width:16px;height:16px}
+.ob-t.big .ob-ar{width:40px;height:40px;right:22px;bottom:22px;background:var(--brand);color:#fff}
+/* nasıl çalışır */
+.hw ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;position:relative}
+.hw li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-content:start}
+.hw-art{grid-column:1/-1;display:grid;place-items:center;aspect-ratio:5/4;border-radius:20px;background:var(--ice-2);border:1px solid var(--line);margin-bottom:14px;padding:18px}
+.hw-art svg{width:auto;height:100%;max-width:100%}
+.hw-n{grid-row:span 2;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
+.hw li b{font-weight:600;font-size:1.02rem;align-self:center}
+.hw li>span:last-child{color:var(--muted);font-size:.92rem;line-height:1.5}
+/* kapanış */
+.end{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:center;gap:24px;padding:48px 56px;border-radius:28px;background:var(--tone-1);overflow:hidden}
+.end h2{font-family:var(--f-display);font-size:clamp(1.8rem,3.6vw,2.9rem);line-height:1.08;letter-spacing:-.02em;max-width:16ch;text-wrap:balance}
+.end p{color:var(--muted);margin:14px 0 24px;max-width:44ch;line-height:1.6}
+.end-art{display:grid;place-items:center}.end-art svg{width:100%;max-width:300px;height:auto;transform:rotate(-6deg);filter:drop-shadow(0 18px 24px rgba(60,25,20,.22))}
+@media (max-width:1100px){
+  .hx-in{padding:48px 36px 40px;column-gap:24px}
+  .ob{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:860px){
+  .hx-in{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "stage" "cta" "trust";padding:36px 22px 28px}
+  .hx-copy{align-self:start}
+  .hx-stage{margin-top:26px}
+  .hx-cta{margin-top:24px}.hx-cta .btn{flex:1 1 auto;justify-content:center}
+  .hx-trust{margin-top:28px}
+  .ob{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,auto)}
+  .ob-t.big{grid-column:1/-1;grid-row:auto}
+  .ob-t.big .ob-art svg{max-width:240px;max-height:240px}
+  .hw ol{grid-template-columns:minmax(0,1fr);gap:28px}
+  .hw-art{aspect-ratio:16/10}
+  .end{grid-template-columns:minmax(0,1fr);padding:32px 24px;text-align:left}
+  .end-art svg{max-width:200px}
+}
+@media (max-width:480px){
+  .hx{border-radius:22px;margin-inline:-6px}
+  .hx h1{font-size:clamp(2.1rem,10vw,2.6rem)}
+  .hx-occ{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:100%;scrollbar-width:none;border-radius:999px}
+  .hx-occ::-webkit-scrollbar{display:none}
+  .hx-occ button{padding:7px 12px;font-size:.84rem;flex:none}
+  .hx-trust{gap:14px 16px}.hx-trust li{font-size:.78rem}.hx-trust b{font-size:.84rem}
+  .ob{gap:10px}.ob-t{padding:14px}
+}
+@media (prefers-reduced-motion:reduce){.hx-tray .sl,.hx-tray .bw{animation:none}.ob-t,.ob-art svg,.hx-tag{transition:none}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -956,6 +1055,10 @@ let PROD=[
 ];
 const STOCK_DEF={tray:{rect9:15,round7:20,round4:25},item:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,40])),prod:{"pr-llokum":20,"pr-hurma":12,"pr-lule":6,"pr-hurci-beyaz":24,"pr-hurci-bitter":24,"pr-hurci-frambuaz":24,"pr-hurci-sutlu":24}};
 /* ================= Panel ayarları (admin.html ile ortak hafıza) ================= */
+Object.assign(T.sq,{custT:"Personalizoje",endT:"Gati për ta bërë dikë të lumtur?",endS:"Krijo tabakanë në pak minuta. Ne e përgatisim me dorë dhe e dërgojmë.",stageL:"Shembuj tabakash sipas rastit",giftsN:"{n} dhurata",giftN:"1 dhuratë"});
+Object.assign(T.en,{custT:"Customise",endT:"Ready to make someone's day?",endS:"Build your tray in a few minutes. We prepare it by hand and deliver it.",stageL:"Example trays by occasion",giftsN:"{n} gifts",giftN:"1 gift"});
+Object.assign(T.tr,{custT:"Kişiselleştir",endT:"Birini mutlu etmeye hazır mısın?",endS:"Tepsini birkaç dakikada oluştur. Biz elde hazırlar, teslim ederiz.",stageL:"Vesileye göre örnek tepsiler",giftsN:"{n} hediye",giftN:"1 hediye"});
+Object.assign(T.sr,{custT:"Prilagodi",endT:"Spreman da nekome ulepšaš dan?",endS:"Napravi poslužavnik za nekoliko minuta. Mi ga ručno pripremamo i dostavljamo.",stageL:"Primeri poslužavnika po prilici",giftsN:"{n} poklona",giftN:"1 poklon"});
 Object.assign(T.sq,{out:"E shitur"});Object.assign(T.en,{out:"Sold out"});Object.assign(T.tr,{out:"Tükendi"});Object.assign(T.sr,{out:"Rasprodato"});
 Object.assign(T.sq,{stS:"Në rrugë",stD:"U dorëzua",stR:"Nuk u pranua",stK:"Anuluar",blockedMsg:"Për këtë numër nuk mund të pranojmë porosi me pagesë në dorëzim. Na shkruaj në WhatsApp: {p}.",admin:"Paneli i administrimit"});
 Object.assign(T.en,{stS:"On the way",stD:"Delivered",stR:"Not accepted",stK:"Cancelled",blockedMsg:"We can't accept cash-on-delivery orders for this number. Message us on WhatsApp: {p}.",admin:"Admin panel"});
@@ -1098,7 +1201,7 @@ function traySVG(c,o){
   const slots=g.s.map((s,i)=>{const k=c.slots[i];
     const fill=k?`<g clip-path="url(#${id}k${i})">${pieces(k,s.b,(i+1)*977+IK.indexOf(k)*131)}</g>`:`<text x="${s.c[0].toFixed(0)}" y="${(s.c[1]+7).toFixed(0)}" text-anchor="middle" font-size="22" fill="#b9a98f">+</text>`;
     const tap=o.interactive?` data-slot="${i}" class="slotp" role="presentation"`:"";
-    return `<g${tap}><path d="${s.d}" fill="${k?"#efe3cc":"#f8f2e7"}" stroke="#d9c7a3"/>${fill}${sel===i?`<path d="${s.d}" fill="none" stroke="#6e1a2a" stroke-width="3.5" stroke-dasharray="7 5"/>`:""}</g>`}).join("");
+    return `<g${tap}${o.anim?` class="sl" style="--i:${i}"`:""}><path d="${s.d}" fill="${k?"#efe3cc":"#f8f2e7"}" stroke="#d9c7a3"/>${fill}${sel===i?`<path d="${s.d}" fill="none" stroke="#6e1a2a" stroke-width="3.5" stroke-dasharray="7 5"/>`:""}</g>`}).join("");
   const clips=g.s.map((s,i)=>`<clipPath id="${id}k${i}"><path d="${s.d}"/></clipPath>`).join("");
   const fl=c.fl?`<g stroke="#7a8c4e" stroke-width="1.3" fill="none">${[[-30,-62],[-14,-74],[4,-80],[20,-70],[34,-58],[-22,-46],[26,-44],[-4,-60],[12,-52]].map(([dx,dy])=>`<path d="M200 98 Q${200+dx*.4} ${98+dy*.5} ${200+dx} ${98+dy}"/>`).join("")}</g><g fill="#fffaf0" stroke="#e8dcc4" stroke-width=".6">${[[-30,-62],[-14,-74],[4,-80],[20,-70],[34,-58],[-22,-46],[26,-44],[-4,-60],[12,-52],[-36,-50],[38,-72],[-8,-84]].map(([dx,dy],j)=>`<circle cx="${200+dx}" cy="${98+dy}" r="${j%3?3.2:4}"/>`).join("")}</g>`:"";
   const bow=`<path d="M200 100C168 66 120 70 126 100C132 128 172 116 200 100Z" fill="${rib}"/><path d="M200 100C232 66 280 70 274 100C268 128 228 116 200 100Z" fill="${rib}"/>
@@ -1109,7 +1212,7 @@ function traySVG(c,o){
   return `<svg viewBox="0 0 400 420" ${o.cls?`class="${o.cls}"`:""} ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true" focusable="false"'} xmlns="http://www.w3.org/2000/svg">
    <defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d58b"/><stop offset=".45" stop-color="#c79a3c"/><stop offset=".7" stop-color="#e9c873"/><stop offset="1" stop-color="#a97c2b"/></linearGradient>
    <radialGradient id="${id}c" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3eaee"/></radialGradient>${clips}</defs>
-   ${base}${slots}<path d="M60 140 L150 120 L80 380 L40 370Z" fill="#fff" opacity=".07"/>${fl}${bow}${tg}</svg>`;
+   ${base}${slots}${g.shape==="rect"?`<path d="M60 140 L150 120 L80 380 L40 370Z" fill="#fff" opacity=".07"/>`:""}${o.bare?"":`<g class="bw">${fl}${bow}${tg}</g>`}</svg>`;
 }
 
 /* ================= İkonlar ================= */
@@ -1207,26 +1310,44 @@ function vProduct(id){
 function emptyState(icon,h,p,btn){return `<div class="view"><div class="center"><div class="okc soft">${icon}</div><h1>${h}</h1><p>${p}</p>${btn||""}</div></div>`}
 
 /* ================= Görünümler ================= */
+function heroTpls(){const seen=new Set(),out=[];OCC.forEach(o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.pop-a.pop)[0];if(tp&&!seen.has(tp.id)){seen.add(tp.id);out.push(tp)}});return out.slice(0,5)}
+function hxTag(tp){const nm=tplName(tp);return `<span class="hx-tn"><b>${esc(nm)}</b><small>${L().cOcc[tp.occ]} · ${L().cTray[tp.cfg.tray]}</small></span><b class="hx-pr">${eur(cfgPrice(tp.cfg))}</b><span class="hx-go">${t("custT")} ${iArrow}</span>`}
+function hxStage(){
+  const H=heroTpls();if(BRAND.hero)return `<figure class="hx-photo"><img src="${BRAND.hero}" alt="" fetchpriority="high"></figure>`;
+  if(!H.length)return `<div class="hx-tray">${traySVG({tray:"rect9",slots:Array(9).fill(null),rib:"bordo",fl:true,tag:"Urime"},{anim:1})}</div>`;
+  const tp=H[0];
+  return `<div class="hx-occ" role="group" aria-label="${esc(t("stageL"))}">${H.map((x,k)=>`<button type="button" data-hx="${x.id}" aria-pressed="${k===0}">${L().cOcc[x.occ]}</button>`).join("")}</div>
+    <div class="hx-tray" id="hxTray">${traySVG(tp.cfg,{anim:1,label:tplName(tp)})}</div>
+    <a class="hx-tag" id="hxTag" href="#b-${tp.id}">${hxTag(tp)}</a>`;
+}
+function hxShow(id,user){const tp=TPL.find(x=>x.id===id),tr=document.getElementById("hxTray"),tg=document.getElementById("hxTag");if(!tp||!tr)return;
+  if(user)HX.user=true;HX.cur=id;tr.innerHTML=traySVG(tp.cfg,{anim:1,label:tplName(tp)});tg.href="#b-"+tp.id;tg.innerHTML=hxTag(tp);
+  document.querySelectorAll("[data-hx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hx===id))}
+const HX={user:false,cur:"",hold:false};
+setInterval(()=>{if(HX.user||HX.hold||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const bs=[...document.querySelectorAll("[data-hx]")];if(bs.length<2)return;
+  const k=bs.findIndex(b=>b.getAttribute("aria-pressed")==="true");hxShow(bs[(k+1)%bs.length].dataset.hx)},5200);
 function vHome(){
+  HX.user=false;HX.hold=false;
   const ready=TPL.filter(tplVisible).sort((a,b)=>tplInStock(b)-tplInStock(a)||b.pop-a.pop).slice(0,4);
-  return `<div class="view">
-  <section class="hero"><div class="hgrid">
-    <div class="htext"><h1>${t("heroT")}</h1><p>${t("heroS")}</p>
-      <div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#shop">${t("heroB2")}</a></div></div>
-    <figure class="hphoto"><img src="${BRAND.hero||"img/tepsi-altin.jpg"}" alt="" width="1000" height="914" fetchpriority="high"></figure>
+  const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.pop-a.pop)[0],pr=!tp&&PROD.find(x=>x.cat===o&&prodVisible(x));return tp?traySVG(tp.cfg,{label:""}):pr?prodArt(pr):traySVG({tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""},{label:""})};
+  const occN=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
+  const sFill=TPL[0]?TPL[0].cfg:{tray:"rect9",slots:Array(9).fill("rose"),rib:"bordo",fl:true,tag:"Urime"};
+  return `<div class="view home">
+  <section class="hx" aria-labelledby="h-hero"><div class="hx-in">
+    <div class="hx-copy"><h1 id="h-hero">${t("heroT")}</h1><p>${t("heroS")}</p></div>
+    <div class="hx-stage">${hxStage()}</div>
+    <div class="hx-cta"><a class="btn hx-p" href="#b-new">${iPlus}${t("heroB")}</a><a class="btn hx-g" href="#shop">${t("heroB2")}</a></div>
+    <ul class="hx-trust" aria-label="${esc(t("iDelT"))}">
+      <li>${iBolt}<span><b>${t("tr1")}</b>${t("tr1s")}</span></li><li>${iCash}<span><b>${t("tr2")}</b>${t("tr2s")}</span></li>
+      <li>${iGift}<span><b>${t("tr3")}</b>${t("tr3s")}</span></li><li>${iHand}<span><b>${t("tr4")}</b>${t("tr4s")}</span></li></ul>
   </div></section>
-  <section class="trust" aria-label="${esc(t("iDelT"))}">
-    <div>${iBolt}<p><b>${t("tr1")}</b><span>${t("tr1s")}</span></p></div>
-    <div>${iCash}<p><b>${t("tr2")}</b><span>${t("tr2s")}</span></p></div>
-    <div>${iGift}<p><b>${t("tr3")}</b><span>${t("tr3s")}</span></p></div>
-    <div>${iHand}<p><b>${t("tr4")}</b><span>${t("tr4s")}</span></p></div>
-  </section>
-  <section aria-labelledby="h-occ"><div class="sh"><h2 id="h-occ">${t("occT")}</h2></div>
-    <div class="occs">${OCC.map(o=>{const tp=TPL.find(x=>x.occ===o&&tplVisible(x)),pr=!tp&&PROD.find(x=>x.cat===o&&prodVisible(x));const art=tp?traySVG(tp.cfg,{label:""}):pr?prodArt(pr):traySVG({tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""},{label:""});return `<a class="occ" href="#c-${o}"><span class="occ-im">${art}</span><span>${L().cOcc[o]}</span></a>`}).join("")}</div></section>
+  <section aria-labelledby="h-occ"><div class="sh"><h2 id="h-occ">${t("occT")}</h2><a href="#shop">${t("seeAll")} →</a></div>
+    <div class="ob">${OCC.map((o,k)=>`<a class="ob-t${k===0?" big":""}" href="#c-${o}" style="--tone:var(--tone-${k%4})"><span class="ob-art">${occArt(o)}</span><span class="ob-tx"><b>${L().cOcc[o]}</b><small>${occN(o)===1?t("giftN"):t("giftsN",{n:occN(o)})}</small></span><span class="ob-ar" aria-hidden="true">${iArrow}</span></a>`).join("")}</div></section>
   <section aria-labelledby="h-ready"><div class="sh"><div><h2 id="h-ready">${t("readyT")}</h2><p class="cnt">${t("readyS")}</p></div><a href="#shop">${t("seeAll")} →</a></div><div class="grid">${ready.map(card).join("")}</div></section>
+  <section class="hw" aria-labelledby="h-how"><div class="sh"><h2 id="h-how">${t("howT")}</h2></div>
+    <ol>${L().how.map(([a,b],k)=>`<li><span class="hw-art">${k===0?traySVG({...sFill,slots:sFill.slots.map(()=>null)},{bare:1}):k===1?traySVG(sFill,{bare:1}):traySVG(sFill,{})}</span><span class="hw-n">${k+1}</span><b>${a}</b><span>${b}</span></li>`).join("")}</ol></section>
   ${(()=>{const pr=PROD.filter(prodVisible).sort((a,b)=>prodInStock(b)-prodInStock(a)||(b.pop||0)-(a.pop||0)).slice(0,4);return pr.length?`<section aria-labelledby="h-more"><div class="sh"><div><h2 id="h-more">${t("moreT")}</h2><p class="cnt">${t("moreS")}</p></div><a href="#shop">${t("seeAll")} →</a></div><div class="grid">${pr.map(pcard).join("")}</div></section>`:""})()}
-  <section class="how" aria-labelledby="h-how"><div class="how-text"><h2 id="h-how">${t("howT")}</h2><ol>${L().how.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol><a class="btn p" href="#b-new">${t("heroB")}</a></div>
-    <figure class="how-photo"><img src="img/tepsi-kristal.jpg" alt="" width="1000" height="1000" loading="lazy"></figure></section>
+  <section class="end" aria-labelledby="h-end"><div class="end-tx"><h2 id="h-end">${t("endT")}</h2><p>${t("endS")}</p><a class="btn p" href="#b-new">${t("heroB")}</a></div><span class="end-art">${traySVG(TPL[2]?TPL[2].cfg:sFill,{})}</span></section>
   <section class="soon" aria-labelledby="h-soon"><div><h2 id="h-soon">${t("soonT")}</h2><p>${t("soonS")}</p></div>
     <ul><li>${iFlower}${t("flowersCat")}<span class="pill">${t("soon")}</span></li><li>${iShirt}${t("giftsCat")}<span class="pill">${t("soon")}</span></li></ul></section>
   </div>`;
@@ -1805,6 +1926,9 @@ function placeOrder(){
 }
 
 /* ================= Olaylar ================= */
+document.addEventListener("click",e=>{const hb=e.target.closest("[data-hx]");if(hb){hxShow(hb.dataset.hx,true);return}});
+document.addEventListener("pointerover",e=>{HX.hold=!!e.target.closest(".hx-stage")});
+document.addEventListener("focusin",e=>{HX.hold=!!e.target.closest(".hx-stage")});
 document.addEventListener("click",e=>{
   const chb=e.target.closest("[data-ch]");if(chb){S.form.ch=chb.dataset.ch;document.querySelectorAll("[data-ch]").forEach(x=>x.setAttribute("aria-checked",x.dataset.ch===S.form.ch));return}
   if(e.target.closest("#altch")){S.form.ch=S.form.ch==="sms"?"wa":"sms";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
