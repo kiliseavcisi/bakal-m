@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Playfair+Display:wght@600;700&family=Onest:wght@400;500;600&display=swap&subset=latin-ext,cyrillic">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:wght@500;600&family=Playfair+Display:wght@600;700&family=Onest:wght@400;500;600&display=swap&subset=latin-ext,cyrillic">
 <style>
 /* Layout: sol menü (bölümler) + içerik alanı. Operate modu: taranabilir tablolar, net durum etiketleri, marka rengi yalnızca aksiyonda. */
 :root{
@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
 .brandrow{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;text-decoration:none;color:var(--ink)}
 .brandrow svg{color:#4b4d2c;--logo-accent:#c39a4f}
-#bName{font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-weight:600;font-size:1.25rem;color:#4b4d2c}
+.brandrow b{font-family:"Great Vibes","Cormorant Garamond",cursive;font-weight:400;font-size:1.75rem;color:#556036;line-height:1.1}
 .brandrow b{font-family:var(--f-d);font-size:1.3rem}
 .brandrow small{display:block;font-size:.72rem;color:var(--muted);font-family:var(--f-b);font-weight:500}
 .nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;min-height:40px}
@@ -295,13 +295,32 @@ td[data-l="Durum"] select{min-width:190px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="kmark" viewBox="0 0 100 120"><path fill="var(--logo-accent,#c39a4f)" d="M45.5 31C44 21 31 13.5 2 15C13 27.5 30 33.5 45.5 31Z"/><path fill="var(--logo-accent,#c39a4f)" d="M54.5 31C56 21 69 13.5 98 15C87 27.5 70 33.5 54.5 31Z"/><path fill="currentColor" d="M40.5 29C44.5 34 46.8 39 47.4 45C48 52 48.2 58 48 64L47.2 102.5C46.8 108.5 43 112.2 37.5 115H62.5C57 112.2 53.2 108.5 52.8 102.5L52 64C51.8 58 52 52 52.6 45C53.2 39 55.5 34 59.5 29C55.8 31.5 52.6 35.5 50 41C47.4 35.5 44.2 31.5 40.5 29Z"/><path fill="var(--logo-accent,#c39a4f)" d="M50 43.5C52 47.6 54 50 54 53A4 4 0 0 1 46 53C46 50 48 47.6 50 43.5Z"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="kmark" viewBox="4 0 192 294">
+<defs>
+<linearGradient id="tl-eo" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#7f8a58"/><stop offset=".6" stop-color="#5f6b3e"/><stop offset="1" stop-color="#4c5631"/></linearGradient>
+<linearGradient id="tl-er" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#c9a24f"/><stop offset=".38" stop-color="#8f8a4c"/><stop offset=".7" stop-color="#5f6b3e"/><stop offset="1" stop-color="#4c5631"/></linearGradient>
+<linearGradient id="tl-eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3c57b"/><stop offset=".55" stop-color="#c39a4b"/><stop offset="1" stop-color="#9d7531"/></linearGradient>
+<radialGradient id="tl-ed" cx=".4" cy=".66" r=".7"><stop offset="0" stop-color="#f6e3a2"/><stop offset=".5" stop-color="#d4ad56"/><stop offset="1" stop-color="#9a7128"/></radialGradient>
+</defs>
+<path fill="url(#tl-eo)" d="M96 20C78 56 14 112 14 172C14 226 52 258 96 264C62 250 34 222 34 174C34 122 80 70 96 20Z"/>
+<path fill="url(#tl-er)" d="M100 4C116 46 186 106 186 172C186 226 148 258 104 264C138 250 166 222 166 174C166 116 118 62 100 4Z"/>
+<path fill="url(#tl-eo)" d="M95 42C86 62 72 84 62 110C80 90 92 70 95 42Z"/>
+<path fill="url(#tl-eg)" d="M84 92C62 122 46 152 46 188C46 212 54 230 66 244C60 226 58 208 59 190C61 154 72 124 84 92Z"/>
+<path fill="url(#tl-eo)" d="M124 116C143 138 154 164 154 192C154 212 150 227 143 240C144 218 142 198 138 178C134 156 129 136 124 116Z"/>
+<path fill="url(#tl-eg)" opacity=".9" d="M143 240C150 227 154 212 154 192C157 212 154 228 147 240Z"/>
+<path fill="url(#tl-eo)" d="M95 260C101.0 236.7 84.0 209.0 62 196C59.8 221.4 72.5 251.3 95 260Z"/><path fill="none" stroke="#cdd3a4" stroke-opacity=".55" stroke-width="1.2" d="M95 260Q80.2 227.1 63.7 199.2"/>
+<path fill="url(#tl-eo)" d="M105 260C125.1 252.1 137.2 225.0 136 202C116.2 213.8 100.4 238.9 105 260Z"/><path fill="none" stroke="#cdd3a4" stroke-opacity=".55" stroke-width="1.2" d="M105 260Q122.0 231.8 134.4 204.9"/>
+<path fill="url(#tl-ed)" stroke="#8d6624" stroke-width="1.8" d="M100 116C106 133 123 150 123 170A23 23 0 0 1 77 170C77 150 94 133 100 116Z"/>
+<path fill="none" stroke="#fff8e0" stroke-width="3.6" stroke-linecap="round" d="M88 160C85 170 87 180 94 186"/>
+<path fill="none" stroke="#fff8e0" stroke-width="2.2" stroke-linecap="round" opacity=".8" d="M107 186C112 183 116 178 117 172"/>
+<path fill="url(#tl-eg)" d="M92 262C97 265 103 265 108 262C104 270 102 278 100 290C98 278 96 270 92 262Z"/>
+</symbol></defs></svg>
 <main id="auth" class="auth" hidden></main>
 <div id="app" hidden>
 <nav class="mobnav" aria-label="Bölümler"><svg width="26" height="26" aria-hidden="true" style="color:#4b4d2c;--logo-accent:#c39a4f"><use href="#kmark"/></svg><label class="sr" for="mnav">Bölüm</label><select id="mnav"></select><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button><div class="langsw" role="group" aria-label="Panel dili"><button type="button" data-alang="tr">TR</button><button type="button" data-alang="sq">SQ</button></div><button type="button" class="btn g sm mlogout" data-act="logout" aria-label="Çıkış yap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></nav>
 <div class="shell">
   <aside class="side" aria-label="Yönetim menüsü">
-    <div class="sidetop"><a class="brandrow" href="#dash"><svg width="30" height="30" aria-hidden="true"><use href="#kmark"/></svg><span><b id="bName">Tuana's</b><small>Yönetim paneli</small></span></a><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button></div>
+    <div class="sidetop"><a class="brandrow" href="#dash"><svg width="26" height="40" aria-hidden="true"><use href="#kmark"/></svg><span><b id="bName">Tuana's</b><small>Yönetim paneli</small></span></a><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button></div>
     <nav class="nav" id="nav"></nav>
     <div class="foot"><div class="langsw" role="group" aria-label="Panel dili"><button type="button" data-alang="tr">TR</button><button type="button" data-alang="sq">SQ</button></div>
       <div class="userrow"><span id="uName" data-noi18n></span><button type="button" class="btn g sm" data-act="logout">Çıkış yap</button></div>
@@ -396,7 +415,7 @@ const langSw=()=>`<div class="langsw" role="group" aria-label="Panel dili"><butt
 const pwField=(id,label,ac)=>`<div class="f"><label for="${id}">${label}</label><div class="pw"><input type="password" id="${id}" autocomplete="${ac}" required minlength="8"><button type="button" class="btn g sm" data-pwshow="${id}" aria-pressed="false">Göster</button></div></div>`;
 function showAuth(mode,msg){
   const box=document.getElementById("auth");document.getElementById("app").hidden=true;box.hidden=false;
-  const head=`<div class="card-h"><a class="brandrow" href="#"><svg width="30" height="30" aria-hidden="true"><use href="#kmark"/></svg><span><b>${esc(E.brand().name)}</b><small>Yönetim paneli</small></span></a>${langSw()}</div>`;
+  const head=`<div class="card-h"><a class="brandrow" href="#"><svg width="26" height="40" aria-hidden="true"><use href="#kmark"/></svg><span><b>${esc(E.brand().name)}</b><small>Yönetim paneli</small></span></a>${langSw()}</div>`;
   const lock=get("adminLock",{n:0,until:0}),wait=Math.max(0,Math.ceil((lock.until-Date.now())/1000));
   if(!window.crypto||!crypto.subtle){box.innerHTML=`<div class="auth-card">${head}<p class="err">Bu tarayıcı güvenli şifrelemeyi desteklemiyor. Paneli https adresinden açın.</p></div>`;translateDOM(box);return}
   if(mode==="setup")box.innerHTML=`<div class="auth-card">${head}<h1>Panel hesabını oluştur</h1><p class="note">İlk kurulum. Bu kullanıcı adı ve şifreyle panele girilecek.</p>
