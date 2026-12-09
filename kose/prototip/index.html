@@ -1,4 +1,5 @@
 <!doctype html>
+<html lang="sq">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Tuana's: tabaka dhe çanta dhuratash, kafe, çaj, erëza, fruta të thata dhe çokollata. Dërgesë me Wolt në Prishtinë dhe Ferizaj, pagesa në dorëzim në Kosovë dhe Ballkan.">
@@ -6,6 +7,18 @@
 <meta property="og:description" content="Krijo tabakanë ose çantën tënde të dhuratës, ose porosit kafe, çaj dhe erëza. Dërgesë në Kosovë dhe Ballkan.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#5e1424">
+<meta property="og:image" content="og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="Tuana's">
+<meta property="og:locale" content="sq_AL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tuana's · Dhurata, kafe, çaj dhe erëza">
+<meta name="twitter:image" content="og-image.jpg">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Tuana's","description":"Tabaka dhe çanta dhuratash, kafe, çaj, erëza, fruta të thata dhe çokollata.","image":"og-image.jpg","logo":"icon-512.png","address":{"@type":"PostalAddress","addressLocality":"Prishtinë","addressCountry":"XK"},"areaServed":["XK","AL","MK","RS","ME"],"currenciesAccepted":"EUR","paymentAccepted":"Cash"}</script>
+
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Tuana's</title>
@@ -1031,6 +1044,42 @@ button.chip{cursor:pointer;font:inherit}
 @media (max-width:900px){.g-two{grid-template-columns:1fr}.g-prev{position:static}.g-art{max-width:260px}}
 @media (max-width:640px){.gbar{display:flex}.g-addd{display:none}.g-sa{width:64px;height:64px}.g-sizes small{font-size:.7rem}}
 .it .im .bagsvg,.mini .im .bagsvg{width:100%;height:100%}
+/* ===== Tam sürüm: gönderim, kupon, öneri ===== */
+.sendv{max-width:560px;margin:0 auto}
+.sendbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px}
+.sendch{justify-content:center;gap:8px;min-height:52px}
+.sendch.wa.p{background:#1f7a4d;border-color:#1f7a4d;color:#fff}.sendch.wa.p:hover{background:#18633e}
+.sendch.vb{background:#665cac;border-color:#665cac;color:#fff}.sendch.vb:hover{background:#544a96}
+.sendch.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.msgprev{width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
+.msgprev summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.msgprev pre{white-space:pre-wrap;font:inherit;font-size:.86rem;color:var(--muted);margin:8px 0}
+.sentb .sendbtns{margin-top:12px}
+.cpbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0 8px}
+.cpbox input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 12px;text-transform:uppercase;background:#fff}
+.cperr{flex-basis:100%;color:var(--err);font-size:.82rem}
+.cp-code{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.cp-on .linkbtn{font-size:.8rem;margin-left:4px}
+@media (max-width:640px){.sendbtns{grid-template-columns:1fr}}
+
+/* v2: denetim düzeltmeleri */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--brand);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+.fld input,.fld select,.fld textarea{border-color:#b3a197}
+.fld input:focus,.fld select:focus,.fld textarea:focus,.search input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(94,20,36,.22)}
+.fld input,.fld select{min-height:48px}
+.card .nm,.pinfo h1,.bcard b,.szc b{text-wrap:balance}
+@media (max-width:640px){
+  header.top{transition:top .22s ease}
+  body.hdr-min header.top{top:calc(env(safe-area-inset-top,0px) - var(--hmin,0px))}
+  .toast{width:calc(100% - 32px);border-radius:16px}
+  .toast span{flex:1;white-space:normal}
+  body.pg-prod .pinfo .buyrow{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:54;background:var(--white);padding:10px 16px;margin:0;border-top:1px solid var(--line);box-shadow:0 -8px 16px -12px rgba(42,29,32,.25)}
+  body.pg-prod{padding-bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+  body.pg-prod .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+  body.pg-prod .pinfo .buyrow .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){header.top{transition:none}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1040,8 +1089,9 @@ button.chip{cursor:pointer;font:inherit}
   </defs>
 </svg>
 
-<aside class="strip" aria-label="Tuana's"><div class="in"><span id="stripTxt"></span><span class="proto" id="protoTxt"></span></div></aside>
+<aside class="strip" aria-label="Tuana's"><div class="in"><span id="stripTxt"></span></div></aside>
 
+<a class="skip" href="#app" id="skipL">Kalo te përmbajtja</a>
 <header class="top">
   <div class="in">
     <div class="hrow">
@@ -1064,13 +1114,13 @@ button.chip{cursor:pointer;font:inherit}
   </div>
 </header>
 
-<main id="app" class="in" tabindex="-1"></main>
+<main id="app" class="in" tabindex="-1"><noscript><h1>Tuana's</h1><p>Tabaka dhe çanta dhuratash, kafe, çaj, erëza, fruta të thata dhe çokollata. Dërgesë në Prishtinë dhe në gjithë Kosovën. Për të porositur, aktivizo JavaScript.</p></noscript></main>
 
 <footer>
   <div class="in">
     <div class="fgrid" id="foot"></div>
     <a class="wafab" id="wafab" target="_blank" rel="noopener"></a>
-    <div class="fbot"><span>© 2026 Tuana's · Prishtinë, Kosovë</span><span id="footProto"></span></div>
+    <div class="fbot"><span>© 2026 Tuana's · Prishtinë, Kosovë</span></div>
   </div>
 </footer>
 
@@ -1516,6 +1566,42 @@ const BAG_CATS=["kafe","caj","embelsira","erza","frutat","bimet"];
 const bagEligible=p=>prodVisible(p)&&BAG_CATS.includes(p.cat)&&p.bag!==false;
 const bagPrice=g=>(BAGS[g.size]?BAGS[g.size].base:0)+(g.items||[]).reduce((a,id)=>a+(+((prodById(id)||{}).price)||0),0);
 const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&&g.items.length<=BAGS[g.size].slots&&g.items.every(id=>{const p=prodById(id);return p&&p.on!==false}));
+/* ================= Tam sürüm: WhatsApp/Viber ile sipariş, kupon, öneri ================= */
+[["sq",{proto:"",chT:"Me cilin aplikacion ta dërgosh porosinë?",verT:"Dërgo porosinë",verS:"Hapi i fundit: butoni hap {ch} me porosinë të shkruar. Kur shtyp Dërgo, porosia na vjen nga numri yt {p}, kështu numri verifikohet.",
+  sendWa:"Dërgo me WhatsApp",sendVb:"Dërgo me Viber",verNote:"Nëse aplikacioni nuk hapet, kopjo mesazhin dhe dërgoje te {n}.",copyMsg:"Kopjo mesazhin",copied:"U kopjua",msgPrev:"Mesazhi që do të dërgohet",
+  sentT:"E dërgove mesazhin?",sentS:"Porosia konfirmohet kur na vjen mesazhi yt. Do ta konfirmojmë dhe do të të shkruajmë në të njëjtin kanal. Nëse s'e dërgove, hape sërish më poshtë.",
+  noPass:"Pa fjalëkalim: hyn me numrin e telefonit në këtë pajisje.",sendCode:"Vazhdo",verified:"I ruajtur në këtë pajisje",waConf:"Porosinë e dërgon me WhatsApp ose Viber",
+  ordMsg:"Përshëndetje Tuana's! Dua të porosis.\nPorosia: {no}\n{items}\nDërgesa: {d}\nAdresa: {a}\nEmri: {n}\nTotali: {t} (pagesa në dorëzim)",noteL:"Shënim",
+  cpT:"Kodi i kuponit",cpApply:"Apliko",cpOk:"Kuponi u aplikua",cpRm:"Hiq kuponin",cpFree:"Dërgesë falas",cpErrX:"Ky kupon nuk është i vlefshëm",cpErrMin:"Ky kupon vlen për porosi nga {x}",cpErrExp:"Kuponi ka skaduar",cpErrUsed:"Ky kupon është përdorur plotësisht",cpErrFirst:"Ky kupon vlen vetëm për porosinë e parë",cpAdded:"Kuponi {c} u shtua në shportë",cpL:"Kupon",
+  sugT:"Sugjerime dhe kërkesa",sugS:"Mungon një produkt që do? Ke një ide apo ankesë? Na shkruaj; çdo mesazh e lexojmë.",sugType:"Lloji",sugTypes:{product:"Kërkesë për produkt",idea:"Ide ose sugjerim",complaint:"Ankesë"},sugText:"Mesazhi",sugTextP:"P.sh. Do të doja kafe pa kafeinë në çantë…",sugName:"Emri (opsional)",sugPhone:"Telefoni (opsional, që të të përgjigjemi)",sugSend:"Dërgo sugjerimin",sugErr:"Shkruaj të paktën 10 shkronja.",sugOk:"Faleminderit! Sugjerimi yt na arriti.",sugWa:"Dërgoje edhe në WhatsApp",sugLink:"Sugjero një produkt"}],
+ ["en",{proto:"",chT:"Send your order with",verT:"Send your order",verS:"Last step: the button opens {ch} with your order already written. When you press Send, it reaches us from your number {p}, which also verifies it.",
+  sendWa:"Send with WhatsApp",sendVb:"Send with Viber",verNote:"If the app doesn't open, copy the message and send it to {n}.",copyMsg:"Copy message",copied:"Copied",msgPrev:"The message that will be sent",
+  sentT:"Did you send the message?",sentS:"Your order is final once your message reaches us. We'll confirm and reply on the same channel. If you didn't send it, open it again below.",
+  noPass:"No password: sign in on this device with your phone number.",sendCode:"Continue",verified:"Saved on this device",waConf:"You send your order via WhatsApp or Viber",
+  ordMsg:"Hello Tuana's! I'd like to order.\nOrder: {no}\n{items}\nDelivery: {d}\nAddress: {a}\nName: {n}\nTotal: {t} (cash on delivery)",noteL:"Note",
+  cpT:"Coupon code",cpApply:"Apply",cpOk:"Coupon applied",cpRm:"Remove coupon",cpFree:"Free delivery",cpErrX:"This coupon isn't valid",cpErrMin:"This coupon applies to orders from {x}",cpErrExp:"This coupon has expired",cpErrUsed:"This coupon has been fully used",cpErrFirst:"This coupon is for first orders only",cpAdded:"Coupon {c} added to your cart",cpL:"Coupon",
+  sugT:"Suggestions and requests",sugS:"Missing a product you want? Have an idea or a complaint? Write to us; we read every message.",sugType:"Type",sugTypes:{product:"Product request",idea:"Idea or suggestion",complaint:"Complaint"},sugText:"Message",sugTextP:"E.g. I'd love decaf coffee in the gift bag…",sugName:"Name (optional)",sugPhone:"Phone (optional, so we can reply)",sugSend:"Send suggestion",sugErr:"Write at least 10 characters.",sugOk:"Thank you! Your suggestion reached us.",sugWa:"Also send it on WhatsApp",sugLink:"Suggest a product"}],
+ ["tr",{proto:"",chT:"Siparişini hangi uygulamadan gönderelim?",verT:"Siparişini gönder",verS:"Son adım: düğme {ch} uygulamasını siparişin yazılmış olarak açar. Gönder'e bastığında siparişin {p} numarandan bize ulaşır; böylece numaran da doğrulanmış olur.",
+  sendWa:"WhatsApp ile gönder",sendVb:"Viber ile gönder",verNote:"Uygulama açılmazsa mesajı kopyalayıp {n} numarasına gönderebilirsin.",copyMsg:"Mesajı kopyala",copied:"Kopyalandı",msgPrev:"Gönderilecek mesaj",
+  sentT:"Mesajı gönderdin mi?",sentS:"Siparişin, mesajın bize ulaştığında kesinleşir. Onaylayıp aynı kanaldan sana yazacağız. Göndermediysen aşağıdan tekrar aç.",
+  noPass:"Şifre yok: telefon numaranla bu cihazda giriş yaparsın.",sendCode:"Devam et",verified:"Bu cihazda kayıtlı",waConf:"Siparişini WhatsApp ya da Viber'dan gönderirsin",
+  ordMsg:"Merhaba Tuana's! Sipariş vermek istiyorum.\nSipariş: {no}\n{items}\nTeslimat: {d}\nAdres: {a}\nAd: {n}\nToplam: {t} (kapıda ödeme)",noteL:"Not",
+  cpT:"Kupon kodu",cpApply:"Uygula",cpOk:"Kupon uygulandı",cpRm:"Kuponu kaldır",cpFree:"Kargo bedava",cpErrX:"Bu kupon geçerli değil",cpErrMin:"Bu kupon {x} ve üzeri siparişlerde geçerli",cpErrExp:"Kuponun süresi dolmuş",cpErrUsed:"Bu kuponun kullanım hakkı doldu",cpErrFirst:"Bu kupon sadece ilk siparişte geçerli",cpAdded:"{c} kuponu sepetine eklendi",cpL:"Kupon",
+  sugT:"Öneri ve istekler",sugS:"Aradığın bir ürün mü yok? Bir fikrin ya da şikâyetin mi var? Bize yaz; her mesajı okuyoruz.",sugType:"Konu",sugTypes:{product:"Ürün isteği",idea:"Fikir ya da öneri",complaint:"Şikâyet"},sugText:"Mesajın",sugTextP:"Örn. Hediye çantasında kafeinsiz kahve de olsa…",sugName:"Adın (isteğe bağlı)",sugPhone:"Telefonun (isteğe bağlı, sana dönelim diye)",sugSend:"Öneriyi gönder",sugErr:"En az 10 karakter yaz.",sugOk:"Teşekkürler! Önerin bize ulaştı.",sugWa:"WhatsApp'tan da gönder",sugLink:"Ürün öner"}],
+ ["sr",{proto:"",chT:"Pošalji porudžbinu preko",verT:"Pošalji porudžbinu",verS:"Poslednji korak: dugme otvara {ch} sa već napisanom porudžbinom. Kada pritisneš Pošalji, stiže nam s tvog broja {p}, pa je broj i potvrđen.",
+  sendWa:"Pošalji preko WhatsApp-a",sendVb:"Pošalji preko Vibera",verNote:"Ako se aplikacija ne otvori, kopiraj poruku i pošalji je na {n}.",copyMsg:"Kopiraj poruku",copied:"Kopirano",msgPrev:"Poruka koja će biti poslata",
+  sentT:"Da li si poslao poruku?",sentS:"Porudžbina je konačna kad nam stigne tvoja poruka. Potvrdićemo i odgovoriti istim kanalom. Ako je nisi poslao, otvori je ponovo ispod.",
+  noPass:"Bez lozinke: prijavljuješ se brojem telefona na ovom uređaju.",sendCode:"Nastavi",verified:"Sačuvano na ovom uređaju",waConf:"Porudžbinu šalješ preko WhatsApp-a ili Vibera",
+  ordMsg:"Zdravo Tuana's! Želim da naručim.\nPorudžbina: {no}\n{items}\nDostava: {d}\nAdresa: {a}\nIme: {n}\nUkupno: {t} (plaćanje pouzećem)",noteL:"Napomena",
+  cpT:"Kod kupona",cpApply:"Primeni",cpOk:"Kupon je primenjen",cpRm:"Ukloni kupon",cpFree:"Besplatna dostava",cpErrX:"Ovaj kupon nije važeći",cpErrMin:"Kupon važi za porudžbine od {x}",cpErrExp:"Kupon je istekao",cpErrUsed:"Kupon je potrošen",cpErrFirst:"Kupon važi samo za prvu porudžbinu",cpAdded:"Kupon {c} je dodat u korpu",cpL:"Kupon",
+  sugT:"Predlozi i zahtevi",sugS:"Nedostaje ti neki proizvod? Imaš ideju ili žalbu? Piši nam; čitamo svaku poruku.",sugType:"Tema",sugTypes:{product:"Zahtev za proizvod",idea:"Ideja ili predlog",complaint:"Žalba"},sugText:"Poruka",sugTextP:"Npr. Voleo bih kafu bez kofeina u poklon kesi…",sugName:"Ime (opciono)",sugPhone:"Telefon (opciono, da ti odgovorimo)",sugSend:"Pošalji predlog",sugErr:"Napiši bar 10 znakova.",sugOk:"Hvala! Tvoj predlog je stigao.",sugWa:"Pošalji i na WhatsApp",sugLink:"Predloži proizvod"}]
+].forEach(([l,o])=>Object.assign(T[l],o));
+T.sq.nx[0]="Kur na vjen mesazhi, e konfirmojmë porosinë dhe të shkruajmë.";T.en.nx[0]="When your message arrives, we confirm the order and write back.";T.tr.nx[0]="Mesajın gelince siparişini onaylayıp sana yazıyoruz.";T.sr.nx[0]="Kad nam stigne poruka, potvrđujemo porudžbinu i odgovaramo.";
+let COUPONS=[];
+Object.assign(T.sq,{"saveFail": "Porosia nuk u ruajt: memoria e shfletuesit është plot. Na shkruaj në WhatsApp ose provo përsëri.", "likeT": "Mund t'ju pëlqejë", "bIntro": "Zgjidh tabakanë, mbushe ndarje për ndarje, shto shiritin dhe kartolinën.", "emptyCS": "Shiko kafet, çajrat, erëzat dhe dhuratat tona, ose krijo tabakanë tënde.", "favEmptyS": "Prek zemrën te çdo produkt dhe do ta gjesh këtu.", "skip": "Kalo te përmbajtja", "shopKafe": "Kafe & çaj"});
+Object.assign(T.en,{"saveFail": "Your order couldn't be saved: the browser storage is full. Message us on WhatsApp or try again.", "likeT": "You may also like", "bIntro": "Pick a tray, fill it compartment by compartment, add the ribbon and the card.", "emptyCS": "Browse our coffee, tea, spices and gifts, or build your own tray.", "favEmptyS": "Tap the heart on any product and you'll find it here.", "skip": "Skip to content", "shopKafe": "Coffee & tea"});
+Object.assign(T.tr,{"saveFail": "Sipariş kaydedilemedi: tarayıcı hafızası dolu. Bize WhatsApp'tan yaz ya da tekrar dene.", "likeT": "Benzer ürünler", "bIntro": "Tepsini seç, bölme bölme doldur, kurdeleni ve kartını ekle.", "emptyCS": "Kahve, çay, baharat ve hediyelerimize göz at ya da kendi tepsini oluştur.", "favEmptyS": "Herhangi bir üründeki kalbe dokun, burada bulursun.", "skip": "İçeriğe geç", "shopKafe": "Kahve ve çay"});
+Object.assign(T.sr,{"saveFail": "Porudžbina nije sačuvana: memorija pregledača je puna. Pišite nam na WhatsApp ili pokušajte ponovo.", "likeT": "Možda će vam se dopasti", "bIntro": "Izaberi poslužavnik, popuni ga pregradu po pregradu, dodaj traku i čestitku.", "emptyCS": "Pogledaj kafu, čaj, začine i poklone ili napravi svoj poslužavnik.", "favEmptyS": "Dodirni srce na bilo kom proizvodu i naći ćeš ga ovde.", "skip": "Preskoči na sadržaj", "shopKafe": "Kafa i čaj"});
 /* ================= Panel ayarları (admin.html ile ortak hafıza) ================= */
 Object.assign(T.sq,{custT:"Personalizoje",endT:"Gati për ta bërë dikë të lumtur?",endS:"Krijo tabakanë në pak minuta. Ne e përgatisim me dorë dhe e dërgojmë.",stageL:"Shembuj tabakash sipas rastit",waConf:"Pas porosisë të shkruajmë në WhatsApp për ta konfirmuar",realT:"Kështu duket në realitet",giftsN:"{n} dhurata",giftN:"1 dhuratë"});
 Object.assign(T.en,{custT:"Customise",endT:"Ready to make someone's day?",endS:"Build your tray in a few minutes. We prepare it by hand and deliver it.",stageL:"Example trays by occasion",waConf:"After you order, we message you on WhatsApp to confirm",realT:"How it looks in real life",giftsN:"{n} gifts",giftN:"1 gift"});
@@ -1528,7 +1614,7 @@ Object.assign(T.tr,{stS:"Yolda",stD:"Teslim edildi",stR:"Teslim alınmadı",stK:
 Object.assign(T.sr,{stS:"Na putu",stD:"Isporučeno",stR:"Nije preuzeto",stK:"Otkazano",blockedMsg:"Za ovaj broj ne možemo da primimo porudžbinu pouzećem. Piši nam na WhatsApp: {p}.",admin:"Admin panel"});
 const LANGS=["sq","en","tr","sr"];
 const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
-let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:true,cutoff:"18:00"};
+let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:false,cutoff:"18:00"};
 let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
 (function applyCfg(){
   const ls=k=>{try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):null}catch(e){return null}};
@@ -1539,7 +1625,8 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     delivery:{fees:{...FEE},free:FREE,wolt:[...WOLT_CITIES],countries:Object.keys(COUNTRIES)},muni:MUNI,
     text:per(l=>Object.fromEntries(TEXT_KEYS.map(k=>[k,JSON.parse(JSON.stringify(T[l][k]))]))),brand:{...BRAND},products:JSON.parse(JSON.stringify(PROD)),stock:STOCK_DEF,low:5};
   try{localStorage.setItem("urime:defaults",JSON.stringify(defaults))}catch(e){}
-  const c=ls("cfg");if(!c)return;
+  const cl=(v,k)=>typeof v==="string"?(k==="strip"||/^data:/.test(v)?v:v.replace(/[<>]/g,"").replace(/"/g,"”")):Array.isArray(v)?v.map(x=>cl(x,k)):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([kk,x])=>[kk,cl(x,kk)])):v;
+  const c=cl(ls("cfg"));if(!c)return;
   try{
     if(c.brand){BRAND={...BRAND,...c.brand};if(BRAND.name==="Urime")BRAND.name="Tuana's";if(/^#6e1a2a$/i.test(BRAND.color||""))BRAND.color="#5e1424";if(BRAND.email==="info@urime.example")BRAND.email="info@tuanas.example"}
     if(c.trays)for(const k in c.trays){if(!TRAYS[k])continue;if(c.trays[k].base!=null)TRAYS[k].base=+c.trays[k].base;if(c.trays[k].on===false)TRAY_OFF.push(k)}
@@ -1555,6 +1642,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     if(Array.isArray(c.products)&&(c.catV||1)<CAT_V){const have=c.products.map(x=>x.id);PROD.filter(x=>x.v===CAT_V&&!have.includes(x.id)).forEach(x=>c.products.push(x))}
     if(Array.isArray(c.products))PROD=c.products.map(x=>({...x,price:+x.price||0,old:+x.old||0,pop:+x.pop||0}));
     if(c.lowStock!=null)LOWSTOCK=+c.lowStock;
+    if(Array.isArray(c.coupons))COUPONS=c.coupons;
     if(c.delivery){const d=c.delivery;if(d.fees)Object.assign(FEE,d.fees);if(d.free!=null)FREE=+d.free;if(Array.isArray(d.wolt))WOLT_CITIES=d.wolt;
       if(Array.isArray(d.countries)&&d.countries.length){COUNTRIES={};["XK",...d.countries.filter(x=>x!=="XK")].forEach(k=>COUNTRIES[k]={})}}
     if(c.text)LANGS.forEach(l=>{const o=c.text[l];if(o)for(const k in o)if(TEXT_KEYS.includes(k)&&o[k]!==""&&o[k]!=null)T[l][k]=o[k]});
@@ -1576,24 +1664,26 @@ const pushEv=(type,no,extra)=>{try{const k="urime:events",a=JSON.parse(localStor
 const blockedList=()=>{try{return JSON.parse(localStorage.getItem("urime:blocked")||"[]")}catch(e){return []}};
 window.addEventListener("storage",e=>{if(e.key&&/^urime:(cfg|orders|blocked|stock)$/.test(e.key))location.reload()});
 /* ================= Durum ================= */
-const store={get(k,d){try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("urime:"+k,JSON.stringify(v))}catch(e){}}};
-const S={lang:store.get("lang","sq"),cart:store.get("cart",[]).filter(i=>i&&(i.bag?bagValid(i.bag):i.prod?PROD.some(x=>x.id===i.prod&&x.on!==false):i.cfg&&TRAYS[i.cfg.tray]&&!TRAY_OFF.includes(i.cfg.tray)&&i.cfg.slots.every(k=>k&&k in ITEMS&&!ITEM_OFF.includes(k))&&(!i.tpl||TPL.some(x=>x.id===i.tpl)))),fav:store.get("fav",[]),user:store.get("user",null),orders:store.get("orders",[]),
+const store={get(k,d){try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("urime:"+k,JSON.stringify(v));return true}catch(e){return false}}};
+const S={lang:store.get("lang","sq"),cart:store.get("cart",[]).filter(i=>i&&(i.bag?bagValid(i.bag):i.prod?PROD.some(x=>x.id===i.prod&&x.on!==false):i.cfg&&TRAYS[i.cfg.tray]&&!TRAY_OFF.includes(i.cfg.tray)&&i.cfg.slots.every(k=>k&&k in ITEMS&&!ITEM_OFF.includes(k))&&(!i.tpl||TPL.some(x=>x.id===i.tpl)))),fav:[].concat(store.get("fav",[])||[]).filter(x=>typeof x==="string"),user:store.get("user",null),orders:[].concat(store.get("orders",[])||[]).filter(o=>o&&o.no&&Array.isArray(o.items)),
   guest:false,q:"",sort:"pop",code:"",sentAt:0,otpFor:"order",pending:null,after:"#checkout",gateTab:"login",order:null,b:null,bKey:"",
   v3d:store.get("v3d",true),
+  coupon:store.get("coupon",""),draftNo:"",sug:null,
   form:{ch:"wa",name:"",pre:"XK",phone:"",gift:false,rName:"",rPre:"XK",rPhone:"",hide:false,country:"XK",city:"",addr:"",note:"",method:"",when:"asap",day:0,slot:SLOTS[1]}};
 if(!T[S.lang])S.lang="sq";
+S.cart.forEach(i=>{i.qty=Math.max(1,Math.min(10,Math.round(+i.qty)||1))});
 const L=()=>T[S.lang];
 const t=(k,v)=>{let s=L()[k]??T.sq[k];if(s===undefined){console.warn("missing:"+k);s=k}if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
 const tn=(k,n)=>t((n===1&&L()[k+"1"])?k+"1":k,{n});
 const dec=n=>S.lang==="en"?String(n):String(n).replace(".",",");
 const eur=n=>(S.lang==="en"?n.toFixed(2):n.toFixed(2).replace(".",","))+" €";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const save=()=>{store.set("cart",S.cart);store.set("lang",S.lang);store.set("fav",S.fav);store.set("user",S.user);store.set("orders",S.orders)};
+const save=()=>{store.set("cart",S.cart);store.set("lang",S.lang);store.set("fav",S.fav);store.set("user",S.user);return store.set("orders",S.orders)};
 const tplById=id=>TPL.find(x=>x.id===id);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const cfgPrice=c=>TRAYS[c.tray].base+c.slots.reduce((a,k)=>a+(k?ITEMS[k]:0),0)+(c.fl?FLOWER:0);
 const tplName=tp=>L().tpl[tp.id];
-const lineName=i=>i.tpl&&sameCfg(i.cfg,tplById(i.tpl).cfg)?L().tpl[i.tpl]:(i.tpl?`${L().tpl[i.tpl]} (${t("pers")})`:t("customName"));
+const lineName=i=>i.tpl&&tplById(i.tpl)&&sameCfg(i.cfg,tplById(i.tpl).cfg)?L().tpl[i.tpl]:(i.tpl?`${L().tpl[i.tpl]} (${t("pers")})`:t("customName"));
 const sameCfg=(a,b)=>JSON.stringify({...a,msg:undefined})===JSON.stringify({...b,msg:undefined});
 const isP=i=>!!i.prod;
 const lineUnit=i=>i.bag?bagPrice(i.bag):isP(i)?((prodById(i.prod)||{}).price??i.price??0):cfgPrice(i.cfg);
@@ -1830,7 +1920,7 @@ function vBag(key){
     <section aria-labelledby="g3"><h2 id="g3">${t("gFinish")}</h2>
      <div class="fld"><span class="lbl" id="g3r">${t("ribbon")}</span><div class="g-ribs" role="radiogroup" aria-labelledby="g3r">${Object.keys(RIB).map(k=>`<button type="button" role="radio" aria-checked="${g.rib===k}" data-grib="${k}"><i style="background:${RIB[k]}"></i>${esc(L().cRib[k]||k)}</button>`).join("")}</div></div>
      <div class="fld"><label class="lbl" for="gTag">${t("tag")}</label><select id="gTag"><option value="">${t("gNoTag")}</option>${TAGS.map(x=>`<option${x===g.tag?" selected":""}>${esc(x)}</option>`).join("")}</select></div>
-     ${BRAND.card!==false?`<div class="fld"><label class="lbl" for="gMsg">${t("card")}</label><textarea id="gMsg" rows="3" maxlength="${MSGMAX}">${esc(g.msg||"")}</textarea></div>`:""}
+     <div class="fld"><label class="lbl" for="gMsg">${t("card")}</label><textarea id="gMsg" rows="3" maxlength="${MSGMAX}">${esc(g.msg||"")}</textarea></div>
     </section>
    </div>
   </div>
@@ -1889,7 +1979,7 @@ function catSheet(cur,mode){
   if(mode==="make"){d.innerHTML=`<div class="cs-h"><h2>${t("createT")}</h2>${x}</div>${doors}<ul class="cs-l"><li><a href="#d-occ"><span class="cs-a cs-all">${iGrid}</span><span><b>${t("readyT")}</b><small>${t("readyS")}</small></span>${iArrow}</a></li></ul>`;return}
   d.innerHTML=`<div class="cs-h"><h2>${t("menuT")}</h2>${x}</div>${doors}
   ${DEPTS.filter(dp=>deptCats(dp).length).map(dp=>`<section class="cs-sec"><div class="cs-sh"><h3>${esc(deptLabel(dp))}</h3><a href="#d-${dp.id}">${t("seeAll")}</a></div><ul class="cs-g">${deptCats(dp).map(c=>`<li><a href="#c-${c}"${cur===c?' aria-current="page"':""}><span class="cs-a">${occArt(c)}</span><span class="cs-n">${L().cOcc[c]}</span></a></li>`).join("")}</ul></section>`).join("")}
-  <section class="cs-sec"><div class="cs-sh"><h3>${t("quickT")}</h3></div><ul class="cs-q"><li><a href="#shop">${iGrid}<span>${t("allT")}</span></a></li><li><a href="#track">${iTruck}<span>${t("trackT")}</span></a></li><li><a href="#favorites">${iHeart(20)}<span>${t("fav")}</span></a></li><li><a href="#help">${iChat}<span>${t("helpT")}</span></a></li></ul></section>`;
+  <section class="cs-sec"><div class="cs-sh"><h3>${t("quickT")}</h3></div><ul class="cs-q"><li><a href="#shop">${iGrid}<span>${t("allT")}</span></a></li><li><a href="#track">${iTruck}<span>${t("trackT")}</span></a></li><li><a href="#favorites">${iHeart(20)}<span>${t("fav")}</span></a></li><li><a href="#help">${iChat}<span>${t("helpT")}</span></a></li><li><a href="#oneri">${iPlus}<span>${t("sugLink")}</span></a></li></ul></section>`;
 }
 
 function vProduct(id){
@@ -1916,7 +2006,7 @@ function vProduct(id){
         <li>${iWa}<span>${t("waConf")}</span></li></ul>
       ${shareRow(pnm(p))}
     </div></div>
-  ${rel.length?`<section style="margin-top:56px" aria-labelledby="h-relp"><div class="sh"><h2 id="h-relp">${t("moreT")}</h2></div><div class="grid">${rel.map(pcard).join("")}</div></section>`:""}
+  ${rel.length?`<section style="margin-top:56px" aria-labelledby="h-relp"><div class="sh"><h2 id="h-relp">${t("likeT")}</h2></div><div class="grid">${rel.map(pcard).join("")}</div></section>`:""}
   </div>`;
 }
 function emptyState(icon,h,p,btn){return `<div class="view"><div class="center"><div class="okc soft">${icon}</div><h1>${h}</h1><p>${p}</p>${btn||""}</div></div>`}
@@ -1998,7 +2088,7 @@ function bInit(key){
   S.bKey=key;
   const firstTray=Object.keys(TRAYS).find(trayOn)||"rect9";
   if(key==="new"){S.b={tpl:null,edit:-1,sel:0,cfg:{tray:firstTray,slots:Array(TRAYS[firstTray].slots).fill(null),rib:Object.keys(RIB)[0],fl:true,tag:TAGS[0]||"",msg:""}};return}
-  if(key.startsWith("edit-")){const ix=+key.slice(5),it=S.cart[ix];if(it){S.b={tpl:it.tpl,edit:ix,sel:0,cfg:clone(it.cfg)};return}}
+  if(key.startsWith("edit-")){const ix=+key.slice(5),it=S.cart[ix];if(it&&it.cfg&&!it.prod&&!it.bag){S.b={tpl:it.tpl,edit:ix,sel:0,cfg:clone(it.cfg)};return}}
   const tp=tplById(key);
   S.b=tp&&tplVisible(tp)?{tpl:tp.id,edit:-1,sel:0,cfg:{...clone(tp.cfg),msg:""}}:null;
   if(S.b){const c=S.b.cfg;c.slots=c.slots.map(k=>k&&itemOn(k)?k:null);if(!RIB[c.rib])c.rib=Object.keys(RIB)[0];const e=c.slots.findIndex(x=>!x);if(e>=0)S.b.sel=e}
@@ -2032,7 +2122,7 @@ function vBuilder(key){
         <li>${iCash}<span><b>${t("iCod")}</b>${t("iCodS")}</span></li>
         <li>${iWa}<span>${t("waConf")}</span></li></ul>${tp?shareRow(nm):""}</div>
     <div class="bctl">
-      <div class="bhead"><h1>${esc(nm)}</h1>${tp?rate(tp.id):""}<p class="cnt">${tp?t("bTpl"):t("heroS")}</p>
+      <div class="bhead"><h1>${esc(nm)}</h1>${tp?rate(tp.id):""}<p class="cnt">${tp?t("bTpl"):t("bIntro")}</p>
         <div class="price"><b id="bprice">${eur(p.total)}</b>${tp?favBtn(tp.id,nm,"favb lg"):""}</div></div>
       <section class="bsec" aria-labelledby="bs1"><h2 id="bs1"><span class="n">1</span>${t("b1")}</h2>
         <div class="trays" role="radiogroup" aria-labelledby="bs1">${Object.keys(TRAYS).filter(trayOn).map(k=>`<button role="radio" aria-checked="${c.tray===k}" data-tray="${k}" class="trayopt">${traySVG({tray:k,slots:Array(TRAYS[k].slots).fill(null),rib:c.rib,fl:false,tag:""},{label:""})}<b>${L().cTray[k]}</b><span>${TRAYS[k].size} · ${TRAYS[k].slots} ${t("per")}</span><span class="from">${eur(TRAYS[k].base)}</span></button>`).join("")}</div></section>
@@ -2091,15 +2181,16 @@ function summary(withItems){
   return `<aside class="sum" aria-labelledby="h-sum"><h2 id="h-sum">${t("summary")}</h2>
    ${withItems?`<div class="mini">${S.cart.map(i=>`<div><span class="im">${lineThumb(i)}</span><span>${esc(lineTitle(i))} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur(lineUnit(i)*i.qty)}</b></div>`).join("")}</div>`:""}
    <div class="row"><span>${t("subtotal")}</span><span>${eur(s)}</span></div>
-   <div class="row"><span>${t("ship")} · ${t(m==="wolt"?"wolt":m==="balkan"?"balkan":"courier")}</span><span${sh?"":' class="good"'}>${sh?eur(sh):t("free")}</span></div>
+   ${cpBox()}
+   <div class="row"><span>${t("ship")} · ${t(m==="wolt"?"wolt":m==="balkan"?"balkan":"courier")}</span><span${shipNow(s)?"":' class="good"'}>${shipNow(s)?eur(shipNow(s)):t("free")}</span></div>
    ${m==="courier"?`<div class="free${left>0?"":" ok"}"><span id="freeTxt">${left>0?t("toFree",{x:eur(left)}):t("gotFree")}</span><div class="bar" role="progressbar" aria-labelledby="freeTxt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pr}"><i style="width:${pr}%"></i></div></div>`:""}
-   <div class="row t"><span>${t("total")}</span><span>${eur(s+sh)}</span></div>
+   <div class="row t"><span>${t("total")}</span><span>${eur(totalNow())}</span></div>
    ${withItems?"":`<a class="btn p w" href="#checkout">${t("checkout")}</a>`}
    <ul class="trow sm"><li>${iCash}<span>${t("iCodS")}</span></li><li>${iWa}<span>${t("waConf")}</span></li></ul>
   </aside>`;
 }
 function vCart(){
-  if(!S.cart.length) return emptyState(ibag(34),t("emptyC"),t("emptyCS"),`<div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#shop">${t("heroB2")}</a></div>`);
+  if(!S.cart.length) return emptyState(ibag(34),t("emptyC"),t("emptyCS"),`<div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#d-kafe">${t("shopKafe")}</a></div>`);
   const s=sub(),sh=shipCost(s);
   return `<div class="view cartv"><div class="two"><div>${steps(1)}<h1>${t("cart")} <span class="cnt-inline">(${tn("items",count())})</span></h1><ul class="items-list">${S.cart.map((i,ix)=>{const c=i.cfg;
     if(i.bag){const g=i.bag,nm=bagTitle(g);return `<li class="it"><a class="im" href="#bag-edit-${ix}" tabindex="-1" aria-hidden="true">${bagSVG(g)}</a>
@@ -2115,7 +2206,7 @@ function vCart(){
       <div class="rt"><div class="step" role="group" aria-label="${t("qty")}: ${esc(lineName(i))}"><button data-cq="${ix}" data-d="-1" aria-label="−" ${i.qty<=1?"disabled":""}>−</button><output aria-live="polite">${i.qty}</output><button data-cq="${ix}" data-d="1" aria-label="+" ${i.qty>=10?"disabled":""}>+</button></div><button class="rm" data-rm="${ix}">${t("remove")}<span class="sr">: ${esc(lineName(i))}</span></button></div></li>`}).join("")}</ul>
     <p style="margin-top:20px"><a href="#shop" style="color:var(--brand);font-weight:600;text-decoration:none">← ${t("cont")}</a></p></div>
     ${summary(false)}</div>
-    <div class="cartbar"><div><span class="cb-l">${t("total")}</span><b>${eur(s+sh)}</b></div><a class="btn p" href="#checkout">${t("checkout")}</a></div>
+    <div class="cartbar"><div><span class="cb-l">${t("total")}</span><b>${eur(totalNow())}</b></div><a class="btn p" href="#checkout">${t("checkout")}</a></div>
     </div>`;
 }
 function vGate(ctx){
@@ -2129,7 +2220,6 @@ function vGate(ctx){
     <form id="authf" class="co" novalidate data-ctx="${ctx}"><div id="authp" role="tabpanel" aria-labelledby="tab-${reg?"register":"login"}" style="display:grid;gap:18px">
       ${reg?fld("aname",t("name"),`<input id="aname" autocomplete="name" required aria-describedby="e-aname">`,"",t("errName")):""}
       ${fld("aphone",t("phone"),phoneInput("aphone",u.pre,"","h-aphone e-aphone"),t("noPass"),t("errPhone"))}
-      ${chanPick()}
       <button class="btn ${ctx==="checkout"?"g":"p"} w" type="submit">${t("sendCode")}</button></div></form>
     <p class="secure">${iShield}${t("secure")}</p>
   </div></div>`;
@@ -2137,14 +2227,14 @@ function vGate(ctx){
 function vCheckout(){
   const f=S.form,u=S.user;
   if(u){if(!f.name)f.name=u.name||"";if(!f.addr&&u.addr){f.addr=u.addr;f.city=u.city;f.country=u.country||"XK"}}
-  const m=method(),s=sub(),tot=s+shipCost(s),xk=f.country==="XK",inWolt=xk&&WOLT_CITIES.includes(f.city);
+  const m=method(),s=sub(),tot=totalNow(),xk=f.country==="XK",inWolt=xk&&WOLT_CITIES.includes(f.city);
   if(m==="wolt")fixWolt(f);
   return `<div class="view"><div class="two"><div>${steps(2)}<h1>${t("whereT")}</h1>
   <form class="co" id="co" novalidate>
     <fieldset class="grp"><legend>${t("youT")}</legend>
     ${fld("name",t("name"),`<input id="name" autocomplete="name" required value="${esc(f.name)}" aria-describedby="e-name">`,"",t("errName"))}
     ${u?`<div class="fld"><span class="lbl">${t("phone")}</span><div class="verified"><b>${esc(u.phone)}</b><span>${iCheck}${t("verified")}</span></div></div>`
-       :fld("phone",t("phone"),phoneInput("phone",f.pre,f.phone,"h-phone e-phone"),t("phoneH"),t("errPhone"))+chanPick()}
+       :fld("phone",t("phone"),phoneInput("phone",f.pre,f.phone,"h-phone e-phone"),t("phoneH"),t("errPhone"))}
     <label class="check"><input type="checkbox" id="gift"${f.gift?" checked":""}><span>${iGift}${t("isGift")}</span></label>
     </fieldset>
     ${f.gift?`<fieldset class="grp"><legend>${t("giftT")}</legend>
@@ -2178,22 +2268,6 @@ function vCheckout(){
     <p class="terms">${t("terms")}</p>
   </form></div>${summary(true)}</div></div>`;
 }
-function vVerify(){
-  const login=S.otpFor==="login",ph=login?S.pending.phone:S.form.phoneFull;
-  const left=Math.max(0,RESEND-Math.floor((Date.now()-S.sentAt)/1000));
-  return `<div class="view"><div class="center">${login?"":steps(3)}
-    <div class="okc">${S.form.ch==="sms"?iSms:iWa}</div>
-    <h1>${t("verT")}</h1><p>${t(login?"loginVerS":"verS",{p:esc(ph),ch:chName()})}</p>
-    <form id="otpf" novalidate style="display:grid;gap:16px;justify-items:center">
-      <div class="otp" role="group" aria-label="${esc(t("verT"))}">${[0,1,2,3].map(i=>`<input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="${i+1}/4" id="o${i}" autocomplete="${i?"off":"one-time-code"}">`).join("")}</div>
-      <span class="er" id="otpErr" role="alert" style="color:var(--err);font-size:.86rem" hidden>${t("errCode")}</span>
-      <span class="demo">${t("demo",{c:S.code})}</span>
-      <button class="btn p" type="submit">${t("verB")}</button>
-      <button class="linkbtn" type="button" id="resend"${left?" disabled":""}>${left?t("resendIn",{s:left}):t("resend")}</button>
-      <button class="linkbtn" type="button" id="altch">${S.form.ch==="sms"?iWa:iSms}${t("altCh",{ch:S.form.ch==="sms"?"WhatsApp":"SMS"})}</button>
-      <a href="${login?(S.after==="#account"?"#account":"#gate"):"#checkout"}" class="linkbtn">${t("back")}</a>
-    </form></div></div>`;
-}
 function orderMini(items){return `<div class="mini">${items.map(i=>`<div><span class="im">${i.bag?bagSVG(i.bag):i.prod?prodArt(prodById(i.prod)||{icon:"box"}):traySVG(i.cfg,{label:""})}</span><span>${esc(i.name)} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur((i.price??(i.bag?bagPrice(i.bag):cfgPrice(i.cfg)))*i.qty)}</b></div>`).join("")}</div>`}
 function whenText(o){return o.method==="wolt"?(o.when==="asap"?`${t("wolt")} · ${t("asap")} (${t("asapS")})`:`${t("wolt")} · ${dayLabel(o.day)} · ${o.slot}`):o.method==="balkan"?`${t("balkan")} · ${t("balkanS")}`:`${t("courier")} · ${t("courierS")}`}
 function stPill(o){const st=o.status||"confirmed",M={pending:["stP",""],confirmed:["st","ok"],preparing:["st","ok"],shipped:["stS","ok"],delivered:["stD","ok"],change:["stX",""],refused:["stR","bad"],cancelled:["stK","bad"]},m=M[st]||M.confirmed;return `<span class="pill ${m[1]}">${t(m[0])}</span>`}
@@ -2218,7 +2292,7 @@ function vDone(){
     <p>${t("ordNo")}</p><span class="ordno">${o.no}</span>
     <p>${t(o.gift?"doneSGift":"doneS",{t:eur(o.total)})}</p></div>
     <div class="recap">
-      ${waBlock(o)}
+      ${sentBlock(o)}
       ${!S.user?`<section class="offer" aria-labelledby="h-offer"><h2 id="h-offer">${t("offerT")}</h2><p>${t("offerS")}</p><button class="btn p" type="button" data-mkacc>${t("offerB")}</button></section>`:""}
       <section aria-labelledby="h-next"><h2 id="h-next">${t("nextT")}</h2><ol class="next">${L().nx.map(x=>`<li>${x}</li>`).join("")}</ol></section>
       <section aria-labelledby="h-to"><h2 id="h-to">${t("deliverTo")}</h2><p>${esc(o.gift?o.rName:o.name)}<br>${esc(o.addr)}, ${esc(o.city)}, ${L().cCountry[o.country]}<br>${esc(o.gift?o.rPhone:o.phone)}</p><p class="cnt" style="margin-top:8px">${whenText(o)}</p></section>
@@ -2251,10 +2325,73 @@ function vHelp(){
     <div class="faq">${L().faq.map(([q,a],i)=>`<details${i===0?" open":""}><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
     <section class="panel bulk" aria-labelledby="h-bulk"><h2 id="h-bulk">${t("bulkT")}</h2><p>${t("bulkS")}</p><a class="btn p" href="${waLink(t("bulkMsg"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a></section>
     <div class="info" style="margin-top:8px"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div>
-    <p><a class="btn g" href="${waLink(t("waHi"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a> <a class="btn g" href="#track">${t("trackT")}</a></p></div></div>`;
+    <p><a class="btn g" href="${waLink(t("waHi"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a> <a class="btn g" href="#track">${t("trackT")}</a> <a class="btn g" href="#oneri">${t("sugLink")}</a></p></div></div>`;
 }
 
 /* ================= WhatsApp, teslim tarihi, takip, koşullar, alerjenler ================= */
+/* ================= Kupon, sipariş mesajı, öneri ================= */
+const iVb=ic(`<path d="M12 3c4.6 0 8 2.6 8 7.2 0 4.8-3.4 7.3-8 7.3-.8 0-1.6-.1-2.3-.2L6 20v-3.4C4.6 15.3 4 13 4 10.2 4 5.6 7.4 3 12 3z"/><path d="M9.3 7.6c.3-.4.8-.4 1.1 0l.8 1.2c.2.3.1.7-.2.9l-.4.3c.4 1 1.2 1.8 2.2 2.2l.3-.4c.2-.3.6-.4.9-.2l1.2.8c.4.3.4.8 0 1.1-.6.6-1.5.8-2.3.5-1.9-.7-3.4-2.2-4.1-4.1-.3-.8-.1-1.7.5-2.3z" fill="currentColor" stroke="none"/>`,20);
+const vbNum=()=>(BRAND.viber||BRAND.phone||"").replace(/\D/g,"");
+const vbLink=txt=>`viber://chat?number=%2B${vbNum()}&draft=${encodeURIComponent(txt)}`;
+const cpFind=code=>COUPONS.find(c=>c&&c.on!==false&&String(c.code||"").toUpperCase()===String(code||"").trim().toUpperCase());
+function cpCheck(code,s,phone){const c=cpFind(code);if(!c)return {err:t("cpErrX")};
+  if(c.until&&new Date(c.until+"T23:59:59").getTime()<Date.now())return {err:t("cpErrExp")};
+  if(c.from&&new Date(c.from+"T00:00:00").getTime()>Date.now())return {err:t("cpErrX")};
+  if(+c.min&&s<+c.min)return {err:t("cpErrMin",{x:eur(+c.min)}),c};
+  const used=S.orders.filter(o=>o.coupon&&o.coupon.toUpperCase()===c.code.toUpperCase()&&!["cancelled","refused"].includes(o.status));
+  if(+c.limit&&used.length>=+c.limit)return {err:t("cpErrUsed")};
+  if(phone&&c.first&&S.orders.some(o=>o.phone===phone&&!["cancelled","refused"].includes(o.status)))return {err:t("cpErrFirst")};
+  if(phone&&c.once&&used.some(o=>o.phone===phone))return {err:t("cpErrUsed")};
+  const d=c.type==="pct"?Math.round(s*Math.min(100,+c.val||0))/100:c.type==="fix"?Math.min(+c.val||0,s):0;
+  return {c,d,ship:c.type==="ship"}}
+const cpNow=()=>{if(!S.coupon)return null;const r=cpCheck(S.coupon,sub());return r.err?null:r};
+const shipNow=s=>{const r=cpNow();return r&&r.ship?0:shipCost(s)};
+const totalNow=()=>{const s=sub(),r=cpNow();return Math.max(0,s-(r?r.d:0))+shipNow(s)};
+function cpBox(){const r=S.coupon?cpCheck(S.coupon,sub()):null;
+  if(S.coupon&&r&&!r.err)return `<div class="row cp-on"><span>${t("cpL")} <b class="cp-code">${esc(r.c.code)}</b> <button type="button" class="linkbtn" data-cprm>${t("cpRm")}</button></span><span class="good">${r.ship?t("cpFree"):"−"+eur(r.d)}</span></div>`;
+  return `<div class="cpbox"><label class="sr" for="cpIn">${t("cpT")}</label><input id="cpIn" placeholder="${esc(t("cpT"))}" autocomplete="off" autocapitalize="characters" value="${esc(S.coupon||"")}"><button type="button" class="btn g sm" id="cpGo">${t("cpApply")}</button>${S.coupon&&r&&r.err?`<span class="cperr" role="alert">${esc(r.err)}</span>`:""}</div>`}
+function itemsTxtX(o){return o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur((i.price??(i.bag?bagPrice(i.bag):cfgPrice(i.cfg)))*i.qty)}`+(i.bag?`\n   ${groupItems(i.bag.items).map(([id,q])=>`${q}× ${pnm(prodById(id))}`).join(", ")}`+(i.bag.tag?`\n   ${t("b4")}: ${i.bag.tag}`:"")+(i.bag.msg?`\n   ${t("card")}: “${i.bag.msg}”`:""):"")+(i.cfg?`\n   ${L().cTray[i.cfg.tray]||""}: ${i.cfg.slots.map(k=>L().cItem[k]||k).join(", ")}`+(i.cfg.tag?`\n   ${t("b4")}: ${i.cfg.tag}`:"")+(i.cfg.msg?`\n   ${t("card")}: “${i.cfg.msg}”`:""):"")).join("\n")+(o.gift?`\n\n${t("rName")}: ${o.rName}${o.rPhone?", "+o.rPhone:""}`:"")}
+function ordText(o){return t("ordMsg",{no:o.no,items:itemsTxtX(o)+(o.coupon?`\n${t("cpL")}: ${o.coupon}${o.disc?" (−"+eur(o.disc)+")":""}`:"")+(o.note?`\n${t("noteL")}: ${o.note}`:""),d:whenText(o),a:`${o.addr}, ${o.city}`,n:`${o.name} (${o.phone})`,t:eur(o.total)})}
+function newOrderNo(){const d=new Date(),r=[...crypto.getRandomValues(new Uint8Array(3))].map(b=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b%32]).join("");return "KS-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+r}
+function draftOrder(){const f=S.form,s=sub(),m=method();if(m==="wolt")fixWolt(f);
+  const r=cpNow(),sh=r&&r.ship?0:shipCost(s),d=r?r.d:0;
+  return {no:S.draftNo||newOrderNo(),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
+    country:f.country,city:f.city,addr:f.addr,note:f.note||"",method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i)})),
+    sub:s,coupon:r?r.c.code:"",disc:d,ship:sh,total:Math.max(0,s-d)+sh,status:"pending",lang:S.lang}}
+function vVerify(){const o=draftOrder(),msg=ordText(o);
+  return `<div class="view"><div class="center sendv">${steps(3)}
+    <div class="okc">${iWa}</div><h1>${t("verT")}</h1><p>${t("verS",{p:esc(o.phone),ch:"WhatsApp / Viber"})}</p>
+    <div class="sendbtns"><a class="btn p sendch wa" href="${waLink(msg)}" target="_blank" rel="noopener" data-send="wa">${iWa}${t("sendWa")}</a><a class="btn sendch vb" href="${vbLink(msg)}" data-send="vb">${iVb}${t("sendVb")}</a></div>
+    <details class="msgprev"><summary>${t("msgPrev")}</summary><pre>${esc(msg)}</pre><button type="button" class="btn g sm" data-copymsg>${t("copyMsg")}</button></details>
+    <p class="cnt">${t("verNote",{n:esc(BRAND.phone)})}</p>
+    <a href="#checkout" class="linkbtn">${t("back")}</a></div></div>`}
+function sentBlock(o){const msg=o.msg||ordText(o);
+  return `<section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="vb"?iVb:iWa}${t("sentT")}</h2><p>${t("sentS")}</p></div>
+    <div class="sendbtns"><a class="btn ${o.ch==="vb"?"g":"p"} sendch wa" href="${waLink(msg)}" target="_blank" rel="noopener">${iWa}${t("sendWa")}</a><a class="btn ${o.ch==="vb"?"p":"g"} sendch vb" href="${vbLink(msg)}">${iVb}${t("sendVb")}</a></div></section>`}
+function vSuggest(){const sg=S.sug||{};
+  if(sg.done)return `<div class="view"><div class="center"><div class="okc">${ic(`<path d="m5 12.5 4.5 4.5L19 7.5"/>`,34,' stroke-width="2.4"')}</div><h1>${t("sugOk")}</h1>
+    <div class="hbtns"><a class="btn g" href="${waLink(sg.text||"")}" target="_blank" rel="noopener">${iWa}${t("sugWa")}</a><a class="btn p" href="#home">${t("home")}</a></div></div></div>`;
+  return `<div class="view"><div class="help"><h1>${t("sugT")}</h1><p class="note">${t("sugS")}</p>
+   <form id="sugf" class="co" novalidate>
+    <div class="fld"><label for="sgType">${t("sugType")}</label><select id="sgType">${Object.entries(L().sugTypes).map(([k,v])=>`<option value="${k}"${sg.type===k?" selected":""}>${v}</option>`).join("")}</select></div>
+    ${fld("sgText",t("sugText"),`<textarea id="sgText" rows="5" maxlength="800" required placeholder="${esc(t("sugTextP"))}" aria-describedby="e-sgText">${esc(sg.text||"")}</textarea>`,"",t("sugErr"))}
+    <div class="pair">${fld("sgName",t("sugName"),`<input id="sgName" autocomplete="name" maxlength="60" value="${esc(sg.name||(S.user&&S.user.name)||"")}">`,"","",true)}${fld("sgPhone",t("sugPhone"),`<input id="sgPhone" type="tel" autocomplete="tel" maxlength="20" value="${esc(sg.phone||(S.user&&S.user.phone)||"")}">`,"","",true)}</div>
+    <button class="btn p" type="submit">${t("sugSend")}</button></form></div></div>`}
+/* kampanya bağlantısı: ?kupon=KOD */
+(()=>{try{const u=new URL(location.href),k=u.searchParams.get("kupon")||u.searchParams.get("coupon");if(k){S.coupon=k.trim().toUpperCase();store.set("coupon",S.coupon);u.searchParams.delete("kupon");u.searchParams.delete("coupon");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash);setTimeout(()=>toast(t("cpAdded",{c:S.coupon})),600)}}catch(e){}})();
+document.addEventListener("click",e=>{
+  if(e.target.closest("#cpGo")){const v=(document.getElementById("cpIn").value||"").trim().toUpperCase();if(!v)return;S.coupon=v;store.set("coupon",v);const r=cpCheck(v,sub());route({keepFocus:true});if(!r.err){toast(t("cpOk"));document.querySelector("[data-cprm]")?.focus()}else document.getElementById("cpIn")?.focus();return}
+  if(e.target.closest("[data-cprm]")){S.coupon="";store.set("coupon","");route({keepFocus:true});document.getElementById("cpIn")?.focus();return}
+  const sd=e.target.closest("[data-send]");if(sd){const o=draftOrder();placeOrder(sd.dataset.send,ordText(o));return}
+  if(e.target.closest("[data-copymsg]")){const pre=document.querySelector(".msgprev pre");try{navigator.clipboard.writeText(pre.textContent).then(()=>toast(t("copied")))}catch(err){}return}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="cpIn"){e.preventDefault();document.getElementById("cpGo").click()}});
+document.addEventListener("submit",e=>{if(e.target.id!=="sugf")return;e.preventDefault();
+  const text=document.getElementById("sgText").value.trim(),name=document.getElementById("sgName").value.trim(),phone=document.getElementById("sgPhone").value.trim(),type=document.getElementById("sgType").value;
+  if(text.length<10){markBad({sgText:true});return}
+  try{const k="urime:suggest",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({id:"S"+Date.now().toString(36),at:Date.now(),type,text,name,phone,lang:S.lang,status:"new"});localStorage.setItem(k,JSON.stringify(a.slice(-500)))}catch(err){}
+  pushEv("sug","",{name:name||"—"});S.sug={done:true,text:`${L().sugTypes[type]}: ${text}${name?"\n— "+name:""}`};route({keepSug:true})});
+
 const waNum=()=>(BRAND.phone||"").replace(/\D/g,"");
 const waLink=txt=>`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
 const fmtShort=d=>fmtDate(d,true);
@@ -2283,7 +2420,7 @@ function shareRow(name){
 function sugBox(occ){const L_=L().sug,list=(L_[occ]||L_._);
   return `<div class="sugs" role="group" aria-label="${esc(t("msgSug"))}"><span class="cnt">${t("msgSug")}</span>${list.map(m=>`<button type="button" class="sug" data-sug="${esc(m)}">${esc(m)}</button>`).join("")}</div>`}
 function vTrack(){
-  const q=S.trk||{},o=q.no?S.orders.find(x=>x.no.toUpperCase()===q.no.toUpperCase().trim()&&(x.phone||"").replace(/\D/g,"").endsWith(q.ph)):null;
+  const q=S.trk||{},o=q.no&&q.ph&&q.ph.length===4?S.orders.find(x=>x.no.toUpperCase()===q.no.toUpperCase().trim()&&(x.phone||"").replace(/\D/g,"").endsWith(q.ph)):null;
   const order=["pending","confirmed","preparing","shipped","delivered"],st=o&&(o.status||"confirmed"),bad=st==="cancelled"||st==="refused"||st==="change",ix=o?Math.max(0,order.indexOf(st)):0;
   return `<div class="view"><div class="help trk"><h1>${t("trackT")}</h1><p class="note">${t("trackS")}</p>
     <form id="trkf" class="trkf" novalidate>
@@ -2306,7 +2443,7 @@ function vPolicy(sec){
 }
 function reorder(no){const o=S.orders.find(x=>x.no===no);if(!o)return;let ok=0;
   for(const i of o.items){const line=i.bag?{bag:clone(i.bag),qty:i.qty}:i.prod?{prod:i.prod,qty:i.qty}:{tpl:i.tpl||null,cfg:clone(i.cfg),qty:i.qty};
-    if(i.prod&&!prodVisible(prodById(i.prod)))continue;if(i.bag&&!bagValid(i.bag))continue;const x=lack([...S.cart,line]);if(x){toast(t("noStock",{x}));continue}
+    if(i.prod&&!prodVisible(prodById(i.prod)))continue;if(!i.prod&&!i.bag&&(!i.cfg||!TRAYS[i.cfg.tray]||TRAY_OFF.includes(i.cfg.tray)||!i.cfg.slots.every(k=>k&&k in ITEMS&&!ITEM_OFF.includes(k))))continue;if(line.tpl&&!tplById(line.tpl))line.tpl=null;if(i.bag&&!bagValid(i.bag))continue;const x=lack([...S.cart,line]);if(x){toast(t("noStock",{x}));continue}
     const ex=S.cart.find(c=>i.bag?(c.bag&&JSON.stringify(c.bag)===JSON.stringify(line.bag)):i.prod?c.prod===i.prod:(!c.prod&&!c.bag&&c.tpl===line.tpl&&JSON.stringify(c.cfg)===JSON.stringify(line.cfg)));
     if(ex)ex.qty=Math.min(10,ex.qty+line.qty);else S.cart.push(line);ok++}
   if(ok){save();updCount();toast(t("againOk"),t("view"),"#cart")}}
@@ -2554,7 +2691,8 @@ function route(opts){
   else if(h==="cart"){html=vCart();title=t("cart");tab="cart"}
   else if(h==="gate"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(S.user){location.replace("#checkout");return}html=vGate("checkout");title=t("gateT");tab="cart"}
   else if(h==="checkout"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(!S.user&&!S.guest){location.replace("#gate");return}html=vCheckout();title=t("whereT");tab="cart"}
-  else if(h==="verify"){if(!S.code){location.replace(S.order&&S.otpFor!=="login"?"#home":S.otpFor==="login"?"#account":"#checkout");return}html=vVerify();title=t("verT");tab=S.otpFor==="login"?"acc":"cart"}
+  else if(h==="verify"){if(!S.draftNo||!S.cart.length){location.replace(S.order?"#home":"#checkout");return}html=vVerify();title=t("verT");tab="cart"}
+  else if(h==="oneri"){if(!(opts&&opts.keepSug))S.sug=S.sug&&S.sug.done?null:S.sug;html=vSuggest();title=t("sugT")}
   else if(h==="done"){if(!S.order){location.replace("#home");return}html=vDone();title=t("ordNo")}
   else if(h==="account"){html=vAccount();title=t("account");tab="acc"}
   else if(h==="favorites"){html=vFav();title=t("fav");tab="acc"}
@@ -2566,23 +2704,36 @@ function route(opts){
   if(!h.startsWith("b-")){S.bKey="";S.b=null;K3.unmount()}
   if(!h.startsWith("bag")){S.gKey="";S.g=null}
   app.innerHTML=html;
-  document.body.classList.toggle("nofab",/^(b-|bag|cart|gate|checkout|verify|done)/.test(h));
+  document.body.classList.toggle("nofab",/^(b-|bag|cart|gate|checkout|verify|done|pr-)/.test(h));document.body.classList.toggle("pg-prod",h.startsWith("pr-"));
   document.body.classList.toggle("has-cartbar",(h==="cart"&&S.cart.length>0)||(h.startsWith("b-")&&!!S.b)||(h.startsWith("bag")&&!!S.g));
   document.title=title==="__home"?BRAND.name:title+" · "+BRAND.name;
+  seoMeta(h);
   chrome(cur,tab);
   if(h==="verify")startTimer();
   if(h.startsWith("b-")&&S.b)attach3D();
   if(!first&&!(opts&&opts.keepFocus)){const h1=app.querySelector("h1");if(h1){h1.tabIndex=-1;h1.focus({preventScroll:true})}}
   first=false;
 }
+function seoMeta(h){try{
+  const md=document.querySelector('meta[name="description"]');if(!md)return;
+  if(!seoMeta.d)seoMeta.d=md.content;
+  let d=seoMeta.d,ld=null;const pp=h.startsWith("pr-")?prodById(h):null;
+  if(pp&&prodVisible(pp)){d=(pdesc(pp)||pnm(pp)).slice(0,155);
+    ld={"@context":"https://schema.org","@type":"Product",name:pnm(pp),description:pdesc(pp)||pnm(pp),sku:pp.id,brand:{"@type":"Brand",name:BRAND.name},
+      offers:{"@type":"Offer",price:String(pp.price),priceCurrency:"EUR",availability:"https://schema.org/"+(prodInStock(pp)?"InStock":"OutOfStock")}}}
+  else if(h.startsWith("c-")&&L().cOcc[h.slice(2)]){d=L().cOcc[h.slice(2)]+" · "+seoMeta.d}
+  md.content=d;
+  let el=document.getElementById("ldp");
+  if(ld){if(!el){el=document.createElement("script");el.type="application/ld+json";el.id="ldp";document.head.appendChild(el)}el.textContent=JSON.stringify(ld)}
+  else if(el)el.remove();
+}catch(e){}}
 const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.pop-a.pop)[0],pr=!tp&&PROD.find(x=>x.cat===o&&prodVisible(x));return tp?(tp.img?`<img src="${tp.img}" alt="" loading="lazy">`:traySVG(tp.cfg,{label:""})):pr?prodArt(pr):traySVG({tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""},{label:""})};
 const occCount=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
-const setHH=()=>{const h=document.querySelector("header.top");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};addEventListener("resize",setHH);
-function chrome(cur,tab){setHH();
+const setHH=()=>{const h=document.querySelector("header.top");if(h){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");const lo=h.querySelector(".logo");if(lo){const keep=lo.getBoundingClientRect().bottom-h.getBoundingClientRect().top+8;document.documentElement.style.setProperty("--hmin",Math.max(0,h.offsetHeight-keep)+"px")}}};
+{let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(!matchMedia("(max-width:640px)").matches||document.activeElement===qIn){document.body.classList.remove("hdr-min");ly=y;return}if(y>ly+6&&y>160)document.body.classList.add("hdr-min");else if(y<ly-6||y<90)document.body.classList.remove("hdr-min");ly=y},{passive:true})}addEventListener("resize",setHH);
+function chrome(cur,tab){setHH();{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
   document.documentElement.lang=S.lang==="sr"?"sr-Latn":S.lang;
   document.getElementById("stripTxt").innerHTML=t("strip");
-  document.getElementById("protoTxt").textContent=t("proto");
-  document.getElementById("footProto").textContent=t("proto");
   qIn.placeholder=t("search");document.getElementById("qLabel").textContent=t("search");
   document.getElementById("cartLbl").textContent=t("cart");
   document.getElementById("hFav").setAttribute("aria-label",t("fav"));
@@ -2598,9 +2749,9 @@ function chrome(cur,tab){setHH();
   const L_=L();
   document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(30)}<span class="wm">${esc(BRAND.name)}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
    <nav aria-labelledby="fh5"><h2 id="fh5">${t("tabShop")}</h2><ul><li><a href="#b-new">${t("heroB")}</a></li><li><a href="#bag">${t("bagB")}</a></li>${DEPTS.filter(d=>deptCats(d).length).map(d=>`<li><a href="#d-${d.id}">${esc(deptLabel(d))}</a></li>`).join("")}</ul></nav>
-   <nav aria-labelledby="fh2"><h2 id="fh2">${t("f2")}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li></ul></nav>
+   <nav aria-labelledby="fh2"><h2 id="fh2">${t("f2")}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li><li><a href="#oneri">${t("sugLink")}</a></li></ul></nav>
    <nav aria-labelledby="fh3"><h2 id="fh3">${t("f3")}</h2><ul>${L_.fc.map((x,i)=>`<li><a href="${["#help","#terms","#privacy"][i]||"#help"}">${x}</a></li>`).join("")}</ul></nav>
-   <div><h2>${t("f4")}</h2><ul><li>${esc(BRAND.phone)}</li><li>${esc(BRAND.email)}</li><li>${esc(BRAND.hours)}</li><li><a href="admin.html">${t("admin")}</a></li></ul></div>`;
+   <div><h2>${t("f4")}</h2><ul><li>${esc(BRAND.phone)}</li><li>${esc(BRAND.email)}</li><li>${esc(BRAND.hours)}</li></ul></div>`;
   applyBrand();
 }
 function updCount(){const n=count();document.getElementById("cartN").textContent=n;document.getElementById("cartBtn").setAttribute("aria-label",tn("cartA",n));const tb=document.getElementById("tabN");if(tb){tb.textContent=n;tb.hidden=!n}}
@@ -2626,15 +2777,13 @@ function toggleFav(id){
   toast(on?t("favRemoved"):t("favAdded"),on?"":t("viewFav"),"#favorites");
   if(location.hash==="#favorites"&&on)route({keepFocus:true});
 }
-function placeOrder(){
-  const f=S.form,s=sub(),sh=shipCost(s),m=method();if(m==="wolt")fixWolt(f);
-  S.order={no:"KS-"+String(Date.now()).slice(-6),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
-    country:f.country,city:f.city,addr:f.addr,method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i)})),ship:sh,total:s+sh,status:"pending",lang:S.lang};
-  S.orders.push(S.order);pushEv("new",S.order.no);
+function placeOrder(ch,msg){
+  const f=S.form;S.order={...draftOrder(),ch:ch||"wa",msg:msg||""};
+  S.orders.push(S.order);if(!store.set("orders",S.orders)){S.orders.pop();S.order=null;toast(t("saveFail"));return}pushEv("new",S.order.no);
   {const n=needs(S.cart);for(const k in n)for(const id in n[k]){const before=stk(k,id),after=Math.max(0,before-n[k][id]);STK[k][id]=after;
     if(before>LOWSTOCK&&after<=LOWSTOCK||after===0&&before>0)pushEv("low","",{kind:k,id,qty:after,name:k==="prod"?pnm(prodById(id)):k==="tray"?T.sq.cTray[id]:T.sq.cItem[id]})}saveStock()}
   if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
-  S.cart=[];S.code="";S.guest=false;save();updCount();location.replace("#done");
+  S.cart=[];S.code="";S.draftNo="";S.guest=false;if(S.order.coupon){S.coupon="";store.set("coupon","")}save();updCount();location.replace("#done");
 }
 
 /* ================= Olaylar ================= */
@@ -2726,15 +2875,17 @@ document.addEventListener("submit",e=>{
     {const x=lack(S.cart);if(x){toast(t("noStock",{x}));return}}
     f.phoneFull=S.user?S.user.phone:fmtPhone(f.pre,f.phone);f.rPhoneFull=f.gift?fmtPhone(f.rPre,f.rPhone):"";
     if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:BRAND.phone});if(S.user){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
-    if(S.user){placeOrder();return}
-    S.otpFor="order";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();go("#verify");
+    if(S.coupon){const r=cpCheck(S.coupon,sub(),f.phoneFull);if(r.err){S.coupon="";store.set("coupon","");toast(r.err)}}
+    S.otpFor="order";S.draftNo=newOrderNo();go("#verify");
   }
   if(e.target.id==="authf"){
     const ctx=e.target.dataset.ctx,ne=document.getElementById("aname"),pe=document.getElementById("aphone"),pre=document.getElementById("aphonePre").value;
     const name=ne?ne.value.trim():"";
     if(!markBad({aname:!!ne&&name.split(/\s+/).filter(Boolean).length<2,aphone:!okPhone(pre,pe.value)}))return;
     S.pending={phone:fmtPhone(pre,pe.value),name};S.after=ctx==="account"?"#account":"#checkout";
-    S.otpFor="login";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();go("#verify");
+    {const pd=S.pending,known=S.user&&S.user.phone===pd.phone?S.user:null,prev=S.orders.filter(o=>o.phone===pd.phone).pop();
+      S.user=known||{phone:pd.phone,name:pd.name||(prev?prev.name:""),addr:prev?prev.addr:"",city:prev?prev.city:"",country:prev?prev.country:"XK"};if(pd.name)S.user.name=pd.name;
+      S.pending=null;save();toast(t("loggedIn"));go(S.after)}
   }
   if(e.target.id==="otpf"){
     const v=[0,1,2,3].map(i=>document.getElementById("o"+i).value).join("");
