@@ -187,6 +187,7 @@ class Engine:
                             self.store.add_signal(o)
                             pending.add(o["setup_id"])
                             tg.signal(s, o)
+                            self.store.log("SINYAL", f"{o['symbol']} {o['direction']} {o['box_tf']}→{o['confirm_tf']} giris {o['entry']:.6g}")
                             continue
                         ok, why = can_open(len(open_syms), len(pending), 0,
                                            self.store.day_r(self._day_start_ms()), s)
@@ -202,6 +203,7 @@ class Engine:
             except Exception as e:
                 self._err(f"{sym} taranamadi: {e}")
         self.last_scan = int(time.time() * 1000)
+        self.store.log("BILGI", f"Tarama bitti ({len(syms)} coin)")
         self.status = "calisiyor"
 
     # ---------- 2) BEKLEYEN EMIRLER ----------

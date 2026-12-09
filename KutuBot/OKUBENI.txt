@@ -1,0 +1,7 @@
+KutuBot - Telegram sinyal botu
+1) KutuBot.exe'yi acin.
+2) Telegram'da @BotFather > /newbot ile bot olusturup token'i alin, pencereye yapistirin.
+3) Olusturdugunuz bota Telegram'dan girip Start'a basin.
+4) "Baglan"a basin: chat id otomatik bulunur, test mesaji gelir, durum "Baglandi" olur.
+5) "Botu baslat". Sinyaller Telegram'a duser. Yatirim tavsiyesi degildir.
+Ayarlar: %APPDATA%\KutuBot\.env

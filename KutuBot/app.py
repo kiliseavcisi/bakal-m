@@ -1,5 +1,6 @@
 """Tek giris noktasi.
-  python app.py            -> bot (sadece Telegram sinyali)
+  KutuBot.exe              -> pencere (Telegram'a baglan + botu baslat)
+  python app.py bot        -> konsol botu (sadece Telegram sinyali)
   python app.py backtest   -> geri test (+ ML veri toplama)
   python app.py train      -> ML egitimi"""
 from __future__ import annotations
@@ -57,7 +58,8 @@ def cmd_bot(a):
 def main():
     argv = sys.argv[1:]
     if not argv:
-        argv = ["bot"]
+        from ui.desktop import main as ui_main
+        return ui_main()
     p = argparse.ArgumentParser(prog="KutuBot")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("bot"); sub.add_parser("train")
