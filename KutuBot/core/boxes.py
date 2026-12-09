@@ -8,6 +8,7 @@ class Box:
     symbol: str; tf: str; direction: str; pattern: str
     box_high: float; box_low: float; wick_high: float; wick_low: float
     formed_at: int; height_pct: float
+    mid_bodies: tuple = ()      # 2. ve 3. mumun (govde_alt, govde_ust) araliklari
 
 
 def build_box(symbol, tf, direction, pattern, w: list[Candle], s) -> Box | None:
@@ -19,7 +20,8 @@ def build_box(symbol, tf, direction, pattern, w: list[Candle], s) -> Box | None:
     if not (s.box_min_height_pct <= hp <= s.box_max_height_pct):
         return None
     return Box(symbol, tf, direction, pattern, hi, lo,
-               max(m.h for m in w), min(m.l for m in w), w[-1].close_time, hp)
+               max(m.h for m in w), min(m.l for m in w), w[-1].close_time, hp,
+               tuple((body_low(m), body_high(m)) for m in w[1:3]))
 
 
 def touches_box(b: Box, m: Candle) -> bool:
@@ -28,3 +30,11 @@ def touches_box(b: Box, m: Candle) -> bool:
 
 def far_edge_broken(b: Box, close: float) -> bool:        # R10
     return close < b.box_low if b.direction == "long" else close > b.box_high
+
+
+def test_hit(b: Box, m: Candle, s) -> bool:
+    """Test: fiyat ortadaki (2. veya 3.) mumlardan HERHANGI BIRININ govdesine
+    (acilis-kapanis araligi) girdi mi? TEST_MODE=box ise kutuya temas yeterli."""
+    if s.test_mode == "middle" and b.mid_bodies:
+        return any(m.l <= hi and m.h >= lo for lo, hi in b.mid_bodies)
+    return touches_box(b, m)

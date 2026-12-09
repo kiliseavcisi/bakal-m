@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     min_body_ratio: float = 0.15
     allow_doji_in_pattern: bool = False
     durbun_body_mode: str = "directional"   # directional | both
+    test_mode: str = "middle"             # middle | box
     durbun_body_tol: float = 0.0005
     durbun_thrust: float = 0.0
     horseshoe_engulf: bool = True      # 4. mum govdesi 3.yu yutar (kural)

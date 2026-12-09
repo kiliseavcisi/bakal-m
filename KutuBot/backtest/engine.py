@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from core.candles import TF_MIN, CONFIRM_TF
 from core.patterns import detect_pattern
-from core.boxes import build_box, touches_box, far_edge_broken
+from core.boxes import build_box, touches_box, test_hit, far_edge_broken
 from core.confirmation import last_swing_before, is_choch
 from core.entry_stop import fib_entry, compute_stop, leverage_and_liq, tp_levels
 from core.exits import ExitManager
@@ -72,7 +72,7 @@ def _simulate_box(box, confirm, btc4h, coin4h, funding, s, collect):
                 return None
             if far_edge_broken(box, m.c):
                 return None
-            if touches_box(box, m):
+            if test_hit(box, m, s):
                 phase, seen = "in_box", [m]
                 extreme = (0, m.l if box.direction == "long" else m.h)
                 touches = 1

@@ -8,7 +8,7 @@ import threading, time, json
 from datetime import datetime, timezone, timedelta
 from core.candles import CONFIRM_TF, TF_MIN
 from core.patterns import detect_pattern
-from core.boxes import build_box, touches_box, far_edge_broken
+from core.boxes import build_box, touches_box, test_hit, far_edge_broken
 from core.confirmation import last_swing_before, is_choch
 from core.entry_stop import fib_entry, compute_stop, leverage_and_liq
 from core.exits import ExitManager
@@ -94,7 +94,7 @@ class Engine:
                 bars_to_return += 1
                 if m.open_time - box.formed_at > win or far_edge_broken(box, m.c):
                     return None
-                if touches_box(box, m):
+                if test_hit(box, m, s):
                     phase, seen = "in_box", [m]
                     extreme = (0, m.l if box.direction == "long" else m.h)
                     touches = 1
