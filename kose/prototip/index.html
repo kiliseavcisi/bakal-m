@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="sq">
+<html lang="sq" translate="no">
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
+<script>try{var l=JSON.parse(localStorage.getItem("urime:lang")||'"sq"');if(["sq","en","tr","sr"].indexOf(l)>=0)document.documentElement.lang=l==="sr"?"sr-Latn":l}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Tuana's: tabaka dhe çanta dhuratash, kafe, çaj, erëza, fruta të thata dhe çokollata. Dërgesë me Wolt në Prishtinë dhe Ferizaj, pagesa në dorëzim në Kosovë dhe Ballkan.">
 <meta property="og:title" content="Tuana's · Dhurata, kafe, çaj dhe erëza">
@@ -728,7 +730,7 @@ textarea:focus{border-color:var(--brand)}
   .ob{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (max-width:860px){
-  .hx-in{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "stage" "cta" "trust";padding:36px 22px 28px}
+  .hx-in{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "cta" "stage" "trust";padding:36px 22px 28px}
   .hx-copy{align-self:start}
   .hx-stage{margin-top:26px}
   .hx-cta{margin-top:24px}.hx-cta .btn{flex:1 1 auto;justify-content:center}
@@ -1063,6 +1065,10 @@ button.chip{cursor:pointer;font:inherit}
 @media (max-width:640px){.sendbtns{grid-template-columns:1fr}}
 
 /* v2: denetim düzeltmeleri */
+@media (max-width:860px){.catnav{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:24px}}
+@media (max-width:640px){body:not(.nofab) #app{padding-bottom:76px}}
+.haveacc{margin-top:6px}.haveacc a{color:var(--brand);font-weight:600}
+
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--brand);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
 .skip:focus{top:12px}
 .fld input,.fld select,.fld textarea{border-color:#b3a197}
@@ -1120,7 +1126,7 @@ button.chip{cursor:pointer;font:inherit}
   <div class="in">
     <div class="fgrid" id="foot"></div>
     <a class="wafab" id="wafab" target="_blank" rel="noopener"></a>
-    <div class="fbot"><span>© 2026 Tuana's · Prishtinë, Kosovë</span></div>
+    <div class="fbot"><span id="fcopy">© 2026 Tuana's · Prishtinë, Kosovë</span></div>
   </div>
 </footer>
 
@@ -1400,7 +1406,7 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
   returns:["Poslužavnici i slatkiši su hrana i često personalizovani, pa se posle isporuke ne vraćaju, osim u slučajevima ispod.","Ako porudžbina stigne oštećena ili pogrešna, pošalji nam fotografiju na WhatsApp u roku od 24 sata. Zamenićemo je ili vratiti novac.","Možeš besplatno da otkažeš dok ne počnemo pripremu (obično ujutru na dan dostave)."]}
 }]].forEach(([l,o])=>Object.assign(T[l],o));
 /* ================= Katalog ================= */
-let TRAYS={rect9:{slots:9,base:24,size:"40 × 30 cm"},round7:{slots:7,base:18,size:"Ø 36 cm"},round4:{slots:4,base:10,size:"Ø 26 cm"}};
+let TRAYS={rect9:{slots:9,base:24,size:"40\u00a0×\u00a030\u00a0cm"},round7:{slots:7,base:18,size:"Ø\u00a036\u00a0cm"},round4:{slots:4,base:10,size:"Ø\u00a026\u00a0cm"}};
 let ITEMS={sarma:5.5,rose:3.5,plain:3,coco:4,apricot:3.5,dates:3.5,choco:4.5,pist:5,almond:4,walnut:4,hazel:3.5,fig:3.5};
 let RIB={bordo:"#6e1a2a",champ:"#d9bf93",blush:"#d9a3a6",ivory:"#efe6d6"};
 let TAGS=["Faleminderit","Urime","Me dashuri","Ju bëftë mirë","Gëzuar","Afiyet olsun","Thank you"];
@@ -1561,7 +1567,7 @@ PROD.push(
 );
 PROD.forEach(p=>{if(/^pr-hurci-/.test(p.id)&&!p.tone)p.tone={"pr-hurci-beyaz":"#efe3cf","pr-hurci-bitter":"#3b2416","pr-hurci-frambuaz":"#b23a5a","pr-hurci-sutlu":"#7a4a2a"}[p.id]});
 PROD.filter(p=>p.v===2).forEach(p=>{STOCK_DEF.prod[p.id]=30});
-let BAGS={s:{slots:4,base:4,size:"18 × 22 cm"},m:{slots:6,base:6,size:"24 × 30 cm"},l:{slots:9,base:8,size:"32 × 38 cm"}};
+let BAGS={s:{slots:4,base:4,size:"18\u00a0×\u00a022\u00a0cm"},m:{slots:6,base:6,size:"24\u00a0×\u00a030\u00a0cm"},l:{slots:9,base:8,size:"32\u00a0×\u00a038\u00a0cm"}};
 const BAG_CATS=["kafe","caj","embelsira","erza","frutat","bimet"];
 const bagEligible=p=>prodVisible(p)&&BAG_CATS.includes(p.cat)&&p.bag!==false;
 const bagPrice=g=>(BAGS[g.size]?BAGS[g.size].base:0)+(g.items||[]).reduce((a,id)=>a+(+((prodById(id)||{}).price)||0),0);
@@ -1598,6 +1604,7 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
 ].forEach(([l,o])=>Object.assign(T[l],o));
 T.sq.nx[0]="Kur na vjen mesazhi, e konfirmojmë porosinë dhe të shkruajmë.";T.en.nx[0]="When your message arrives, we confirm the order and write back.";T.tr.nx[0]="Mesajın gelince siparişini onaylayıp sana yazıyoruz.";T.sr.nx[0]="Kad nam stigne poruka, potvrđujemo porudžbinu i odgovaramo.";
 let COUPONS=[];
+T.sq.alAsk="Për alergjenët na shkruani para porosisë.";T.en.alAsk="Please message us about allergens before ordering.";T.tr.alAsk="Alerjenler için sipariş öncesi bize yazın.";T.sr.alAsk="Za alergene nam pišite pre porudžbine.";T.sq.haveAcc="Ke llogari?";T.en.haveAcc="Have an account?";T.tr.haveAcc="Hesabın var mı?";T.sr.haveAcc="Imaš nalog?";
 Object.assign(T.sq,{"saveFail": "Porosia nuk u ruajt: memoria e shfletuesit është plot. Na shkruaj në WhatsApp ose provo përsëri.", "likeT": "Mund t'ju pëlqejë", "bIntro": "Zgjidh tabakanë, mbushe ndarje për ndarje, shto shiritin dhe kartolinën.", "emptyCS": "Shiko kafet, çajrat, erëzat dhe dhuratat tona, ose krijo tabakanë tënde.", "favEmptyS": "Prek zemrën te çdo produkt dhe do ta gjesh këtu.", "skip": "Kalo te përmbajtja", "shopKafe": "Kafe & çaj"});
 Object.assign(T.en,{"saveFail": "Your order couldn't be saved: the browser storage is full. Message us on WhatsApp or try again.", "likeT": "You may also like", "bIntro": "Pick a tray, fill it compartment by compartment, add the ribbon and the card.", "emptyCS": "Browse our coffee, tea, spices and gifts, or build your own tray.", "favEmptyS": "Tap the heart on any product and you'll find it here.", "skip": "Skip to content", "shopKafe": "Coffee & tea"});
 Object.assign(T.tr,{"saveFail": "Sipariş kaydedilemedi: tarayıcı hafızası dolu. Bize WhatsApp'tan yaz ya da tekrar dene.", "likeT": "Benzer ürünler", "bIntro": "Tepsini seç, bölme bölme doldur, kurdeleni ve kartını ekle.", "emptyCS": "Kahve, çay, baharat ve hediyelerimize göz at ya da kendi tepsini oluştur.", "favEmptyS": "Herhangi bir üründeki kalbe dokun, burada bulursun.", "skip": "İçeriğe geç", "shopKafe": "Kahve ve çay"});
@@ -1656,18 +1663,19 @@ const trayOn=k=>!TRAY_OFF.includes(k)&&stk("tray",k)>0;
 const prodById=id=>PROD.find(x=>x.id===id);
 const prodVisible=p=>p&&p.on!==false&&OCC.includes(p.cat);
 const prodInStock=p=>stk("prod",p.id)>0;
-const pnm=p=>p?((p.n&&(p.n[S.lang]||p.n.sq))||p.id):"";
+const pnm=p=>p?String((p.n&&(p.n[S.lang]||p.n.sq))||p.id).replace(/ (?=(\d+ )?(g|kg|ml|l|cl|cm|copë|adet|pcs|kom)\b)/g,"\u00a0").replace(/(\d) (?=(g|kg|ml|l|cl|cm|copë|adet|pcs|kom)\b)/g,"$1\u00a0"):"";
 const pdesc=p=>(p&&p.d&&(p.d[S.lang]||p.d.sq))||"";
 const tplVisible=tp=>!TPL_OFF.includes(tp.id)&&trayOn(tp.cfg.tray)&&OCC.includes(tp.occ);
 const tplInStock=tp=>tp.cfg.slots.every(k=>!k||itemOn(k));
 const pushEv=(type,no,extra)=>{try{const k="urime:events",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({type,no,at:Date.now(),...(extra||{})});localStorage.setItem(k,JSON.stringify(a.slice(-300)))}catch(e){}};
 const blockedList=()=>{try{return JSON.parse(localStorage.getItem("urime:blocked")||"[]")}catch(e){return []}};
-window.addEventListener("storage",e=>{if(e.key&&/^urime:(cfg|orders|blocked|stock)$/.test(e.key))location.reload()});
+window.addEventListener("storage",e=>{if(!e.key||!/^urime:(cfg|orders|blocked|stock)$/.test(e.key))return;const a=document.activeElement,busy=/^#(checkout|verify|gate|oneri|b-|bag)/.test(location.hash)||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(!busy){location.reload();return}window.__needReload=true});
+addEventListener("hashchange",()=>{if(window.__needReload&&!/^#(checkout|verify|gate|oneri|b-|bag)/.test(location.hash))location.reload()});
 /* ================= Durum ================= */
 const store={get(k,d){try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("urime:"+k,JSON.stringify(v));return true}catch(e){return false}}};
 const S={lang:store.get("lang","sq"),cart:store.get("cart",[]).filter(i=>i&&(i.bag?bagValid(i.bag):i.prod?PROD.some(x=>x.id===i.prod&&x.on!==false):i.cfg&&TRAYS[i.cfg.tray]&&!TRAY_OFF.includes(i.cfg.tray)&&i.cfg.slots.every(k=>k&&k in ITEMS&&!ITEM_OFF.includes(k))&&(!i.tpl||TPL.some(x=>x.id===i.tpl)))),fav:[].concat(store.get("fav",[])||[]).filter(x=>typeof x==="string"),user:store.get("user",null),orders:[].concat(store.get("orders",[])||[]).filter(o=>o&&o.no&&Array.isArray(o.items)),
   guest:false,q:"",sort:"pop",code:"",sentAt:0,otpFor:"order",pending:null,after:"#checkout",gateTab:"login",order:null,b:null,bKey:"",
-  v3d:store.get("v3d",true),
+  v3d:store.get("v3d",!matchMedia("(pointer: coarse)").matches),
   coupon:store.get("coupon",""),draftNo:"",sug:null,
   form:{ch:"wa",name:"",pre:"XK",phone:"",gift:false,rName:"",rPre:"XK",rPhone:"",hide:false,country:"XK",city:"",addr:"",note:"",method:"",when:"asap",day:0,slot:SLOTS[1]}};
 if(!T[S.lang])S.lang="sq";
@@ -1823,7 +1831,7 @@ const iSms=ic(`<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 
 const chName=()=>S.form.ch==="sms"?"SMS":"WhatsApp";
 const chanPick=()=>`<div class="fld"><span class="lbl" id="lbl-ch">${t("chT")}</span><div class="chans" role="radiogroup" aria-labelledby="lbl-ch"><button type="button" role="radio" aria-checked="${S.form.ch!=="sms"}" data-ch="wa">${iWa}WhatsApp</button><button type="button" role="radio" aria-checked="${S.form.ch==="sms"}" data-ch="sms">${iSms}SMS</button></div></div>`;
 function prodArt(p,cls){
-  if(p&&p.img)return `<img src="${p.img}" alt="" class="${cls||"pimg"}" loading="lazy">`;
+  if(p&&p.img)return `<img src="${p.img}" alt="${/big/.test(cls||"")?esc(pnm(p)):""}" class="${cls||"pimg"}" width="600" height="600" loading="${/big/.test(cls||"")?"eager":"lazy"}" decoding="async">`;
   const b=BRAND.color||"#5e1424",g="#c9a24a";
   const box=`<rect x="44" y="84" width="112" height="78" rx="8" fill="#f1e3cd"/><rect x="38" y="66" width="124" height="26" rx="6" fill="#f7ecdb"/><rect x="92" y="66" width="16" height="96" fill="${b}"/><rect x="38" y="74" width="124" height="10" fill="${b}" opacity=".9"/>
     <path d="M100 66C84 44 58 46 62 62c3 12 26 8 38 4zM100 66c16-22 42-20 38-4-3 12-26 8-38 4z" fill="${b}"/><circle cx="100" cy="66" r="7" fill="${g}"/>`;
@@ -2111,7 +2119,7 @@ function vBuilder(key){
   const b=S.b,c=b.cfg,tp=b.tpl&&tplById(b.tpl),nm=tp?tplName(tp):t("bT"),p=bPrice(),left=c.slots.filter(x=>!x).length;
   const msgLen=(c.msg||"").length, presetTag=TAGS.includes(c.tag);
   return `<div class="view" style="gap:0">
-  <nav class="crumbs" aria-label="breadcrumb"><a href="#home">${esc(BRAND.name)}</a><span aria-hidden="true">/</span><a href="#shop">${t("readyT")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(nm)}</span></nav>
+  <nav class="crumbs" aria-label="breadcrumb"><a href="#home">${esc(BRAND.name)}</a><span aria-hidden="true">/</span><a href="#d-occ">${t("readyT")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(nm)}</span></nav>
   <div class="bld">
     <div class="bprev-col"><div class="bprev stage" id="bprev"><div class="b3d" id="b3d"></div><div class="b2d" id="b2d">${traySVG(c,{interactive:true,sel:b.sel,label:nm,cls:"big"})}</div>
         <div class="bpbar"><span class="b3dhint" id="b3dHint" aria-live="polite"></span>${K3.supported()?`<button type="button" class="vtog" id="vtog">${S.v3d?t("v2"):t("v3")}</button>`:""}</div></div>
@@ -2201,7 +2209,7 @@ function vCart(){
       <div style="display:grid;gap:4px;min-width:0"><a class="nm" href="#${i.prod}">${esc(lineTitle(i))}</a><span class="vr">${esc(L().cOcc[pp.cat]||"")}</span><span class="price"><b>${eur(lineUnit(i))}</b>${pp.old?`<s>${eur(pp.old)}</s>`:""}</span>${stk("prod",i.prod)<=LOWSTOCK?`<span class="stock">${t("lowS",{n:stk("prod",i.prod)})}</span>`:""}</div>
       <div class="rt"><div class="step" role="group" aria-label="${t("qty")}: ${esc(lineTitle(i))}"><button data-cq="${ix}" data-d="-1" aria-label="−" ${i.qty<=1?"disabled":""}>−</button><output aria-live="polite">${i.qty}</output><button data-cq="${ix}" data-d="1" aria-label="+" ${i.qty>=mx?"disabled":""}>+</button></div><button class="rm" data-rm="${ix}">${t("remove")}<span class="sr">: ${esc(lineTitle(i))}</span></button></div></li>`}
     return `<li class="it"><span class="im">${traySVG(c,{label:""})}</span>
-      <div style="display:grid;gap:4px;min-width:0"><b class="nm">${esc(lineName(i))}</b><span class="vr">${L().cTray[c.tray]} · ${t("ribbon")}: ${L().cRib[c.rib]}${c.fl?" · "+t("pFlowers"):""}</span><span class="vr">${t("tag")}: <i class="script">${esc(c.tag||"—")}</i>${c.msg?` · ${t("card")}: “${esc(c.msg.slice(0,40))}${c.msg.length>40?"…":""}”`:""}</span>
+      <div style="display:grid;gap:4px;min-width:0"><b class="nm">${esc(lineName(i))}</b><span class="vr">${L().cTray[c.tray]} · ${t("ribbon")}: ${L().cRib[c.rib]}${c.fl?" · "+t("pFlowers"):""}</span><span class="vr">${groupItems(c.slots).map(([k,q])=>`${q}× ${esc(L().cItem[k]||k)}`).join(", ")}</span><span class="vr">${t("tag")}: <i class="script">${esc(c.tag||"—")}</i>${c.msg?` · ${t("card")}: “${esc(c.msg.slice(0,40))}${c.msg.length>40?"…":""}”`:""}</span>
         <span class="price"><b>${eur(cfgPrice(c))}</b></span><a class="editl" href="#b-edit-${ix}">${t("edit")}<span class="sr">: ${esc(lineName(i))}</span></a></div>
       <div class="rt"><div class="step" role="group" aria-label="${t("qty")}: ${esc(lineName(i))}"><button data-cq="${ix}" data-d="-1" aria-label="−" ${i.qty<=1?"disabled":""}>−</button><output aria-live="polite">${i.qty}</output><button data-cq="${ix}" data-d="1" aria-label="+" ${i.qty>=10?"disabled":""}>+</button></div><button class="rm" data-rm="${ix}">${t("remove")}<span class="sr">: ${esc(lineName(i))}</span></button></div></li>`}).join("")}</ul>
     <p style="margin-top:20px"><a href="#shop" style="color:var(--brand);font-weight:600;text-decoration:none">← ${t("cont")}</a></p></div>
@@ -2229,7 +2237,7 @@ function vCheckout(){
   if(u){if(!f.name)f.name=u.name||"";if(!f.addr&&u.addr){f.addr=u.addr;f.city=u.city;f.country=u.country||"XK"}}
   const m=method(),s=sub(),tot=totalNow(),xk=f.country==="XK",inWolt=xk&&WOLT_CITIES.includes(f.city);
   if(m==="wolt")fixWolt(f);
-  return `<div class="view"><div class="two"><div>${steps(2)}<h1>${t("whereT")}</h1>
+  return `<div class="view"><div class="two"><div>${steps(2)}<h1>${t("whereT")}</h1>${u?"":`<p class="cnt haveacc">${t("haveAcc")} <a href="#gate" data-gatego>${t("login")}</a></p>`}
   <form class="co" id="co" novalidate>
     <fieldset class="grp"><legend>${t("youT")}</legend>
     ${fld("name",t("name"),`<input id="name" autocomplete="name" required value="${esc(f.name)}" aria-describedby="e-name">`,"",t("errName"))}
@@ -2253,9 +2261,9 @@ function vCheckout(){
       ${xk?`<label class="opt${m==="courier"?" on":""}"><input type="radio" name="m" value="courier"${m==="courier"?" checked":""}><span class="oi">${iTruck}</span><span><b>${t("courier")}</b><span>${t("courierS")} · ${t("etaL")} ${etaRange("courier")}</span></span><b class="op">${s>=FREE?t("free"):eur(FEE.courier)}</b></label>`
           :`<label class="opt on"><input type="radio" name="m" value="balkan" checked><span class="oi">${iTruck}</span><span><b>${t("balkan")}</b><span>${t("balkanS")} · ${t("etaL")} ${etaRange("balkan")}</span></span><b class="op">${eur(FEE.balkan)}</b></label>`}
     </div></div>
-    ${m==="wolt"?`<div class="fld"><span class="lbl" id="lbl-w">${t("when")}</span><div class="whens" role="radiogroup" aria-labelledby="lbl-w">
-      ${asapOk()?`<button type="button" role="radio" aria-checked="${f.when==="asap"}" data-when="asap"><b>${t("asap")}</b><span>${t("asapS")}</span></button>`:""}
-      <button type="button" role="radio" aria-checked="${f.when==="later"}" data-when="later"><b>${t("day")} / ${t("slotL")}</b><span>${dayLabel(f.day)} · ${f.slot}</span></button></div>
+    ${m==="wolt"?`<div class="fld"><span class="lbl" id="lbl-w">${t("when")}</span>${asapOk()?`<div class="whens" role="radiogroup" aria-labelledby="lbl-w">
+      <button type="button" role="radio" aria-checked="${f.when==="asap"}" data-when="asap"><b>${t("asap")}</b><span>${t("asapS")}</span></button>
+      <button type="button" role="radio" aria-checked="${f.when==="later"}" data-when="later"><b>${t("day")} / ${t("slotL")}</b><span>${dayLabel(f.day)} · ${f.slot}</span></button></div>`:""}
       ${f.when==="later"?`<div class="pair"><div class="fld"><label for="wDay">${t("day")}</label><select id="wDay">${[0,1,2,3,4,5,6,7].filter(n=>n>=firstDay()&&n<firstDay()+7).map(n=>`<option value="${n}"${f.day===n?" selected":""}>${dayLabel(n)}</option>`).join("")}</select></div>
         <div class="fld"><label for="wSlot">${t("slotL")}</label><select id="wSlot">${slotsFor(f.day).map(x=>`<option${f.slot===x?" selected":""}>${x}</option>`).join("")}</select></div></div>`:""}</div>`:""}
     ${fld("note",t("note"),`<input id="note" maxlength="140" placeholder="${esc(t("noteP"))}" value="${esc(f.note)}">`,"","",true)}
@@ -2396,14 +2404,15 @@ const waNum=()=>(BRAND.phone||"").replace(/\D/g,"");
 const waLink=txt=>`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
 const fmtShort=d=>fmtDate(d,true);
 const cutMin=()=>{const m=/^(\d{1,2}):(\d{2})/.exec(BRAND.cutoff||"18:00");return m?+m[1]*60+ +m[2]:18*60};
-const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const kNow=()=>{try{const f=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Belgrade",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()),g=k=>+f.find(x=>x.type===k).value;return g("hour")*60+g("minute")}catch(e){const d=new Date();return d.getHours()*60+d.getMinutes()}};
+const nowMin=()=>kNow();
 const openMin=()=>{const m=/^(\d{1,2}):(\d{2})/.exec(BRAND.hours||"09:00");return m?+m[1]*60+ +m[2]:540};
 const asapOk=()=>nowMin()>=openMin()&&nowMin()<cutMin();
 const slotsFor=n=>n>0?SLOTS:(nowMin()<cutMin()?SLOTS.filter(x=>+x.slice(0,2)*60+ +x.slice(3,5)>=nowMin()+60):[]);
 const firstDay=()=>slotsFor(0).length?0:1;
 function fixWolt(f){if(f.when==="asap"&&!asapOk())f.when="later";if(!(f.day>=firstDay()))f.day=firstDay();const sl=slotsFor(f.day);if(!sl.includes(f.slot))f.slot=sl[0]}
 function addWork(d,n){const x=new Date(d);while(n>0){x.setDate(x.getDate()+1);if(x.getDay()!==0)n--}return x}
-function etaRange(m){const now=new Date(),late=now.getHours()*60+now.getMinutes()>=cutMin()?1:0,[a,b]=m==="balkan"?[3,5]:[1,3];
+function etaRange(m){const now=new Date(),late=nowMin()>=cutMin()?1:0,[a,b]=m==="balkan"?[3,5]:[1,3];
   return `${fmtShort(addWork(now,a+late))} – ${fmtShort(addWork(now,b+late))}`}
 function woltLine(){const now=new Date(),left=cutMin()-(now.getHours()*60+now.getMinutes());
   if(left<=0)return t("woltTom");if(left>180)return t("woltBy",{x:BRAND.cutoff||"18:00"});const h=Math.floor(left/60),m=left%60;return t("woltToday",{x:h?t("hm",{h,m}):t("mOnly",{m})})}
@@ -2412,7 +2421,7 @@ const AL_KEYS=["nuts","milk","gluten","soy","eggs","sesame"];
 function alText(keys){const k=AL_KEYS.filter(x=>keys.includes(x));return k.length?t("alHas",{x:k.map(x=>L().al[x]).join(", ")}):t("alNone")}
 const cfgAl=c=>[...new Set(c.slots.flatMap(k=>ITEM_AL[k]||[]))];
 function alRow(keys){return `<p class="alrow"><b>${t("alT")}:</b> ${alText(keys)} <span>${t("alTrace")}</span></p>`}
-function prodInfo(p){const rows=[];if(p.w)rows.push([t("wT"),esc(p.w)]);if(+p.keep)rows.push([t("keepT"),t("keepV",{n:+p.keep})]);if(Array.isArray(p.al))rows.push([t("alT"),alText(p.al)]);
+function prodInfo(p){const rows=[];if(p.w)rows.push([t("wT"),esc(p.w)]);if(+p.keep)rows.push([t("keepT"),t("keepV",{n:+p.keep})]);if(Array.isArray(p.al))rows.push([t("alT"),alText(p.al)]);else if(["kafe","caj","erza","bimet","frutat","embelsira"].includes(p.cat))rows.push([t("alT"),t("alAsk")]);
   return rows.length?`<div class="pfacts"><h2>${t("infoT")}</h2><dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>${Array.isArray(p.al)?`<p class="cnt">${t("alTrace")}</p>`:""}</div>`:""}
 function shareRow(name){
   return `<div class="sharerow"><a class="btn g sm" href="${waLink(t("waAskMsg",{p:name}))}" target="_blank" rel="noopener">${iWa}${t("waAsk")}</a>
@@ -2449,15 +2458,16 @@ function reorder(no){const o=S.orders.find(x=>x.no===no);if(!o)return;let ok=0;
   if(ok){save();updCount();toast(t("againOk"),t("view"),"#cart")}}
 /* ================= 3D tepsi önizlemesi (Three.js r147, ihtiyaç olunca yüklenir) ================= */
 const K3=(()=>{
-  const V="0.147.0",BASE=`https://cdn.jsdelivr.net/npm/three@${V}/`;
+  const V="0.147.0",CDN=`https://cdn.jsdelivr.net/npm/three@${V}/`,LOC={"build/three.min.js":"vendor/three/three.min.js","examples/js/controls/OrbitControls.js":"vendor/three/OrbitControls.js","examples/js/environments/RoomEnvironment.js":"vendor/three/RoomEnvironment.js"};
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const coarse=matchMedia("(pointer: coarse)").matches;
   let loading=null,R=null;
   const api={ready:false};
-  const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.crossOrigin="anonymous";s.onload=res;s.onerror=()=>rej(new Error("load "+src));document.head.appendChild(s)});
+  const load1=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;if(/^https:/.test(src))s.crossOrigin="anonymous";s.onload=res;s.onerror=()=>{s.remove();rej(new Error("load "+src))};document.head.appendChild(s)});
+  const loadScript=rel=>load1(LOC[rel]).catch(()=>load1(CDN+rel));
   api.supported=()=>{try{const c=document.createElement("canvas");return !!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")))}catch(e){return false}};
   api.load=()=>{if(window.THREE&&THREE.OrbitControls&&THREE.RoomEnvironment)return Promise.resolve();
-    if(!loading)loading=(window.THREE?Promise.resolve():loadScript(BASE+"build/three.min.js")).then(()=>Promise.all([loadScript(BASE+"examples/js/controls/OrbitControls.js"),loadScript(BASE+"examples/js/environments/RoomEnvironment.js")]));
+    if(!loading)loading=(window.THREE?Promise.resolve():loadScript("build/three.min.js")).then(()=>Promise.all([loadScript("examples/js/controls/OrbitControls.js"),loadScript("examples/js/environments/RoomEnvironment.js")]));
     return loading};
 
   /* ---- ölçüler ---- */
@@ -2690,7 +2700,7 @@ function route(opts){
   else if(h.startsWith("b-")){html=vBuilder(h.slice(2));cur="make";tab=h==="b-new"?"make":"shop";title=S.b?(S.b.tpl?L().tpl[S.b.tpl]:t("bT")):t("nf")}
   else if(h==="cart"){html=vCart();title=t("cart");tab="cart"}
   else if(h==="gate"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(S.user){location.replace("#checkout");return}html=vGate("checkout");title=t("gateT");tab="cart"}
-  else if(h==="checkout"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(!S.user&&!S.guest){location.replace("#gate");return}html=vCheckout();title=t("whereT");tab="cart"}
+  else if(h==="checkout"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(!S.user&&!S.guest)S.guest=true;html=vCheckout();title=t("whereT");tab="cart"}
   else if(h==="verify"){if(!S.draftNo||!S.cart.length){location.replace(S.order?"#home":"#checkout");return}html=vVerify();title=t("verT");tab="cart"}
   else if(h==="oneri"){if(!(opts&&opts.keepSug))S.sug=S.sug&&S.sug.done?null:S.sug;html=vSuggest();title=t("sugT")}
   else if(h==="done"){if(!S.order){location.replace("#home");return}html=vDone();title=t("ordNo")}
@@ -2731,7 +2741,7 @@ const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.
 const occCount=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
 const setHH=()=>{const h=document.querySelector("header.top");if(h){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");const lo=h.querySelector(".logo");if(lo){const keep=lo.getBoundingClientRect().bottom-h.getBoundingClientRect().top+8;document.documentElement.style.setProperty("--hmin",Math.max(0,h.offsetHeight-keep)+"px")}}};
 {let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(!matchMedia("(max-width:640px)").matches||document.activeElement===qIn){document.body.classList.remove("hdr-min");ly=y;return}if(y>ly+6&&y>160)document.body.classList.add("hdr-min");else if(y<ly-6||y<90)document.body.classList.remove("hdr-min");ly=y},{passive:true})}addEventListener("resize",setHH);
-function chrome(cur,tab){setHH();{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
+function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · Prishtinë, Kosovë`}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
   document.documentElement.lang=S.lang==="sr"?"sr-Latn":S.lang;
   document.getElementById("stripTxt").innerHTML=t("strip");
   qIn.placeholder=t("search");document.getElementById("qLabel").textContent=t("search");
