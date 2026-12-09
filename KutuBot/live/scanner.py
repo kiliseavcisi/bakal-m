@@ -41,6 +41,8 @@ class Engine:
         self.last_error = ""
         self.progress = ""
         self._tr = None
+        self._scan_started = 0
+        self._gap = s.scan_interval_min * 60
         self._thread = None
         self._universe = []
         self._universe_ts = 0
@@ -204,7 +206,7 @@ class Engine:
             if swing is None or not is_choch(box.direction, m.c, swing):
                 continue
             tfm = TF_MIN[CONFIRM_TF[box.tf]]
-            recent = -(-s.scan_interval_min // tfm) + 1       # iki tarama arasi kacirilmasin
+            recent = int(-(-self._gap // (tfm * 60))) + 1       # iki tarama arasi kacirilmasin
             if i < len(conf_c) - recent:
                 return None                      # eski sinyal, tekrar acilmaz
             mlow, mhigh = (extreme[1], m.h) if box.direction == "long" else (m.l, extreme[1])
@@ -242,6 +244,10 @@ class Engine:
     def scan_once(self):
         s = self.s
         self.status = "taraniyor"
+        now = time.time()
+        if self._scan_started:                      # iki tarama arasi gercek sure (tarama uzun surerse)
+            self._gap = max(s.scan_interval_min * 60, now - self._scan_started)
+        self._scan_started = now
         syms = self.universe()
         if self.api.mode == "spot_fallback" and not s.allow_trades_on_fallback and not s.signal_only:
             self._err("Futures verisi alinamiyor, yedek (spot) moddayiz. Yeni islem acilmiyor.")
