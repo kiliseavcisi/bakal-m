@@ -37,7 +37,9 @@ class Settings(BaseSettings):
     durbun_body_mode: str = "directional"   # directional | both
     durbun_body_tol: float = 0.0005
     durbun_thrust: float = 0.0
-    horseshoe_strict: bool = True
+    horseshoe_engulf: bool = True      # 4. mum govdesi 3.yu yutar (kural)
+    horseshoe_strict: bool = False     # 1,4 govdesi 2,3'ten buyuk (kalite, kural degil)
+    horseshoe_4gt1: bool = False       # 4. mum 1.den buyuk (kalite, kural degil)
     box_use_wicks: bool = False
     box_min_height_pct: float = 0.003
     box_max_height_pct: float = 0.12

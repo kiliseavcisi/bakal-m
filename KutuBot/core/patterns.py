@@ -48,10 +48,15 @@ def detect_atnali(w: list[Candle], s) -> str | None:
     bear = is_green(a) and is_red(b) and is_green(c) and is_red(d)
     if not (bull or bear):
         return None
+    # Kaynak (Studocu "At Nali Konsepti"): 4 mum, zit renkler, igneler yok sayilir,
+    # son mumlar engulf olusturur. 1-4 > 2-3 ve 4 > 1 KURAL DEGIL, kalite unsurudur.
+    if s.horseshoe_engulf:                                 # 4. mum 3. mumu yutar
+        if body_high(d) < body_high(c) or body_low(d) > body_low(c):
+            return None
     ba, bb, bc, bd = body(a), body(b), body(c), body(d)
-    ok = (ba > bb and ba > bc and bd > bb and bd > bc) if s.horseshoe_strict \
-        else (ba > (bb + bc) / 2 and bd > (bb + bc) / 2)
-    if not ok:
+    if s.horseshoe_strict and not (ba > max(bb, bc) and bd > max(bb, bc)):
+        return None
+    if s.horseshoe_4gt1 and not bd > ba:
         return None
     return "long" if bull else "short"
 
