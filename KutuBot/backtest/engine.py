@@ -44,7 +44,8 @@ def _filters(direction, choch, seen, j, btc4h, coin4h, ts, funding, s):
         ok, d = f_volume(choch.v, prior, s.volume_mult); res["hacim"] = d
         if not ok: return False, res
     if s.filter_taker_balance:
-        bars = max(1, 1440 // TF_MIN[CONFIRM_TF_INV.get(len(seen), "5m")]) if False else 288
+        step = (seen[1].open_time - seen[0].open_time) // 60000 if len(seen) > 1 else 5
+        bars = max(1, 1440 // max(step, 1))          # son 24 saat
         ok, d = f_taker(direction, seen[-bars:], s.taker_missing_policy); res["taker"] = d
         if not ok: return False, res
     if s.filter_funding:
@@ -102,7 +103,8 @@ def _simulate_box(box, confirm, btc4h, coin4h, funding, s, collect):
                             m.close_time, funding, s)
         prior = [x.v for x in seen[max(0, len(seen) - 1 - s.volume_lookback):len(seen) - 1]]
         vratio = m.v / (sum(prior) / len(prior)) if prior and sum(prior) > 0 else 0
-        tk = sum(x.taker_buy_v for x in seen[-288:]) / max(sum(x.v for x in seen[-288:]), 1e-9)
+        nb = max(1, 1440 // max((seen[1].open_time - seen[0].open_time) // 60000, 1)) if len(seen) > 1 else 288
+        tk = sum(x.taker_buy_v for x in seen[-nb:]) / max(sum(x.v for x in seen[-nb:]), 1e-9)
         feat = mlfeat.build(box, seen, coin4h, btc4h, m.close_time, entry, stop,
                             vratio, tk, funding, bars_to_return, touches, s)
         if not ok:

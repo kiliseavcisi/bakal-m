@@ -129,7 +129,8 @@ class Engine:
                 return None
             prior = [x.v for x in seen[max(0, len(seen) - 1 - s.volume_lookback):len(seen) - 1]]
             vratio = m.v / (sum(prior) / len(prior)) if prior and sum(prior) > 0 else 0
-            tk = sum(x.taker_buy_v for x in seen[-288:]) / max(sum(x.v for x in seen[-288:]), 1e-9)
+            nb = max(1, 1440 // max((seen[1].open_time - seen[0].open_time) // 60000, 1)) if len(seen) > 1 else 288
+            tk = sum(x.taker_buy_v for x in seen[-nb:]) / max(sum(x.v for x in seen[-nb:]), 1e-9)
             feat = mlfeat.build(box, seen, coin4h, self.btc4h(), m.close_time, entry, stop,
                                 vratio, tk, funding, bars_to_return, touches, s)
             passed, p, mdesc = mlmodel.gate(s, feat)
