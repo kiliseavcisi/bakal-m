@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Onest:wght@400;500;600&display=swap&subset=latin-ext,cyrillic">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Playfair+Display:wght@600;700&family=Onest:wght@400;500;600&display=swap&subset=latin-ext,cyrillic">
 <style>
 /* Layout: sol menü (bölümler) + içerik alanı. Operate modu: taranabilir tablolar, net durum etiketleri, marka rengi yalnızca aksiyonda. */
 :root{
@@ -35,7 +35,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
 aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
 .brandrow{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;text-decoration:none;color:var(--ink)}
-.brandrow svg{color:var(--brand);--logo-accent:var(--gold)}
+.brandrow svg{color:#4b4d2c;--logo-accent:#c39a4f}
+#bName{font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-weight:600;font-size:1.25rem;color:#4b4d2c}
 .brandrow b{font-family:var(--f-d);font-size:1.3rem}
 .brandrow small{display:block;font-size:.72rem;color:var(--muted);font-family:var(--f-b);font-weight:500}
 .nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;min-height:40px}
@@ -294,10 +295,10 @@ td[data-l="Durum"] select{min-width:190px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="kmark" viewBox="60 150 1830 1630"><g fill="none" stroke="currentColor" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"><path d="M862 858C640 700 500 480 452 198C700 340 840 560 905 800"/><path d="M128 1552L310 1470C500 1350 620 1230 735 1085C830 950 950 740 1015 580C1105 425 1305 455 1330 610"/><path d="M1330 610C1330 1160 870 1355 410 1525L290 1730"/><path d="M1330 610L1785 512"/></g><circle cx="1200" cy="612" r="42" fill="currentColor"/><path d="M1766 622C1710 708 1697 735 1697 768A69 69 0 0 0 1835 768C1835 735 1822 708 1766 622Z" style="fill:var(--logo-drop,#d9546e)"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="kmark" viewBox="0 0 100 120"><path fill="var(--logo-accent,#c39a4f)" d="M45.5 31C44 21 31 13.5 2 15C13 27.5 30 33.5 45.5 31Z"/><path fill="var(--logo-accent,#c39a4f)" d="M54.5 31C56 21 69 13.5 98 15C87 27.5 70 33.5 54.5 31Z"/><path fill="currentColor" d="M40.5 29C44.5 34 46.8 39 47.4 45C48 52 48.2 58 48 64L47.2 102.5C46.8 108.5 43 112.2 37.5 115H62.5C57 112.2 53.2 108.5 52.8 102.5L52 64C51.8 58 52 52 52.6 45C53.2 39 55.5 34 59.5 29C55.8 31.5 52.6 35.5 50 41C47.4 35.5 44.2 31.5 40.5 29Z"/><path fill="var(--logo-accent,#c39a4f)" d="M50 43.5C52 47.6 54 50 54 53A4 4 0 0 1 46 53C46 50 48 47.6 50 43.5Z"/></symbol></defs></svg>
 <main id="auth" class="auth" hidden></main>
 <div id="app" hidden>
-<nav class="mobnav" aria-label="Bölümler"><svg width="26" height="26" aria-hidden="true" style="color:var(--brand);--logo-accent:var(--gold)"><use href="#kmark"/></svg><label class="sr" for="mnav">Bölüm</label><select id="mnav"></select><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button><div class="langsw" role="group" aria-label="Panel dili"><button type="button" data-alang="tr">TR</button><button type="button" data-alang="sq">SQ</button></div><button type="button" class="btn g sm mlogout" data-act="logout" aria-label="Çıkış yap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></nav>
+<nav class="mobnav" aria-label="Bölümler"><svg width="26" height="26" aria-hidden="true" style="color:#4b4d2c;--logo-accent:#c39a4f"><use href="#kmark"/></svg><label class="sr" for="mnav">Bölüm</label><select id="mnav"></select><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button><div class="langsw" role="group" aria-label="Panel dili"><button type="button" data-alang="tr">TR</button><button type="button" data-alang="sq">SQ</button></div><button type="button" class="btn g sm mlogout" data-act="logout" aria-label="Çıkış yap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button></nav>
 <div class="shell">
   <aside class="side" aria-label="Yönetim menüsü">
     <div class="sidetop"><a class="brandrow" href="#dash"><svg width="30" height="30" aria-hidden="true"><use href="#kmark"/></svg><span><b id="bName">Tuana's</b><small>Yönetim paneli</small></span></a><button type="button" class="bell" data-act="bell" aria-label="Bildirimler" aria-expanded="false"><span class="bi"></span><span class="bc" hidden></span></button></div>
