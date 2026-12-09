@@ -1,4 +1,6 @@
-# KutuBot Yönetim Paneli: Ürün ve Teknik Şartname
+# KutuBot: Bot ve Yönetim Paneli, Sıfırdan Yazım Şartnamesi
+
+Bu belge iki parçadan oluşur: **(A) Yönetim paneli** (bölüm 1 ile 9) ve **(B) Botun kendisinin eksiksiz tarifi** (bölüm 10). Botu ve paneli sıfırdan yazacaksın. Bölüm 10, botun tek doğruluk kaynağıdır.
 
 ## 1. Amaç
 
@@ -12,7 +14,9 @@ KutuBot, Binance Futures'ta mum formasyonlarına dayalı sinyal üreten ve iste�
 
 Panel web tabanlı olacak ve telefondan da rahat kullanılacak. Mevcut Python çekirdeğini bozmadan, onunla bir API üzerinden konuşacak.
 
-## 2. Mevcut çekirdek (değiştirme, sadece bağlan)
+## 2. Mevcut çekirdek (sadece referans)
+
+Bot sıfırdan yazılacak; aşağıdaki mevcut Python kodu yalnızca **referanstır** (davranışı bölüm 10'daki tarifle aynı olmalı). Yeni botun ayar adları ve varsayılanları bölüm 10.14'teki tabloyla birebir uyumlu olsun.
 
 - Dil ve yapı: Python 3.11+. Klasörler: `core/` (formasyon, kutu, CHoCH, giriş/stop, çıkış, risk), `data/binance.py` (veri), `live/` (tarayıcı, Telegram, durum, gerçek emir), `backtest/`, `ml/`.
 - Ayarlar `.env` dosyasından okunuyor (pydantic-settings). Panel bu ayarları okuyup yazacak.
@@ -151,4 +155,195 @@ Panel web tabanlı olacak ve telefondan da rahat kullanılacak. Mevcut Python ç
 - Çekirdek kodun **gerçek Binance hesabında canlı testi yapılmadı**. Önce Testnet'te günlerce izlenmeli.
 - Yatırım tavsiyesi verilmediği, geçmiş sonuçların gelecek performans garantisi olmadığı açıkça yazılmalıdır (kayıt ve mesaj şablonlarında).
 - Abonelik karşılığı sinyal paylaşmak, bulunulan ülkede lisans veya düzenleme gerektirebilir. Yayına almadan önce bir hukuk danışmanına sorulmalıdır.
-- Mevcut çekirdekteki kural ve filtre mantığını değiştirme. Yeni ayarlar yalnızca mevcut `.env` anahtarları üzerinden yapılmalıdır.
+- Bölüm 10'daki kural ve filtre mantığını kendi kafana göre değiştirme. Belirsiz bir nokta olursa varsayım yapıp işaretle ve bana sor.
+
+---
+
+## 10. BOT TARİFİ (sıfırdan yazılacak, tek doğruluk kaynağı)
+
+### 10.1 Genel akış
+
+Bot Binance USDT-M Futures piyasasında, hacme göre ilk N coini tarar. Her coin ve her "kutu zaman dilimi" için:
+
+1. Kutu zaman diliminde (örn. 1h) 4 mumluk **Dürbün** veya **At nalı** formasyonu bulunur.
+2. Formasyonun gövdelerinden bir **kutu** çizilir.
+3. Fiyatın kutuya **testi** beklenir (orta mumların gövdesine girmesi).
+4. Test başladıktan sonra, **onay zaman diliminde** (örn. 15m) formasyon yönünde **CHoCH** (karakter değişimi) aranır.
+5. CHoCH mumunun **hacmi** ve diğer filtreler geçerse, hareketin **Fib 0,618** seviyesinde bir **limit giriş** hesaplanır, stop belirlenir, risk ve kaldıraç hesaplanır.
+6. Sonuç, moda göre: sadece Telegram sinyali / sanal işlem / gerçek emir.
+
+Her tarama aynı kodla geriye dönük (geri test) ve canlı çalışır. Aynı fonksiyonlar iki yerde kullanılır, **canlı ile geri test arasında kural farkı olamaz**.
+
+### 10.2 Veri
+
+- Kaynak: Binance Futures `/fapi/v1/klines` (yedek: spot `/api/v3/klines`). Mum alanları: açılış zamanı, açılış, yüksek, düşük, kapanış, hacim, kapanış zamanı, taker alış hacmi.
+- **Sadece kapanmış mumlar kullanılır.** Kapanış zamanı şu andan büyük olan mum asla işlenmez.
+- Mum önbelleği: ilk seferde 200 (kutu TF), 1000 (onay TF), 300 (coin 4h), 500 (BTC 4h) mum çekilir; sonraki taramalarda sadece yeni mumlar çekilip eklenir.
+- Futures erişilemezse spot veriye düş; spot modunda gerçek emir verilmez (sinyal serbest).
+
+### 10.3 Zaman dilimi eşlemesi
+
+| Kutu TF | Onay (CHoCH) TF | Test geçerlilik penceresi |
+|---|---|---|
+| 15m | 5m | 12 saat |
+| 1h | 15m | 48 saat |
+| 4h | 1h | 168 saat |
+| 1d | 1h | 504 saat |
+| 1w | 1d | 2160 saat |
+
+Pencere, formasyonun kapandığı andan itibaren sayılır. Süre dolarsa kurulum **EXPIRED**, bir daha açılmaz.
+
+### 10.4 Mum tanımları
+
+- Yeşil: kapanış > açılış. Kırmızı: kapanış < açılış. Gövde: |kapanış − açılış|. Gövde üstü = max(açılış, kapanış), gövde altı = min.
+- **Doji yasağı** (varsayılan açık): gövde / (yüksek − düşük) < 0,15 olan mum geçersiz sayılır. Ayardan kapatılabilir.
+- Mum boyu (uzunluk) formasyon için **önemsizdir**; sadece renk ve gövde ilişkisi önemlidir. İğneler gövde kurallarında yok sayılır.
+
+### 10.5 Dürbün formasyonu (4 ardışık kapanmış mum: 1, 2, 3, 4)
+
+- **Yükseliş (sadece long):** 1 kırmızı, 2 kırmızı, 3 yeşil, 4 yeşil.
+- **Düşüş (sadece short):** 1 yeşil, 2 yeşil, 3 kırmızı, 4 kırmızı.
+- **Gövde ihlali kuralı:**
+  - Dış gövde aralığı: üst = max(gövde_üst(1), gövde_üst(4)), alt = min(gövde_alt(1), gövde_alt(4)).
+  - İç gövde aralığı: üst = max(gövde_üst(2), gövde_üst(3)), alt = min(gövde_alt(2), gövde_alt(3)).
+  - **Yükselişte** iç üst ≤ dış üst × (1 + tol): 2. ve 3. mum yukarı doğru ihlal edemez. Aşağı doğru taşma serbesttir.
+  - **Düşüşte** iç alt ≥ dış alt × (1 − tol): aşağı doğru ihlal edemez. Yukarı doğru taşma serbesttir.
+  - tol = 0,0005 (%0,05). İsteğe bağlı mod: iki yönde de ihlal yasağı.
+- İtki kalitesi (opsiyonel, varsayılan kapalı): dönüş tarafındaki iki mumun gövde toplamı ≥ k × ilk iki mumun gövde toplamı.
+
+### 10.6 At nalı formasyonu (4 ardışık kapanmış mum)
+
+- **Yükseliş (long):** kırmızı, yeşil, kırmızı, yeşil. **Düşüş (short):** yeşil, kırmızı, yeşil, kırmızı. Mumlar birbirine zıt renkte olmalı. 3 veya 5 mumlu yapı At nalı değildir.
+- **Kural:** 4. mumun gövdesi 3. mumun gövdesini yutar (gövde_üst(4) ≥ gövde_üst(3) ve gövde_alt(4) ≤ gövde_alt(3)). Ayarla kapatılabilir.
+- **Kalite unsurları (kural değil, varsayılan kapalı):** (a) 1. ve 4. mumun gövdesi 2. ve 3.'ten büyük, (b) 4. mumun gövdesi 1.'den büyük. Açılırsa filtre olarak çalışır.
+- İğneler yok sayılır. 2. ve 3. mumun boyu önemsizdir.
+
+### 10.7 Kutu
+
+- Kutu 4 mumun **gövdelerinden** kurulur: üst = en yüksek gövde ucu, alt = en düşük gövde ucu (opsiyon: iğnelerden).
+- Kutu yüksekliği (üst − alt) / alt, **%0,3 ile %12** arasında olmalı. Dışındakiler elenir.
+- Yön kilidi: yükseliş formasyonunun kutusunda sadece long, düşüş kutusunda sadece short aranır. Kutu kırılınca ters yöne dönüş (flip) yoktur.
+- **İptal:** Fiyat kutunun uzak kenarının ötesinde **kapanırsa** (long'da kutu altı, short'ta kutu üstü) kurulum iptal olur, bir daha açılmaz.
+- Stop referansı için formasyonun 4 mumunun en uç iğneleri (en düşük low / en yüksek high) saklanır.
+
+### 10.8 Test (kutuya geri dönüş)
+
+Formasyon kapandıktan sonraki **onay TF mumları** sırayla taranır:
+
+- **Test modu `middle` (varsayılan):** Bir mumun [düşük, yüksek] aralığı, **2. veya 3. mumun gövde aralığı** ([gövde_alt, gövde_üst]) ile kesişirse test gerçekleşmiş sayılır (hangisi olduğu önemsiz).
+- **Test modu `box`:** Mum kutuyla kesişirse test sayılır.
+- Test olmadan geçen süre pencereyi (10.3) aşarsa veya fiyat uzak kenarda kapanırsa kurulum biter.
+- Test mumuyla birlikte **"kutu içi" faz** başlar; bu mumdan itibaren onay TF mumları `seen` listesine eklenir.
+
+### 10.9 CHoCH (karakter değişimi)
+
+Kutu içi fazda, her yeni onay mumu için:
+
+1. **Aşırı uç (extreme)** güncellenir: long'da `seen` içindeki en düşük low (ve indeksi), short'ta en yüksek high.
+2. **Swing noktası:** `swing_lookback = 2` ile, `seen` içinde aşırı uçtan **önceki** son swing bulunur. Swing high: high değeri, soldaki ve sağdaki 2'şer mumun high'ından **kesinlikle** büyük olan mum. Swing low: simetrik. Long için aranan: aşırı uçtan önceki son **swing high**. Short için son **swing low**.
+3. **CHoCH:** Long'da bu mumun **kapanışı > swing high**, short'ta **kapanışı < swing low**. Sadece kapanış sayılır, iğne ile geçmek yetmez.
+4. Swing bulunamazsa CHoCH yoktur.
+5. CHoCH gelmeden fiyat uzak kenarda kapanırsa kurulum iptaldir.
+6. **Canlı tarama:** Sadece son taramadan beri kapanan mumlarda oluşan CHoCH sinyal sayılır (iki taramanın arası kadar geriye bak). Daha eski CHoCH "eski sinyal" sayılıp atılır. Her kurulum için sinyal bir kez gider; kimlik: `sembol-kutuTF-CHoCH mumunun açılış zamanı`.
+
+### 10.10 Giriş (Fib 0,618)
+
+- **Long:** hareket düşüğü = aşırı uç low, hareket yükseği = CHoCH mumunun high'ı. Giriş = yüksek − 0,618 × (yüksek − düşük).
+- **Short:** hareket yükseği = aşırı uç high, hareket düşüğü = CHoCH mumunun low'u. Giriş = düşük + 0,618 × (yüksek − düşük).
+- Giriş **limit emirdir**; fiyat girişe geri gelince dolar (long'da bir mumun low'u ≤ giriş, short'ta high ≥ giriş).
+- **Emir ömrü (TTL):** max(6 saat, 24 × onay TF süresi). Dolmazsa iptal.
+- **1R iptali:** Dolmadan fiyat lehe yönde 1R uzaklaşırsa (long'da high ≥ giriş + R) emir iptal edilir.
+
+### 10.11 Filtreler (hepsi ayarla açılıp kapanır; biri geçmezse işlem yok)
+
+1. **BTC rejimi:** BTC 4h kapanışı > EMA200 ise sadece long, değilse sadece short.
+2. **BTC çöküşü:** (EMA200 − BTC kapanış) / EMA200 > %15 ise işlem yok.
+3. **Coin EMA50 (4h):** Long için fiyat > EMA50 ve EMA50 yükseliyor (5 bar önceye göre). Short için tersi.
+4. **Hacim (kırılım hacmi):** CHoCH mumunun hacmi ≥ 1,5 × önceki 96 onay mumunun ortalama hacmi.
+5. **Taker dengesi:** Son 24 saatte taker alış hacmi / toplam hacim; long için > 0,5, short için < 0,5. Veri yoksa politika: reddet.
+6. **Funding (varsayılan kapalı):** |funding| > %0,15 ve kalabalık taraf bizim yönümüzse reddet.
+Sadece **CHoCH anında bilinen** veri kullanılır (gelecek verisi sızdırılmaz).
+
+### 10.12 Stop, boyut, kaldıraç
+
+- **Ham stop:** long'da formasyonun en düşük low'unun %0,1 altı; short'ta en yüksek high'ın %0,1 üstü.
+- **Mesafe** d = |giriş − ham stop|. d = max(d, 1,2 × ATR(14, onay TF)). d = max(d, giriş × %1). d / giriş > %6 ise **işlem atlanır**. Stop = giriş ∓ d. **R = d**.
+- **Miktar** = (bakiye × risk yüzdesi) / R. Risk yüzdesi varsayılan %1, sert tavan %2.
+- **Kaldıraç** = min(max(nominal / bakiye, 1), 10). **Likidasyon güvenliği:** likidasyon mesafesi = 1/kaldıraç − 0,005; stop mesafesi (R/giriş) × 2 bu değerden küçük olmalı, değilse işlem atlanır.
+- Borsa filtreleri: miktar adım (LOT_SIZE) ve fiyat tik (PRICE_FILTER) değerine aşağı yuvarlanır; min miktar ve min notional altındaysa emir verilmez.
+
+### 10.13 Çıkış (canlı ve geri test aynı sınıfı kullanır)
+
+Her kapanmış onay mumunda şu sırayla işlenir (kötümser sıra):
+1. **Stop vuruldu mu:** long'da mum low ≤ stop (short'ta high ≥ stop) ise stop fiyatından kapat. Sebep: başlangıç stopuysa `stop`, taşınmışsa `iz_suren_stop`.
+2. **Kademeli TP (varsayılan kapalı):** TP1 = 1,5R (%40 kapat), TP2 = 3R (%30 kapat), kalan koşucu. TP sonrası stop girişe + 0,05R çekilir.
+3. **Zaman stopu:** 10 günden uzun süren işlem piyasadan kapanır (`zaman_asimi`).
+4. **İz süren stop (hibrit):** Tetik, mum kapanışı. `max_r` = görülen en iyi kapanışın R cinsinden değeri.
+   - **R adımı:** kilit = floor(max_r / 1) − 1; kilit ≥ 0 ise stop adayı = giriş ± kilit × R.
+   - **Chandelier:** max_r ≥ 1 ise aday = kapanış ∓ 3 × ATR.
+   - Hibrit: iki adaydan **sıkı olanı** seçilir. Stop sadece **lehe** yönde hareket eder (long'da yukarı, short'ta aşağı).
+5. **Gerçekleşen R:** her kapanış payı × (çıkış − giriş) / R toplamı (short'ta ters), eksi maliyet: (2 × komisyon 5 bps + kayma 3 bps) / 10000 × giriş / R, eksi funding (8 saatte 1 bps) × tutulan 8 saatlik dilim sayısı.
+
+### 10.14 Varsayılan ayarlar (anahtar = varsayılan)
+
+| Ayar | Varsayılan |
+|---|---|
+| KUTU_TF listesi | 15m, 1h, 4h, 1d, 1w |
+| Tarama aralığı | 5 dk |
+| Coin sayısı (hacme göre) | 150 |
+| Mod | sadece sinyal |
+| Test modu | middle |
+| Giriş Fib | 0,618 |
+| Hacim çarpanı / bakış | 1,5 / 96 mum |
+| Doji oranı | 0,15 |
+| Gövde toleransı | 0,0005 |
+| Swing bakışı | 2 |
+| Kutu yüksekliği | %0,3 ile %12 |
+| Stop tabanı / tavanı | %1 / %6 |
+| ATR dönemi / çarpanı | 14 / 1,2 |
+| Stop iğne tamponu | %0,1 |
+| İz süren stop modu | hibrit |
+| R adımı / chandelier çarpanı | 1,0 / 3,0 |
+| Maks. tutma | 10 gün |
+| İşlem başı risk | %1 (tavan %2) |
+| En çok açık işlem / bekleyen emir / aynı yön | 5 / 10 / 4 |
+| Günlük zarar freni | −3R (yeni işlem durur) |
+| Drawdown kısıcı | −6R'de risk × 0,5 |
+| Maks. kaldıraç / likidasyon tamponu | 10x / 2,0 |
+| Komisyon / kayma / funding | 5 / 3 / 1 bps |
+
+### 10.15 Çalışma modları ve bildirimler
+
+- **Sadece sinyal:** İşlem açılmaz. CHoCH ve filtreler geçince Telegram'a sinyal gider: coin, yön, formasyon ve kutu TF → CHoCH TF, giriş (Fib 0,618), stop, 1R yüzdesi, 1,5R ve 3R hedefleri, hacim oranı, taker, uyarı ("limit emir, yatırım tavsiyesi değildir").
+- **Sanal işlem:** Emirler ve pozisyonlar veritabanında simüle edilir (doluş mum verisiyle), Telegram'a emir, açılış, stop taşıma, kapanış ve günlük özet gider.
+- **Gerçek işlem:** Binance Futures'a imzalı (HMAC-SHA256) emir. Akış: izole marj ve kaldıraç ayarla, LIMIT giriş emri, dolunca `STOP_MARKET` (closePosition, mark price) koy; **stop konamazsa pozisyonu hemen piyasadan kapat ve uyar**. Stop taşırken önce yeni stopu koy, sonra eskisini iptal et. Çıkış koşulunda stopu iptal edip piyasadan kapat. Borsada stop vurduysa kaydı kapat. Varsayılan Testnet.
+- Bot başlayınca ve durunca tüm alıcılara mesaj gider. Aynı hata saatte bir kez bildirilir. Her gün 21:00'de (TR saati) günlük özet gider.
+
+### 10.16 Geri test ve eşitlik
+
+- Geriye dönük çalışma, canlı koddaki fonksiyonları kullanır. Her formasyon için kurulum baştan oynatılır, filtreler o anki bilgiyle hesaplanır.
+- Rapor: işlem sayısı, kazanç oranı, ortalama R, toplam R, profit factor, en büyük düşüş (R), en uzun kayıp serisi; yıl, çeyrek, yön, kutu TF, onay TF, formasyon, coin ve çıkış nedenine göre döküm.
+- Geri test, **gelecek verisi sızdırmamalı** (lookahead yok): bir mumda karar verirken sadece o mumun kapanışına kadar olan veri kullanılır.
+
+### 10.17 Zorunlu birim testleri
+
+1. Geçerli Dürbün (K,K,Y,Y) kabul edilir; yükselişte iç gövde yukarı taşarsa reddedilir; aşağı taşma kabul edilir.
+2. Düşüş Dürbün'de aşağı taşma reddedilir; yukarı taşma kabul edilir.
+3. At nalı: K,Y,K,Y ve Y,K,Y,K kabul; 4. mum 3.'yü yutmuyorsa reddedilir; 2. ve 3. mum 1. ve 4.'ten uzun olsa da (yutma varsa) kabul edilir.
+4. Test modu `middle`: fiyat sadece kutu kenarına dokunup orta mum gövdesine girmezse test sayılmaz.
+5. CHoCH: iğne swing'i aşar ama kapanış aşmazsa CHoCH yok; kapanış aşarsa var.
+6. Fib girişi: long ve short için elle hesaplanmış örnekle eşleşir.
+7. Hacim filtresi: ortalamanın 1,4 katı reddedilir, 1,6 katı kabul edilir.
+8. Stop mesafesi %6'yı aşarsa işlem atlanır; likidasyon güvenliği sağlanmazsa atlanır.
+9. Çıkış: aynı mumda hem stop hem hedef görülürse **stop** kazanır; stop asla gevşemez.
+10. Tarama iki kez çalışırsa aynı sinyal iki kez gönderilmez.
+11. Kapanmamış mum hiçbir zaman işlenmez.
+12. Gerçek emir akışı için taklit borsa testi: giriş, dolum, stop, stop taşıma, kapatma, stop konamazsa kapatma.
+
+### 10.18 Sık yapılan hatalar (kaçın)
+
+- Kapanmamış mumu işlemek ve gelecek verisi sızdırmak.
+- Swing tespitinde eşit high/low değerlerini swing saymak (karşılaştırma **kesin** büyük/küçük olmalı).
+- Onay TF süresine göre değişmesi gereken sürelerde (taker 24 saat, emir ömrü) sabit mum sayısı kullanmak.
+- Tarama süresi aralığı aştığında aradaki mumları kaçırmak.
+- API anahtarını, token'ı veya secret'ı kayıtlara yazmak.
