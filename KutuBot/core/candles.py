@@ -2,7 +2,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 TF_MIN = {"1w": 10080, "1d": 1440, "4h": 240, "1h": 60, "15m": 15, "5m": 5}
-CONFIRM_TF = {"1w": "4h", "1d": "1h", "4h": "15m", "1h": "5m"}
+CONFIRM_TF = {"1w": "1d", "1d": "1h", "4h": "1h", "1h": "15m", "15m": "5m"}   # kutu TF -> CHoCH TF
 
 
 @dataclass

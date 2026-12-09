@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=str(ENV_PATH), extra="ignore")
     app_tz: str = "Europe/Istanbul"
     universe_size: int = 150
-    box_tfs: str = "1h,4h,1d"
+    box_tfs: str = "15m,1h,4h,1d,1w"
     scan_interval_min: int = 15
     data_primary: str = "https://fapi.binance.com"
     data_fallback: str = "https://data-api.binance.vision"
@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     box_min_height_pct: float = 0.003
     box_max_height_pct: float = 0.12
     swing_lookback: int = 2
+    return_window_15m: int = 12
     return_window_1h: int = 48
     return_window_4h: int = 168
     return_window_1d: int = 504
@@ -100,7 +101,7 @@ class Settings(BaseSettings):
     def tf_list(self): return [x.strip() for x in self.box_tfs.split(",") if x.strip()]
 
     def return_window_hours(self, tf: str) -> int:
-        return {"1h": self.return_window_1h, "4h": self.return_window_4h,
+        return {"15m": self.return_window_15m, "1h": self.return_window_1h, "4h": self.return_window_4h,
                 "1d": self.return_window_1d, "1w": self.return_window_1w}[tf]
 
 
