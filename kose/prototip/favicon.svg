@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Tuana's</title><rect width="256" height="256" rx="56" fill="#f5eee0"/><svg x="48" y="22" width="160" height="212" viewBox="4 0 192 294">
 <defs>
-<linearGradient id="tl-eo" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#7f8a58"/><stop offset=".6" stop-color="#5f6b3e"/><stop offset="1" stop-color="#4c5631"/></linearGradient>
-<linearGradient id="tl-er" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#c9a24f"/><stop offset=".38" stop-color="#8f8a4c"/><stop offset=".7" stop-color="#5f6b3e"/><stop offset="1" stop-color="#4c5631"/></linearGradient>
+<linearGradient id="tl-eo" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#8f3346"/><stop offset=".6" stop-color="#6e1a2a"/><stop offset="1" stop-color="#55121f"/></linearGradient>
+<linearGradient id="tl-er" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#c9a24f"/><stop offset=".38" stop-color="#9a5a42"/><stop offset=".7" stop-color="#6e1a2a"/><stop offset="1" stop-color="#55121f"/></linearGradient>
 <linearGradient id="tl-eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3c57b"/><stop offset=".55" stop-color="#c39a4b"/><stop offset="1" stop-color="#9d7531"/></linearGradient>
 <radialGradient id="tl-ed" cx=".4" cy=".66" r=".7"><stop offset="0" stop-color="#f6e3a2"/><stop offset=".5" stop-color="#d4ad56"/><stop offset="1" stop-color="#9a7128"/></radialGradient>
 </defs>
@@ -11,8 +11,8 @@
 <path fill="url(#tl-eg)" d="M84 92C62 122 46 152 46 188C46 212 54 230 66 244C60 226 58 208 59 190C61 154 72 124 84 92Z"/>
 <path fill="url(#tl-eo)" d="M124 116C143 138 154 164 154 192C154 212 150 227 143 240C144 218 142 198 138 178C134 156 129 136 124 116Z"/>
 <path fill="url(#tl-eg)" opacity=".9" d="M143 240C150 227 154 212 154 192C157 212 154 228 147 240Z"/>
-<path fill="url(#tl-eo)" d="M95 260C101.0 236.7 84.0 209.0 62 196C59.8 221.4 72.5 251.3 95 260Z"/><path fill="none" stroke="#cdd3a4" stroke-opacity=".55" stroke-width="1.2" d="M95 260Q80.2 227.1 63.7 199.2"/>
-<path fill="url(#tl-eo)" d="M105 260C125.1 252.1 137.2 225.0 136 202C116.2 213.8 100.4 238.9 105 260Z"/><path fill="none" stroke="#cdd3a4" stroke-opacity=".55" stroke-width="1.2" d="M105 260Q122.0 231.8 134.4 204.9"/>
+<path fill="url(#tl-eo)" d="M95 260C101.0 236.7 84.0 209.0 62 196C59.8 221.4 72.5 251.3 95 260Z"/><path fill="none" stroke="#ecc9a8" stroke-opacity=".55" stroke-width="1.2" d="M95 260Q80.2 227.1 63.7 199.2"/>
+<path fill="url(#tl-eo)" d="M105 260C125.1 252.1 137.2 225.0 136 202C116.2 213.8 100.4 238.9 105 260Z"/><path fill="none" stroke="#ecc9a8" stroke-opacity=".55" stroke-width="1.2" d="M105 260Q122.0 231.8 134.4 204.9"/>
 <path fill="url(#tl-ed)" stroke="#8d6624" stroke-width="1.8" d="M100 116C106 133 123 150 123 170A23 23 0 0 1 77 170C77 150 94 133 100 116Z"/>
 <path fill="none" stroke="#fff8e0" stroke-width="3.6" stroke-linecap="round" d="M88 160C85 170 87 180 94 186"/>
 <path fill="none" stroke="#fff8e0" stroke-width="2.2" stroke-linecap="round" opacity=".8" d="M107 186C112 183 116 178 117 172"/>
