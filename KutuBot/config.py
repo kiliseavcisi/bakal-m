@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     liq_buffer_mult: float = 2.0
     min_body_ratio: float = 0.15
     allow_doji_in_pattern: bool = False
+    durbun_body_mode: str = "directional"   # directional | both
     durbun_body_tol: float = 0.0005
     durbun_thrust: float = 0.0
     horseshoe_strict: bool = True

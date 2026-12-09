@@ -23,8 +23,15 @@ def detect_durbun(w: list[Candle], s) -> str | None:
     tol = s.durbun_body_tol                                # R4
     oh = max(body_high(a), body_high(d)); ol = min(body_low(a), body_low(d))
     ih = max(body_high(b), body_high(c)); il = min(body_low(b), body_low(c))
-    if ih > oh * (1 + tol) or il < ol * (1 - tol):
-        return None
+    if s.durbun_body_mode == "both":                      # iki yonde de ihlal yasak
+        if ih > oh * (1 + tol) or il < ol * (1 - tol):
+            return None
+    elif bull:                                             # yukselis: govde YUKARI tasmaz
+        if ih > oh * (1 + tol):
+            return None
+    else:                                                  # dusus: govde ASAGI tasmaz
+        if il < ol * (1 - tol):
+            return None
     if s.durbun_thrust > 0:                                # R8
         if (body(c) + body(d)) < s.durbun_thrust * (body(a) + body(b)):
             return None
