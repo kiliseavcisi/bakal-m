@@ -8,7 +8,7 @@
 <meta property="og:title" content="Tuana's · Dhurata, kafe, çaj dhe erëza">
 <meta property="og:description" content="Krijo tabakanë ose çantën tënde të dhuratës, ose porosit kafe, çaj dhe erëza. Dërgesë në Kosovë dhe Ballkan.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#4b5a2a">
+<meta name="theme-color" content="#5e1424">
 <meta property="og:image" content="og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -31,12 +31,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Playfair+Display:wght@500;600;700&family=Onest:wght@400;500;600&family=Great+Vibes&family=Courgette&display=swap&subset=latin-ext,cyrillic">
 <style>
 /* Layout: duyuru bandı → yapışkan header (logo, kategoriler, arama, dil, sepet) → görünüm (ana sayfa | liste | ürün | sepet | sipariş | doğrulama | onay) → footer.
-   Tek tema: bilinçli olarak sıcak açık zemin (logo dünyası: zeytin yeşili, altın, krem). */
+   Tek tema: bilinçli olarak sıcak açık zemin (hediye dünyası: bordo, şampanya, altın). */
 :root{
-  /* Logo dünyası: zeytin yeşili aksiyon, altın detay, krem zemin */
-  --brand:#4b5a2a; --brand-hover:#3c4821; --ink:#262a1c; --muted:#525647; --line:#e6e1cf;
-  --ice:#f1eddd; --ice-2:#f9f7ee; --white:#fefdf7; --gold:#a8812f; --gold-t:#76561a; --gold-l:#e3c98e; --ok:#1f7a4d; --err:#b42318; --heart:#c2255c;
-  --glow:linear-gradient(135deg,#4b5a2a 0%,#6b7a3c 100%);
+  /* Hediye dünyası: bordo aksiyon, şampanya ve altın detay, sıcak beyaz zemin */
+  --brand:#5e1424; --brand-hover:#4a0f1c; --ink:#2a1d20; --muted:#544649; --line:#ebe1d6;
+  --ice:#f5ece1; --ice-2:#fbf7f1; --white:#fffdf9; --gold:#a8812f; --gold-t:#76561a; --gold-l:#e3c98e; --ok:#1f7a4d; --err:#b42318; --heart:#c2255c;
+  --glow:linear-gradient(135deg,#5e1424 0%,#842a3a 100%);
   --f-display:"Playfair Display",Georgia,"Times New Roman",serif;
   --f-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-script:"Great Vibes","Brush Script MT",cursive;
@@ -663,9 +663,9 @@ textarea:focus{border-color:var(--brand)}
 .it .im img,.mini .im img{width:100%;height:100%;object-fit:contain}
 
 /* ================= Ana sayfa: sahne ================= */
-:root{--tone-0:#ebe8d4;--tone-1:#f1e7d3;--tone-2:#e9ece2;--tone-3:#f6efe6;--wine-2:#2f3819;--champ:#ead7b0}
+:root{--tone-0:#f4e3df;--tone-1:#f1e7d3;--tone-2:#e9ece2;--tone-3:#f6efe6;--wine-2:#4f111d;--champ:#ead7b0}
 .home{gap:72px}
-.hx{border-radius:28px;background:radial-gradient(120% 90% at 78% 42%,#6e7f3a 0%,var(--brand) 46%,var(--wine-2) 100%);color:#fff;overflow:hidden;position:relative;isolation:isolate}
+.hx{border-radius:28px;background:radial-gradient(120% 90% at 78% 42%,#8a2638 0%,var(--brand) 46%,var(--wine-2) 100%);color:#fff;overflow:hidden;position:relative;isolation:isolate}
 .hx-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-areas:"copy stage" "cta stage" "trust stage";column-gap:40px;padding:64px 56px 48px;align-items:center}
 .hx-copy{grid-area:copy;align-self:end}
 .hx h1{font-family:var(--f-display);font-size:clamp(2.4rem,5vw,4.3rem);line-height:1.02;letter-spacing:-.02em;font-weight:600;max-width:12ch;text-wrap:balance;color:#fff}
@@ -955,7 +955,7 @@ header.top .in{position:relative}
 /* Mobil alt menü (sheet) */
 .cs-doors{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 16px 8px}
 .cs-door{display:grid;gap:2px;padding:10px 12px 12px;border-radius:18px;background:var(--brand);color:#fff;text-decoration:none;line-height:1.25}
-.cs-door:nth-child(2){background:var(--wine-2,#2f3819)}
+.cs-door:nth-child(2){background:var(--wine-2,#4a0f1c)}
 .cs-door b{font-size:.98rem}
 .cs-door small{font-size:.74rem;color:#f0d9dc}
 .cs-da{display:block;height:84px;margin-bottom:6px}
@@ -1081,7 +1081,7 @@ button.chip{cursor:pointer;font:inherit}
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--brand);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
 .skip:focus{top:12px}
 .fld input,.fld select,.fld textarea{border-color:#b3a197}
-.fld input:focus,.fld select:focus,.fld textarea:focus,.search input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(75,90,42,.25)}
+.fld input:focus,.fld select:focus,.fld textarea:focus,.search input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(94,20,36,.22)}
 .fld input,.fld select{min-height:48px}
 .card .nm,.pinfo h1,.bcard b,.szc b{text-wrap:balance}
 @media (max-width:640px){
@@ -1441,9 +1441,9 @@ let RIB={bordo:"#6e1a2a",champ:"#d9bf93",blush:"#d9a3a6",ivory:"#efe6d6"};
 let TAGS=["Faleminderit","Urime","Me dashuri","Ju bëftë mirë","Gëzuar","Afiyet olsun","Thank you"];
 let FLOWER=2.5;const TAGMAX=22, MSGMAX=200;
 let TPL=[
- {id:"fejese",occ:"fejese",pop:99,best:1,cfg:{tray:"rect9",slots:["sarma","rose","almond","pist","coco","walnut","dates","choco","apricot"],rib:"champ",fl:true,tag:"Urime"}},
+ {id:"fejese",occ:"fejese",pop:99,best:1,cfg:{tray:"rect9",slots:["sarma","rose","almond","pist","coco","walnut","dates","choco","apricot"],rib:"bordo",fl:true,tag:"Urime"}},
  {id:"bajram",occ:"bajram",pop:93,cfg:{tray:"rect9",slots:["pist","rose","plain","dates","sarma","almond","apricot","choco","walnut"],rib:"champ",fl:true,tag:"Ju bëftë mirë"}},
- {id:"faleminderit",occ:"faleminderit",pop:90,cfg:{tray:"round7",slots:["rose","sarma","almond","walnut","apricot","choco","coco"],rib:"champ",fl:true,tag:"Faleminderit"}},
+ {id:"faleminderit",occ:"faleminderit",pop:90,cfg:{tray:"round7",slots:["rose","sarma","almond","walnut","apricot","choco","coco"],rib:"bordo",fl:true,tag:"Faleminderit"}},
  {id:"ditelindje",occ:"ditelindje",pop:84,nw:1,cfg:{tray:"round7",slots:["choco","rose","coco","hazel","apricot","plain","almond"],rib:"blush",fl:true,tag:"Gëzuar"}},
  {id:"lindje",occ:"lindje",pop:80,nw:1,cfg:{tray:"round4",slots:["plain","rose","choco","apricot"],rib:"blush",fl:true,tag:"Me dashuri"}},
  {id:"mini",occ:"faleminderit",pop:76,cfg:{tray:"round4",slots:["sarma","almond","apricot","choco"],rib:"champ",fl:false,tag:"Faleminderit"}}
@@ -1684,7 +1684,7 @@ Object.assign(T.tr,{stS:"Yolda",stD:"Teslim edildi",stR:"Teslim alınmadı",stK:
 Object.assign(T.sr,{stS:"Na putu",stD:"Isporučeno",stR:"Nije preuzeto",stK:"Otkazano",blockedMsg:"Za ovaj broj ne možemo da primimo porudžbinu pouzećem. Piši nam na WhatsApp: {p}.",admin:"Admin panel"});
 const LANGS=["sq","en","tr","sr"];
 const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
-let BRAND={name:"Tuana's",color:"#4b5a2a",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:false,cutoff:"18:00"};
+let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:false,cutoff:"18:00"};
 let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
 (function applyCfg(){
   const ls=k=>{try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):null}catch(e){return null}};
@@ -1698,7 +1698,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
   const cl=(v,k)=>typeof v==="string"?(k==="strip"||/^data:/.test(v)?v:v.replace(/[<>]/g,"").replace(/"/g,"”")):Array.isArray(v)?v.map(x=>cl(x,k)):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([kk,x])=>[kk,cl(x,kk)])):v;
   const c=cl(ls("cfg"));if(!c)return;
   try{
-    if(c.brand){BRAND={...BRAND,...c.brand};if(BRAND.name==="Urime")BRAND.name="Tuana's";if(/^#(6e1a2a|5e1424)$/i.test(BRAND.color||""))BRAND.color="#4b5a2a";if(BRAND.email==="info@urime.example")BRAND.email="info@tuanas.example"}
+    if(c.brand){BRAND={...BRAND,...c.brand};if(BRAND.name==="Urime")BRAND.name="Tuana's";if(/^#6e1a2a$/i.test(BRAND.color||""))BRAND.color="#5e1424";if(BRAND.email==="info@urime.example")BRAND.email="info@tuanas.example"}
     if(c.trays)for(const k in c.trays){if(!TRAYS[k])continue;if(c.trays[k].base!=null)TRAYS[k].base=+c.trays[k].base;if(c.trays[k].on===false)TRAY_OFF.push(k)}
     if(c.items)for(const k in c.items){if(!(k in ITEMS))continue;const it=c.items[k];if(it.price!=null)ITEMS[k]=+it.price;if(it.on===false)ITEM_OFF.push(k);if(it.n)LANGS.forEach(l=>{if(it.n[l])T[l].cItem[k]=it.n[l]})}
     if(c.trayNames)for(const k in c.trayNames)LANGS.forEach(l=>{if(c.trayNames[k][l])T[l].cTray[k]=c.trayNames[k][l]});
@@ -1826,7 +1826,7 @@ function traySVG(c,o){
   const slots=g.s.map((s,i)=>{const k=c.slots[i];
     const fill=k?`<g clip-path="url(#${id}k${i})">${pieces(k,s.b,(i+1)*977+IK.indexOf(k)*131)}</g>`:`<text x="${s.c[0].toFixed(0)}" y="${(s.c[1]+7).toFixed(0)}" text-anchor="middle" font-size="22" fill="#b9a98f">+</text>`;
     const tap=o.interactive?` data-slot="${i}" class="slotp" role="presentation"`:"";
-    return `<g${tap}${o.anim?` class="sl" style="--i:${i}"`:""}><path d="${s.d}" fill="${k?"#efe3cc":"#f8f2e7"}" stroke="#d9c7a3"/>${fill}${sel===i?`<path d="${s.d}" fill="none" stroke="#4b5a2a" stroke-width="3.5" stroke-dasharray="7 5"/>`:""}</g>`}).join("");
+    return `<g${tap}${o.anim?` class="sl" style="--i:${i}"`:""}><path d="${s.d}" fill="${k?"#efe3cc":"#f8f2e7"}" stroke="#d9c7a3"/>${fill}${sel===i?`<path d="${s.d}" fill="none" stroke="#6e1a2a" stroke-width="3.5" stroke-dasharray="7 5"/>`:""}</g>`}).join("");
   const clips=g.s.map((s,i)=>`<clipPath id="${id}k${i}"><path d="${s.d}"/></clipPath>`).join("");
   const fl=c.fl?`<g stroke="#7a8c4e" stroke-width="1.3" fill="none">${[[-30,-62],[-14,-74],[4,-80],[20,-70],[34,-58],[-22,-46],[26,-44],[-4,-60],[12,-52]].map(([dx,dy])=>`<path d="M200 98 Q${200+dx*.4} ${98+dy*.5} ${200+dx} ${98+dy}"/>`).join("")}</g><g fill="#fffaf0" stroke="#e8dcc4" stroke-width=".6">${[[-30,-62],[-14,-74],[4,-80],[20,-70],[34,-58],[-22,-46],[26,-44],[-4,-60],[12,-52],[-36,-50],[38,-72],[-8,-84]].map(([dx,dy],j)=>`<circle cx="${200+dx}" cy="${98+dy}" r="${j%3?3.2:4}"/>`).join("")}</g>`:"";
   const bow=`<path d="M200 100C168 66 120 70 126 100C132 128 172 116 200 100Z" fill="${rib}"/><path d="M200 100C232 66 280 70 274 100C268 128 228 116 200 100Z" fill="${rib}"/>
@@ -1896,7 +1896,7 @@ const chName=c=>c==="vb"?"Viber":"WhatsApp";
 const chanPick=()=>`<div class="fld"><span class="lbl" id="lbl-ch">${t("chT")}</span><div class="chans" role="radiogroup" aria-labelledby="lbl-ch"><button type="button" role="radio" aria-checked="${S.form.ch!=="sms"}" data-ch="wa">${iWa}WhatsApp</button><button type="button" role="radio" aria-checked="${S.form.ch==="sms"}" data-ch="sms">${iSms}SMS</button></div></div>`;
 function prodArt(p,cls){
   if(p&&p.img)return `<img src="${p.img}" alt="${/big/.test(cls||"")?esc(pnm(p)):""}" class="${cls||"pimg"}" width="600" height="600" loading="${/big/.test(cls||"")?"eager":"lazy"}" decoding="async">`;
-  const b=BRAND.color||"#4b5a2a",g="#c9a24a";
+  const b=BRAND.color||"#5e1424",g="#c9a24a";
   const box=`<rect x="44" y="84" width="112" height="78" rx="8" fill="#f1e3cd"/><rect x="38" y="66" width="124" height="26" rx="6" fill="#f7ecdb"/><rect x="92" y="66" width="16" height="96" fill="${b}"/><rect x="38" y="74" width="124" height="10" fill="${b}" opacity=".9"/>
     <path d="M100 66C84 44 58 46 62 62c3 12 26 8 38 4zM100 66c16-22 42-20 38-4-3 12-26 8-38 4z" fill="${b}"/><circle cx="100" cy="66" r="7" fill="${g}"/>`;
   const fl=`<path d="M70 104 100 176 130 104z" fill="#f1e3cd"/><path d="M82 112h36" stroke="${b}" stroke-width="7" stroke-linecap="round"/><g stroke="#7d8f50" stroke-width="2.2">${[-34,-22,-10,2,14,26,36].map((dx,i)=>`<path d="M100 110 Q${100+dx*.4} ${80-i%3*4} ${100+dx} ${52+(i%3)*10}"/>`).join("")}</g>
@@ -1921,10 +1921,10 @@ const occN=c=>{const n=occCount(c),pr=!TPL.some(x=>x.occ===c&&tplVisible(x));ret
 const cap1=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 const bagTitle=g=>t("bagName",{s:S.lang==="sq"||S.lang==="sr"?L().cBag[g.size]:cap1(L().cBag[g.size])});
 const groupItems=a=>{const m=new Map();(a||[]).forEach(id=>m.set(id,(m.get(id)||0)+1));return [...m]};
-const ICON_TONE={coffee:"#6b4226",tea:"#2f5d3a",spice:"#b5452b",herb:"#7d8f50",nut:"#c08a4e",honey:"#d99a2b",box:"#4b5a2a",flower:"#e9dcc6"};
-const pTone=p=>(p&&p.tone)||ICON_TONE[(p&&p.icon)||"box"]||"#4b5a2a";
+const ICON_TONE={coffee:"#6b4226",tea:"#2f5d3a",spice:"#b5452b",herb:"#7d8f50",nut:"#c08a4e",honey:"#d99a2b",box:"#6e1a2a",flower:"#e9dcc6"};
+const pTone=p=>(p&&p.tone)||ICON_TONE[(p&&p.icon)||"box"]||"#6e1a2a";
 function bagSVG(g,o){o=o||{};const sz=BAGS[g.size]?g.size:"m",W={s:96,m:114,l:132}[sz],H={s:100,m:112,l:122}[sz],x0=100-W/2,y0=190-H,
-  rib=RIB[g.rib]||Object.values(RIB)[0]||"#6e1a2a",b=BRAND.color||"#4b5a2a",items=(g.items||[]).slice(0,9),n=items.length,k=++uid;
+  rib=RIB[g.rib]||Object.values(RIB)[0]||"#6e1a2a",b=BRAND.color||"#5e1424",items=(g.items||[]).slice(0,9),n=items.length,k=++uid;
   const w=Math.min(30,Math.max(16,(W-14)/Math.max(n,1)*1.5));
   const peek=items.map((pid,i)=>{const p=prodById(pid)||{},c=pTone(p),ic_=p.icon||"box",cx=n===1?100:x0+8+w/2+(W-16-w)*i/(n-1),h=20+((i*7+3)%4)*6,yT=y0-h,l=cx-w/2;
     if(ic_==="coffee")return `<path d="M${l} ${y0+6}V${yT+6}q0-6 6-6h${w-12}q6 0 6 6V${y0+6}z" fill="#c9a27a" stroke="#a37d55"/><rect x="${l}" y="${yT+9}" width="${w}" height="6" fill="${c}"/>`;
@@ -1941,7 +1941,7 @@ function bagSVG(g,o){o=o||{};const sz=BAGS[g.size]?g.size:"m",W={s:96,m:114,l:13
    <path d="M${x0} ${y0}h${W}l-3 ${H}H${x0+3}z" fill="${b}"/>
    <path d="M${x0+W-14} ${y0}h14l-3 ${H}h-11z" fill="rgba(0,0,0,.14)"/>
    <rect x="${x0}" y="${y0}" width="${W}" height="7" fill="rgba(255,255,255,.12)"/>
-   <use href="#kmark" x="${100-W*.17}" y="${y0+H*.2}" width="${W*.34}" height="${W*.34}" style="color:#f7eedf;--logo-drop:#e3c57b"/>
+   <use href="#kmark" x="${100-W*.17}" y="${y0+H*.2}" width="${W*.34}" height="${W*.34}" style="color:#f7eedf;--logo-drop:#f0a8b6"/>
    <text x="100" y="${y0+H*.24+W*.32+16}" text-anchor="middle" font-family="Courgette,'Brush Script MT',cursive" font-size="${W*.13}" fill="#f7eedf">${esc(BRAND.name)}</text>
    <g transform="translate(${hx2-2} ${y0+4})"><path d="M0 0c-14-10-22-2-14 6 6 4 14-2 14-6zM0 0c14-10 22-2 14 6-6 4-14-2-14-6z" fill="${rib}" stroke="rgba(0,0,0,.12)"/><circle r="3.4" fill="${rib}" stroke="rgba(0,0,0,.15)"/>
     ${g.tag?`<path d="M0 3l10 26" stroke="#a37d55" stroke-width="1"/><g transform="translate(10 29) rotate(-8)"><rect x="-4" y="0" width="${Math.min(70,18+String(g.tag).length*4.6)}" height="16" rx="3" fill="#fffaf0" stroke="#d9cbb5"/><text x="${Math.min(70,18+String(g.tag).length*4.6)/2-4}" y="11.5" text-anchor="middle" font-family="Great Vibes,cursive" font-size="11" fill="${b}">${esc(String(g.tag).slice(0,14))}</text></g>`:""}</g>
@@ -2088,7 +2088,7 @@ function heroTpls(){const seen=new Set(),out=[];OCC.forEach(o=>{const tp=TPL.fil
 function hxTag(tp){const nm=tplName(tp);return `<span class="hx-tn"><b>${esc(nm)}</b><small>${L().cOcc[tp.occ]} · ${L().cTray[tp.cfg.tray]}</small></span><b class="hx-pr">${eur(cfgPrice(tp.cfg))}</b><span class="hx-go">${t("custT")} ${iArrow}</span>`}
 function hxStage(){
   const H=heroTpls();if(BRAND.hero)return `<figure class="hx-photo"><img src="${BRAND.hero}" alt="" fetchpriority="high"></figure>`;
-  if(!H.length)return `<div class="hx-tray">${traySVG({tray:"rect9",slots:Array(9).fill(null),rib:"champ",fl:true,tag:"Urime"},{anim:1})}</div>`;
+  if(!H.length)return `<div class="hx-tray">${traySVG({tray:"rect9",slots:Array(9).fill(null),rib:"bordo",fl:true,tag:"Urime"},{anim:1})}</div>`;
   const tp=H[0];
   return `<div class="hx-occ" role="group" aria-label="${esc(t("stageL"))}">${H.map((x,k)=>`<button type="button" data-hx="${x.id}" aria-pressed="${k===0}">${L().cOcc[x.occ]}</button>`).join("")}</div>
     <div class="hx-tray" id="hxTray">${hxArt(tp)}</div>
@@ -2104,7 +2104,7 @@ setInterval(()=>{if(HX.user||HX.hold||document.hidden||matchMedia("(prefers-redu
 function vHome(){
   HX.user=false;HX.hold=false;
   const ready=TPL.filter(tplVisible).sort((a,b)=>tplInStock(b)-tplInStock(a)||b.pop-a.pop).slice(0,4);
-  const sFill=TPL[0]?TPL[0].cfg:{tray:"rect9",slots:Array(9).fill("rose"),rib:"champ",fl:true,tag:""};
+  const sFill=TPL[0]?TPL[0].cfg:{tray:"rect9",slots:Array(9).fill("rose"),rib:"bordo",fl:true,tag:""};
   const trP=TPL.filter(tplVisible).map(x=>cfgPrice(x.cfg)),bagPool=PROD.filter(bagEligible),bagMin=bagPool.length?BAGS.s.base+Math.min(...bagPool.map(p=>p.price)):0;
   const sampleBag={size:"l",items:["pr-kafe-turke","pr-caj-zi","pr-hurci-sutlu","pr-erz-spec","pr-bim-mjalte","pr-fr-fstek","pr-caj-mali"].filter(id=>bagEligible(prodById(id))),rib:Object.keys(RIB)[0],tag:TAGS[0]||""};
   const shelf=["kafe","caj","erza","bimet","frutat","embelsira","kutite"].filter(c=>OCC.includes(c)&&occCount(c));
@@ -2607,7 +2607,7 @@ const K3=(()=>{
       crystal:new T3.MeshPhysicalMaterial({color:"#e9f0f4",metalness:0,roughness:.08,transmission:.88,thickness:.5,ior:1.5,clearcoat:1,clearcoatRoughness:.05,attenuationColor:new T3.Color("#cfdde6"),attenuationDistance:1.2}),
       crystalFrost:new T3.MeshPhysicalMaterial({color:"#dfe8ee",metalness:0,roughness:.25,transmission:.7,thickness:.25,ior:1.45}),
       glassFloor:new T3.MeshPhysicalMaterial({color:"#efe6d8",metalness:0,roughness:.4,transmission:.35,thickness:.1}),
-      hl:new T3.MeshBasicMaterial({color:"#4b5a2a",transparent:true,opacity:.3,depthWrite:false,side:T3.DoubleSide}),
+      hl:new T3.MeshBasicMaterial({color:"#6e1a2a",transparent:true,opacity:.3,depthWrite:false,side:T3.DoubleSide}),
       rib:new T3.MeshPhysicalMaterial({color:"#6e1a2a",roughness:.38,metalness:.05,sheen:.5,sheenRoughness:.4,sheenColor:new T3.Color("#a05060"),envMapIntensity:.6,side:T3.DoubleSide}),
       items:{
         rose:{g:new T3.BoxGeometry(.15,.13,.15),m:std("#e7a0a9",.96),sp:.2,h:.065},
