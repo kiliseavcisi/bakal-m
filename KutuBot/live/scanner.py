@@ -63,7 +63,7 @@ class Engine:
 
     def btc4h(self):
         if time.time() - self._btc_ts > 900 or not self._btc4h:
-            self._btc4h = self.api.klines("BTCUSDT", "4h", limit=500)
+            self._btc4h = self.api.klines_cached("BTCUSDT", "4h", limit=500)
             self._btc_ts = time.time()
         return self._btc4h
 
@@ -261,11 +261,11 @@ class Engine:
             if sym in open_syms and not s.signal_only:
                 continue                      # ayni coinde tek islem
             try:
-                coin4h = self.api.klines(sym, "4h", limit=300)
+                coin4h = self.api.klines_cached(sym, "4h", limit=300)
                 funding = self.api.funding_rate(sym) if s.filter_funding else None
                 for tf in s.tf_list:
-                    box_c = self.api.klines(sym, tf, limit=200)
-                    conf_c = self.api.klines(sym, CONFIRM_TF[tf], limit=1000)
+                    box_c = self.api.klines_cached(sym, tf, limit=200)
+                    conf_c = self.api.klines_cached(sym, CONFIRM_TF[tf], limit=1000)
                     if len(box_c) < 10 or len(conf_c) < 120:
                         continue
                     win = s.return_window_hours(tf) * 3600_000

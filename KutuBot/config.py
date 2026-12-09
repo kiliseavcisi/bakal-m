@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     app_tz: str = "Europe/Istanbul"
     universe_size: int = 150
     box_tfs: str = "15m,1h,4h,1d,1w"
-    scan_interval_min: int = 15
+    scan_interval_min: int = 5
     data_primary: str = "https://fapi.binance.com"
     data_fallback: str = "https://data-api.binance.vision"
     allow_trades_on_fallback: bool = False

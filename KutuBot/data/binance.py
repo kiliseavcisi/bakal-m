@@ -8,6 +8,7 @@ class BinanceData:
     def __init__(self, primary, fallback):
         self.primary = primary.rstrip("/"); self.fallback = fallback.rstrip("/")
         self.mode = "futures"; self.client = httpx.Client(timeout=20)
+        self._cache = {}
         self._down_until = 0                      # futures erisilemezse bir sure atla
 
     def _get(self, base, path, params):
@@ -36,6 +37,27 @@ class BinanceData:
             data = self._get(self.fallback, "/api/v3/klines", p); self.mode = "spot_fallback"
         now = int(time.time() * 1000)
         return [c for c in (Candle.from_binance(k) for k in data) if c.close_time <= now]
+
+    def klines_cached(self, symbol, tf, limit=1000):
+        """Ilk cagri tam veriyi ceker; sonrakiler SADECE yeni mumlari ister ve birlestirir."""
+        from core.candles import TF_MIN
+        key = (symbol, tf); c = self._cache.get(key)
+        if not c:
+            c = self.klines(symbol, tf, limit=limit)
+        else:
+            ms = TF_MIN[tf] * 60_000
+            while True:
+                missing = int((time.time() * 1000 - c[-1].close_time) // ms) + 2
+                new = self.klines(symbol, tf, start_ms=c[-1].open_time, limit=max(2, min(1000, missing + 1)))
+                if not new:
+                    break
+                t0 = new[0].open_time
+                c = [x for x in c if x.open_time < t0] + new
+                if len(new) < max(2, min(1000, missing + 1)) or time.time() * 1000 - c[-1].close_time < ms:
+                    break
+        c = c[-max(limit, 1):]
+        self._cache[key] = c
+        return list(c)
 
     def klines_range(self, symbol, tf, start_ms, end_ms):
         out, cur = [], start_ms
