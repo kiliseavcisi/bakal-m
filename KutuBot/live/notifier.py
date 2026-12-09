@@ -5,15 +5,31 @@ import httpx, time
 _last_err = {"ts": 0, "msg": ""}
 
 
+def chat_ids(s):
+    return [c.strip() for c in str(s.telegram_chat_id).replace(";", ",").split(",") if c.strip()]
+
+
 def _send(s, text):
-    if not (s.telegram_enabled and s.telegram_token and s.telegram_chat_id):
+    ids = chat_ids(s)
+    if not (s.telegram_enabled and s.telegram_token and ids):
         print("[TG kapali]", text); return
-    try:
-        httpx.post(f"https://api.telegram.org/bot{s.telegram_token}/sendMessage",
-                   json={"chat_id": s.telegram_chat_id, "text": text,
-                         "parse_mode": "HTML", "disable_web_page_preview": True}, timeout=15)
-    except Exception as e:
-        print("Telegram hatasi:", e)
+    for cid in ids:                                     # birden fazla alici (arkadas, grup)
+        try:
+            httpx.post(f"https://api.telegram.org/bot{s.telegram_token}/sendMessage",
+                       json={"chat_id": cid, "text": text,
+                             "parse_mode": "HTML", "disable_web_page_preview": True}, timeout=15)
+        except Exception as e:
+            print("Telegram hatasi:", e)
+
+
+def started(s, mode):
+    _send(s, (f"🚀 <b>KutuBot çalışmaya başladı</b>\nMod: <b>{mode}</b>\n"
+              f"Kutu zaman dilimleri: {s.box_tfs}\nTarama aralığı: {s.scan_interval_min} dk\n"
+              f"Coin sayısı: {s.universe_size}\nSinyaller bu sohbete gelecek."))
+
+
+def stopped(s):
+    _send(s, "⏹ <b>KutuBot durduruldu.</b>")
 
 
 def signal(s, t):

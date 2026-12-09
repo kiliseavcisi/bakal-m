@@ -1,7 +1,9 @@
-KutuBot - Telegram sinyal botu
+KutuBot - Telegram sinyal / islem botu
 1) KutuBot.exe'yi acin.
-2) Telegram'da @BotFather > /newbot ile bot olusturup token'i alin, pencereye yapistirin.
-3) Olusturdugunuz bota Telegram'dan girip Start'a basin.
-4) "Baglan"a basin: chat id otomatik bulunur, test mesaji gelir, durum "Baglandi" olur.
-5) "Botu baslat". Sinyaller Telegram'a duser. Yatirim tavsiyesi degildir.
-Ayarlar: %APPDATA%\KutuBot\.env
+2) "1) Telegram": token'i yapistirin (@BotFather > /newbot). Bota Telegram'dan girip Start'a basin.
+   Arkadasiniz da botu acip Start'a basarsa "Baglan / Alicilari bul" ikinizi de ekler.
+3) "2) Islem": mod secin (sadece sinyal / sanal / gercek). Gercek icin Binance API key+secret
+   girin (SADECE Futures izni, para cekme izni YOK), once Testnet isaretli deneyin, "API'yi test et".
+4) "3) Ayarlar": zaman dilimleri, risk, vb. -> Kaydet.
+5) "4) Calistir": Botu baslat. Telegram'a "KutuBot calismaya basladi" mesaji gelir.
+Ayarlar dosyasi: %APPDATA%\KutuBot\.env.  Yatirim tavsiyesi degildir.

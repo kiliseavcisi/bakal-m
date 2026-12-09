@@ -30,6 +30,18 @@ def find_chat_id(token):
     return None
 
 
+def find_chat_ids(token):
+    """Bota yazmis TUM sohbetler (siz, arkadasiniz, gruplar): [(id, isim), ...]"""
+    ups = _call(token.strip(), "getUpdates", limit=100, timeout=0)
+    out = {}
+    for u in ups:
+        for key in ("message", "channel_post", "my_chat_member", "edited_message"):
+            c = (u.get(key) or {}).get("chat")
+            if c and "id" in c:
+                out[str(c["id"])] = c.get("first_name") or c.get("title") or c.get("username") or ""
+    return list(out.items())
+
+
 def send_test(token, chat_id, text="✅ KutuBot bağlandı. Sinyaller bu sohbete gelecek."):
     return _call(token.strip(), "sendMessage", chat_id=chat_id, text=text)
 

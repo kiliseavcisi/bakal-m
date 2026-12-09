@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     data_primary: str = "https://fapi.binance.com"
     data_fallback: str = "https://data-api.binance.vision"
     allow_trades_on_fallback: bool = False
+    live_trading: bool = False         # GERCEK emir (varsayilan kapali)
+    binance_api_key: str = ""
+    binance_api_secret: str = ""
+    binance_testnet: bool = True       # once testnet
     signal_only: bool = True           # sadece Telegram sinyali, sanal islem yok
     telegram_enabled: bool = False
     telegram_token: str = ""

@@ -14,6 +14,7 @@ from core.risk import position_size, effective_risk_pct, can_open
 from data.binance import BinanceData
 from live.state import Store
 from live import notifier as tg
+from live.trader import Futures, TradeError
 from backtest.engine import _filters as check_filters, _ttl_ms
 from backtest.report import full_report
 from ml import model as mlmodel, features as mlfeat, dataset as mlds
@@ -39,6 +40,7 @@ class Engine:
         self.last_scan = 0
         self.last_error = ""
         self.progress = ""
+        self._tr = None
         self._thread = None
         self._universe = []
         self._universe_ts = 0
@@ -76,6 +78,98 @@ class Engine:
         rows = self.store.closed_trades(1000)
         rep = full_report([_T(r) for r in rows])
         return rep
+
+    # ---------- GERCEK ISLEM (Binance Futures) ----------
+    def _trader(self):
+        if self._tr is None:
+            s = self.s
+            if not (s.binance_api_key and s.binance_api_secret):
+                raise TradeError("Binance API anahtari girilmemis")
+            self._tr = Futures(s.binance_api_key, s.binance_api_secret, s.binance_testnet)
+        return self._tr
+
+    def real_entry(self, o):
+        s = self.s
+        try:
+            tr = self._trader(); bal = tr.balance()
+            st = self.stats_dict().get("genel", {})
+            risk = min(effective_risk_pct(s, st, self.store.day_r(self._day_start_ms()),
+                                          o.get("ml_p")), 0.02)       # sert tavan %2
+            qty = position_size(bal, risk, o["entry"], o["stop"])
+            side = "BUY" if o["direction"] == "long" else "SELL"
+            oid, qty = tr.place_entry(o["symbol"], side, qty, o["entry"], o["leverage"])
+            self.store.real_add(o["setup_id"], o["symbol"], side, oid, qty)
+            tg.order_placed(s, {**o, "pattern": o["pattern"] + (" [TESTNET]" if s.binance_testnet else " [GERCEK]")})
+        except Exception as e:
+            self.store.x("UPDATE orders SET status='hata' WHERE setup_id=?", (o["setup_id"],))
+            self._err(f"{o['symbol']} gercek emir verilemedi: {e}")
+
+    def real_poll(self):
+        """Giris emirlerinin dolumunu borsadan kontrol et; dolunca koruyucu stop koy."""
+        s = self.s
+        for r in self.store.real_list("giris"):
+            sid, sym = r["setup_id"], r["symbol"]
+            try:
+                tr = self._trader()
+                o = self.store.q("SELECT * FROM orders WHERE setup_id=?", (sid,))[0]
+                st = tr.order(sym, r["order_id"])
+                close_side = "SELL" if r["side"] == "BUY" else "BUY"
+                if st["status"] == "FILLED":
+                    try:
+                        stop_id = tr.place_stop(sym, close_side, o["stop"])
+                    except Exception as e:                      # korumasiz pozisyon BIRAKMA
+                        tr.close_market(sym, close_side)
+                        self.store.real_set(sid, status="hata")
+                        self._err(f"{sym} stop konamadi, pozisyon kapatildi: {e}"); continue
+                    self.store.real_set(sid, status="acik", stop_id=stop_id)
+                    self.store.x("UPDATE orders SET status='doldu' WHERE setup_id=?", (sid,))
+                    t = {"setup_id": sid, "symbol": sym, "box_tf": o["box_tf"],
+                         "confirm_tf": CONFIRM_TF[o["box_tf"]], "direction": o["direction"],
+                         "pattern": "kutu", "entry": float(st.get("avgPrice") or o["entry"]),
+                         "stop": o["stop"], "qty": r["qty"], "leverage": 0.0,
+                         "opened_at": int(st.get("updateTime", time.time() * 1000)),
+                         "meta": {"real": True}}
+                    self.store.fill_order(t); tg.order_filled(s, t)
+                elif st["status"] in ("CANCELED", "EXPIRED", "REJECTED"):
+                    self.store.real_set(sid, status="iptal")
+                    self.store.x("UPDATE orders SET status='iptal' WHERE setup_id=?", (sid,))
+                elif time.time() * 1000 > o["expires_at"]:
+                    tr.cancel(sym, r["order_id"]); self.store.real_set(sid, status="iptal")
+                    self.store.x("UPDATE orders SET status='suresi_doldu' WHERE setup_id=?", (sid,))
+            except Exception as e:
+                self._err(f"Gercek emir takibi hatasi ({sym}): {e}")
+
+    def real_move_stop(self, t, new_stop):
+        r = self.store.real_get(t["setup_id"])
+        if not r or r["status"] != "acik":
+            return
+        tr = self._trader(); close_side = "SELL" if r["side"] == "BUY" else "BUY"
+        new_id = tr.place_stop(t["symbol"], close_side, new_stop)     # once yenisi, sonra eskisi
+        tr.cancel(t["symbol"], r["stop_id"]); self.store.real_set(t["setup_id"], stop_id=new_id)
+
+    def real_close(self, t):
+        r = self.store.real_get(t["setup_id"])
+        if not r or r["status"] != "acik":
+            return
+        tr = self._trader(); close_side = "SELL" if r["side"] == "BUY" else "BUY"
+        tr.cancel(t["symbol"], r["stop_id"]); tr.close_market(t["symbol"], close_side)
+        self.store.real_set(t["setup_id"], status="kapali")
+
+    def real_sync_closed(self, t):
+        """Borsada pozisyon stop ile kapandiysa DB'yi ona esitle. True = kapandi."""
+        r = self.store.real_get(t["setup_id"])
+        if not r or r["status"] != "acik":
+            return False
+        tr = self._trader()
+        if abs(tr.position_amt(t["symbol"])) > 0:
+            return False
+        tr.cancel(t["symbol"], r["stop_id"]); self.store.real_set(t["setup_id"], status="kapali")
+        risk = abs(t["entry"] - t["stop0"]) or 1e-12
+        sign = 1 if t["direction"] == "long" else -1
+        rr = round(sign * (t["stop"] - t["entry"]) / risk, 3)
+        self.store.close_trade(t["setup_id"], t["stop"], "borsa_stop", rr, int(time.time() * 1000))
+        tg.closed(self.s, t["symbol"], "borsa_stop", rr)
+        return True
 
     # ---------- 1) KUTU TARAMA ----------
     def _evaluate_box_now(self, box, conf_c, coin4h, funding):
@@ -196,10 +290,13 @@ class Engine:
                             self.store.log("BILGI", f"{sym} atlandi: {why}"); continue
                         self.store.add_order(o)
                         pending.add(o["setup_id"])
+                        if s.live_trading:
+                            self.real_entry(o)
                         if s.ml_mode in ("collect", "gate"):
                             self.store.log("ML", json.dumps(
                                 {"setup_id": o["setup_id"], **o["features"]}, ensure_ascii=False))
-                        tg.order_placed(s, {**o, "box_tf": tf})
+                        if not s.live_trading:
+                            tg.order_placed(s, {**o, "box_tf": tf})
                 time.sleep(0.1)
             except Exception as e:
                 self._err(f"{sym} taranamadi: {e}")
@@ -255,6 +352,8 @@ class Engine:
                 cs = [m for m in cs if m.open_time >= t["opened_at"]]
                 if not cs:
                     continue
+                if s.live_trading and self.real_sync_closed(t):
+                    continue
                 em = ExitManager(t["direction"], t["entry"], t["stop0"], t["opened_at"], s)
                 events = []
                 for i, m in enumerate(cs):
@@ -265,6 +364,8 @@ class Engine:
                         break
                 st = em.st
                 if abs(st.stop - t["stop"]) > 1e-12 and not st.closed:
+                    if s.live_trading:
+                        self.real_move_stop(t, st.stop)
                     self.store.update_stop(t["setup_id"], st.stop)
                     note = next((e[1] for e in reversed(events) if e[0] == "stop_kaydi"), "trail")
                     tg.stop_moved(s, t["symbol"], st.stop, note)
@@ -272,6 +373,8 @@ class Engine:
                     if e[0] in ("TP1", "TP2"):
                         tg.partial(s, t["symbol"], e[0], e[2], s.tp1_frac)
                 if st.closed:
+                    if s.live_trading:
+                        self.real_close(t)
                     r = round(st.realized_r, 3)
                     self.store.close_trade(t["setup_id"], st.stop, st.exit_reason, r, st.closed_at)
                     self.balance *= (1 + r * (t["meta"] and json.loads(t["meta"]).get(
@@ -303,8 +406,11 @@ class Engine:
             t0 = time.time()
             try:
                 if not self.s.signal_only:
+                    if self.s.live_trading:
+                        self.real_poll()
+                    else:
+                        self.manage_pending()
                     self.manage_open()
-                    self.manage_pending()
                 self.scan_once()
                 self.maybe_daily()
             except Exception as e:
@@ -323,11 +429,16 @@ class Engine:
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
         self.store.log("BILGI", "Bot baslatildi")
+        mode = ("SADECE SINYAL" if self.s.signal_only else
+                ("GERCEK ISLEM" + (" (TESTNET)" if self.s.binance_testnet else " (CANLI HESAP)")
+                 if self.s.live_trading else "SANAL ISLEM"))
+        tg.started(self.s, mode)
         return True
 
     def stop(self):
         self.running = False
         self.store.log("BILGI", "Bot durduruldu")
+        tg.stopped(self.s)
         return True
 
 

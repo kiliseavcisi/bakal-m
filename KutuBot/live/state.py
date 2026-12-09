@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS trades(
 CREATE TABLE IF NOT EXISTS orders(
  id INTEGER PRIMARY KEY AUTOINCREMENT, setup_id TEXT UNIQUE, symbol TEXT, direction TEXT,
  entry REAL, stop REAL, box_tf TEXT, created_at INTEGER, expires_at INTEGER, status TEXT);
+CREATE TABLE IF NOT EXISTS real_orders(
+ setup_id TEXT PRIMARY KEY, symbol TEXT, side TEXT, order_id INTEGER, stop_id INTEGER,
+ qty REAL, status TEXT, created_at INTEGER);
 CREATE TABLE IF NOT EXISTS equity(ts INTEGER, balance REAL, day_r REAL);
 CREATE TABLE IF NOT EXISTS logs(ts INTEGER, level TEXT, msg TEXT);
 """
@@ -60,6 +63,20 @@ class Store:
                (t["setup_id"], t["symbol"], t["box_tf"], t["confirm_tf"], t["direction"],
                 t["pattern"], t["entry"], t["stop"], t["stop"], t["qty"], t["leverage"],
                 t["opened_at"], json.dumps(t.get("meta", {}), ensure_ascii=False)))
+
+    def real_add(self, sid, symbol, side, order_id, qty):
+        self.x("INSERT OR REPLACE INTO real_orders VALUES(?,?,?,?,NULL,?,'giris',?)",
+               (sid, symbol, side, order_id, qty, int(time.time() * 1000)))
+
+    def real_list(self, status):
+        return self.q("SELECT * FROM real_orders WHERE status=?", (status,))
+
+    def real_get(self, sid):
+        r = self.q("SELECT * FROM real_orders WHERE setup_id=?", (sid,)); return r[0] if r else None
+
+    def real_set(self, sid, **kw):
+        for k, v in kw.items():
+            self.x(f"UPDATE real_orders SET {k}=? WHERE setup_id=?", (v, sid))
 
     def update_stop(self, sid, stop):
         self.x("UPDATE trades SET stop=? WHERE setup_id=?", (stop, sid))
