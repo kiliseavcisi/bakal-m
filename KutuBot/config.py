@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     data_primary: str = "https://fapi.binance.com"
     data_fallback: str = "https://data-api.binance.vision"
     allow_trades_on_fallback: bool = False
+    signal_only: bool = True           # sadece Telegram sinyali, sanal islem yok
     telegram_enabled: bool = False
     telegram_token: str = ""
     telegram_chat_id: str = ""

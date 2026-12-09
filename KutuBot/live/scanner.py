@@ -157,7 +157,7 @@ class Engine:
         for sym in syms:
             if not self.running:
                 return
-            if sym in open_syms:
+            if sym in open_syms and not s.signal_only:
                 continue                      # ayni coinde tek islem
             try:
                 coin4h = self.api.klines(sym, "4h", limit=300)
@@ -180,6 +180,13 @@ class Engine:
                             continue
                         o = self._evaluate_box_now(box, conf_c, coin4h, funding)
                         if not o or o["setup_id"] in pending:
+                            continue
+                        if s.signal_only:
+                            if self.store.has_order(o["setup_id"]):
+                                continue
+                            self.store.add_signal(o)
+                            pending.add(o["setup_id"])
+                            tg.signal(s, o)
                             continue
                         ok, why = can_open(len(open_syms), len(pending), 0,
                                            self.store.day_r(self._day_start_ms()), s)
@@ -291,8 +298,9 @@ class Engine:
         while self.running:
             t0 = time.time()
             try:
-                self.manage_open()
-                self.manage_pending()
+                if not self.s.signal_only:
+                    self.manage_open()
+                    self.manage_pending()
                 self.scan_once()
                 self.maybe_daily()
             except Exception as e:

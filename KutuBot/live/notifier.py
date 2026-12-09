@@ -16,6 +16,23 @@ def _send(s, text):
         print("Telegram hatasi:", e)
 
 
+def signal(s, t):
+    """Sadece bildirim: CHoCH + hacim onayli kurulum, 0.618 giris bolgesi."""
+    long = t["direction"] == "long"
+    r = abs(t["entry"] - t["stop"])
+    sign = 1 if long else -1
+    f = t.get("filters", {})
+    _send(s, (f"{'🟢' if long else '🔴'} <b>SİNYAL · {t['symbol']} · {t['direction'].upper()}</b>\n"
+              f"Formasyon: {t['pattern']} ({t['box_tf']}) → CHoCH {t['confirm_tf']}\n"
+              f"Giriş (Fib 0.618): <code>{t['entry']:.6g}</code>\n"
+              f"Stop: <code>{t['stop']:.6g}</code>  (1R = %{r/t['entry']*100:.2f})\n"
+              f"Hedefler: 1.5R <code>{t['entry']+sign*1.5*r:.6g}</code> · "
+              f"3R <code>{t['entry']+sign*3*r:.6g}</code>\n"
+              f"Hacim: {f.get('hacim','-')} · Taker: {f.get('taker','-')}\n"
+              f"⚠️ Fiyat 0.618 seviyesine geri gelirse (limit emir) geçerli. "
+              f"Yatırım tavsiyesi değildir."))
+
+
 def order_placed(s, t):
     _send(s, (f"🟡 <b>EMİR VERİLDİ</b>\n<b>{t['symbol']}</b> · {t['direction'].upper()} · "
               f"kutu {t['box_tf']} / onay {t['confirm_tf']}\n"

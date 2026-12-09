@@ -39,6 +39,13 @@ class Store:
     def pending(self):
         return self.q("SELECT * FROM orders WHERE status='bekliyor'")
 
+    def has_order(self, setup_id):
+        return bool(self.q("SELECT 1 FROM orders WHERE setup_id=?", (setup_id,)))
+
+    def add_signal(self, o):
+        self.add_order(o)
+        self.x("UPDATE orders SET status='sinyal' WHERE setup_id=?", (o["setup_id"],))
+
     def add_order(self, o):
         self.x("""INSERT OR IGNORE INTO orders(setup_id,symbol,direction,entry,stop,box_tf,
                   created_at,expires_at,status) VALUES(?,?,?,?,?,?,?,?,'bekliyor')""",

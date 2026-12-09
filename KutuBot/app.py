@@ -1,9 +1,7 @@
 """Tek giris noktasi.
-  KutuBot.exe              -> masaustu panel
-  KutuBot.exe web          -> web panel
-  KutuBot.exe bot          -> konsol botu
-  KutuBot.exe backtest ... -> geri test (+ ML veri toplama)
-  KutuBot.exe train        -> ML egitimi"""
+  python app.py            -> bot (sadece Telegram sinyali)
+  python app.py backtest   -> geri test (+ ML veri toplama)
+  python app.py train      -> ML egitimi"""
 from __future__ import annotations
 import sys, argparse
 from datetime import datetime, timezone
@@ -59,12 +57,10 @@ def cmd_bot(a):
 def main():
     argv = sys.argv[1:]
     if not argv:
-        from ui.desktop import main as ui_main
-        return ui_main()
+        argv = ["bot"]
     p = argparse.ArgumentParser(prog="KutuBot")
     sub = p.add_subparsers(dest="cmd")
-    sub.add_parser("panel"); sub.add_parser("bot"); sub.add_parser("train")
-    w = sub.add_parser("web"); w.add_argument("--port", type=int, default=8777)
+    sub.add_parser("bot"); sub.add_parser("train")
     b = sub.add_parser("backtest")
     b.add_argument("--symbols", default=""); b.add_argument("--top", type=int, default=30)
     b.add_argument("--box-tf", dest="box_tf", default="")
@@ -77,11 +73,7 @@ def main():
         return cmd_train(a)
     if a.cmd == "bot":
         return cmd_bot(a)
-    if a.cmd == "web":
-        from web.server import main as web_main
-        return web_main(a.port)
-    from ui.desktop import main as ui_main
-    ui_main()
+    return cmd_bot(a)
 
 
 if __name__ == "__main__":
