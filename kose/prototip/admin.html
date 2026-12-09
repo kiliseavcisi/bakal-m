@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&text=s&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:wght@500;600&family=Playfair+Display:wght@600;700&family=Onest:wght@400;500;600&display=swap&subset=latin-ext,cyrillic">
 <style>
 /* Layout: sol menü (bölümler) + içerik alanı. Operate modu: taranabilir tablolar, net durum etiketleri, marka rengi yalnızca aksiyonda. */
@@ -36,6 +37,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
 .brandrow{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;text-decoration:none;color:var(--ink)}
 .brandrow svg{color:#4b4d2c;--logo-accent:#c39a4f}
+.brandrow b .s2{font-family:"Allura","Great Vibes",cursive;font-size:1.12em}.brandrow b .ap{color:#c39a4b}
 .brandrow b{font-family:"Great Vibes","Cormorant Garamond",cursive;font-weight:400;font-size:1.75rem;color:#556036;line-height:1.1}
 .brandrow b{font-family:var(--f-d);font-size:1.3rem}
 .brandrow small{display:block;font-size:.72rem;color:var(--muted);font-family:var(--f-b);font-weight:500}
@@ -415,7 +417,7 @@ const langSw=()=>`<div class="langsw" role="group" aria-label="Panel dili"><butt
 const pwField=(id,label,ac)=>`<div class="f"><label for="${id}">${label}</label><div class="pw"><input type="password" id="${id}" autocomplete="${ac}" required minlength="8"><button type="button" class="btn g sm" data-pwshow="${id}" aria-pressed="false">Göster</button></div></div>`;
 function showAuth(mode,msg){
   const box=document.getElementById("auth");document.getElementById("app").hidden=true;box.hidden=false;
-  const head=`<div class="card-h"><a class="brandrow" href="#"><svg width="26" height="40" aria-hidden="true"><use href="#kmark"/></svg><span><b>${esc(E.brand().name)}</b><small>Yönetim paneli</small></span></a>${langSw()}</div>`;
+  const head=`<div class="card-h"><a class="brandrow" href="#"><svg width="26" height="40" aria-hidden="true"><use href="#kmark"/></svg><span><b>${wmA(E.brand().name)}</b><small>Yönetim paneli</small></span></a>${langSw()}</div>`;
   const lock=get("adminLock",{n:0,until:0}),wait=Math.max(0,Math.ceil((lock.until-Date.now())/1000));
   if(!window.crypto||!crypto.subtle){box.innerHTML=`<div class="auth-card">${head}<p class="err">Bu tarayıcı güvenli şifrelemeyi desteklemiyor. Paneli https adresinden açın.</p></div>`;translateDOM(box);return}
   if(mode==="setup")box.innerHTML=`<div class="auth-card">${head}<h1>Panel hesabını oluştur</h1><p class="note">İlk kurulum. Bu kullanıcı adı ve şifreyle panele girilecek.</p>
@@ -851,7 +853,7 @@ function render(keep){
   const p=page(),pend=orders().filter(x=>x.status==="pending"||x.status==="change").length,sgN=sugs().filter(x=>(x.status||"new")==="new").length,PG=PAGES.filter(x=>canPage(x[0]));
   let grp="";document.getElementById("nav").innerHTML=PG.map(([k,n,g])=>{const head=g!==grp?`<div class="grp">${g}</div>`:"";grp=g;return head+`<a href="#${k}"${k===p?' aria-current="page"':""}>${n}${k==="orders"&&pend?`<span class="cnt">${pend}</span>`:""}${k==="suggest"&&sgN?`<span class="cnt">${sgN}</span>`:""}</a>`}).join("");
   document.getElementById("mnav").innerHTML=PG.map(([k,n])=>`<option value="${k}"${k===p?" selected":""}>${n}</option>`).join("");
-  const b=E.brand();document.getElementById("bName").textContent=b.name;document.documentElement.style.setProperty("--brand",b.color);document.documentElement.style.setProperty("--gold",b.accent);
+  const b=E.brand();document.getElementById("bName").innerHTML=wmA(b.name);document.documentElement.style.setProperty("--brand",b.color);document.documentElement.style.setProperty("--gold",b.accent);
   const y=scrollY;main.innerHTML=VIEWS[p]();
   document.title=tx((PAGES.find(x=>x[0]===p)||[0,""])[1])+" · "+tx("Yönetim paneli");
   document.querySelectorAll("[data-alang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.alang===ALANG()));updBell();
@@ -884,6 +886,7 @@ function seed(){
 }
 
 /* ---------- olaylar ---------- */
+const wmA=n=>esc(n).replace(/['’]s$/,'<span class="ap">’</span><span class="s2">s</span>');
 const findO=no=>{const o=orders();return [o,o.findIndex(x=>x.no===no)]};
 function setStatus(no,st){const [o,i]=findO(no);if(i<0)return;const prev=o[i].status||"confirmed";if(!o[i].sample){const back=["cancelled","refused"];if(back.includes(st)&&!o[i].restocked){stockAdj(o[i],1);o[i].restocked=true}else if(!back.includes(st)&&o[i].restocked){stockAdj(o[i],-1);o[i].restocked=false}}audit("Sipariş durumu",no+": "+ST[prev]+" → "+ST[st]);o[i].status=st;if(["confirmed","preparing"].includes(st))o[i].waReplied=o[i].waReplied||st==="confirmed";saveOrders(o);toast(`${no}: ${tx(ST[st])}`);render(true);if(!o[i].sample)srvStatus(no,st)}
 function toggleBlock(phone){let b=blocked();const on=b.includes(phone);b=on?b.filter(x=>x!==phone):[...b,phone];set("blocked",b);audit(on?"Engel kaldırıldı":"Numara engellendi",phone);toast(on?"Engel kaldırıldı":"Numara engellendi: kapıda ödemeyle sipariş veremez");render(true)}

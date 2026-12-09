@@ -27,6 +27,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&text=s&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Playfair+Display:wght@500;600;700&family=Onest:wght@400;500;600&family=Great+Vibes&family=Courgette&display=swap&subset=latin-ext,cyrillic">
 <style>
 /* Layout: duyuru bandı → yapışkan header (logo, kategoriler, arama, dil, sepet) → görünüm (ana sayfa | liste | ürün | sepet | sipariş | doğrulama | onay) → footer.
@@ -919,6 +920,7 @@ html{scroll-padding-top:calc(var(--hh,120px) + 16px)}
 /* ===== Tuana's platform: marka, mega menü, çanta, reyonlar ===== */
 .logo .wm,.wm{font-family:"Great Vibes","Cormorant Garamond",cursive;font-weight:400;letter-spacing:0;color:#556036;font-size:2.35rem;line-height:1.05;padding-top:4px}
 .wm .ap{color:#c39a4b;margin:0 -.03em 0 .02em}
+.wm .s2{font-family:"Allura","Great Vibes",cursive;font-size:1.12em;margin-left:-.02em}
 .logo svg{color:#4b4d2c;--logo-accent:#c39a4f;flex:none}
 header.top .in{position:relative}
 .nsep{flex:none;width:1px;align-self:stretch;margin:8px 6px;background:var(--line)}
@@ -1127,7 +1129,7 @@ button.chip{cursor:pointer;font:inherit}
 <header class="top">
   <div class="in">
     <div class="hrow">
-      <a class="logo" href="#home" aria-label="Tuana's"><svg width="32" height="49" aria-hidden="true"><use href="#kmark"/></svg><span class="wm">Tuana<span class="ap">’</span>s</span></a>
+      <a class="logo" href="#home" aria-label="Tuana's"><svg width="32" height="49" aria-hidden="true"><use href="#kmark"/></svg><span class="wm">Tuana<span class="ap">’</span><span class="s2">s</span></span></a>
       <div class="search" role="search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <label for="q" class="sr" id="qLabel">Search</label>
@@ -1859,9 +1861,10 @@ const iChat=ic(`<path d="M4 5h16v11H9l-5 4z"/>`);
 const iFlower=ic(`<circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c0-2.5 3-3 3-.6 2.4 0 2 3-.6 3 2.6 0 3 3 .6 3 0 2.4-3 2-3-.6 0 2.6-3 3-3 .6-2.4 0-2-3 .6-3-2.6 0-3-3-.6-3 0-2.4 3-2 3 .6zM12 11.2V21M12 17c-2-2-4-2-5.5-1.5M12 18c2-2 4-2 5.5-1.5"/>`);
 const iShirt=ic(`<path d="M8 4 4 6.5 5.5 10 7 9.3V20h10V9.3l1.5.7L20 6.5 16 4c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>`);
 const kmark=s=>`<svg width="${s}" height="${s}" aria-hidden="true"><use href="#kmark"/></svg>`;
+const wmHTML=n=>esc(n).replace(/['’]s$/,'<span class="ap">’</span><span class="s2">s</span>').replace(/['’]/,'<span class="ap">’</span>');
 const logoMark=s=>BRAND.logo?`<img src="${BRAND.logo}" alt="" width="${s}" height="${s}" style="object-fit:contain">`:kmark(s);
 function applyBrand(){const r=document.documentElement.style;r.setProperty("--brand",BRAND.color);r.setProperty("--brand-hover",BRAND.color);
-  document.querySelectorAll("header .logo").forEach(a=>{a.setAttribute("aria-label",BRAND.name);const sp=a.querySelector("span");if(sp)sp.innerHTML=esc(BRAND.name).replace(/'|’/,'<span class="ap">’</span>');
+  document.querySelectorAll("header .logo").forEach(a=>{a.setAttribute("aria-label",BRAND.name);const sp=a.querySelector("span");if(sp)sp.innerHTML=wmHTML(BRAND.name);
     if(BRAND.logo&&!a.querySelector("img")){const sv=a.querySelector("svg");if(sv)sv.outerHTML=logoMark(34)}});
   document.querySelectorAll(".logo").forEach(a=>a.style.setProperty("--logo-accent",BRAND.accent))}
 const ibag=s=>`<svg width="${s}" height="${s}" aria-hidden="true"><use href="#ibag"/></svg>`;
@@ -2858,7 +2861,7 @@ function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(f
   document.getElementById("tabbar").innerHTML=tb.map(([k,href,icn,lb])=>`<a href="${href}"${k==="shop"?' data-cs="menu" aria-haspopup="dialog"':k==="make"?' data-cs="make" aria-haspopup="dialog"':""}${tab===k?' aria-current="page"':""}>${icn}<span>${lb}</span>${k==="cart"?`<span class="n" id="tabN"${count()?"":" hidden"}>${count()}</span>`:""}</a>`).join("");
   updCount();
   const L_=L();
-  document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(30)}<span class="wm">${esc(BRAND.name).replace(/&#39;|'|’/,'<span class="ap">’</span>')}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
+  document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(30)}<span class="wm">${wmHTML(BRAND.name)}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
    <nav aria-labelledby="fh5"><h2 id="fh5">${t("tabShop")}</h2><ul><li><a href="#b-new">${t("heroB")}</a></li><li><a href="#bag">${t("bagB")}</a></li>${DEPTS.filter(d=>deptCats(d).length).map(d=>`<li><a href="#d-${d.id}">${esc(deptLabel(d))}</a></li>`).join("")}</ul></nav>
    <nav aria-labelledby="fh2"><h2 id="fh2">${t("f2")}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li><li><a href="#oneri">${t("sugLink")}</a></li></ul></nav>
    <nav aria-labelledby="fh3"><h2 id="fh3">${t("f3")}</h2><ul>${L_.fc.map((x,i)=>`<li><a href="${["#help","#terms","#privacy"][i]||"#help"}">${x}</a></li>`).join("")}</ul></nav>
