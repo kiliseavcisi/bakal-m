@@ -4,19 +4,18 @@ Bu belge sitenin (index.html) ve yönetim panelinin (admin.html) satışa açıl
 
 ## 1. Bugün nasıl çalışıyor
 
-- Site ve panel tek dosyalık sayfalardır, sunucu gerektirmez (Netlify, GitHub Pages ya da herhangi bir statik barındırma yeter).
-- **Sipariş kanalı:** müşteri formu doldurur, "WhatsApp ile gönder" ya da "Viber ile gönder" düğmesine basar. Sipariş özeti hazır mesaj olarak mağazanın numarasına müşterinin kendi telefonundan gider. Mesaj müşterinin numarasından geldiği için ayrıca SMS kodu gerekmez; numara böylece doğrulanmış olur.
-- **Önemli sınır:** siparişler, ayarlar ve panel kullanıcıları **tarayıcının hafızasında (localStorage)** tutulur.
-  - Panel, siteyle aynı tarayıcıda açıldığında siparişleri görür.
-  - Başka cihazdan verilen siparişler panele **otomatik düşmez**; mağaza bunları WhatsApp/Viber mesajı olarak alır.
-  - Panelde yapılan katalog, fiyat ve kupon değişiklikleri yalnızca o tarayıcıdaki siteye yansır. Herkese yayınlamak için aşağıdaki 3. bölüm (sunucu) gerekir.
-  - Bu yüzden ilk dönemde: **sipariş takibi WhatsApp/Viber üzerinden**, panel ise **katalog hazırlama, rapor ve kampanya aracı** olarak kullanılır.
+- Site ve panel statik sayfalardır (Netlify, GitHub Pages ya da herhangi bir statik barındırma). Sunucu adresi `config.js` dosyasında yazılır.
+- **Sipariş sitede verilir.** Müşteri sepeti ve adresi doldurur, numarasını onaylamak için **WhatsApp ya da Viber'ı seçer**, telefonuna gelen **6 haneli kodu** sitede yazar ve siparişi verir. Sipariş WhatsApp mesajı olarak alınmaz.
+- Numarası bir kez onaylanan müşteri o cihazda 90 gün boyunca kod girmeden sipariş verir ve hesabına girer.
+- Sipariş onaylandığında ve her durum değişikliğinde müşteriye **seçtiği kanaldan** (WhatsApp ya da Viber) otomatik mesaj gider.
+- Bunun için sunucu gerekir: kurulum adım adım `kose/sunucu/KURULUM.md` dosyasındadır (Supabase + WhatsApp Cloud API + Infobip Viber).
+- **Sunucu bağlanana kadar test modu:** `config.js` içindeki adres boşken kod ekranda gösterilir, mesaj gitmez, siparişler ve ayarlar yalnızca o tarayıcının hafızasında (localStorage) kalır. Panel → Sunucu ve yedek sayfası bu durumu gösterir. **Test modunda satışa açmayın.**
 
 ## 2. Satışa açmadan önce (zorunlu)
 
-1. **Gerçek numara:** Panel → Marka ve görünüm → "Telefon / WhatsApp / Viber" alanına mağazanın gerçek numarasını `+383 …` biçiminde yazın. Şu an örnek numara (+383 44 000 000) duruyor.
-2. **Viber:** Aynı numarada Viber hesabı açık olmalı. Viber Business hesabı önerilir.
-3. **WhatsApp Business** uygulamasını kurun. Hazır yanıtlar ve "Siparişiniz onaylandı" etiketleri işinizi hızlandırır.
+1. **Sunucu:** `kose/sunucu/KURULUM.md` adımlarını tamamlayın, `config.js`'ye adresi yazın, panelde "Bağlı" yazısını görün ve kendi numaranızla deneme siparişi verin.
+2. **İletişim numarası:** Panel → Marka ve görünüm → "Telefon / WhatsApp / Viber" alanına mağazanın gerçek numarasını `+383 …` biçiminde yazın (sitedeki "Bize yaz" düğmeleri bu numarayı açar). Şu an örnek numara (+383 44 000 000) duruyor.
+3. **WhatsApp şablonları ve Viber göndericisi** onaylanmış olmalı (KURULUM.md 3. ve 4. bölüm).
 4. **Alan adı:** `tuanas.com` gibi bir alan adı alın, statik barındırmaya bağlayın, HTTPS açık olsun.
 5. **Site adresi:** Panel → Marka ve görünüm → "Site adresi" alanına alan adını yazın. Kupon ve kampanya bağlantıları bu adresle oluşur.
 6. **Paylaşım görseli:** `index.html` içindeki `og:image` ve `twitter:image` değerlerini tam adrese çevirin (`https://tuanas.com/og-image.jpg`). Facebook ve WhatsApp önizlemesi tam adres ister.
@@ -25,11 +24,11 @@ Bu belge sitenin (index.html) ve yönetim panelinin (admin.html) satışa açıl
 9. **Panel hesabı:** ilk girişte "Sahip" hesabı oluşur ve bir **kurtarma kodu** gösterilir. Bu kodu kaybetmeyin; şifreyi unutursanız tek yol budur.
 10. **Ürün bilgileri:** gıda ürünlerinde alerjen ve raf ömrü alanlarını doldurun (Panel → Ürünler).
 11. **Fotoğraflar:** gerçek ürün fotoğraflarını panelden yükleyin. Panel fotoğrafları otomatik küçültür.
-12. **Yedek:** Panel → Yedek ve sıfırlama → "Yedeği indir". Haftada bir indirin.
+12. **Yedek:** Panel → Sunucu ve yedek → "Yedeği indir". Haftada bir indirin.
 
-## 3. İkinci aşama: sunucu (çok cihaz, gerçek zamanlı sipariş)
+## 3. Sunucu ve sonraki aşama
 
-Önerilen yapı **Supabase** (PostgreSQL, giriş ve dosya deposu, ücretsiz başlangıç planı).
+Kullanılan yapı **Supabase** (PostgreSQL, giriş ve dosya deposu, ücretsiz başlangıç planı).
 
 ### Tablolar
 
@@ -59,15 +58,11 @@ Bu belge sitenin (index.html) ve yönetim panelinin (admin.html) satışa açıl
   - `owner` ve `manager` rolleri: her şey. `staff` tablosunu yalnızca `owner` değiştirir.
 - Bugünkü paneldeki roller ve sayfa yetkileri bu yapıyla birebir aynıdır. Taşıma, veri katmanının (get/set) Supabase çağrılarıyla değiştirilmesidir.
 
-### Gerçek WhatsApp / Viber doğrulama ve bildirim (isteğe bağlı)
+### WhatsApp / Viber doğrulama ve bildirim
 
-- **WhatsApp Cloud API** (Meta Business doğrulaması gerekir):
-  - Hazır şablonla tek kullanımlık kod (OTP) gönderme.
-  - Sipariş durum mesajlarını otomatik gönderme ("onaylandı", "yolda").
-  - Ücret, konuşma başına ödenir.
-- **Viber Business Messages:** bir Viber iş ortağı aracılığıyla OTP ve bildirim.
-- İkisi de bir sunucu fonksiyonu (Supabase Edge Function) ve API anahtarı gerektirir. Anahtar hiçbir zaman site koduna yazılmaz.
-- Bugünkü "müşteri siparişi kendi WhatsApp/Viber'ından gönderir" yöntemi ücretsizdir ve numarayı doğrular. API'ye geçiş zorunlu değildir.
+Hazır: `kose/sunucu/supabase/functions/api/index.ts` (tek Edge Function) ve `schema.sql`. Kod gönderme, doğrulama, sipariş kaydı, stoktan düşme, durum mesajları, katalog yayını ve öneriler bu fonksiyondadır. Kurulum: `kose/sunucu/KURULUM.md`.
+
+Sonraki adım (kartla ödeme öncesi şart): sipariş tutarının sunucuda katalogdan yeniden hesaplanması ve panel kullanıcılarının Supabase Auth'a taşınması.
 
 ### Kart ile ödeme (ileride)
 

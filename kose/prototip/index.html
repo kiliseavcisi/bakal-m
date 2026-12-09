@@ -260,6 +260,12 @@ form.co{display:grid;gap:18px}
 .center{max-width:520px;margin:0 auto;text-align:center;display:grid;gap:16px;justify-items:center;padding-block:24px}
 .center h1{font-size:clamp(1.6rem,3vw,2.2rem)}
 .center p{color:var(--muted)}
+.otpf{display:grid;gap:12px;width:100%;max-width:360px;margin:6px auto 0}
+.otp1{width:100%;height:64px;text-align:center;font-size:1.7rem;letter-spacing:.42em;padding-left:.42em;font-family:var(--f-display);font-variant-numeric:tabular-nums;border:1px solid #b3a197;border-radius:12px;background:#fff;color:var(--ink)}
+.otp1:focus{border-color:var(--brand);outline:3px solid color-mix(in srgb,var(--brand) 22%,transparent);outline-offset:1px}
+.otp1[aria-invalid=true]{border-color:#a3261b}
+.vlinks{display:flex;gap:6px 18px;justify-content:center;flex-wrap:wrap}
+.sendv .warn{margin:0}
 .otp{display:flex;gap:10px;justify-content:center}
 .otp input{width:56px;height:64px;text-align:center;font-size:1.5rem;font-family:var(--f-display);border:1px solid var(--line);border-radius:12px;outline:none}
 .otp input:focus{border-color:var(--brand)}
@@ -1135,6 +1141,7 @@ button.chip{cursor:pointer;font:inherit}
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><a href="#cart" id="toastLink" hidden>Shporta</a></div>
 
+<script src="config.js"></script>
 <script>
 (function(){
 /* ================= Metinler (4 dil) ================= */
@@ -1602,7 +1609,41 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
   cpT:"Kod kupona",cpApply:"Primeni",cpOk:"Kupon je primenjen",cpRm:"Ukloni kupon",cpFree:"Besplatna dostava",cpErrX:"Ovaj kupon nije važeći",cpErrMin:"Kupon važi za porudžbine od {x}",cpErrExp:"Kupon je istekao",cpErrUsed:"Kupon je potrošen",cpErrFirst:"Kupon važi samo za prvu porudžbinu",cpAdded:"Kupon {c} je dodat u korpu",cpL:"Kupon",
   sugT:"Predlozi i zahtevi",sugS:"Nedostaje ti neki proizvod? Imaš ideju ili žalbu? Piši nam; čitamo svaku poruku.",sugType:"Tema",sugTypes:{product:"Zahtev za proizvod",idea:"Ideja ili predlog",complaint:"Žalba"},sugText:"Poruka",sugTextP:"Npr. Voleo bih kafu bez kofeina u poklon kesi…",sugName:"Ime (opciono)",sugPhone:"Telefon (opciono, da ti odgovorimo)",sugSend:"Pošalji predlog",sugErr:"Napiši bar 10 znakova.",sugOk:"Hvala! Tvoj predlog je stigao.",sugWa:"Pošalji i na WhatsApp",sugLink:"Predloži proizvod"}]
 ].forEach(([l,o])=>Object.assign(T[l],o));
-T.sq.nx[0]="Kur na vjen mesazhi, e konfirmojmë porosinë dhe të shkruajmë.";T.en.nx[0]="When your message arrives, we confirm the order and write back.";T.tr.nx[0]="Mesajın gelince siparişini onaylayıp sana yazıyoruz.";T.sr.nx[0]="Kad nam stigne poruka, potvrđujemo porudžbinu i odgovaramo.";
+/* ================= Doğrulama kodu (WhatsApp / Viber) — sipariş sitede kalır ================= */
+[["sq",{verT:"Konfirmo numrin",vLoginT:"Hyr me kod",vPickS:"Të dërgojmë një kod 6-shifror te {p}. Ku ta marrësh?",vByWa:"Kodi me WhatsApp",vByVb:"Kodi me Viber",vPickN:"Porosia mbetet këtu në faqe. Me të njëjtin aplikacion të njoftojmë edhe kur konfirmohet dhe niset.",
+  vCodeT:"Shkruaj kodin",vCodeS:"Dërguam një kod 6-shifror me {ch} te {p}.",vCodeL:"Kodi 6-shifror",vConfO:"Konfirmo dhe porosit",vConfL:"Konfirmo dhe hyr",vOther:"Dërgoje me {ch}",vChgNum:"Ndrysho numrin",vBusy:"Një çast…",
+  vReadyT:"Numri yt është i konfirmuar",vReadyS:"{p} u konfirmua me {ch}. Lajmet e porosisë do të vijnë atje.",vPlace:"Porosit · {t}",
+  vTest:"Modalitet testi: shërbimi i mesazheve nuk është lidhur ende. Kodi yt: {c}",vTestDone:"Modalitet testi: mesazhet do të dërgohen kur të lidhet shërbimi.",
+  eCode:"Kodi nuk është i saktë. Provo sërish.",eExp:"Kodi ka skaduar. Kërko një kod të ri.",eTries:"Shumë përpjekje. Kërko një kod të ri.",eRate:"U kërkuan shumë kode. Provo pas pak minutash.",eWait:"Prit pak para se të kërkosh kod të ri.",eOff:"{ch} nuk punon tani. Provo aplikacionin tjetër.",eSend:"Kodi nuk u dërgua. A ke {ch} në këtë numër?",eNet:"S'u lidhëm. Kontrollo internetin dhe provo sërish.",eReverify:"Konfirmo numrin edhe një herë.",ordFail:"Porosia nuk u dërgua. Provo sërish.",
+  dMsgT:"Lajmet vijnë me {ch}",dMsgS:"Kur e konfirmojmë porosinë dhe sa herë ndryshon gjendja, të shkruajmë me {ch} te {p}.",
+  noPass:"Pa fjalëkalim: hyn me një kod që të vjen me WhatsApp ose Viber.",sendCode:"Vazhdo",verified:"Numër i konfirmuar",waConf:"Numrin e konfirmon me një kod në WhatsApp ose Viber",
+  trackDemo:"Mund të gjurmosh porositë e bëra me këtë numër."}],
+ ["en",{verT:"Confirm your number",vLoginT:"Sign in with a code",vPickS:"We'll send a 6-digit code to {p}. Where should it go?",vByWa:"Code via WhatsApp",vByVb:"Code via Viber",vPickN:"Your order stays here on the site. We use the same app to tell you when it's confirmed and on its way.",
+  vCodeT:"Enter the code",vCodeS:"We sent a 6-digit code via {ch} to {p}.",vCodeL:"6-digit code",vConfO:"Confirm and order",vConfL:"Confirm and sign in",vOther:"Send via {ch} instead",vChgNum:"Change number",vBusy:"One moment…",
+  vReadyT:"Your number is confirmed",vReadyS:"{p} was confirmed via {ch}. Order updates will arrive there.",vPlace:"Place order · {t}",
+  vTest:"Test mode: the messaging service isn't connected yet. Your code: {c}",vTestDone:"Test mode: messages will go out once the service is connected.",
+  eCode:"That code isn't right. Try again.",eExp:"The code has expired. Ask for a new one.",eTries:"Too many tries. Ask for a new code.",eRate:"Too many codes requested. Try again in a few minutes.",eWait:"Wait a moment before asking for a new code.",eOff:"{ch} isn't available right now. Try the other app.",eSend:"We couldn't send the code. Does this number use {ch}?",eNet:"We couldn't connect. Check your internet and try again.",eReverify:"Please confirm your number once more.",ordFail:"Your order didn't go through. Try again.",
+  dMsgT:"Updates come via {ch}",dMsgS:"When we confirm your order and whenever its status changes, we message {p} on {ch}.",
+  noPass:"No password: you sign in with a code sent via WhatsApp or Viber.",sendCode:"Continue",verified:"Confirmed number",waConf:"Confirm your number with a WhatsApp or Viber code",
+  trackDemo:"You can track orders placed with this number."}],
+ ["tr",{verT:"Numaranı onayla",vLoginT:"Kodla giriş yap",vPickS:"{p} numarasına 6 haneli bir kod göndereceğiz. Nereden gelsin?",vByWa:"WhatsApp ile kod",vByVb:"Viber ile kod",vPickN:"Siparişin burada, sitede kalır. Onaylandığında ve yola çıktığında da aynı uygulamadan haber veririz.",
+  vCodeT:"Kodu yaz",vCodeS:"{ch} ile {p} numarasına 6 haneli bir kod gönderdik.",vCodeL:"6 haneli kod",vConfO:"Onayla ve sipariş ver",vConfL:"Onayla ve giriş yap",vOther:"{ch} ile gönder",vChgNum:"Numarayı değiştir",vBusy:"Bir saniye…",
+  vReadyT:"Numaran onaylı",vReadyS:"{p} numarası {ch} ile onaylandı. Sipariş haberleri oraya gelecek.",vPlace:"Sipariş ver · {t}",
+  vTest:"Test modu: mesaj servisi henüz bağlı değil. Kodun: {c}",vTestDone:"Test modu: servis bağlanınca mesajlar gönderilecek.",
+  eCode:"Kod doğru değil. Tekrar dene.",eExp:"Kodun süresi doldu. Yeni kod iste.",eTries:"Çok fazla deneme oldu. Yeni kod iste.",eRate:"Çok fazla kod istendi. Birkaç dakika sonra dene.",eWait:"Yeni kod için biraz bekle.",eOff:"{ch} şu an çalışmıyor. Diğer uygulamayı dene.",eSend:"Kod gönderilemedi. Bu numarada {ch} var mı?",eNet:"Bağlanamadık. İnternetini kontrol edip tekrar dene.",eReverify:"Numaranı bir kez daha onayla.",ordFail:"Sipariş gönderilemedi. Tekrar dene.",
+  dMsgT:"Haberler {ch} ile gelecek",dMsgS:"Siparişini onayladığımızda ve her durum değişikliğinde {p} numarasına {ch} ile yazacağız.",
+  noPass:"Şifre yok: WhatsApp ya da Viber'a gelen kodla giriş yaparsın.",sendCode:"Devam et",verified:"Onaylı numara",waConf:"Numaranı WhatsApp ya da Viber koduyla onaylarsın",
+  trackDemo:"Bu numarayla verilen siparişleri takip edebilirsin."}],
+ ["sr",{verT:"Potvrdi broj",vLoginT:"Prijava kodom",vPickS:"Poslaćemo šestocifreni kod na {p}. Gde da stigne?",vByWa:"Kod preko WhatsApp-a",vByVb:"Kod preko Vibera",vPickN:"Porudžbina ostaje ovde na sajtu. Istom aplikacijom te obaveštavamo kad je potvrđena i poslata.",
+  vCodeT:"Upiši kod",vCodeS:"Poslali smo šestocifreni kod preko {ch} na {p}.",vCodeL:"Šestocifreni kod",vConfO:"Potvrdi i naruči",vConfL:"Potvrdi i prijavi se",vOther:"Pošalji preko {ch}",vChgNum:"Promeni broj",vBusy:"Trenutak…",
+  vReadyT:"Broj je potvrđen",vReadyS:"{p} je potvrđen preko {ch}. Vesti o porudžbini stižu tamo.",vPlace:"Naruči · {t}",
+  vTest:"Test režim: servis za poruke još nije povezan. Tvoj kod: {c}",vTestDone:"Test režim: poruke će ići kad se servis poveže.",
+  eCode:"Kod nije tačan. Pokušaj ponovo.",eExp:"Kod je istekao. Zatraži novi.",eTries:"Previše pokušaja. Zatraži novi kod.",eRate:"Zatraženo je previše kodova. Pokušaj za nekoliko minuta.",eWait:"Sačekaj malo pre novog koda.",eOff:"{ch} trenutno ne radi. Probaj drugu aplikaciju.",eSend:"Kod nije poslat. Da li ovaj broj koristi {ch}?",eNet:"Nema veze. Proveri internet i pokušaj ponovo.",eReverify:"Potvrdi broj još jednom.",ordFail:"Porudžbina nije poslata. Pokušaj ponovo.",
+  dMsgT:"Vesti stižu preko {ch}",dMsgS:"Kad potvrdimo porudžbinu i pri svakoj promeni statusa, pišemo ti preko {ch} na {p}.",
+  noPass:"Bez lozinke: prijavljuješ se kodom koji stiže na WhatsApp ili Viber.",sendCode:"Nastavi",verified:"Potvrđen broj",waConf:"Broj potvrđuješ kodom na WhatsApp-u ili Viberu",
+  trackDemo:"Možeš pratiti porudžbine date ovim brojem."}]
+].forEach(([l,o])=>Object.assign(T[l],o));
+T.sq.nx[0]="E konfirmojmë porosinë dhe të shkruajmë me WhatsApp ose Viber.";T.en.nx[0]="We confirm your order and message you on WhatsApp or Viber.";T.tr.nx[0]="Siparişini onaylayıp sana WhatsApp ya da Viber'dan yazıyoruz.";T.sr.nx[0]="Potvrđujemo porudžbinu i javljamo ti se preko WhatsApp-a ili Vibera.";
 let COUPONS=[];
 T.sq.alAsk="Për alergjenët na shkruani para porosisë.";T.en.alAsk="Please message us about allergens before ordering.";T.tr.alAsk="Alerjenler için sipariş öncesi bize yazın.";T.sr.alAsk="Za alergene nam pišite pre porudžbine.";T.sq.haveAcc="Ke llogari?";T.en.haveAcc="Have an account?";T.tr.haveAcc="Hesabın var mı?";T.sr.haveAcc="Imaš nalog?";
 Object.assign(T.sq,{"saveFail": "Porosia nuk u ruajt: memoria e shfletuesit është plot. Na shkruaj në WhatsApp ose provo përsëri.", "likeT": "Mund t'ju pëlqejë", "bIntro": "Zgjidh tabakanë, mbushe ndarje për ndarje, shto shiritin dhe kartolinën.", "emptyCS": "Shiko kafet, çajrat, erëzat dhe dhuratat tona, ose krijo tabakanë tënde.", "favEmptyS": "Prek zemrën te çdo produkt dhe do ta gjesh këtu.", "skip": "Kalo te përmbajtja", "shopKafe": "Kafe & çaj"});
@@ -1828,7 +1869,7 @@ function fld(id,label,input,hint,err,optional){
 const phoneInput=(id,c,val,desc)=>`<div class="phone"><label class="sr" for="${id}Pre">${t("country")}</label><select id="${id}Pre" class="pre">${PH.map(x=>`<option value="${x.c}"${x.c===c?" selected":""}>${x.c} ${x.p}</option>`).join("")}</select><input id="${id}" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="${phOf(c).ex}" value="${esc(val)}" aria-describedby="${desc}"></div>`;
 const iWa=ic(`<path d="M20.5 11.6a8.6 8.6 0 0 1-12.7 7.6L3.5 20.5l1.3-4.2a8.6 8.6 0 1 1 15.7-4.7z"/><path d="M9 8.5c0 3.5 2.8 6.5 6.5 6.5l1-1.6-2-1-1 .8c-1-.4-2.1-1.5-2.6-2.6l.8-1-1-2z"/>`,20);
 const iSms=ic(`<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 7 8.4 6 8.4-6"/>`,20);
-const chName=()=>S.form.ch==="sms"?"SMS":"WhatsApp";
+const chName=c=>c==="vb"?"Viber":"WhatsApp";
 const chanPick=()=>`<div class="fld"><span class="lbl" id="lbl-ch">${t("chT")}</span><div class="chans" role="radiogroup" aria-labelledby="lbl-ch"><button type="button" role="radio" aria-checked="${S.form.ch!=="sms"}" data-ch="wa">${iWa}WhatsApp</button><button type="button" role="radio" aria-checked="${S.form.ch==="sms"}" data-ch="sms">${iSms}SMS</button></div></div>`;
 function prodArt(p,cls){
   if(p&&p.img)return `<img src="${p.img}" alt="${/big/.test(cls||"")?esc(pnm(p)):""}" class="${cls||"pimg"}" width="600" height="600" loading="${/big/.test(cls||"")?"eager":"lazy"}" decoding="async">`;
@@ -2279,19 +2320,6 @@ function vCheckout(){
 function orderMini(items){return `<div class="mini">${items.map(i=>`<div><span class="im">${i.bag?bagSVG(i.bag):i.prod?prodArt(prodById(i.prod)||{icon:"box"}):traySVG(i.cfg,{label:""})}</span><span>${esc(i.name)} <span style="color:var(--muted)">× ${i.qty}</span></span><b style="font-variant-numeric:tabular-nums">${eur((i.price??(i.bag?bagPrice(i.bag):cfgPrice(i.cfg)))*i.qty)}</b></div>`).join("")}</div>`}
 function whenText(o){return o.method==="wolt"?(o.when==="asap"?`${t("wolt")} · ${t("asap")} (${t("asapS")})`:`${t("wolt")} · ${dayLabel(o.day)} · ${o.slot}`):o.method==="balkan"?`${t("balkan")} · ${t("balkanS")}`:`${t("courier")} · ${t("courierS")}`}
 function stPill(o){const st=o.status||"confirmed",M={pending:["stP",""],confirmed:["st","ok"],preparing:["st","ok"],shipped:["stS","ok"],delivered:["stD","ok"],change:["stX",""],refused:["stR","bad"],cancelled:["stK","bad"]},m=M[st]||M.confirmed;return `<span class="pill ${m[1]}">${t(m[0])}</span>`}
-function waText(o){const items=o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur((i.price??(i.bag?bagPrice(i.bag):cfgPrice(i.cfg)))*i.qty)}`+(i.bag?`\n   ${groupItems(i.bag.items).map(([id,q])=>`${q}× ${pnm(prodById(id))}`).join(", ")}`+(i.bag.tag?`\n   ${t("b4")}: ${i.bag.tag}`:"")+(i.bag.msg?`\n   ${t("card")}: “${i.bag.msg}”`:""):"")+(i.cfg?`\n   ${L().cTray[i.cfg.tray]||""}: ${i.cfg.slots.map(k=>L().cItem[k]||k).join(", ")}`+(i.cfg.tag?`\n   ${t("b4")}: ${i.cfg.tag}`:"")+(i.cfg.msg?`\n   ${t("card")}: “${i.cfg.msg}”`:""):"")).join("\n")+(o.gift?`\n\n${t("rName")}: ${o.rName}${o.rPhone?", "+o.rPhone:""}`:"");
-  return t("waMsg",{n:o.first,no:o.no,items,d:whenText(o),a:`${o.addr}, ${o.city}`,t:eur(o.total)})}
-function waBlock(o){
-  const st=o.status||"confirmed",tm=new Date(o.at),hh=String(tm.getHours()).padStart(2,"0")+":"+String(tm.getMinutes()).padStart(2,"0");
-  const reply=st==="confirmed"&&o.waReplied?t("waYes"):st==="change"?t("waNo"):"";
-  return `<section class="wa" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${iWa}${t("waT")}</h2><p>${t("waS",{p:esc(o.phone)})}</p></div>
-    <div class="wa-chat" role="log" aria-label="WhatsApp">
-      <div class="wa-from">${kmark(20)}<b>${t("waFrom")}</b></div>
-      <div class="bub in"><p>${esc(waText(o))}</p><span class="tm">${hh}</span>
-        ${st==="pending"?`<div class="wa-btns"><button type="button" data-wa="yes">${t("waYes")}</button><button type="button" data-wa="no">${t("waNo")}</button></div>`:""}</div>
-      ${reply?`<div class="bub out"><p>${reply}</p><span class="tm">${hh}</span></div><div class="bub in"><p>${st==="change"?t("waChg"):t("waOk",{no:o.no})}</p><span class="tm">${hh}</span></div>`:""}
-    </div><p class="demo">${t("waDemo")}</p></section>`;
-}
 function vDone(){
   const o=S.order;
   return `<div class="view"><div class="center">
@@ -2300,7 +2328,7 @@ function vDone(){
     <p>${t("ordNo")}</p><span class="ordno">${o.no}</span>
     <p>${t(o.gift?"doneSGift":"doneS",{t:eur(o.total)})}</p></div>
     <div class="recap">
-      ${sentBlock(o)}
+      <section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="vb"?iVb:iWa}${t("dMsgT",{ch:chName(o.ch)})}</h2><p>${t("dMsgS",{p:esc(o.phone).replace(/ /g,"\u00a0"),ch:chName(o.ch)})}</p></div>${o.test?`<p class="demo">${t("vTestDone")}</p>`:""}</section>
       ${!S.user?`<section class="offer" aria-labelledby="h-offer"><h2 id="h-offer">${t("offerT")}</h2><p>${t("offerS")}</p><button class="btn p" type="button" data-mkacc>${t("offerB")}</button></section>`:""}
       <section aria-labelledby="h-next"><h2 id="h-next">${t("nextT")}</h2><ol class="next">${L().nx.map(x=>`<li>${x}</li>`).join("")}</ol></section>
       <section aria-labelledby="h-to"><h2 id="h-to">${t("deliverTo")}</h2><p>${esc(o.gift?o.rName:o.name)}<br>${esc(o.addr)}, ${esc(o.city)}, ${L().cCountry[o.country]}<br>${esc(o.gift?o.rPhone:o.phone)}</p><p class="cnt" style="margin-top:8px">${whenText(o)}</p></section>
@@ -2359,26 +2387,29 @@ function cpBox(){const r=S.coupon?cpCheck(S.coupon,sub()):null;
   if(S.coupon&&r&&!r.err)return `<div class="row cp-on"><span>${t("cpL")} <b class="cp-code">${esc(r.c.code)}</b> <button type="button" class="linkbtn" data-cprm>${t("cpRm")}</button></span><span class="good">${r.ship?t("cpFree"):"−"+eur(r.d)}</span></div>`;
   return `<div class="cpbox"><label class="sr" for="cpIn">${t("cpT")}</label><input id="cpIn" placeholder="${esc(t("cpT"))}" autocomplete="off" autocapitalize="characters" value="${esc(S.coupon||"")}"><button type="button" class="btn g sm" id="cpGo">${t("cpApply")}</button>${S.coupon&&r&&r.err?`<span class="cperr" role="alert">${esc(r.err)}</span>`:""}</div>`}
 function itemsTxtX(o){return o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur((i.price??(i.bag?bagPrice(i.bag):cfgPrice(i.cfg)))*i.qty)}`+(i.bag?`\n   ${groupItems(i.bag.items).map(([id,q])=>`${q}× ${pnm(prodById(id))}`).join(", ")}`+(i.bag.tag?`\n   ${t("b4")}: ${i.bag.tag}`:"")+(i.bag.msg?`\n   ${t("card")}: “${i.bag.msg}”`:""):"")+(i.cfg?`\n   ${L().cTray[i.cfg.tray]||""}: ${i.cfg.slots.map(k=>L().cItem[k]||k).join(", ")}`+(i.cfg.tag?`\n   ${t("b4")}: ${i.cfg.tag}`:"")+(i.cfg.msg?`\n   ${t("card")}: “${i.cfg.msg}”`:""):"")).join("\n")+(o.gift?`\n\n${t("rName")}: ${o.rName}${o.rPhone?", "+o.rPhone:""}`:"")}
-function ordText(o){return t("ordMsg",{no:o.no,items:itemsTxtX(o)+(o.coupon?`\n${t("cpL")}: ${o.coupon}${o.disc?" (−"+eur(o.disc)+")":""}`:"")+(o.note?`\n${t("noteL")}: ${o.note}`:""),d:whenText(o),a:`${o.addr}, ${o.city}`,n:`${o.name} (${o.phone})`,t:eur(o.total)})}
 function newOrderNo(){const d=new Date(),r=[...crypto.getRandomValues(new Uint8Array(3))].map(b=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b%32]).join("");return "KS-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+r}
 function draftOrder(){const f=S.form,s=sub(),m=method();if(m==="wolt")fixWolt(f);
   const r=cpNow(),sh=r&&r.ship?0:shipCost(s),d=r?r.d:0;
   return {no:S.draftNo||newOrderNo(),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
     country:f.country,city:f.city,addr:f.addr,note:f.note||"",method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i)})),
     sub:s,coupon:r?r.c.code:"",disc:d,ship:sh,total:Math.max(0,s-d)+sh,status:"pending",lang:S.lang}}
-function vVerify(){const o=draftOrder(),msg=ordText(o);
-  return `<div class="view"><div class="center sendv">${steps(3)}
-    <div class="okc">${iWa}</div><h1>${t("verT")}</h1><p>${t("verS",{p:esc(o.phone),ch:"WhatsApp / Viber"})}</p>
-    <div class="sendbtns"><a class="btn p sendch wa" href="${waLink(msg)}" target="_blank" rel="noopener" data-send="wa">${iWa}${t("sendWa")}</a><a class="btn sendch vb" href="${vbLink(msg)}" data-send="vb">${iVb}${t("sendVb")}</a></div>
-    <details class="msgprev"><summary>${t("msgPrev")}</summary><pre>${esc(msg)}</pre><button type="button" class="btn g sm" data-copymsg>${t("copyMsg")}</button></details>
-    <p class="cnt">${t("verNote",{n:esc(BRAND.phone)})}</p>
-    <a href="#checkout" class="linkbtn">${t("back")}</a></div></div>`}
-function sentBlock(o){const msg=o.msg||ordText(o);
-  return `<section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="vb"?iVb:iWa}${t("sentT")}</h2><p>${t("sentS")}</p></div>
-    <div class="sendbtns"><a class="btn ${o.ch==="vb"?"g":"p"} sendch wa" href="${waLink(msg)}" target="_blank" rel="noopener">${iWa}${t("sendWa")}</a><a class="btn ${o.ch==="vb"?"p":"g"} sendch vb" href="${vbLink(msg)}">${iVb}${t("sendVb")}</a></div></section>`}
+function vVerify(){const v=S.vf,isO=v.for==="order",o=isO?draftOrder():null,ph=esc(v.phone).replace(/ /g,"\u00a0"),tk=isO&&vtokFor(v.phone),dis=v.busy?" disabled":"";
+  const err=v.err?`<p class="warn" role="alert" id="vErr" tabindex="-1">${esc(v.err)}</p>`:"";let body;
+  if(tk)body=`<div class="okc">${iShield}</div><h1>${t("vReadyT")}</h1><p>${t("vReadyS",{p:ph,ch:chName(tk.ch)})}</p>${tk.test?`<p class="demo">${t("vTestDone")}</p>`:""}${err}
+    <button class="btn p w" type="button" id="vPlace"${dis}>${v.busy?t("vBusy"):t("vPlace",{t:eur(o.total)})}</button>`;
+  else if(v.step!=="code")body=`<div class="okc">${iShield}</div><h1>${t(isO?"verT":"vLoginT")}</h1><p>${t("vPickS",{p:ph})}</p>${err}
+    <div class="sendbtns"><button class="btn sendch wa p" type="button" data-och="wa"${dis}>${iWa}${v.busy&&v.ch==="wa"?t("vBusy"):t("vByWa")}</button><button class="btn sendch vb" type="button" data-och="vb"${dis}>${iVb}${v.busy&&v.ch==="vb"?t("vBusy"):t("vByVb")}</button></div>
+    ${isO?`<p class="cnt">${t("vPickN")}</p>`:""}`;
+  else{const oc=v.ch==="vb"?"wa":"vb";body=`<div class="okc">${v.ch==="vb"?iVb:iWa}</div><h1>${t("vCodeT")}</h1><p>${t("vCodeS",{p:ph,ch:chName(v.ch)})}</p>
+    ${v.demo?`<p class="demo" role="note">${t("vTest",{c:v.demo})}</p>`:""}
+    <form id="otpf" class="otpf" novalidate><label for="otp" class="sr">${t("vCodeL")}</label>
+      <input id="otp" class="otp1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="______" value="${esc(v.typed||"")}"${v.err?' aria-invalid="true" aria-describedby="vErr"':""}${dis}>
+      ${err}<button class="btn p w" type="submit"${dis}>${v.busy?t("vBusy"):t(isO?"vConfO":"vConfL")}</button></form>
+    <div class="vlinks"><button type="button" class="linkbtn" id="resend" disabled>${t("resendIn",{s:RESEND_S})}</button><button type="button" class="linkbtn" data-och="${oc}"${dis}>${t("vOther",{ch:chName(oc)})}</button></div>`}
+  return `<div class="view"><div class="center sendv">${isO?steps(3):""}${body}<a href="${isO?"#checkout":"#gate"}" class="linkbtn"${isO?"":" data-vnum"}>${t(isO?"back":"vChgNum")}</a></div></div>`}
 function vSuggest(){const sg=S.sug||{};
   if(sg.done)return `<div class="view"><div class="center"><div class="okc">${ic(`<path d="m5 12.5 4.5 4.5L19 7.5"/>`,34,' stroke-width="2.4"')}</div><h1>${t("sugOk")}</h1>
-    <div class="hbtns"><a class="btn g" href="${waLink(sg.text||"")}" target="_blank" rel="noopener">${iWa}${t("sugWa")}</a><a class="btn p" href="#home">${t("home")}</a></div></div></div>`;
+    <div class="hbtns"><a class="btn p" href="#home">${t("home")}</a></div></div></div>`;
   return `<div class="view"><div class="help"><h1>${t("sugT")}</h1><p class="note">${t("sugS")}</p>
    <form id="sugf" class="co" novalidate>
     <div class="fld"><label for="sgType">${t("sugType")}</label><select id="sgType">${Object.entries(L().sugTypes).map(([k,v])=>`<option value="${k}"${sg.type===k?" selected":""}>${v}</option>`).join("")}</select></div>
@@ -2390,16 +2421,65 @@ function vSuggest(){const sg=S.sug||{};
 document.addEventListener("click",e=>{
   if(e.target.closest("#cpGo")){const v=(document.getElementById("cpIn").value||"").trim().toUpperCase();if(!v)return;S.coupon=v;store.set("coupon",v);const r=cpCheck(v,sub());route({keepFocus:true});if(!r.err){toast(t("cpOk"));document.querySelector("[data-cprm]")?.focus()}else document.getElementById("cpIn")?.focus();return}
   if(e.target.closest("[data-cprm]")){S.coupon="";store.set("coupon","");route({keepFocus:true});document.getElementById("cpIn")?.focus();return}
-  const sd=e.target.closest("[data-send]");if(sd){const o=draftOrder();placeOrder(sd.dataset.send,ordText(o));return}
-  if(e.target.closest("[data-copymsg]")){const pre=document.querySelector(".msgprev pre");try{navigator.clipboard.writeText(pre.textContent).then(()=>toast(t("copied")))}catch(err){}return}
+  const oc=e.target.closest("[data-och]");if(oc&&S.vf){sendOtp(oc.dataset.och);return}
+  if(e.target.closest("#vPlace")){submitOrder();return}
+  if(e.target.closest("#resend")&&S.vf){sendOtp(S.vf.ch);return}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="cpIn"){e.preventDefault();document.getElementById("cpGo").click()}});
 document.addEventListener("submit",e=>{if(e.target.id!=="sugf")return;e.preventDefault();
   const text=document.getElementById("sgText").value.trim(),name=document.getElementById("sgName").value.trim(),phone=document.getElementById("sgPhone").value.trim(),type=document.getElementById("sgType").value;
   if(text.length<10){markBad({sgText:true});return}
-  try{const k="urime:suggest",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({id:"S"+Date.now().toString(36),at:Date.now(),type,text,name,phone,lang:S.lang,status:"new"});localStorage.setItem(k,JSON.stringify(a.slice(-500)))}catch(err){}
+  const sid="S"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{const k="urime:suggest",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({id:sid,at:Date.now(),type,text,name,phone,lang:S.lang,status:"new"});localStorage.setItem(k,JSON.stringify(a.slice(-500)))}catch(err){}
+  if(API)api("/suggest",{s:{id:sid,type,text,name,phone,lang:S.lang}});
   pushEv("sug","",{name:name||"—"});S.sug={done:true,text:`${L().sugTypes[type]}: ${text}${name?"\n— "+name:""}`};route({keepSug:true})});
 
+/* ================= Sunucu: doğrulama kodu, sipariş, ayarlar ================= */
+const API=((window.TUANAS&&window.TUANAS.api)||"").replace(/\/+$/,"");
+const RESEND_S=60,dg=x=>String(x||"").replace(/\D/g,"");
+async function api(path,body,ms){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||15000);
+  try{const r=await fetch(API+path,{method:body?"POST":"GET",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined,signal:ac.signal});
+    let j={};try{j=await r.json()}catch(e){}return r.ok?j:{...j,err:j.error||"http",status:r.status}}
+  catch(e){return {err:"net"}}finally{clearTimeout(tm)}}
+const vtok=()=>{const v=store.get("vtok",null);return v&&v.token&&v.exp>Date.now()&&!(v.test&&API)?v:null};
+const vtokFor=ph=>{const v=vtok();return v&&dg(v.phone)===dg(ph)?v:null};
+const otpErr=(e,ch)=>t({code:"eCode",expired:"eExp",tries:"eTries",rate:"eRate",wait:"eWait",channel_off:"eOff",send_failed:"eSend",phone:"errPhone"}[e]||"eNet",{ch:chName(ch)});
+const vRender=sel=>{route({keepFocus:true});const el=sel&&document.querySelector(sel);if(el)el.focus()};
+async function sendOtp(ch){const v=S.vf;if(!v||v.busy)return;v.ch=ch==="vb"?"vb":"wa";v.err="";v.busy=true;vRender();
+  let r;if(API)r=await api("/otp/send",{phone:dg(v.phone),ch:v.ch,lang:S.lang});else{v.demoCode=String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,"0");r={ok:true}}
+  if(S.vf!==v)return;v.busy=false;
+  if(r.err){v.err=otpErr(r.err,v.ch);if(r.err==="wait"&&v.step==="code"){vRender("#otp");return}vRender("#vErr");return}
+  v.step="code";v.sentAt=Date.now();v.typed="";v.demo=API?"":v.demoCode;vRender("#otp");if(v.n++)toast(t("resent"))}
+async function checkOtp(code){const v=S.vf;if(!v||v.busy)return;v.typed=code;
+  if(!/^\d{6}$/.test(code)){v.err=t("eCode");vRender("#otp");return}
+  v.busy=true;v.err="";vRender();
+  let r;if(API)r=await api("/otp/verify",{phone:dg(v.phone),code});else r=code===v.demoCode?{token:"test-"+Date.now().toString(36),ch:v.ch,exp:Date.now()+90*864e5}:{err:"code"};
+  if(S.vf!==v)return;v.busy=false;
+  if(r.err){v.err=otpErr(r.err,v.ch);if(r.err!=="code")v.typed="";vRender("#otp");return}
+  store.set("vtok",{phone:v.phone,token:r.token,ch:r.ch||v.ch,exp:(typeof r.exp==="number"?r.exp:Date.parse(r.exp))||Date.now()+90*864e5,test:!API});
+  if(v.for==="login"){finishLogin(v);return}
+  submitOrder()}
+function finishLogin(v){const known=S.user&&dg(S.user.phone)===dg(v.phone)?S.user:null,prev=S.orders.filter(o=>dg(o.phone)===dg(v.phone)).pop();
+  S.user=known||{phone:v.phone,name:v.name||(prev?prev.name:""),addr:prev?prev.addr:"",city:prev?prev.city:"",country:prev?prev.country:"XK"};if(v.name)S.user.name=v.name;
+  S.vf=null;save();toast(t("loggedIn"));syncMine(true);const to=v.after||"#account";if(location.hash===to)route();else location.replace(to)}
+async function submitOrder(){const v=S.vf;if(!v||v.busy)return;const tk=vtokFor(v.phone);if(!tk){v.step="pick";vRender();return}
+  {const x=lack(S.cart);if(x){toast(t("noStock",{x}));return}}
+  const o={...draftOrder(),ch:tk.ch,test:!!tk.test};
+  if(API&&!tk.test){v.busy=true;v.err="";vRender();const r=await api("/order",{token:tk.token,order:o},20000);if(S.vf!==v)return;v.busy=false;
+    if(r.err==="unverified"){store.set("vtok",null);v.step="pick";v.err=t("eReverify");vRender("#vErr");return}
+    if(r.err&&r.err!=="duplicate"){v.err=t(r.err==="net"?"eNet":"ordFail");vRender("#vErr");return}}
+  placeOrder(o)}
+/* müşterinin siparişleri: durumları sunucudan al */
+let mineAt=0;
+async function syncMine(force){const tk=vtok();if(!API||!tk||tk.test||(!force&&Date.now()-mineAt<30000))return;mineAt=Date.now();
+  const r=await api("/my-orders",{token:tk.token});if(r.err||!Array.isArray(r.orders))return;let ch=false;
+  for(const so of r.orders){if(!so||!so.no)continue;const ix=S.orders.findIndex(x=>x.no===so.no);
+    if(ix<0){S.orders.push({...so,items:Array.isArray(so.items)?so.items:[]});ch=true}else if(S.orders[ix].status!==so.status){S.orders[ix].status=so.status;ch=true}}
+  if(ch){S.orders.sort((a,b)=>(+new Date(a.at))-(+new Date(b.at)));store.set("orders",S.orders);if(/^#(account|track)/.test(location.hash))route({keepFocus:true})}}
+/* yönetimden yayınlanan ayar ve stok */
+if(API)api("/cfg").then(r=>{if(!r||r.err||!r.at)return;if(r.at<=+store.get("cfgAt",0))return;let c=false;
+  try{if(r.cfg){localStorage.setItem("urime:cfg",JSON.stringify(r.cfg));c=true}if(r.stock){localStorage.setItem("urime:stock",JSON.stringify(r.stock));c=true}}catch(e){return}
+  store.set("cfgAt",r.at);if(!c)return;const a=document.activeElement,busy=/^#(checkout|verify|gate|oneri|b-|bag)/.test(location.hash)||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(busy)window.__needReload=true;else location.reload()});
 const waNum=()=>(BRAND.phone||"").replace(/\D/g,"");
 const waLink=txt=>`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
 const fmtShort=d=>fmtDate(d,true);
@@ -2701,7 +2781,7 @@ function route(opts){
   else if(h==="cart"){html=vCart();title=t("cart");tab="cart"}
   else if(h==="gate"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(S.user){location.replace("#checkout");return}html=vGate("checkout");title=t("gateT");tab="cart"}
   else if(h==="checkout"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(!S.user&&!S.guest)S.guest=true;html=vCheckout();title=t("whereT");tab="cart"}
-  else if(h==="verify"){if(!S.draftNo||!S.cart.length){location.replace(S.order?"#home":"#checkout");return}html=vVerify();title=t("verT");tab="cart"}
+  else if(h==="verify"){const v=S.vf;if(!v||(v.for==="order"&&(!S.draftNo||!S.cart.length))){location.replace(v&&v.for==="login"?"#gate":S.cart.length?"#checkout":"#home");return}html=vVerify();title=t(v.for==="order"?"verT":"vLoginT");tab=v.for==="order"?"cart":"account"}
   else if(h==="oneri"){if(!(opts&&opts.keepSug))S.sug=S.sug&&S.sug.done?null:S.sug;html=vSuggest();title=t("sugT")}
   else if(h==="done"){if(!S.order){location.replace("#home");return}html=vDone();title=t("ordNo")}
   else if(h==="account"){html=vAccount();title=t("account");tab="acc"}
@@ -2720,6 +2800,7 @@ function route(opts){
   seoMeta(h);
   chrome(cur,tab);
   if(h==="verify")startTimer();
+  if(h==="account"||h==="track")syncMine();
   if(h.startsWith("b-")&&S.b)attach3D();
   if(!first&&!(opts&&opts.keepFocus)){const h1=app.querySelector("h1");if(h1){h1.tabIndex=-1;h1.focus({preventScroll:true})}}
   first=false;
@@ -2765,7 +2846,7 @@ function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(f
   applyBrand();
 }
 function updCount(){const n=count();document.getElementById("cartN").textContent=n;document.getElementById("cartBtn").setAttribute("aria-label",tn("cartA",n));const tb=document.getElementById("tabN");if(tb){tb.textContent=n;tb.hidden=!n}}
-function startTimer(){timer=setInterval(()=>{const b=document.getElementById("resend");if(!b){clearInterval(timer);return}const left=Math.max(0,RESEND-Math.floor((Date.now()-S.sentAt)/1000));b.disabled=left>0;b.textContent=left?t("resendIn",{s:left}):t("resend");if(!left)clearInterval(timer)},1000)}
+function startTimer(){clearInterval(timer);if(!S.vf||!S.vf.sentAt)return;const tick=()=>{const b=document.getElementById("resend");if(!b||!S.vf){clearInterval(timer);return}const left=Math.max(0,RESEND_S-Math.floor((Date.now()-S.vf.sentAt)/1000));b.disabled=left>0||!!S.vf.busy;b.textContent=left?t("resendIn",{s:left}):t("resend");if(!left)clearInterval(timer)};tick();timer=setInterval(tick,1000)}
 
 /* ================= Sepet, favori, sipariş ================= */
 let toastT;
@@ -2787,13 +2868,13 @@ function toggleFav(id){
   toast(on?t("favRemoved"):t("favAdded"),on?"":t("viewFav"),"#favorites");
   if(location.hash==="#favorites"&&on)route({keepFocus:true});
 }
-function placeOrder(ch,msg){
-  const f=S.form;S.order={...draftOrder(),ch:ch||"wa",msg:msg||""};
+function placeOrder(o){
+  const f=S.form;S.order=o;
   S.orders.push(S.order);if(!store.set("orders",S.orders)){S.orders.pop();S.order=null;toast(t("saveFail"));return}pushEv("new",S.order.no);
   {const n=needs(S.cart);for(const k in n)for(const id in n[k]){const before=stk(k,id),after=Math.max(0,before-n[k][id]);STK[k][id]=after;
     if(before>LOWSTOCK&&after<=LOWSTOCK||after===0&&before>0)pushEv("low","",{kind:k,id,qty:after,name:k==="prod"?pnm(prodById(id)):k==="tray"?T.sq.cTray[id]:T.sq.cItem[id]})}saveStock()}
   if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
-  S.cart=[];S.code="";S.draftNo="";S.guest=false;if(S.order.coupon){S.coupon="";store.set("coupon","")}save();updCount();location.replace("#done");
+  S.cart=[];S.vf=null;S.draftNo="";S.guest=false;if(S.order.coupon){S.coupon="";store.set("coupon","")}save();updCount();location.replace("#done");
 }
 
 /* ================= Olaylar ================= */
@@ -2802,8 +2883,6 @@ document.addEventListener("pointerover",e=>{HX.hold=!!e.target.closest(".hx-stag
 document.addEventListener("focusin",e=>{HX.hold=!!e.target.closest(".hx-stage")});
 document.addEventListener("click",e=>{
   const chb=e.target.closest("[data-ch]");if(chb){S.form.ch=chb.dataset.ch;document.querySelectorAll("[data-ch]").forEach(x=>x.setAttribute("aria-checked",x.dataset.ch===S.form.ch));return}
-  if(e.target.closest("#altch")){S.form.ch=S.form.ch==="sms"?"wa":"sms";S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
-  const wb=e.target.closest("[data-wa]");if(wb&&S.order){S.order.status=wb.dataset.wa==="yes"?"confirmed":"change";S.order.waReplied=true;pushEv(S.order.status,S.order.no);const ix=S.orders.findIndex(x=>x.no===S.order.no);if(ix>=0)S.orders[ix]=S.order;save();route({keepFocus:true});document.getElementById("h-wa")?.focus();return}
   const fb=e.target.closest("[data-fav]");if(fb){e.preventDefault();toggleFav(fb.dataset.fav);return}
 const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add("ok");el.innerHTML=ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,18,' stroke-width="2.4"');clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove("ok");el.innerHTML=o},1300)};
   const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;if(addCfg(tp.id,{...clone(tp.cfg),msg:""})){qOk(qb);toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart")}return}
@@ -2813,7 +2892,7 @@ const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add(
   const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();route({keepFocus:true,keepQ:true});lb.focus();return}
   if(e.target.closest("[data-guest]")){S.guest=true;go("#checkout");return}
   const tb=e.target.closest("[data-tab]");if(tb){S.gateTab=tb.dataset.tab;route({keepFocus:true});document.getElementById("tab-"+S.gateTab)?.focus();return}
-  if(e.target.closest("[data-logout]")){S.user=null;save();toast(t("loggedOut"));route();return}
+  if(e.target.closest("[data-logout]")){S.user=null;store.set("vtok",null);save();toast(t("loggedOut"));route();return}
   if(e.target.closest("[data-mkacc]")){const o=S.order;S.user={phone:o.phone,name:o.name,addr:o.addr,city:o.city,country:o.country};save();toast(t("accCreated"));go("#account");return}
   /* oluşturucu */
   if(e.target.closest("#vtog")){S.v3d=!S.v3d;store.set("v3d",S.v3d);bRefresh(true);document.getElementById("vtog")?.focus();return}
@@ -2838,7 +2917,6 @@ const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add(
   const cq=e.target.closest("[data-cq]");if(cq){const ix=+cq.dataset.cq,it=S.cart[ix],d=+cq.dataset.d;if(d>0){const tmp=S.cart.map((x,j)=>j===ix?{...x,qty:x.qty+1}:x),x=lack(tmp);if(x){toast(t("noStock",{x}));return}}it.qty=Math.max(1,Math.min(10,it.qty+d));save();route({keepFocus:true});app.querySelector(`[data-cq="${ix}"][data-d="${cq.dataset.d}"]:not([disabled])`)?.focus();return}
   const rm=e.target.closest("[data-rm]");if(rm){S.cart.splice(+rm.dataset.rm,1);save();route({keepFocus:true});(app.querySelector("[data-rm]")||app.querySelector("h1"))?.focus();return}
   const wh=e.target.closest("[data-when]");if(wh){S.form.when=wh.dataset.when;route({keepFocus:true});app.querySelector(`[data-when="${S.form.when}"]`)?.focus();return}
-  if(e.target.closest("#resend")){S.code=String(1000+Math.floor(Math.random()*9000));S.sentAt=Date.now();route({keepFocus:true});toast(t("resent"));document.getElementById("o0")?.focus();return}
 });
 const readForm=()=>{const f=S.form;for(const k of ["name","phone","rName","rPhone","city","addr","note"]){const el=document.getElementById(k);if(el)f[k]=el.value.trim()}
   const pp=document.getElementById("phonePre");if(pp)f.pre=pp.value;const rp=document.getElementById("rPhonePre");if(rp)f.rPre=rp.value};
@@ -2868,13 +2946,8 @@ document.addEventListener("input",e=>{
   if(S.b&&id==="bMsg"){S.b.cfg.msg=e.target.value.slice(0,MSGMAX);document.getElementById("h-bMsg").textContent=t("chars",{n:S.b.cfg.msg.length,m:MSGMAX});return}
   if(e.target.closest("#co")){readForm();clearBad(e.target)}
   if(e.target.closest("#authf"))clearBad(e.target);
-  const m=/^o(\d)$/.exec(id||"");if(!m)return;
-  e.target.value=e.target.value.replace(/\D/g,"").slice(-1);document.getElementById("otpErr").hidden=true;
-  if(e.target.value&&+m[1]<3)document.getElementById("o"+(+m[1]+1)).focus();
-  if([0,1,2,3].every(i=>document.getElementById("o"+i).value))document.getElementById("otpf").requestSubmit();
+  if(id==="otp"&&S.vf){const d=e.target.value.replace(/\D/g,"").slice(0,6);if(e.target.value!==d)e.target.value=d;S.vf.typed=d;if(d.length===6&&!S.vf.busy)checkOtp(d)}
 });
-document.addEventListener("paste",e=>{if(!/^o\d$/.test(e.target.id||""))return;const d=(e.clipboardData?.getData("text")||"").replace(/\D/g,"").slice(0,4);if(!d)return;e.preventDefault();[...d].forEach((ch,i)=>{const el=document.getElementById("o"+i);if(el)el.value=ch});document.getElementById("o"+Math.min(3,d.length-1))?.focus();if(d.length===4)document.getElementById("otpf").requestSubmit()});
-document.addEventListener("keydown",e=>{const m=/^o(\d)$/.exec(e.target.id||"");if(m&&e.key==="Backspace"&&!e.target.value&&+m[1]>0)document.getElementById("o"+(+m[1]-1)).focus()});
 document.addEventListener("submit",e=>{
   e.preventDefault();
   if(e.target.id==="trkf"){S.trk={no:document.getElementById("tNo").value.trim(),ph:document.getElementById("tPh").value.replace(/\D/g,"").slice(-4)};route({keepFocus:true});(document.getElementById("h-trk")||document.querySelector(".trk .warn"))?.scrollIntoView({block:"nearest"});return}
@@ -2886,27 +2959,19 @@ document.addEventListener("submit",e=>{
     f.phoneFull=S.user?S.user.phone:fmtPhone(f.pre,f.phone);f.rPhoneFull=f.gift?fmtPhone(f.rPre,f.rPhone):"";
     if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:BRAND.phone});if(S.user){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
     if(S.coupon){const r=cpCheck(S.coupon,sub(),f.phoneFull);if(r.err){S.coupon="";store.set("coupon","");toast(r.err)}}
-    S.otpFor="order";S.draftNo=newOrderNo();go("#verify");
+    S.draftNo=newOrderNo();S.vf={for:"order",phone:f.phoneFull,ch:(vtok()||{}).ch||"wa",step:"pick",n:0};go("#verify");
   }
   if(e.target.id==="authf"){
     const ctx=e.target.dataset.ctx,ne=document.getElementById("aname"),pe=document.getElementById("aphone"),pre=document.getElementById("aphonePre").value;
     const name=ne?ne.value.trim():"";
     if(!markBad({aname:!!ne&&name.split(/\s+/).filter(Boolean).length<2,aphone:!okPhone(pre,pe.value)}))return;
-    S.pending={phone:fmtPhone(pre,pe.value),name};S.after=ctx==="account"?"#account":"#checkout";
-    {const pd=S.pending,known=S.user&&S.user.phone===pd.phone?S.user:null,prev=S.orders.filter(o=>o.phone===pd.phone).pop();
-      S.user=known||{phone:pd.phone,name:pd.name||(prev?prev.name:""),addr:prev?prev.addr:"",city:prev?prev.city:"",country:prev?prev.country:"XK"};if(pd.name)S.user.name=pd.name;
-      S.pending=null;save();toast(t("loggedIn"));go(S.after)}
+    const phone=fmtPhone(pre,pe.value),after=ctx==="account"?"#account":"#checkout",v={for:"login",phone,name,after,ch:"wa",step:"pick",n:0};
+    if(vtokFor(phone)){finishLogin(v);return}
+    S.vf=v;go("#verify");
   }
-  if(e.target.id==="otpf"){
-    const v=[0,1,2,3].map(i=>document.getElementById("o"+i).value).join("");
-    if(v!==S.code){document.getElementById("otpErr").hidden=false;[0,1,2,3].forEach(i=>document.getElementById("o"+i).value="");document.getElementById("o0").focus();return}
-    if(S.otpFor==="login"){const pd=S.pending,known=S.user&&S.user.phone===pd.phone?S.user:null,prev=S.orders.filter(o=>o.phone===pd.phone).pop();
-      S.user=known||{phone:pd.phone,name:pd.name||(prev?prev.name:""),addr:prev?prev.addr:"",city:prev?prev.city:"",country:prev?prev.country:"XK"};if(pd.name)S.user.name=pd.name;
-      S.code="";S.pending=null;save();toast(t("loggedIn"));go(S.after);return}
-    placeOrder();
-  }
+  if(e.target.id==="otpf"){checkOtp(dg(document.getElementById("otp").value));return}
 });
-window.addEventListener("hashchange",()=>{route();window.scrollTo({top:0,behavior:"instant"});if(location.hash==="#verify")setTimeout(()=>document.getElementById("o0")?.focus(),50)});
+window.addEventListener("hashchange",()=>{route();window.scrollTo({top:0,behavior:"instant"});if(location.hash==="#verify")setTimeout(()=>(document.getElementById("otp")||document.querySelector("[data-och]"))?.focus(),50)});
 route();
 })();
 </script>

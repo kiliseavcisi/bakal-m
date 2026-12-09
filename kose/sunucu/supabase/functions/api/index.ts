@@ -144,15 +144,31 @@ async function orderCreate(req: Request, b: any) {
   if (!(total > 0 && total < 5000)) return fail(req, "total");
   const ch = o.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(o.lang) ? o.lang : "sq";
   const data = { ...o, ch, lang, status: "pending", at: Date.parse(o.at) ? o.at : now(), verified: true };
-  const { error } = await db.from("orders").insert({ no: o.no, phone: o.phone, ch, lang, status: "pending", total, data });
+  const { error } = await db.from("orders").insert({ no: o.no, phone: v.phone, ch, lang, status: "pending", total, data });
   if (error) return fail(req, error.code === "23505" ? "duplicate" : "db", error.code === "23505" ? 409 : 500);
+  await takeStock(o.items).catch((e) => console.error("stock", e));
   await sendStatus({ phone: o.phone, ch, lang, first: o.first, no: o.no }, "received");
   return json(req, { ok: true, no: o.no });
+}
+/* siparişteki ürünleri sunucudaki stoktan düş (panelin yayınladığı "stock" ayarı) */
+async function takeStock(items: any[]) {
+  const { data } = await db.from("settings").select("value").eq("key", "stock").limit(1);
+  const st = data?.[0]?.value;
+  if (!st || typeof st !== "object") return;
+  for (const k of ["tray", "item", "prod"]) st[k] = st[k] ?? {};
+  const dec = (k: string, id: string, n: number) => { if (id && id in st[k]) st[k][id] = Math.max(0, (Number(st[k][id]) || 0) - n); };
+  for (const i of items) {
+    const q = Math.max(1, Math.min(20, Number(i?.qty) || 1));
+    if (i?.bag && Array.isArray(i.bag.items)) i.bag.items.forEach((id: string) => dec("prod", id, q));
+    else if (i?.prod) dec("prod", i.prod, q);
+    else if (i?.cfg) { dec("tray", i.cfg.tray, q); (i.cfg.slots ?? []).forEach((id: string) => dec("item", id, q)); }
+  }
+  await db.from("settings").upsert({ key: "stock", value: st, updated_at: new Date().toISOString() });
 }
 async function myOrders(req: Request, b: any) {
   const v = await tokenPhone(String(b?.token ?? ""));
   if (!v) return fail(req, "unverified", 401);
-  const { data } = await db.from("orders").select("no,status,updated_at,data").eq("phone", b?.phone ?? "").order("created_at", { ascending: false }).limit(50);
+  const { data } = await db.from("orders").select("no,status,updated_at,data").eq("phone", v.phone).order("created_at", { ascending: false }).limit(50);
   return json(req, { orders: (data ?? []).filter((r) => digits(r.data?.phone) === v.phone).map((r) => ({ ...r.data, status: r.status })) });
 }
 
@@ -208,7 +224,7 @@ Deno.serve(async (req) => {
       if (req.method === "POST" && path === "/admin/order") {
         const o = b?.order;
         if (!o?.no) return fail(req, "order");
-        await db.from("orders").update({ data: o, total: Number(o.total) || 0, phone: o.phone, updated_at: new Date().toISOString() }).eq("no", o.no);
+        await db.from("orders").update({ data: o, total: Number(o.total) || 0, phone: digits(o.phone), updated_at: new Date().toISOString() }).eq("no", o.no);
         return json(req, { ok: true });
       }
       if (req.method === "POST" && path === "/admin/cfg") {
