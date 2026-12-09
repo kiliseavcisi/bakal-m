@@ -8,6 +8,7 @@ class BinanceData:
     def __init__(self, primary, fallback):
         self.primary = primary.rstrip("/"); self.fallback = fallback.rstrip("/")
         self.mode = "futures"; self.client = httpx.Client(timeout=20)
+        self._down_until = 0                      # futures erisilemezse bir sure atla
 
     def _get(self, base, path, params):
         last = None
@@ -25,9 +26,13 @@ class BinanceData:
         p = {"symbol": symbol, "interval": tf, "limit": limit}
         if start_ms:
             p["startTime"] = start_ms
-        try:
-            data = self._get(self.primary, "/fapi/v1/klines", p); self.mode = "futures"
-        except Exception:
+        data = None
+        if time.time() > self._down_until:
+            try:
+                data = self._get(self.primary, "/fapi/v1/klines", p); self.mode = "futures"
+            except Exception:
+                self._down_until = time.time() + 600
+        if data is None:
             data = self._get(self.fallback, "/api/v3/klines", p); self.mode = "spot_fallback"
         now = int(time.time() * 1000)
         return [c for c in (Candle.from_binance(k) for k in data) if c.close_time <= now]
@@ -52,11 +57,26 @@ class BinanceData:
             return None
 
     def top_usdt_perps(self, n):
-        info = self._get(self.primary, "/fapi/v1/exchangeInfo", {})
-        syms = [x["symbol"] for x in info["symbols"]
-                if x.get("contractType") == "PERPETUAL" and x.get("quoteAsset") == "USDT"
-                and x.get("status") == "TRADING"]
-        tick = self._get(self.primary, "/fapi/v1/ticker/24hr", {})
-        vol = {t["symbol"]: float(t["quoteVolume"]) for t in tick}
-        syms.sort(key=lambda s: vol.get(s, 0), reverse=True)
-        return syms[:n]
+        """Futures listesi; erisilemezse spot USDT paritelerinden hacme gore ilk n."""
+        if time.time() > self._down_until:
+            try:
+                info = self._get(self.primary, "/fapi/v1/exchangeInfo", {})
+                syms = [x["symbol"] for x in info["symbols"]
+                        if x.get("contractType") == "PERPETUAL" and x.get("quoteAsset") == "USDT"
+                        and x.get("status") == "TRADING"]
+                tick = self._get(self.primary, "/fapi/v1/ticker/24hr", {})
+                vol = {t["symbol"]: float(t["quoteVolume"]) for t in tick}
+                syms.sort(key=lambda s: vol.get(s, 0), reverse=True)
+                return syms[:n]
+            except Exception:
+                self._down_until = time.time() + 600
+        tick = self._get(self.fallback, "/api/v3/ticker/24hr", {})
+        bad = ("UPUSDT", "DOWNUSDT", "BULLUSDT", "BEARUSDT")
+        stable = {"USDCUSDT", "FDUSDUSDT", "TUSDUSDT", "USDPUSDT", "EURUSDT", "DAIUSDT", "BUSDUSDT"}
+        rows = [(t["symbol"], float(t["quoteVolume"])) for t in tick
+                if t["symbol"].endswith("USDT") and not t["symbol"].endswith(bad)
+                and t["symbol"] not in stable
+                and not t["symbol"].startswith("USD") and not t["symbol"][:-4].endswith("USD")]
+        rows.sort(key=lambda r: r[1], reverse=True)
+        self.mode = "spot_fallback"
+        return [s for s, _ in rows[:n]]

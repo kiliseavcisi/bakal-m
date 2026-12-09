@@ -101,7 +101,7 @@ class App(tk.Tk):
     def tick(self):
         e = self.engine
         if e:
-            self.status.config(text=f"Durum: {e.status}" + (f" | son hata: {e.last_error}" if e.last_error else ""))
+            self.status.config(text=f"Durum: {e.status} {e.progress}" + (f" | son hata: {e.last_error}" if e.last_error else ""))
             try:
                 rows = e.store.q("SELECT ts,level,msg FROM logs ORDER BY ts DESC LIMIT 8")
                 self.log.config(state="normal"); self.log.delete("1.0", "end")

@@ -1,8 +1,5 @@
-"""15 dakikada bir evreni tarar; backtest ile AYNI core fonks```artifact
-<!-- title: KutuBot v2 - Tam Kaynak, ML, Gelişmiş İşlem Matematiği, EXE/RAR Derleme -->
-<!-- type: doc -->
-iyonlarini cagirir. Canli ile backtest arasinda kural farki YOKTUR:
-acik islemler her donguste girisden bu yana YENIDEN OYNATILIR (deterministik eslik)."""
+"""Evreni periyodik tarar; backtest ile AYNI core fonksiyonlarini cagirir.
+Canli ile backtest arasinda kural farki yoktur."""
 from __future__ import annotations
 import threading, time, json
 from datetime import datetime, timezone, timedelta
@@ -41,6 +38,7 @@ class Engine:
         self.status = "durdu"
         self.last_scan = 0
         self.last_error = ""
+        self.progress = ""
         self._thread = None
         self._universe = []
         self._universe_ts = 0
@@ -111,7 +109,9 @@ class Engine:
             swing = last_swing_before(seen, extreme[0], box.direction, s.swing_lookback)
             if swing is None or not is_choch(box.direction, m.c, swing):
                 continue
-            if i != len(conf_c) - 1:
+            tfm = TF_MIN[CONFIRM_TF[box.tf]]
+            recent = -(-s.scan_interval_min // tfm) + 1       # iki tarama arasi kacirilmasin
+            if i < len(conf_c) - recent:
                 return None                      # eski sinyal, tekrar acilmaz
             mlow, mhigh = (extreme[1], m.h) if box.direction == "long" else (m.l, extreme[1])
             entry = fib_entry(box.direction, mlow, mhigh, s.fib_entry)
@@ -149,14 +149,15 @@ class Engine:
         s = self.s
         self.status = "taraniyor"
         syms = self.universe()
-        if self.api.mode == "spot_fallback" and not s.allow_trades_on_fallback:
+        if self.api.mode == "spot_fallback" and not s.allow_trades_on_fallback and not s.signal_only:
             self._err("Futures verisi alinamiyor, yedek (spot) moddayiz. Yeni islem acilmiyor.")
             self.status = "yedek_veri"; return
         pending = {o["setup_id"] for o in self.store.pending()}
         open_syms = {t["symbol"] for t in self.store.open_trades()}
-        for sym in syms:
+        for n, sym in enumerate(syms, 1):
             if not self.running:
                 return
+            self.progress = f"{n}/{len(syms)} {sym}"
             if sym in open_syms and not s.signal_only:
                 continue                      # ayni coinde tek islem
             try:
@@ -203,7 +204,8 @@ class Engine:
             except Exception as e:
                 self._err(f"{sym} taranamadi: {e}")
         self.last_scan = int(time.time() * 1000)
-        self.store.log("BILGI", f"Tarama bitti ({len(syms)} coin)")
+        self.progress = ""
+        self.store.log("BILGI", f"Tarama bitti ({len(syms)} coin, veri: {self.api.mode})")
         self.status = "calisiyor"
 
     # ---------- 2) BEKLEYEN EMIRLER ----------
