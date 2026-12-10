@@ -11,7 +11,7 @@ from core.entry_stop import fib_entry, compute_stop, leverage_and_liq
 from core.exits import ExitManager
 from core.indicators import atr_at
 from core.risk import position_size, effective_risk_pct, can_open
-from data.binance import BinanceData
+from data.binance import BinanceData, RateLimited
 from live.state import Store
 from live import notifier as tg
 from live.trader import Futures, TradeError
@@ -243,6 +243,10 @@ class Engine:
 
     def scan_once(self):
         s = self.s
+        if time.time() < self.api.banned_until:
+            self.status = "binance_engeli"
+            self.last_error = f"Binance istek sinirina takildi, {int(self.api.banned_until - time.time())} sn bekleniyor"
+            return
         self.status = "taraniyor"
         now = time.time()
         if self._scan_started:                      # iki tarama arasi gercek sure (tarama uzun surerse)
@@ -261,15 +265,15 @@ class Engine:
             if sym in open_syms and not s.signal_only:
                 continue                      # ayni coinde tek islem
             try:
-                coin4h = self.api.klines_cached(sym, "4h", limit=300)
+                coin4h = None                       # gerektiginde cek (cogu coin icin hic gerekmez)
                 funding = self.api.funding_rate(sym) if s.filter_funding else None
                 for tf in s.tf_list:
-                    box_c = self.api.klines_cached(sym, tf, limit=200)
-                    conf_c = self.api.klines_cached(sym, CONFIRM_TF[tf], limit=1000)
-                    if len(box_c) < 10 or len(conf_c) < 120:
+                    box_c = self.api.klines_cached(sym, tf, limit=200)   # yeni mum kapanmadiysa istek YOK
+                    if len(box_c) < 10:
                         continue
                     win = s.return_window_hours(tf) * 3600_000
-                    now = conf_c[-1].close_time
+                    now = int(time.time() * 1000)
+                    boxes = []
                     for i in range(3, len(box_c)):
                         w = box_c[i - 3:i + 1]
                         res = detect_pattern(w, s)
@@ -279,6 +283,15 @@ class Engine:
                         box = build_box(sym, tf, direction, pattern, w, s)
                         if box is None or now - box.formed_at > win:
                             continue
+                        boxes.append(box)
+                    if not boxes:
+                        continue                    # aktif formasyon yok: onay verisi cekme
+                    conf_c = self.api.klines_cached(sym, CONFIRM_TF[tf], limit=1000)
+                    if len(conf_c) < 120:
+                        continue
+                    if coin4h is None:
+                        coin4h = self.api.klines_cached(sym, "4h", limit=300)
+                    for box in boxes:
                         o = self._evaluate_box_now(box, conf_c, coin4h, funding)
                         if not o or o["setup_id"] in pending:
                             continue
@@ -304,6 +317,11 @@ class Engine:
                         if not s.live_trading:
                             tg.order_placed(s, {**o, "box_tf": tf})
                 time.sleep(0.1)
+            except RateLimited as e:
+                self.status = "binance_engeli"
+                self._err(f"Binance istek sinirina takildi; {int(e.until - time.time())} sn sonra devam edilecek. "
+                          f"Coin sayisini veya zaman dilimlerini azaltin.")
+                return
             except Exception as e:
                 self._err(f"{sym} taranamadi: {e}")
         self.last_scan = int(time.time() * 1000)
@@ -421,7 +439,8 @@ class Engine:
                 self.maybe_daily()
             except Exception as e:
                 self._err(f"Dongu hatasi: {e}")
-            wait = max(30, self.s.scan_interval_min * 60 - (time.time() - t0))
+            wait = max(30, self.s.scan_interval_min * 60 - (time.time() - t0),
+                       self.api.banned_until - time.time())
             for _ in range(int(wait)):
                 if not self.running:
                     break

@@ -1,7 +1,28 @@
 """Halka acik piyasa uclari. Anahtar/token YOK."""
 from __future__ import annotations
-import time, httpx
+import time, threading, httpx
 from core.candles import Candle
+
+
+class RateLimited(RuntimeError):
+    """Binance istek sinirina takildik / IP gecici engellendi."""
+    def __init__(self, until):
+        self.until = until
+        super().__init__(f"Binance engeli: {max(0, int(until - time.time()))} sn bekleniyor")
+
+
+BUDGET_PER_MIN = 900        # Binance limiti: futures 2400, spot 6000 agirlik/dk; biz cok altinda kaliriz
+
+
+def _weight(path, params):
+    if path.endswith("/klines"):
+        n = int(params.get("limit", 500))
+        return 1 if n < 100 else 2 if n < 500 else 5 if n <= 1000 else 10
+    if "exchangeInfo" in path:
+        return 20
+    if "ticker/24hr" in path and not params.get("symbol"):
+        return 80
+    return 1
 
 
 class BinanceData:
@@ -10,17 +31,42 @@ class BinanceData:
         self.mode = "futures"; self.client = httpx.Client(timeout=20)
         self._cache = {}
         self._down_until = 0                      # futures erisilemezse bir sure atla
+        self.banned_until = 0                     # 418/429: bu zamana kadar istek ATMA
+        self._used = []                           # (zaman, agirlik) son 60 sn
+        self._lock = threading.Lock()
+        self.requests = 0
+
+    def _throttle(self, w):
+        """Dakikalik agirlik butcesini asmadan bekle."""
+        while True:
+            with self._lock:
+                now = time.time()
+                self._used = [(ts, x) for ts, x in self._used if now - ts < 60]
+                if sum(x for _, x in self._used) + w <= BUDGET_PER_MIN:
+                    self._used.append((now, w)); return
+                wait = 60 - (now - self._used[0][0]) + 0.05
+            time.sleep(max(wait, 0.05))
 
     def _get(self, base, path, params):
-        last = None
-        for _ in range(4):
+        w = _weight(path, params); last = None
+        for attempt in range(3):
+            if time.time() < self.banned_until:
+                raise RateLimited(self.banned_until)
+            self._throttle(w)
             try:
+                self.requests += 1
                 r = self.client.get(base + path, params=params)
-                if r.status_code == 429:
-                    time.sleep(int(r.headers.get("Retry-After", 2))); continue
-                r.raise_for_status(); return r.json()
             except Exception as e:
-                last = e; time.sleep(1)
+                last = e; time.sleep(1); continue
+            if r.status_code in (418, 429):                      # engel / asiri istek
+                wait = int(r.headers.get("Retry-After", 60 if r.status_code == 429 else 300))
+                self.banned_until = time.time() + wait
+                raise RateLimited(self.banned_until)
+            if 400 <= r.status_code < 500:                       # gecersiz sembol vb: tekrar deneme
+                raise RuntimeError(f"Binance {r.status_code}: {r.text[:120]}")
+            if r.status_code >= 500:
+                last = RuntimeError(f"HTTP {r.status_code}"); time.sleep(1); continue
+            return r.json()
         raise RuntimeError(f"Binance istek basarisiz: {last}")
 
     def klines(self, symbol, tf, start_ms=None, limit=1000):
@@ -31,6 +77,8 @@ class BinanceData:
         if time.time() > self._down_until:
             try:
                 data = self._get(self.primary, "/fapi/v1/klines", p); self.mode = "futures"
+            except RateLimited:
+                raise
             except Exception:
                 self._down_until = time.time() + 600
         if data is None:
@@ -46,6 +94,8 @@ class BinanceData:
             c = self.klines(symbol, tf, limit=limit)
         else:
             ms = TF_MIN[tf] * 60_000
+            if time.time() * 1000 < c[-1].close_time + ms:       # yeni mum henuz kapanmadi: ISTEK YOK
+                return list(c[-max(limit, 1):])
             while True:
                 missing = int((time.time() * 1000 - c[-1].close_time) // ms) + 2
                 new = self.klines(symbol, tf, start_ms=c[-1].open_time, limit=max(2, min(1000, missing + 1)))
@@ -90,6 +140,8 @@ class BinanceData:
                 vol = {t["symbol"]: float(t["quoteVolume"]) for t in tick}
                 syms.sort(key=lambda s: vol.get(s, 0), reverse=True)
                 return syms[:n]
+            except RateLimited:
+                raise
             except Exception:
                 self._down_until = time.time() + 600
         tick = self._get(self.fallback, "/api/v3/ticker/24hr", {})
