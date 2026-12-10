@@ -7,3 +7,13 @@ KutuBot - Telegram sinyal / islem botu
 4) "3) Ayarlar": zaman dilimleri, risk, vb. -> Kaydet.
 5) "4) Calistir": Botu baslat. Telegram'a "KutuBot calismaya basladi" mesaji gelir.
 Ayarlar dosyasi: %APPDATA%\KutuBot\.env.  Yatirim tavsiyesi degildir.
+
+--- v2.1 YENILIKLER ---
+* 8 sekmeli koyu arayuz: Panel, Cuzdan, Sinyaller, Islemler, Raporlar, Ayarlar, Telegram, Kayitlar.
+* Ayarlar "Kaydet ve uygula" ile calisan bota aninda islenir.
+* Acil durdur dugmesi, hedge-mode kontrolu, acilista borsa uzlastirmasi.
+* Telegram komutlari: /durum /pozisyonlar /rapor /dur /baslat /yardim (sadece alici listesi).
+* Alici basina mesaj turu secimi (sinyal/islem/hata/ozet/sistem).
+* Anahtarlar Windows'ta DPAPI ile sifreli saklanir. Log dosyasi: %APPDATA%\KutuBot\kutubot.log
+* Testler: python -m unittest discover -s tests
+* DIKKAT: Gercek islem borsada henuz denenmedi; once Testnet. Exe'yi Windows'ta build_exe.bat ile yeniden derleyin.

@@ -39,6 +39,12 @@ def find_chat_ids(token):
             c = (u.get(key) or {}).get("chat")
             if c and "id" in c:
                 out[str(c["id"])] = c.get("first_name") or c.get("title") or c.get("username") or ""
+    try:                                          # komut dinleyicisinin gordugu sohbetler
+        from live.tgbot import known_chats
+        for k, v in known_chats().items():
+            out.setdefault(k, v)
+    except Exception:
+        pass
     return list(out.items())
 
 
@@ -48,7 +54,9 @@ def send_test(token, chat_id, text="✅ KutuBot bağlandı. Sinyaller bu sohbete
 
 def save_env(path, updates: dict):
     """.env icinde ilgili anahtarlari gunceller, digerlerine dokunmaz."""
-    import pathlib
+    import pathlib, secrets_store
+    SECRET = {"TELEGRAM_TOKEN", "BINANCE_API_KEY", "BINANCE_API_SECRET"}
+    updates = {k: (secrets_store.encrypt(v) if k in SECRET else v) for k, v in updates.items()}
     p = pathlib.Path(path)
     lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
     done = set()

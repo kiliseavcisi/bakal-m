@@ -9,17 +9,40 @@ def chat_ids(s):
     return [c.strip() for c in str(s.telegram_chat_id).replace(";", ",").split(",") if c.strip()]
 
 
-def _send(s, text):
+KINDS = {"signal": "sinyal", "order_placed": "islem", "order_filled": "islem", "stop_moved": "islem",
+         "partial": "islem", "closed": "islem", "error": "hata", "alert": "hata", "daily": "ozet",
+         "started": "sistem", "stopped": "sistem"}
+
+
+def routes(s):
+    import json
+    try:
+        d = json.loads(s.tg_routes) if s.tg_routes else {}
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _send(s, text, kind=None):
+    import sys
+    kind = kind or KINDS.get(sys._getframe(1).f_code.co_name, "genel")
     ids = chat_ids(s)
     if not (s.telegram_enabled and s.telegram_token and ids):
         print("[TG kapali]", text); return
+    rt = routes(s)
     for cid in ids:                                     # birden fazla alici (arkadas, grup)
+        if cid in rt and kind not in rt[cid] and kind != "genel":
+            continue                                     # bu alici bu mesaj turunu istemiyor
         try:
             httpx.post(f"https://api.telegram.org/bot{s.telegram_token}/sendMessage",
                        json={"chat_id": cid, "text": text,
                              "parse_mode": "HTML", "disable_web_page_preview": True}, timeout=15)
         except Exception as e:
             print("Telegram hatasi:", e)
+
+
+def alert(s, msg):
+    _send(s, f"🛑 <b>{msg}</b>")
 
 
 def started(s, mode):

@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS orders(
 CREATE TABLE IF NOT EXISTS real_orders(
  setup_id TEXT PRIMARY KEY, symbol TEXT, side TEXT, order_id INTEGER, stop_id INTEGER,
  qty REAL, status TEXT, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS wallet(ts INTEGER, wallet REAL, unrealized REAL, available REAL);
 CREATE TABLE IF NOT EXISTS equity(ts INTEGER, balance REAL, day_r REAL);
 CREATE TABLE IF NOT EXISTS logs(ts INTEGER, level TEXT, msg TEXT);
 """
@@ -23,6 +24,12 @@ class Store:
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA); self.db.commit()
+        for sql in ("ALTER TABLE trades ADD COLUMN net_usdt REAL", "ALTER TABLE orders ADD COLUMN meta TEXT",
+                    "ALTER TABLE orders ADD COLUMN pattern TEXT"):
+            try:
+                self.db.execute(sql); self.db.commit()
+            except sqlite3.OperationalError:
+                pass                                       # kolon zaten var
 
     def q(self, sql, args=()):
         return [dict(r) for r in self.db.execute(sql, args).fetchall()]
@@ -49,11 +56,27 @@ class Store:
         self.add_order(o)
         self.x("UPDATE orders SET status='sinyal' WHERE setup_id=?", (o["setup_id"],))
 
+    def set_net(self, sid, usdt):
+        self.x("UPDATE trades SET net_usdt=? WHERE setup_id=?", (usdt, sid))
+
+    def wallet_add(self, w, u, a):
+        self.x("INSERT INTO wallet VALUES(?,?,?,?)", (int(time.time() * 1000), w, u, a))
+
+    def wallet_series(self, limit=2000):
+        return self.q("SELECT * FROM wallet ORDER BY ts DESC LIMIT ?", (limit,))[::-1]
+
+    def signals(self, limit=300):
+        return self.q("SELECT * FROM orders ORDER BY created_at DESC LIMIT ?", (limit,))
+
+    def all_trades(self, limit=5000):
+        return self.q("SELECT * FROM trades ORDER BY COALESCE(closed_at, opened_at) DESC LIMIT ?", (limit,))
+
     def add_order(self, o):
         self.x("""INSERT OR IGNORE INTO orders(setup_id,symbol,direction,entry,stop,box_tf,
-                  created_at,expires_at,status) VALUES(?,?,?,?,?,?,?,?,'bekliyor')""",
+                  created_at,expires_at,status,pattern,meta) VALUES(?,?,?,?,?,?,?,?,'bekliyor',?,?)""",
                (o["setup_id"], o["symbol"], o["direction"], o["entry"], o["stop"],
-                o["box_tf"], o["created_at"], o["expires_at"]))
+                o["box_tf"], o["created_at"], o["expires_at"], o.get("pattern", ""),
+                json.dumps(o.get("filters", {}), ensure_ascii=False)))
 
     def fill_order(self, t):
         self.x("UPDATE orders SET status='doldu' WHERE setup_id=?", (t["setup_id"],))

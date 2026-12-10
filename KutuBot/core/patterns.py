@@ -21,7 +21,10 @@ def detect_durbun(w: list[Candle], s) -> str | None:
     if not (bull or bear):
         return None
     tol = s.durbun_body_tol                                # R4
-    oh = max(body_high(a), body_high(d)); ol = min(body_low(a), body_low(d))
+    if s.durbun_body_ref == "min":                          # daha siki: dis mumlarin DUSUK ucu referans
+        oh = min(body_high(a), body_high(d)); ol = max(body_low(a), body_low(d))
+    else:
+        oh = max(body_high(a), body_high(d)); ol = min(body_low(a), body_low(d))
     ih = max(body_high(b), body_high(c)); il = min(body_low(b), body_low(c))
     if s.durbun_body_mode == "both":                      # iki yonde de ihlal yasak
         if ih > oh * (1 + tol) or il < ol * (1 - tol):

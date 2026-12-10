@@ -41,6 +41,7 @@ class Engine:
         self.last_error = ""
         self.progress = ""
         self._tr = None
+        self._acct = None
         self._scan_started = 0
         self._last_eval = {}                         # (coin, kutuTF) -> son basarili degerlendirme zamani
         self._gap = s.scan_interval_min * 60
@@ -56,11 +57,24 @@ class Engine:
     def universe(self):
         if time.time() - self._universe_ts > 3600 or not self._universe:
             try:
-                self._universe = self.api.top_usdt_perps(self.s.universe_size)
+                self._universe = self._filter_universe(self.api.top_usdt_perps(self.s.universe_size * 2))[:self.s.universe_size]
                 self._universe_ts = time.time()
             except Exception as e:
                 self._err(f"Evren alinamadi: {e}")
         return self._universe
+
+    def _filter_universe(self, syms):
+        wl = {x.strip().upper() for x in self.s.coin_whitelist.split(",") if x.strip()}
+        bl = {x.strip().upper() for x in self.s.coin_blacklist.split(",") if x.strip()}
+        out = []
+        for sy in syms:
+            base = sy[:-4] if sy.endswith("USDT") else sy
+            if wl and base not in wl:
+                continue
+            if base in bl:
+                continue
+            out.append(sy)
+        return out
 
     def btc4h(self):
         if time.time() - self._btc_ts > 900 or not self._btc4h:
@@ -69,13 +83,15 @@ class Engine:
         return self._btc4h
 
     def _err(self, msg):
+        import logging; logging.getLogger("kutubot").error(msg)
         self.last_error = msg
         self.store.log("HATA", msg)
         tg.error(self.s, msg)
 
     def _day_start_ms(self):
-        now = datetime.now(timezone.utc)
-        return int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+        tr = datetime.now(timezone.utc) + timedelta(hours=3)          # Turkiye gunu (UTC+3)
+        mid = tr.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=3)
+        return int(mid.timestamp() * 1000)
 
     def stats_dict(self):
         rows = self.store.closed_trades(1000)
@@ -105,38 +121,51 @@ class Engine:
             tg.order_placed(s, {**o, "pattern": o["pattern"] + (" [TESTNET]" if s.binance_testnet else " [GERCEK]")})
         except Exception as e:
             self.store.x("UPDATE orders SET status='hata' WHERE setup_id=?", (o["setup_id"],))
-            self._err(f"{o['symbol']} gercek emir verilemedi: {e}")
+            if "vadeli islemde yok" in str(e):
+                self.store.log("BILGI", f"{o['symbol']} bu hesapta/testnet'te yok, atlandi")
+            else:
+                self._err(f"{o['symbol']} gercek emir verilemedi: {e}")
+
+    def _activate_real(self, r, o, st, qty):
+        """Giris dolduktan sonra koruyucu stop koy ve islemi kaydet."""
+        s = self.s; tr = self._trader(); sid, sym = r["setup_id"], r["symbol"]
+        close_side = "SELL" if r["side"] == "BUY" else "BUY"
+        try:
+            stop_id = tr.place_stop(sym, close_side, o["stop"])
+        except Exception as e:                                  # korumasiz pozisyon BIRAKMA
+            tr.close_market(sym, close_side)
+            self.store.real_set(sid, status="hata")
+            self._err(f"{sym} stop konamadi, pozisyon kapatildi: {e}"); return
+        self.store.real_set(sid, status="acik", stop_id=stop_id, qty=qty)
+        self.store.x("UPDATE orders SET status='doldu' WHERE setup_id=?", (sid,))
+        t = {"setup_id": sid, "symbol": sym, "box_tf": o["box_tf"],
+             "confirm_tf": CONFIRM_TF[o["box_tf"]], "direction": o["direction"],
+             "pattern": o.get("pattern") or "kutu", "entry": float(st.get("avgPrice") or o["entry"]),
+             "stop": o["stop"], "qty": qty, "leverage": 0.0,
+             "opened_at": int(st.get("updateTime", time.time() * 1000)), "meta": {"real": True}}
+        self.store.fill_order(t); tg.order_filled(s, t)
 
     def real_poll(self):
-        """Giris emirlerinin dolumunu borsadan kontrol et; dolunca koruyucu stop koy."""
-        s = self.s
+        """Giris emirlerinin dolumunu borsadan kontrol et (kismi dolum dahil)."""
         for r in self.store.real_list("giris"):
             sid, sym = r["setup_id"], r["symbol"]
             try:
                 tr = self._trader()
                 o = self.store.q("SELECT * FROM orders WHERE setup_id=?", (sid,))[0]
                 st = tr.order(sym, r["order_id"])
-                close_side = "SELL" if r["side"] == "BUY" else "BUY"
+                expired = time.time() * 1000 > o["expires_at"]
+                done = float(st.get("executedQty") or 0)
                 if st["status"] == "FILLED":
-                    try:
-                        stop_id = tr.place_stop(sym, close_side, o["stop"])
-                    except Exception as e:                      # korumasiz pozisyon BIRAKMA
-                        tr.close_market(sym, close_side)
-                        self.store.real_set(sid, status="hata")
-                        self._err(f"{sym} stop konamadi, pozisyon kapatildi: {e}"); continue
-                    self.store.real_set(sid, status="acik", stop_id=stop_id)
-                    self.store.x("UPDATE orders SET status='doldu' WHERE setup_id=?", (sid,))
-                    t = {"setup_id": sid, "symbol": sym, "box_tf": o["box_tf"],
-                         "confirm_tf": CONFIRM_TF[o["box_tf"]], "direction": o["direction"],
-                         "pattern": "kutu", "entry": float(st.get("avgPrice") or o["entry"]),
-                         "stop": o["stop"], "qty": r["qty"], "leverage": 0.0,
-                         "opened_at": int(st.get("updateTime", time.time() * 1000)),
-                         "meta": {"real": True}}
-                    self.store.fill_order(t); tg.order_filled(s, t)
+                    self._activate_real(r, o, st, done or r["qty"])
+                elif st["status"] == "PARTIALLY_FILLED" and expired:
+                    tr.cancel(sym, r["order_id"]); self._activate_real(r, o, st, done)
                 elif st["status"] in ("CANCELED", "EXPIRED", "REJECTED"):
-                    self.store.real_set(sid, status="iptal")
-                    self.store.x("UPDATE orders SET status='iptal' WHERE setup_id=?", (sid,))
-                elif time.time() * 1000 > o["expires_at"]:
+                    if done > 0:
+                        self._activate_real(r, o, st, done)
+                    else:
+                        self.store.real_set(sid, status="iptal")
+                        self.store.x("UPDATE orders SET status='iptal' WHERE setup_id=?", (sid,))
+                elif expired:
                     tr.cancel(sym, r["order_id"]); self.store.real_set(sid, status="iptal")
                     self.store.x("UPDATE orders SET status='suresi_doldu' WHERE setup_id=?", (sid,))
             except Exception as e:
@@ -170,9 +199,96 @@ class Engine:
         risk = abs(t["entry"] - t["stop0"]) or 1e-12
         sign = 1 if t["direction"] == "long" else -1
         rr = round(sign * (t["stop"] - t["entry"]) / risk, 3)
-        self.store.close_trade(t["setup_id"], t["stop"], "borsa_stop", rr, int(time.time() * 1000))
+        now_ms = int(time.time() * 1000)
+        self.store.close_trade(t["setup_id"], t["stop"], "borsa_stop", rr, now_ms)
+        self._record_real_net(t, now_ms)
         tg.closed(self.s, t["symbol"], "borsa_stop", rr)
         return True
+
+    def _record_real_net(self, t, end_ms):
+        """Borsa kayitlarindan GERCEK net sonucu (USDT) yaz: PnL - komisyon + funding."""
+        try:
+            net = self._trader().net_pnl(t["symbol"], t["opened_at"] - 60_000, end_ms + 60_000)
+            self.store.set_net(t["setup_id"], net)
+        except Exception as e:
+            self.store.log("UYARI", f"{t['symbol']} gercek net sonuc alinamadi: {e}")
+
+    # ---------- elle kontrol, acil durdurma, uzlastirma ----------
+    def account_info(self):
+        """Cuzdan ozeti (canli modda borsadan); arayuz 10 sn'de bir cagirir."""
+        a = self._trader().account(); self._acct = a; return a
+
+    def close_position(self, setup_id, reason="elle_kapat"):
+        t = next((x for x in self.store.open_trades() if x["setup_id"] == setup_id), None)
+        if not t:
+            return False
+        if self.s.live_trading:
+            self.real_close(t)
+        px = self.api.klines(t["symbol"], "5m", limit=2)[-1].c if not self.s.live_trading else None
+        if px is None:
+            try:
+                px = self._trader().positions_price(t["symbol"])
+            except Exception:
+                px = t["entry"]
+        risk = abs(t["entry"] - t["stop0"]) or 1e-12
+        sign = 1 if t["direction"] == "long" else -1
+        rr = round(sign * (px - t["entry"]) / risk, 3)
+        now_ms = int(time.time() * 1000)
+        self.store.close_trade(setup_id, px, reason, rr, now_ms)
+        if self.s.live_trading:
+            self._record_real_net(t, now_ms)
+        else:
+            self.store.set_net(setup_id, round(rr * self.s.risk_pct_per_trade * self.balance, 4))
+        tg.closed(self.s, t["symbol"], reason, rr)
+        return True
+
+    def cancel_order(self, setup_id):
+        r = self.store.real_get(setup_id)
+        if r and r["status"] == "giris" and self.s.live_trading:
+            self._trader().cancel(r["symbol"], r["order_id"]); self.store.real_set(setup_id, status="iptal")
+        self.store.x("UPDATE orders SET status='iptal' WHERE setup_id=? AND status='bekliyor'", (setup_id,))
+
+    def kill_switch(self, close_positions=True):
+        """ACIL DURDUR: botu durdur, bekleyen emirleri iptal et, istenirse pozisyonlari kapat."""
+        self.stop()
+        n_orders = n_pos = 0
+        for o in self.store.pending():
+            self.cancel_order(o["setup_id"]); n_orders += 1
+        for r in self.store.real_list("giris"):
+            self.cancel_order(r["setup_id"]); n_orders += 1
+        if close_positions:
+            for t in self.store.open_trades():
+                try:
+                    self.close_position(t["setup_id"], "acil_durdur"); n_pos += 1
+                except Exception as e:
+                    self._err(f"{t['symbol']} acil kapatma hatasi: {e}")
+        msg = f"ACIL DURDURMA: {n_orders} emir iptal, {n_pos} pozisyon kapatildi"
+        self.store.log("UYARI", msg); tg.alert(self.s, msg)
+        return msg
+
+    def real_reconcile(self):
+        """Acilista borsa ile veritabanini esitle (cokme/kapanma sonrasi)."""
+        if not self.s.live_trading:
+            return
+        tr = self._trader()
+        if tr.position_mode_dual():
+            raise TradeError("Hesap HEDGE modunda. Binance'te 'One-way Mode'a gecin, sonra yeniden baslatin.")
+        for t in self.store.open_trades():
+            try:
+                self.real_sync_closed(t)
+            except Exception as e:
+                self._err(f"Uzlastirma hatasi ({t['symbol']}): {e}")
+        self.store.log("BILGI", "Borsa uzlastirmasi tamamlandi")
+
+    def apply_settings(self, new_s):
+        """Calisan bota yeni ayarlari uygula (yeniden baslatma gerekmez)."""
+        old = self.s
+        self.s = new_s
+        if (old.binance_api_key, old.binance_api_secret, old.binance_testnet) != \
+           (new_s.binance_api_key, new_s.binance_api_secret, new_s.binance_testnet):
+            self._tr = None
+        self._universe_ts = 0
+        self.store.log("BILGI", "Ayarlar guncellendi")
 
     # ---------- 1) KUTU TARAMA ----------
     def _evaluate_box_now(self, box, conf_c, coin4h, funding, gap=None):
@@ -408,8 +524,13 @@ class Engine:
                         self.real_close(t)
                     r = round(st.realized_r, 3)
                     self.store.close_trade(t["setup_id"], st.stop, st.exit_reason, r, st.closed_at)
-                    self.balance *= (1 + r * (t["meta"] and json.loads(t["meta"]).get(
-                        "risk_pct", s.risk_pct_per_trade) or s.risk_pct_per_trade))
+                    rp = (t["meta"] and json.loads(t["meta"]).get("risk_pct", s.risk_pct_per_trade)
+                          or s.risk_pct_per_trade)
+                    if s.live_trading:
+                        self._record_real_net(t, st.closed_at)
+                    else:
+                        self.store.set_net(t["setup_id"], round(r * rp * self.balance, 4))
+                    self.balance *= (1 + r * rp)
                     self.store.x("INSERT INTO equity VALUES(?,?,?)",
                                  (st.closed_at, self.balance,
                                   self.store.day_r(self._day_start_ms())))
@@ -433,6 +554,12 @@ class Engine:
     # ---------- dongu ----------
     def _loop(self):
         self.status = "calisiyor"
+        try:
+            self.real_reconcile()
+        except Exception as e:
+            self._err(f"Baslangic kontrolu basarisiz: {e}")
+            self.running = False; self.status = "hata"; return
+        last_wallet = 0
         while self.running:
             t0 = time.time()
             try:
@@ -444,6 +571,9 @@ class Engine:
                     self.manage_open()
                 self.scan_once()
                 self.maybe_daily()
+                if self.s.live_trading and time.time() - last_wallet > 300:
+                    a = self.account_info(); last_wallet = time.time()
+                    self.store.wallet_add(a["wallet"], a["unrealized"], a["available"])
             except Exception as e:
                 self._err(f"Dongu hatasi: {e}")
             wait = max(30, self.s.scan_interval_min * 60 - (time.time() - t0),

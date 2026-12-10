@@ -1,5 +1,9 @@
 import os, pathlib
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+import secrets_store
+
+VERSION = "2.1.0"
 
 APP_DIR = pathlib.Path(os.getenv("APPDATA", pathlib.Path.home())) / "KutuBot"
 APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -89,12 +93,21 @@ class Settings(BaseSettings):
     funding_max_abs: float = 0.0015
     ml_mode: str = "collect"
     ml_threshold: float = 0.55
+    coin_whitelist: str = ""             # bos = hepsi; doluysa sadece bunlar (BTC,ETH,...)
+    coin_blacklist: str = "NVDAB,SOXLB,SPCXB,SNDKB,MSTRB,CRCLB,MUB,KORUB,ANTB,GOOGLB,USD1,RLUSD"
+    tg_routes: str = ""                  # {"chat_id": ["sinyal","islem","hata","ozet"]} bos = hepsi
+    durbun_body_ref: str = "max"         # max: dis mumlarin yuksek ucu, min: dusuk ucu
     ml_min_train: int = 400
     ml_size_scaling: bool = False
     ml_max_size_mult: float = 1.5
     fee_bps: float = 5
     slippage_bps: float = 3
     funding_bps_per_8h: float = 1.0
+
+    @field_validator("telegram_token", "binance_api_key", "binance_api_secret", mode="after")
+    @classmethod
+    def _dec(cls, v):
+        return secrets_store.decrypt(v)
 
     @property
     def db_path(self): return str(APP_DIR / "kutubot.db")

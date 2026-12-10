@@ -30,12 +30,20 @@ class Futures:
         self.testnet = testnet
         self.http = httpx.Client(timeout=20, headers={"X-MBX-APIKEY": self.key})
         self._info = {}
+        self._offset = 0                          # sunucu - yerel saat (ms)
 
     # ---- temel ----
-    def _req(self, method, path, params=None, signed=True):
+    def _sync_time(self):
+        try:
+            d = self.http.get(self.base + "/fapi/v1/time").json()
+            self._offset = int(d["serverTime"]) - int(time.time() * 1000)
+        except Exception:
+            pass
+
+    def _req(self, method, path, params=None, signed=True, _retry=True):
         p = dict(params or {})
         if signed:
-            p["timestamp"] = int(time.time() * 1000); p["recvWindow"] = 10000
+            p["timestamp"] = int(time.time() * 1000) + self._offset; p["recvWindow"] = 10000
             q = urlencode(p)
             p["signature"] = hmac.new(self.secret.encode(), q.encode(), hashlib.sha256).hexdigest()
         r = self.http.request(method, self.base + path, params=p)
@@ -44,7 +52,11 @@ class Futures:
         except Exception:
             raise TradeError(f"HTTP {r.status_code}")
         if r.status_code >= 400 or (isinstance(d, dict) and d.get("code", 0) < 0):
-            raise TradeError(f"{d.get('code')}: {d.get('msg')}" if isinstance(d, dict) else str(d))
+            code = d.get("code") if isinstance(d, dict) else None
+            if code == -1021 and _retry and signed:        # saat farki: senkronla ve bir kez daha dene
+                self._sync_time()
+                return self._req(method, path, params, signed, _retry=False)
+            raise TradeError(f"{code}: {d.get('msg')}" if isinstance(d, dict) else str(d))
         return d
 
     def check(self):
@@ -81,7 +93,14 @@ class Futures:
         except TradeError as e:
             if "-4046" not in str(e):
                 raise
-        self._req("POST", "/fapi/v1/leverage", {"symbol": symbol, "leverage": int(max(1, round(leverage)))})
+        lev = int(max(1, round(leverage)))
+        while True:                                       # coin kaldirac siniri: asagi dene
+            try:
+                self._req("POST", "/fapi/v1/leverage", {"symbol": symbol, "leverage": lev}); break
+            except TradeError as e:
+                if lev <= 1 or "-4028" not in str(e):
+                    raise
+                lev = max(1, lev // 2)
         d = self._req("POST", "/fapi/v1/order", {
             "symbol": symbol, "side": side, "type": "LIMIT", "timeInForce": "GTC",
             "quantity": qty, "price": price})
@@ -117,3 +136,48 @@ class Futures:
                                                   "type": "MARKET", "quantity": amt,
                                                   "reduceOnly": "true"})
         return amt
+
+    # ---- hesap / izleme ----
+    def account(self):
+        a = self._req("GET", "/fapi/v2/account")
+        return {"wallet": float(a["totalWalletBalance"]), "margin_balance": float(a["totalMarginBalance"]),
+                "unrealized": float(a["totalUnrealizedProfit"]), "available": float(a["availableBalance"]),
+                "used_margin": float(a["totalPositionInitialMargin"])}
+
+    def positions(self):
+        out = []
+        for p in self._req("GET", "/fapi/v2/positionRisk"):
+            amt = float(p["positionAmt"])
+            if amt != 0:
+                out.append({"symbol": p["symbol"], "amt": amt, "entry": float(p["entryPrice"]),
+                            "mark": float(p["markPrice"]), "pnl": float(p["unRealizedProfit"]),
+                            "lev": p.get("leverage", ""), "liq": float(p.get("liquidationPrice") or 0)})
+        return out
+
+    def open_orders(self, symbol=None):
+        return self._req("GET", "/fapi/v1/openOrders", {"symbol": symbol} if symbol else {})
+
+    def cancel_all(self, symbol):
+        try:
+            self._req("DELETE", "/fapi/v1/allOpenOrders", {"symbol": symbol})
+        except TradeError:
+            pass
+
+    def position_mode_dual(self):
+        return bool(self._req("GET", "/fapi/v1/positionSide/dual").get("dualSidePosition"))
+
+    def net_pnl(self, symbol, start_ms, end_ms):
+        """Gercek net sonuc: realizedPnl - komisyon + funding (borsa kayitlarindan)."""
+        realized = comm = 0.0
+        for tr_ in self._req("GET", "/fapi/v1/userTrades", {"symbol": symbol, "startTime": int(start_ms),
+                                                            "endTime": int(end_ms), "limit": 1000}):
+            realized += float(tr_["realizedPnl"]); comm += float(tr_["commission"])
+        funding = 0.0
+        for i in self._req("GET", "/fapi/v1/income", {"symbol": symbol, "incomeType": "FUNDING_FEE",
+                                                       "startTime": int(start_ms), "endTime": int(end_ms),
+                                                       "limit": 1000}):
+            funding += float(i["income"])
+        return round(realized - comm + funding, 4)
+
+    def positions_price(self, symbol):
+        return float(self._req("GET", "/fapi/v1/premiumIndex", {"symbol": symbol}, signed=False)["markPrice"])
