@@ -122,8 +122,11 @@ class App(tk.Tk):
 
     # ---------- genel ----------
     def _on_exc(self, et, ev, tb):
-        import traceback
         logsetup.logging.getLogger("kutubot").error("UI hatasi", exc_info=(et, ev, tb))
+        key = (et, str(ev))
+        if getattr(self, "_last_exc", None) == key and time.time() - getattr(self, "_last_exc_t", 0) < 300:
+            return                                            # ayni hata 5 dk icinde tekrar sorulmasin
+        self._last_exc, self._last_exc_t = key, time.time()
         messagebox.showerror("KutuBot", f"Beklenmeyen hata: {ev}\nAyrıntı: {logsetup.LOG_PATH}")
 
     def _theme(self):
@@ -613,20 +616,22 @@ class App(tk.Tk):
         self.log.config(state="disabled")
 
     def tick(self):
-        e = self.engine
-        if e:
-            self.st_lbl.config(text=f"Durum: {e.status} {e.progress}" + (f" | son hata: {e.last_error}" if e.last_error else ""))
-            self._badge(self.lb_data, not e.last_error, "Veri: " + ("hata" if e.last_error else "ok"))
-            if e.last_scan:
-                nxt = e.last_scan + self.s.scan_interval_min * 60
-                self.lb_scan.config(text=f"Son tarama {datetime.fromtimestamp(e.last_scan).strftime('%H:%M:%S')} | sonraki {datetime.fromtimestamp(nxt).strftime('%H:%M:%S')}")
         try:
+            e = self.engine
+            if e:
+                self.st_lbl.config(text=f"Durum: {e.status} {e.progress}" + (f" | son hata: {e.last_error}" if e.last_error else ""))
+                self._badge(self.lb_data, not e.last_error, "Veri: " + ("hata" if e.last_error else "ok"))
+                if e.last_scan:                               # last_scan milisaniye
+                    ls = e.last_scan / 1000
+                    nxt = ls + self.s.scan_interval_min * 60
+                    self.lb_scan.config(text=f"Son tarama {datetime.fromtimestamp(ls).strftime('%H:%M:%S')} | sonraki {datetime.fromtimestamp(nxt).strftime('%H:%M:%S')}")
             self.refresh_all(); self.refresh_logs()
             if self.api_ok and int(time.time()) % 10 < 2:
                 self.wallet_refresh()
         except Exception as ex:
             logsetup.logging.getLogger("kutubot").error(f"tick: {ex}")
-        self.after(3000, self.tick)
+        finally:
+            self.after(3000, self.tick)                       # hata olsa da dongu SURSUN
 
 
 def main():
