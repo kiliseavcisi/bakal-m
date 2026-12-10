@@ -4,6 +4,7 @@ Guvenlik: varsayilan TESTNET. Gercek hesap icin BINANCE_TESTNET=false VE LIVE_TR
 API anahtarinda 'Para cekme' izni ACIK OLMAMALI. Sadece 'Futures' izni verin."""
 from __future__ import annotations
 import hashlib, hmac, math, time
+from decimal import Decimal
 from urllib.parse import urlencode
 import httpx
 
@@ -21,6 +22,14 @@ def _floor(x, step):
     n = math.floor(round(x / step, 9))
     dec = max(0, -int(math.floor(math.log10(step)))) if step < 1 else 0
     return round(n * step, dec)
+
+
+def _plain(v):
+    """Binance bilimsel gosterimi (1e-05) REDDEDER: float'lari duz ondalik yaz."""
+    if isinstance(v, float):
+        s = format(Decimal(repr(v)), "f")
+        return s.rstrip("0").rstrip(".") if "." in s else s
+    return v
 
 
 class Futures:
@@ -41,7 +50,7 @@ class Futures:
             pass
 
     def _req(self, method, path, params=None, signed=True, _retry=True):
-        p = dict(params or {})
+        p = {k: _plain(v) for k, v in (params or {}).items()}
         if signed:
             p["timestamp"] = int(time.time() * 1000) + self._offset; p["recvWindow"] = 10000
             q = urlencode(p)
@@ -116,12 +125,29 @@ class Futures:
             pass
 
     def place_stop(self, symbol, side_close, stop_price):
+        """Koruyucu stop. 2025-12'den beri kosullu emirler ALGO ucundan verilir (eski /order ucu -4120 verir)."""
         _, _, tick, _ = self.filters(symbol)
+        sp = _floor(stop_price, tick)
+        try:
+            d = self._req("POST", "/fapi/v1/algoOrder", {
+                "algoType": "CONDITIONAL", "symbol": symbol, "side": side_close, "type": "STOP_MARKET",
+                "triggerPrice": sp, "closePosition": "true", "workingType": "MARK_PRICE"})
+            return int(d["algoId"])
+        except TradeError as e:
+            if "HTTP 404" not in str(e):                       # uc yok (eski sunucu) degilse hatayi ilet
+                raise
         d = self._req("POST", "/fapi/v1/order", {
             "symbol": symbol, "side": side_close, "type": "STOP_MARKET",
-            "stopPrice": _floor(stop_price, tick), "closePosition": "true",
-            "workingType": "MARK_PRICE"})
+            "stopPrice": sp, "closePosition": "true", "workingType": "MARK_PRICE"})
         return d["orderId"]
+
+    def cancel_stop(self, symbol, stop_id):
+        try:
+            self._req("DELETE", "/fapi/v1/algoOrder", {"symbol": symbol, "algoId": stop_id})
+        except TradeError as e:
+            if "HTTP 404" in str(e):
+                self.cancel(symbol, stop_id)                   # eski sunucu
+            # diger hatalar: stop zaten tetiklenmis/iptal -> sorun degil
 
     def position_amt(self, symbol):
         for p in self._req("GET", "/fapi/v2/positionRisk", {"symbol": symbol}):
@@ -155,28 +181,40 @@ class Futures:
         return out
 
     def open_orders(self, symbol=None):
-        return self._req("GET", "/fapi/v1/openOrders", {"symbol": symbol} if symbol else {})
-
-    def cancel_all(self, symbol):
-        try:
-            self._req("DELETE", "/fapi/v1/allOpenOrders", {"symbol": symbol})
+        out = list(self._req("GET", "/fapi/v1/openOrders", {"symbol": symbol} if symbol else {}))
+        try:                                                  # kosullu (stop) emirler ayri listede
+            for a in self._req("GET", "/fapi/v1/openAlgoOrders", {"symbol": symbol} if symbol else {}):
+                out.append({"symbol": a.get("symbol"), "type": a.get("orderType", a.get("type", "STOP")),
+                            "side": a.get("side"), "price": a.get("price"),
+                            "stopPrice": a.get("triggerPrice"), "origQty": a.get("quantity")})
         except TradeError:
             pass
+        return out
+
+    def cancel_all(self, symbol):
+        for path in ("/fapi/v1/allOpenOrders", "/fapi/v1/algoOpenOrders"):
+            try:
+                self._req("DELETE", path, {"symbol": symbol})
+            except TradeError:
+                pass
 
     def position_mode_dual(self):
         return bool(self._req("GET", "/fapi/v1/positionSide/dual").get("dualSidePosition"))
 
     def net_pnl(self, symbol, start_ms, end_ms):
-        """Gercek net sonuc: realizedPnl - komisyon + funding (borsa kayitlarindan)."""
-        realized = comm = 0.0
-        for tr_ in self._req("GET", "/fapi/v1/userTrades", {"symbol": symbol, "startTime": int(start_ms),
-                                                            "endTime": int(end_ms), "limit": 1000}):
-            realized += float(tr_["realizedPnl"]); comm += float(tr_["commission"])
-        funding = 0.0
-        for i in self._req("GET", "/fapi/v1/income", {"symbol": symbol, "incomeType": "FUNDING_FEE",
-                                                       "startTime": int(start_ms), "endTime": int(end_ms),
-                                                       "limit": 1000}):
-            funding += float(i["income"])
+        """Gercek net sonuc: realizedPnl - komisyon + funding. Binance en cok 7 gunluk aralik verir: parcala."""
+        realized = comm = funding = 0.0
+        step = 6 * 86_400_000
+        cur = int(start_ms)
+        while cur < end_ms:
+            nxt = min(cur + step, int(end_ms))
+            for tr_ in self._req("GET", "/fapi/v1/userTrades", {"symbol": symbol, "startTime": cur,
+                                                                "endTime": nxt, "limit": 1000}):
+                realized += float(tr_["realizedPnl"]); comm += float(tr_["commission"])
+            for i in self._req("GET", "/fapi/v1/income", {"symbol": symbol, "incomeType": "FUNDING_FEE",
+                                                           "startTime": cur, "endTime": nxt, "limit": 1000}):
+                funding += float(i["income"])
+            cur = nxt + 1
         return round(realized - comm + funding, 4)
 
     def positions_price(self, symbol):

@@ -177,14 +177,14 @@ class Engine:
             return
         tr = self._trader(); close_side = "SELL" if r["side"] == "BUY" else "BUY"
         new_id = tr.place_stop(t["symbol"], close_side, new_stop)     # once yenisi, sonra eskisi
-        tr.cancel(t["symbol"], r["stop_id"]); self.store.real_set(t["setup_id"], stop_id=new_id)
+        tr.cancel_stop(t["symbol"], r["stop_id"]); self.store.real_set(t["setup_id"], stop_id=new_id)
 
     def real_close(self, t):
         r = self.store.real_get(t["setup_id"])
         if not r or r["status"] != "acik":
             return
         tr = self._trader(); close_side = "SELL" if r["side"] == "BUY" else "BUY"
-        tr.cancel(t["symbol"], r["stop_id"]); tr.close_market(t["symbol"], close_side)
+        tr.cancel_stop(t["symbol"], r["stop_id"]); tr.close_market(t["symbol"], close_side)
         self.store.real_set(t["setup_id"], status="kapali")
 
     def real_sync_closed(self, t):
@@ -195,7 +195,7 @@ class Engine:
         tr = self._trader()
         if abs(tr.position_amt(t["symbol"])) > 0:
             return False
-        tr.cancel(t["symbol"], r["stop_id"]); self.store.real_set(t["setup_id"], status="kapali")
+        tr.cancel_stop(t["symbol"], r["stop_id"]); self.store.real_set(t["setup_id"], status="kapali")
         risk = abs(t["entry"] - t["stop0"]) or 1e-12
         sign = 1 if t["direction"] == "long" else -1
         rr = round(sign * (t["stop"] - t["entry"]) / risk, 3)
