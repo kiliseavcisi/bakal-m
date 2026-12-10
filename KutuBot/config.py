@@ -97,6 +97,13 @@ class Settings(BaseSettings):
     coin_blacklist: str = "NVDAB,SOXLB,SPCXB,SNDKB,MSTRB,CRCLB,MUB,KORUB,ANTB,GOOGLB,USD1,RLUSD"
     tg_routes: str = ""                  # {"chat_id": ["sinyal","islem","hata","ozet"]} bos = hepsi
     durbun_body_ref: str = "max"         # max: dis mumlarin yuksek ucu, min: dusuk ucu
+    bobin_enabled: bool = False          # test sonucuna gore acilir (docs: BOBIN_TEST.md)
+    bobin_min: int = 5
+    bobin_max: int = 10
+    bobin_alt: float = 0.6               # komsu mum renk degisimi orani
+    bobin_max_atr: float = 4.0           # kume govde yuksekligi <= x ATR
+    bobin_thrust: float = 1.5            # cikis mumu govdesi >= x ortalama kume govdesi
+    bobin_vol: float = 1.5               # cikis mumu hacmi >= x ortalama kume hacmi
     ml_min_train: int = 400
     ml_size_scaling: bool = False
     ml_max_size_mult: float = 1.5

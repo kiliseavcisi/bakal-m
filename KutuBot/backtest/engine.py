@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from core.candles import TF_MIN, CONFIRM_TF
 from core.patterns import detect_pattern
-from core.boxes import build_box, touches_box, test_hit, far_edge_broken
+from core.boxes import boxes_at, build_box, touches_box, test_hit, far_edge_broken
 from core.confirmation import last_swing_before, is_choch
 from core.entry_stop import fib_entry, compute_stop, leverage_and_liq, tp_levels
 from core.exits import ExitManager
@@ -158,16 +158,10 @@ def _manage(box, confirm, ci, entry, stop, ctf, fdet, lev, ml_p, s):
 def run_symbol(symbol, box_tf, box_c, confirm_c, coin4h, btc4h, s, funding=None, collect=None):
     trades = []
     for i in range(3, len(box_c)):
-        res = detect_pattern(box_c[i - 3:i + 1], s)
-        if not res:
-            continue
-        direction, pattern = res
-        box = build_box(symbol, box_tf, direction, pattern, box_c[i - 3:i + 1], s)
-        if box is None:
-            continue
-        t = _simulate_box(box, confirm_c, btc4h, coin4h, funding, s, collect)
-        if t:
-            trades.append(t)
+        for box in boxes_at(symbol, box_tf, box_c, i, s):
+            t = _simulate_box(box, confirm_c, btc4h, coin4h, funding, s, collect)
+            if t:
+                trades.append(t)
     if collect is not None and s.ml_mode in ("collect", "gate"):
         for row in collect:
             mlds.append(s.ds_path, row)

@@ -5,7 +5,7 @@ import threading, time, json
 from datetime import datetime, timezone, timedelta
 from core.candles import CONFIRM_TF, TF_MIN
 from core.patterns import detect_pattern
-from core.boxes import build_box, touches_box, test_hit, far_edge_broken
+from core.boxes import boxes_at, build_box, touches_box, test_hit, far_edge_broken
 from core.confirmation import last_swing_before, is_choch
 from core.entry_stop import fib_entry, compute_stop, leverage_and_liq
 from core.exits import ExitManager
@@ -393,15 +393,9 @@ class Engine:
                     now = int(time.time() * 1000)
                     boxes = []
                     for i in range(3, len(box_c)):
-                        w = box_c[i - 3:i + 1]
-                        res = detect_pattern(w, s)
-                        if not res:
-                            continue
-                        direction, pattern = res
-                        box = build_box(sym, tf, direction, pattern, w, s)
-                        if box is None or now - box.formed_at > win:
-                            continue
-                        boxes.append(box)
+                        for box in boxes_at(sym, tf, box_c, i, s):
+                            if now - box.formed_at <= win:
+                                boxes.append(box)
                     if not boxes:
                         self._last_eval[(sym, tf)] = time.time()
                         continue                    # aktif formasyon yok: onay verisi cekme

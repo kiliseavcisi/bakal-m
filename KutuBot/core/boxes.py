@@ -38,3 +38,21 @@ def test_hit(b: Box, m: Candle, s) -> bool:
     if s.test_mode == "middle" and b.mid_bodies:
         return any(m.l <= hi and m.h >= lo for lo, hi in b.mid_bodies)
     return touches_box(b, m)
+
+
+def boxes_at(symbol, tf, cs, i, s):
+    """i. mumda olusan kutular (Durbun/At nali: son 4 mum; Bobin: kume + cikis mumu)."""
+    from .patterns import detect_pattern
+    out = []
+    if i >= 3:
+        res = detect_pattern(cs[i - 3:i + 1], s)
+        if res:
+            b = build_box(symbol, tf, res[0], res[1], cs[i - 3:i + 1], s)
+            if b:
+                out.append(b)
+    if getattr(s, "bobin_enabled", False):
+        from .bobin import bobin_box
+        b = bobin_box(symbol, tf, cs, i, s)
+        if b:
+            out.append(b)
+    return out
