@@ -42,6 +42,7 @@ class Engine:
         self.progress = ""
         self._tr = None
         self._scan_started = 0
+        self._last_eval = {}                         # (coin, kutuTF) -> son basarili degerlendirme zamani
         self._gap = s.scan_interval_min * 60
         self._thread = None
         self._universe = []
@@ -174,7 +175,7 @@ class Engine:
         return True
 
     # ---------- 1) KUTU TARAMA ----------
-    def _evaluate_box_now(self, box, conf_c, coin4h, funding):
+    def _evaluate_box_now(self, box, conf_c, coin4h, funding, gap=None):
         """Kutuyu bugune kadar oynat; ChoCh SON KAPANMIS mumda olustuysa emir uret."""
         s = self.s
         win = s.return_window_hours(box.tf) * 3600_000
@@ -206,7 +207,8 @@ class Engine:
             if swing is None or not is_choch(box.direction, m.c, swing):
                 continue
             tfm = TF_MIN[CONFIRM_TF[box.tf]]
-            recent = int(-(-self._gap // (tfm * 60))) + 1       # iki tarama arasi kacirilmasin
+            g = min(gap if gap is not None else self._gap, 3600)    # en cok 1 saat geriye bak
+            recent = int(-(-g // (tfm * 60))) + 1       # iki tarama arasi kacirilmasin
             if i < len(conf_c) - recent:
                 return None                      # eski sinyal, tekrar acilmaz
             mlow, mhigh = (extreme[1], m.h) if box.direction == "long" else (m.l, extreme[1])
@@ -285,14 +287,18 @@ class Engine:
                             continue
                         boxes.append(box)
                     if not boxes:
+                        self._last_eval[(sym, tf)] = time.time()
                         continue                    # aktif formasyon yok: onay verisi cekme
+                    t_eval = time.time()            # veri cekilmeden ONCE: arada kapanan mum kacmasin
                     conf_c = self.api.klines_cached(sym, CONFIRM_TF[tf], limit=1000)
                     if len(conf_c) < 120:
                         continue
+                    since = self._last_eval.get((sym, tf))
+                    gap = (t_eval - since) if since else s.scan_interval_min * 60
                     if coin4h is None:
                         coin4h = self.api.klines_cached(sym, "4h", limit=300)
                     for box in boxes:
-                        o = self._evaluate_box_now(box, conf_c, coin4h, funding)
+                        o = self._evaluate_box_now(box, conf_c, coin4h, funding, max(gap, s.scan_interval_min * 60))
                         if not o or o["setup_id"] in pending:
                             continue
                         if s.signal_only:
@@ -316,6 +322,7 @@ class Engine:
                                 {"setup_id": o["setup_id"], **o["features"]}, ensure_ascii=False))
                         if not s.live_trading:
                             tg.order_placed(s, {**o, "box_tf": tf})
+                    self._last_eval[(sym, tf)] = t_eval
                 time.sleep(0.1)
             except RateLimited as e:
                 self.status = "binance_engeli"
