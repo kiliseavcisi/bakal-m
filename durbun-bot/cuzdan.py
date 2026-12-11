@@ -436,31 +436,56 @@ class Uygulayici:
         self._kapat(key, k, "süre doldu")
 
     def _kapat(self, key, k, neden) -> None:
+        """Önce pozisyonu piyasadan kapat (reduceOnly), sonra kalan emirleri sil: kapatma başarısız olursa
+        stop yerinde kalır, pozisyon korumasız kalmaz."""
         try:
-            self.b.hepsini_iptal(k["sym"])
             amt = self.b.pozisyon(k["sym"])
             if amt:
                 self.b.piyasa_kapat(k["sym"], "SELL" if amt > 0 else "BUY", _ondalik(abs(amt)))
+            self.b.hepsini_iptal(k["sym"])
             self._sahip(f"🏁 {k['sym']} borsadaki pozisyon kapatıldı ({neden})")
         except Exception as e:  # noqa: BLE001
             log.warning("Cüzdan kapatma hatası %s: %s", k["sym"], e)
+            if not k.get("kapat_uyari"):
+                k["kapat_uyari"] = True
+                self._sahip(f"🚨 {k['sym']} pozisyon kapatılamadı ({neden}): {str(e)[:120]}. "
+                            f"Stop yerinde; tekrar denenecek, borsadan kontrol et!")
             return
         self.k.pop(key, None)
+
+    def _stop_koy(self, k: dict, seviye: float, cid: str) -> bool:
+        """closePosition stopu koy; olmazsa sahibe acil uyarı. Başarılıysa True."""
+        try:
+            r = self.b.stop(k["sym"], "SELL" if k["up"] else "BUY", self.b.fiyat_yuvarla(k["sym"], seviye), cid)
+            k["stop_id"] = r.get("algoId")
+            if k.pop("stop_uyari", None):
+                self._sahip(f"✅ {k['sym']} stop yeniden kondu")
+            return True
+        except Exception as e:  # noqa: BLE001
+            k["stop_id"] = None
+            log.error("Cüzdan stop hatası %s: %s", k["sym"], e)
+            if not k.get("stop_uyari"):   # her turda tekrar denenir, uyarı bir kez
+                k["stop_uyari"] = True
+                self._sahip(f"🚨 {k['sym']} STOP KONULAMADI: {str(e)[:120]}. Pozisyon korumasız, her turda "
+                            f"tekrar denenecek; borsadan kontrol et!")
+            return False
 
     def _korumalar(self, key: str, k: dict, adet: Decimal) -> None:
         """Giriş doldu: stop + 3 TP."""
         sym, up = k["sym"], k["up"]
         ters = "SELL" if up else "BUY"
         k["adet"], k["faz"] = _yaz(adet), "pozisyon"
-        try:
-            r = self.b.stop(sym, ters, self.b.fiyat_yuvarla(sym, k["stop"]), "ms" + hashlib.md5(key.encode()).hexdigest()[:20])
-            k["stop_id"] = r.get("algoId")
-        except BorsaHata as e:
-            if e.code == -2021:  # fiyat zaten stopun ötesinde
-                self._kapat(key, k, "fiyat girişte stopun ötesindeydi")
-                return
-            self._sahip(f"🚨 {sym} STOP KONULAMADI: {e}. Pozisyonu elle kontrol et!")
-            log.error("Cüzdan stop hatası %s: %s", sym, e)
+        if not k.get("stop_id"):   # kısmi dolumda konduysa closePosition stopu tüm pozisyonu zaten korur
+            try:
+                r = self.b.stop(sym, ters, self.b.fiyat_yuvarla(sym, k["stop"]),
+                                "ms" + hashlib.md5(key.encode()).hexdigest()[:20])
+                k["stop_id"] = r.get("algoId")
+            except BorsaHata as e:
+                if e.code == -2021:  # fiyat zaten stopun ötesinde
+                    self._kapat(key, k, "fiyat girişte stopun ötesindeydi")
+                    return
+                self._sahip(f"🚨 {sym} STOP KONULAMADI: {e}. Pozisyonu elle kontrol et!")
+                log.error("Cüzdan stop hatası %s: %s", sym, e)
         if self.iz:
             k["trail"] = -1.0
             self._sahip(f"🎯 {sym} borsada emir doldu · {k['adet']} adet · stop {self.b.fiyat_yuvarla(sym, k['stop'])} · "
@@ -488,6 +513,11 @@ class Uygulayici:
             try:
                 if k["faz"] == "emir":
                     q = self.b.emir(k["sym"], k["oid"])
+                    if q["status"] == "PARTIALLY_FILLED" and not k.get("stop_id"):
+                        # emir kısmen doldu: kalanı beklerken dolan kısım stopsuz kalmasın
+                        if self._stop_koy(k, k["stop"], "mp" + hashlib.md5(key.encode()).hexdigest()[:20]):
+                            self._sahip(f"🛡️ {k['sym']} emir kısmen doldu ({q.get('executedQty')} adet), stop kondu")
+                        continue
                     if q["status"] == "FILLED":
                         self._korumalar(key, k, _ondalik(q["executedQty"]))
                     elif q["status"] in ("CANCELED", "EXPIRED", "REJECTED"):
@@ -506,6 +536,11 @@ class Uygulayici:
                     bk = self.b.bakiye()
                     self._sahip(f"✅ {k['sym']} borsadaki pozisyon kapandı · bakiye {bk['toplam']:,.2f} USDT")
                     del self.k[key]
+                elif not k.get("stop_id"):
+                    # stop konamamıştı: mevcut iz seviyesinde (yoksa ilk stopta) tekrar dene
+                    tr = k.get("trail", -1.0) if self.iz else (0.0 if k.get("be") else -1.0)
+                    sev = k["giris"] + (1 if k["up"] else -1) * tr * abs(k["giris"] - k["stop"])
+                    self._stop_koy(k, sev, f"mt{int(time.time()) % 10**6}_" + hashlib.md5(key.encode()).hexdigest()[:12])
                 elif self.iz:
                     self._iz_takip(key, k, setups)
                 elif not k["be"] and float(k.get("tp1_adet", 0)) > 0 and \
@@ -513,11 +548,12 @@ class Uygulayici:
                     # TP1 doldu: stop girişe
                     if k.get("stop_id"):
                         self.b.algo_iptal(k["stop_id"])
-                    ters = "SELL" if k["up"] else "BUY"
-                    r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], k["giris"]),
-                                    "mb" + hashlib.md5(key.encode()).hexdigest()[:20])
-                    k["stop_id"], k["be"] = r.get("algoId"), True
-                    self._sahip(f"🎉 {k['sym']} TP1 doldu, borsada stop girişe çekildi")
+                    h_ = hashlib.md5(key.encode()).hexdigest()[:16]
+                    if self._stop_koy(k, k["giris"], "mb" + h_):
+                        k["be"] = True
+                        self._sahip(f"🎉 {k['sym']} TP1 doldu, borsada stop girişe çekildi")
+                    else:   # eski stopu geri koy
+                        self._stop_koy(k, k["stop"], f"mr{int(time.time()) % 10**6}_{h_}")
             except Exception as e:  # noqa: BLE001
                 log.warning("Cüzdan takip hatası %s: %s", k["sym"], e)
 
@@ -544,9 +580,12 @@ class Uygulayici:
                 self._kapat(key, k, f"iz süren stop {trail:+g}R seviyesi geçildi")
                 return
             eski = sev(k.get("trail", -1.0))
-            r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], eski), f"mr{int(time.time()) % 10**6}_{h}")
-            k["stop_id"] = r.get("algoId")
-            self._sahip(f"⚠️ {k['sym']} stop {trail:+g}R'ye taşınamadı ({str(e)[:80]}), eski stop geri kondu")
+            if self._stop_koy(k, eski, f"mr{int(time.time()) % 10**6}_{h}"):
+                self._sahip(f"⚠️ {k['sym']} stop {trail:+g}R'ye taşınamadı ({str(e)[:80]}), eski stop geri kondu")
+            return
+        except Exception as e:  # noqa: BLE001  (ağ hatası vb.): eski stopu geri koy
+            log.warning("Cüzdan iz stop hatası %s: %s", k["sym"], e)
+            self._stop_koy(k, sev(k.get("trail", -1.0)), f"mr{int(time.time()) % 10**6}_{h}")
             return
         k["stop_id"], k["trail"], k["be"] = r.get("algoId"), trail, True
         self._sahip(f"📈 {k['sym']} borsadaki stop {'girişe' if trail == 0 else f'+{trail:g}R seviyesine'} taşındı "

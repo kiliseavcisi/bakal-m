@@ -204,3 +204,52 @@ def test_anahtar_kaydet_oku(tmp_path, monkeypatch):
     assert cuzdan.anahtar_maske("demo") == "ABCD…1234"
     cuzdan.anahtar_sil("demo")
     assert cuzdan.anahtar_oku("demo") is None
+
+
+def test_kismi_dolumda_stop_konur():
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    b.emirler[1].update(status="PARTIALLY_FILLED", executedQty="0.2")
+    b.poz["ETHUSDT"] = -0.2
+    u.tick(setups)
+    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    assert len(acik) == 1 and acik[0]["tetik"] == 2020.0
+    b.emirler[1]["status"] = "NEW"; b.doldur(1); b.poz["ETHUSDT"] = -0.5
+    u.tick(setups)   # tam doldu: ikinci stop konmaz
+    assert len([a for a in b.algolar.values() if a["durum"] == "NEW"]) == 1
+    assert st["borsa"]["k1"]["faz"] == "pozisyon"
+
+
+def test_kapatma_hatasinda_stop_kalir_ve_uyari():
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    b.doldur(1)
+    u.tick({"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}})
+
+    def bozuk(*a, **k):
+        raise cuzdan.BorsaHata(-1001, "bağlantı")
+    b.piyasa_kapat = bozuk
+    u.tick({})   # kâğıt işlem kapandı -> kapatma denenir, başarısız
+    assert [a for a in b.algolar.values() if a["durum"] == "NEW"]   # stop silinmedi
+    assert "k1" in st["borsa"] and any("kapatılamadı" in m for m in tg.sahip)
+
+
+def test_iz_stop_konamazsa_uyari_ve_tekrar():
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    b.doldur(1)
+    u.tick(setups)
+    gercek = b.stop
+
+    def bozuk(*a, **k):
+        raise cuzdan.BorsaHata(-1001, "bağlantı")
+    b.stop = bozuk
+    setups["k1"]["setup"]["extra"]["trail"] = 0.0
+    u.tick(setups)
+    assert any("STOP KONULAMADI" in m for m in tg.sahip)
+    b.stop = gercek
+    u.tick(setups)   # sonraki turda tekrar konur
+    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    assert len(acik) == 1 and any("yeniden kondu" in m for m in tg.sahip)
