@@ -338,7 +338,7 @@ geri testinde denendi (bot filtreleri açık, coin başına 24 saatte tek işlem
 | Dürbün çizgisi: 2. ve 3. mum gövdesi 1. ve 4. mumun gövdesini ihlal etmez (ikisi birden) | botun tanımı zaten bu; KutuBot'un gevşek çizgisi +0.145R | aynen |
 | Kutu = 4 mumun tamamı (iğneler dahil) | 387 işlem +0.275R, 106.4R | bizimki kaldı (iğne → dürbün çizgisi) |
 | ChoCh pivotu 5/5 (TradingView BoS/ChoCh ayarı) | 186 işlem +0.143R | 2/2 kaldı (3/3: +0.291R) |
-| Sadece dürbün (at nalı yok) | 265 işlem +0.347R, 92.0R, PF 1.74 (at nalı açıkken 98.3R); at nalı işlemleri tek başına 26 işlem +0.056R | `MUSTAFA_FORMASYON=durbun` seçenek, varsayılan dürbün+at nalı |
+| Sadece dürbün (at nalı yok) | 265 işlem +0.347R, 92.0R, PF 1.74 (at nalı açıkken 98.3R); at nalı işlemleri tek başına 26 işlem +0.056R | `MUSTAFA_FORMASYON=durbun` varsayılan oldu (aşağıda: görülmemiş coin testi) |
 | At nalı 4. mum 3. mumu yutar (KutuBot tanımı) | 303 işlem +0.351R, 106.4R, PF 1.72; 2025 +0.30 / 2026 +0.40 (eski tanım 98.3R; Mustafa tarifiyle 43R → 70R) | `NAL_TANIM=kb` (varsayılan) |
 
 **Test ve onay tarifi (1h dürbün → 5m ChoCh, test = ortadaki mumun gövdesine giriş, BoS/ChoCh göstergesi 5/5 pivot),
@@ -371,6 +371,22 @@ kesişen, aynı yönlü, oluştuğundan beri hiç test edilmemiş bir doji kutus
 Doji oranı %5 / %20, eski at nalı tanımı, 24 saat bekleme ve Mustafa'nın tarifiyle de (−0.03R → +0.19R) aynı yönde.
 Doji zaman dilimi: 5m +0.36R, 15m +0.56R, 30m ve üstü +0.28R. Tek başına doji kutusu formasyon olarak +0.25R (eklenmedi).
 `MUSTAFA_DOJI=0.1` (varsayılan), `0` = kapalı.
+
+**Görülmemiş 40 coinle sağlama (2026-12-11):** Yukarıdaki ayarların hepsi aynı 40 coinde seçildi. Hiç kullanılmamış
+40 yeni coinle (TON, PENDLE, ORDI, GALA, RUNE, WIF, CAKE, …, aynı tarih aralığı, aynı filtreler) tekrarlandı:
+
+| | Eski 40 coin | Yeni 40 coin | 80 coin birlikte |
+|---|---|---|---|
+| Dürbün + at nalı (önceki varsayılan) | 303 işlem +0.351R | 249 işlem **+0.027R** | 573 işlem +0.201R |
+| Dürbün + at nalı + taze doji | 245 +0.444R | 201 +0.005R | 458 +0.235R |
+| Sadece dürbün | 242 +0.385R | 199 +0.092R | 456 +0.253R |
+| **Sadece dürbün + taze doji (yeni varsayılan)** | 193 +0.501R | 159 +0.094R | 360 **+0.305R**, PF 1.62, 8/8 çeyrek |
+| Eski bot (24 saat bekleme, eski at nalı) | — | 238 −0.005R | |
+
+Sonuç: yeni coinlerde kazanç çok daha küçük (+0.09R civarı). Eski 40 coindeki sonuçların bir kısmı o coinlere uyum.
+At nalı iki sette de ortalamayı düşürdüğü için kapatıldı (`MUSTAFA_FORMASYON=durbun,nal` ile açılır).
+Taze doji yeni coinlerde ne katkı ne zarar. 80 coinde en iyi birleşim olduğu için kaldı.
+Gerçek para öncesi kâğıt üzerinde uzun takip şart.
 | Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
 | Fiyat kutunun derinine girsin | tutarsız | eklenmedi |
 | BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |

@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-11d · Mehmet modeli (cüzdan stop koruması, taze doji şartı, KutuBot at nalı tanımı, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-11e · Mehmet modeli (sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -383,9 +383,10 @@ class Cfg:
             self.mus_conf = os.getenv("MUSTAFA_CONF", "orantili").lower()  # 📌 plan mesajları (200 coinde günde ~35)
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
-            # MUSTAFA_FORMASYON=durbun: sadece dürbün (Mustafa'nın ilk tarifi). Geri test (40 coin, 5m, 2025-26):
-            # at nalı işlemleri tek başına 26 işlem +0.06R; kapatınca 265 işlem +0.35R / 92R (açıkken 272 işlem +0.36R / 98R).
-            self.formasyonlar = [f for f in csv("MUSTAFA_FORMASYON", "durbun,nal") if f in AD] or ["durbun"]
+            # MUSTAFA_FORMASYON=durbun (varsayılan): sadece dürbün. Geri test, taze doji şartıyla: eski 40 coin dürbün
+            # +0.50R / dürbün+at nalı +0.44R; görülmemiş yeni 40 coin +0.09R / +0.01R. At nalı iki sette de ortalamayı düşürüyor.
+            # "durbun,nal" ile at nalı da taranır.
+            self.formasyonlar = [f for f in csv("MUSTAFA_FORMASYON", "durbun") if f in AD] or ["durbun"]
 
     def kutu_bekle(self, htf: str) -> int:
         """Kutuya dönüş için beklenen üst-TF mum sayısı (1d: 10 gün, 1w: 6 hafta, diğerleri 12 mum)."""
