@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-11f · Mehmet modeli (BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-11g · Mehmet modeli (1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -374,7 +374,8 @@ class Cfg:
             self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
             # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
-            self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "30m,1h,2h,4h,6h,12h,1d")
+            # 2026-12-11: kullanıcı isteğiyle 1w tek kutu da eklendi (onay 4h'te aranır).
+            self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "30m,1h,2h,4h,6h,12h,1d,1w")
             # kırılım (ChoCh) bölgeye dokunuştan sonra en fazla kaç saat beklenir. Eskiden 96 confirme mumu
             # (15m'de 24 saat). Aynı test: 24 saat +0.267R / 78.9R, 48 saat +0.298R, 72 saat +0.346R,
             # 96 saat +0.361R / 98.3R (iki yılda da daha iyi), 168 saat +0.368R, sınırsız +0.348R.
