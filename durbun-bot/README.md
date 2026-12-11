@@ -338,7 +338,8 @@ geri testinde denendi (bot filtreleri açık, coin başına 24 saatte tek işlem
 | Dürbün çizgisi: 2. ve 3. mum gövdesi 1. ve 4. mumun gövdesini ihlal etmez (ikisi birden) | botun tanımı zaten bu; KutuBot'un gevşek çizgisi +0.145R | aynen |
 | Kutu = 4 mumun tamamı (iğneler dahil) | 387 işlem +0.275R, 106.4R | bizimki kaldı (iğne → dürbün çizgisi) |
 | ChoCh pivotu 5/5 (TradingView BoS/ChoCh ayarı) | 186 işlem +0.143R | 2/2 kaldı (3/3: +0.291R) |
-| Sadece dürbün (at nalı yok) | 303 işlem +0.351R, 106.4R, PF 1.72; at nalı tek başına 26 işlem +0.056R | `MUSTAFA_FORMASYON=durbun` seçenek |
+| Sadece dürbün (at nalı yok) | 265 işlem +0.347R, 92.0R, PF 1.74 (at nalı açıkken 98.3R); at nalı işlemleri tek başına 26 işlem +0.056R | `MUSTAFA_FORMASYON=durbun` seçenek, varsayılan dürbün+at nalı |
+| At nalı 4. mum 3. mumu yutar (KutuBot tanımı) | 303 işlem +0.351R, 106.4R, PF 1.72; 2025 +0.30 / 2026 +0.40 | eklenmedi (yıllar karışık) |
 
 **Test ve onay tarifi (1h dürbün → 5m ChoCh, test = ortadaki mumun gövdesine giriş, BoS/ChoCh göstergesi 5/5 pivot),
 aynı test, bot filtreleri açık:**
