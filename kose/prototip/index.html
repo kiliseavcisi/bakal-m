@@ -33,9 +33,9 @@
 /* Layout: duyuru bandı → yapışkan header (logo, kategoriler, arama, dil, sepet) → görünüm (ana sayfa | liste | ürün | sepet | sipariş | doğrulama | onay) → footer.
    Tek tema: bilinçli olarak sıcak açık zemin (hediye dünyası: bordo, şampanya, altın). */
 :root{
-  /* Hediye dünyası: bordo aksiyon, şampanya ve altın detay, sıcak beyaz zemin */
-  --brand:#5e1424; --brand-hover:#4a0f1c; --ink:#2a1d20; --muted:#544649; --line:#ebe1d6;
-  --ice:#f5ece1; --ice-2:#fbf7f1; --white:#fffdf9; --gold:#a8812f; --gold-t:#76561a; --gold-l:#e3c98e; --ok:#1f7a4d; --err:#b42318; --heart:#c2255c;
+  /* Hediye dünyası: bordo aksiyon, şampanya ve altın detay, saf beyaz zemin */
+  --brand:#5e1424; --brand-hover:#4a0f1c; --ink:#2a1d20; --muted:#544649; --line:#e8e5e6;
+  --ice:#f4f3f3; --ice-2:#f9f9f9; --white:#ffffff; --gold:#a8812f; --gold-t:#76561a; --gold-l:#e3c98e; --ok:#1f7a4d; --err:#b42318; --heart:#c2255c;
   --glow:linear-gradient(135deg,#5e1424 0%,#842a3a 100%);
   --f-display:"Playfair Display",Georgia,"Times New Roman",serif;
   --f-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -424,7 +424,7 @@ h1,h2,h3{letter-spacing:-.01em;font-weight:600}
 .logo span{font-family:var(--f-display);font-weight:700;letter-spacing:-.02em}
 ::selection{background:#f0d9dd;color:var(--ink)}
 body::before{background:var(--white)}
-header.top{background:rgba(255,253,249,.94)}
+header.top{background:rgba(255,255,255,.94)}
 .strip{background:var(--brand)}
 .script{font-family:var(--f-script);font-style:normal;font-size:1.15em;color:var(--gold-t)}
 .okc.soft{background:var(--ice);color:var(--brand)}
@@ -453,7 +453,7 @@ header.top{background:rgba(255,253,249,.94)}
 img.pimg{display:block;max-width:100%}
 
 /* Kartlar */
-.tray-im{background:radial-gradient(circle at 50% 40%,#fffaf3 0%,var(--ice) 100%)}
+.tray-im{background:radial-gradient(circle at 50% 40%,#ffffff 0%,var(--ice) 100%)}
 .tray-im svg{width:94%;height:auto}
 .card .meta{font-size:.8rem;color:var(--muted)}
 .card.mk{border:1.5px dashed #d8c7b4;border-radius:var(--r);display:grid;place-items:center;text-decoration:none;min-height:240px;background:var(--ice-2);transition:border-color .15s}
@@ -486,7 +486,7 @@ img.pimg{display:block;max-width:100%}
 /* Oluşturucu */
 .bld{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
 .bprev-col{position:sticky;top:calc(env(safe-area-inset-top,0px) + 130px);display:grid;gap:16px}
-.bprev{background:radial-gradient(circle at 50% 42%,#fffaf3 0%,var(--ice) 100%);border-radius:var(--r-lg);padding:10px;aspect-ratio:400/420;max-width:100%}
+.bprev{background:radial-gradient(circle at 50% 42%,#ffffff 0%,var(--ice) 100%);border-radius:var(--r-lg);padding:10px;aspect-ratio:400/420;max-width:100%}
 .bprev svg{width:100%;height:100%;display:block}
 .bprev .slotp{cursor:pointer}
 .bctl{display:grid;gap:28px;min-width:0}
@@ -590,7 +590,7 @@ textarea:focus{border-color:var(--brand)}
 .bprev.is3d .b2d{visibility:hidden}
 .bprev.loading .b2d{opacity:.55}
 .bpbar{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
-.b3dhint{transition:opacity .4s;font-size:.78rem;color:var(--muted);background:rgba(255,253,249,.85);padding:5px 10px;border-radius:99px;min-width:0}
+.b3dhint{transition:opacity .4s;font-size:.78rem;color:var(--muted);background:rgba(255,255,255,.85);padding:5px 10px;border-radius:99px;min-width:0}
 .b3dhint:empty{display:none}
 .b3dhint.gone{opacity:0}
 .vtog{white-space:nowrap;pointer-events:auto;margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-size:.82rem;font-weight:600;cursor:pointer;min-height:36px}
@@ -605,7 +605,7 @@ textarea:focus{border-color:var(--brand)}
 .recap .wa{grid-column:1/-1;display:grid;gap:14px;border:2px solid var(--brand);background:#fff}
 .wa-top h2{display:flex;align-items:center;gap:8px}
 .wa-top p{color:var(--muted);margin-top:4px}
-.wa-chat{background:#efe7dc;border-radius:var(--r);padding:14px;display:grid;gap:10px}
+.wa-chat{background:#efecec;border-radius:var(--r);padding:14px;display:grid;gap:10px}
 .wa-from{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--ink);padding-bottom:4px;--logo-accent:#c9a24a}
 .wa-from svg{color:var(--brand)}
 .bub{max-width:min(440px,92%);border-radius:12px;padding:10px 12px 20px;position:relative;font-size:.92rem;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.08)}
@@ -621,7 +621,7 @@ textarea:focus{border-color:var(--brand)}
 .pill.bad{background:#fde8e6;color:var(--err)}
 
 /* Normal ürünler */
-.prod-im{background:radial-gradient(circle at 50% 40%,#fffaf3 0%,var(--ice) 100%);overflow:hidden}
+.prod-im{background:radial-gradient(circle at 50% 40%,#ffffff 0%,var(--ice) 100%);overflow:hidden}
 .prod-im .pimg{width:78%;height:auto;max-height:100%;object-fit:contain}
 .prod-im img.pimg{width:100%;height:100%;object-fit:contain}
 .gal .main.prod-im{aspect-ratio:1/1;display:grid;place-items:center;border-radius:var(--r-lg)}
@@ -630,7 +630,7 @@ textarea:focus{border-color:var(--brand)}
 .it .im img,.mini .im img{width:100%;height:100%;object-fit:contain}
 
 /* ================= Ana sayfa: sahne ================= */
-:root{--tone-0:#f4e3df;--tone-1:#f1e7d3;--tone-2:#e9ece2;--tone-3:#f6efe6;--wine-2:#4f111d;--champ:#ead7b0}
+:root{--tone-0:#f8eef0;--tone-1:#f5f4f4;--tone-2:#f2f4f1;--tone-3:#f8f7f7;--wine-2:#4f111d;--champ:#ead7b0}
 .home{gap:72px}
 .hx{border-radius:28px;background:radial-gradient(120% 90% at 78% 42%,#8a2638 0%,var(--brand) 46%,var(--wine-2) 100%);color:#fff;overflow:hidden;position:relative;isolation:isolate}
 .hx-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-areas:"copy stage" "cta stage" "trust stage";column-gap:40px;padding:64px 56px 48px;align-items:center}
@@ -661,7 +661,7 @@ textarea:focus{border-color:var(--brand)}
 .hx-tray .bw{transform-box:fill-box;transform-origin:50% 0;animation:hxBow .8s cubic-bezier(.16,1,.3,1) both;animation-delay:.95s}
 @keyframes hxIn{from{opacity:0;transform:translateY(-14px) scale(.86)}}
 @keyframes hxBow{from{opacity:0;transform:translateY(-22px) scale(.9)}}
-.hx-tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 18px;width:min(100%,420px);padding:14px 18px;border-radius:16px;background:#fffaf3;color:var(--ink);text-decoration:none;box-shadow:0 14px 30px -12px rgba(25,4,9,.55);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.hx-tag{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 18px;width:min(100%,420px);padding:14px 18px;border-radius:16px;background:#ffffff;color:var(--ink);text-decoration:none;box-shadow:0 14px 30px -12px rgba(25,4,9,.55);transition:transform .3s cubic-bezier(.16,1,.3,1)}
 .hx-tag:hover{transform:translateY(-2px)}
 .hx-tn{display:grid;min-width:0}.hx-tn b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hx-tn small{color:var(--muted);font-size:.8rem}
 .hx-pr{font-size:1.15rem;font-variant-numeric:tabular-nums}
@@ -729,7 +729,7 @@ textarea:focus{border-color:var(--brand)}
 @media (prefers-reduced-motion:reduce){.hx-tray .sl,.hx-tray .bw{animation:none}.ob-t,.ob-art svg,.hx-tag{transition:none}}
 
 /* ================= Ürün, düzenleyici, sepet ================= */
-.stage{background:radial-gradient(70% 60% at 50% 38%,#fffdf8 0%,#f7eddc 62%,#efe0c6 100%);position:relative;isolation:isolate;overflow:hidden;border:1px solid #eadbc2}
+.stage{background:radial-gradient(70% 60% at 50% 38%,#ffffff 0%,#f6f5f5 62%,#ecebeb 100%);position:relative;isolation:isolate;overflow:hidden;border:1px solid #e8e5e6}
 .stage::after{content:"";position:absolute;left:18%;right:18%;bottom:6%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(92,52,30,.22),rgba(92,52,30,0));z-index:-1;pointer-events:none}
 .gal .main.stage{border-radius:24px}
 .gal .main.stage img.pimg.big{filter:drop-shadow(0 18px 22px rgba(70,35,20,.22))}
@@ -750,7 +750,7 @@ textarea:focus{border-color:var(--brand)}
 .bmini{display:none}
 .breal{margin:0;border-radius:18px;overflow:hidden;position:relative;border:1px solid var(--line)}
 .breal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
-.breal figcaption{position:absolute;left:12px;bottom:12px;background:rgba(255,253,249,.92);color:var(--ink);font-size:.78rem;font-weight:600;padding:6px 10px;border-radius:999px}
+.breal figcaption{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);color:var(--ink);font-size:.78rem;font-weight:600;padding:6px 10px;border-radius:999px}
 .bsec{padding-top:28px;gap:14px}
 .bsec h2{font-family:var(--f-display);font-size:1.3rem;font-weight:600}
 .itemgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -763,7 +763,7 @@ textarea:focus{border-color:var(--brand)}
 .bsum{border-radius:20px}
 .cartv .items-list{border-top:0;gap:12px}
 .cartv .it{border:1px solid var(--line);border-radius:18px;padding:16px;background:#fff;grid-template-columns:104px minmax(0,1fr) auto;gap:18px}
-.cartv .it .im{width:104px;height:104px;border-radius:14px;background:radial-gradient(70% 60% at 50% 40%,#fffdf8,#f3e6cf)}
+.cartv .it .im{width:104px;height:104px;border-radius:14px;background:radial-gradient(70% 60% at 50% 40%,#ffffff,#efeeee)}
 .cartv .two h1{font-family:var(--f-display);font-size:clamp(2rem,3.6vw,2.8rem)}
 .sum{border-radius:24px;border:1px solid var(--line);background:linear-gradient(180deg,#fff 0%,var(--ice-2) 100%);padding:28px}
 .sum h2{font-family:var(--f-display);font-size:1.4rem}
@@ -802,7 +802,7 @@ textarea:focus{border-color:var(--brand)}
 @media (min-width:981px){.bmini{grid-template-columns:minmax(0,1fr) auto auto}.bmini .bdone{grid-column:1/-1;padding-top:10px;border-top:1px solid var(--line)}}
 @media (max-width:640px){.bbar{gap:10px}.bbar .step{flex:none;background:#fff}.bbar .btn{padding:12px 14px}}
 /* Kategori paneli (mobil alt menü) */
-.csheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:86dvh;border-radius:22px 22px 0 0;background:var(--bg,#fffdf9);color:var(--ink);box-shadow:0 -20px 50px -20px rgba(40,15,15,.45);overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.csheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:86dvh;border-radius:22px 22px 0 0;background:var(--bg,#ffffff);color:var(--ink);box-shadow:0 -20px 50px -20px rgba(40,15,15,.45);overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .csheet::backdrop{background:rgba(30,12,14,.45)}
 .csheet[open]{animation:csIn .26s cubic-bezier(.2,.8,.2,1)}
 @keyframes csIn{from{transform:translateY(40px);opacity:0}}
@@ -1650,8 +1650,19 @@ Object.assign(T.en,{stS:"On the way",stD:"Delivered",stR:"Not accepted",stK:"Can
 Object.assign(T.tr,{stS:"Yolda",stD:"Teslim edildi",stR:"Teslim alınmadı",stK:"İptal edildi",blockedMsg:"Bu numara için kapıda ödemeli sipariş alamıyoruz. WhatsApp'tan yaz: {p}.",admin:"Yönetim paneli"});
 Object.assign(T.sr,{stS:"Na putu",stD:"Isporučeno",stR:"Nije preuzeto",stK:"Otkazano",blockedMsg:"Za ovaj broj ne možemo da primimo porudžbinu pouzećem. Piši nam na WhatsApp: {p}.",admin:"Admin panel"});
 const LANGS=["sq","en","tr","sr"];
+T.sq.fLoc="Prishtinë, Kosovë";T.en.fLoc="Prishtina, Kosovo";T.tr.fLoc="Priştine, Kosova";T.sr.fLoc="Priština, Kosovo";
+const isTxt=v=>typeof v==="string"||(Array.isArray(v)&&v.length>0&&v.every(x=>typeof x==="string"));
 const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
 let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:false,cutoff:"18:00"};
+/* ---- Sayfa düzeni (panelden: menü, ana sayfa bölümleri, alt kısım) ---- */
+let LAYOUT=null;
+const LAY_DEF={nav:["make","bag","dept:gift","dept:sweet","dept:kafe","dept:aktar","dept:occ"],home:["hero","make","dept","best","ready","occ","how","soon","end"],foot:["shop","help","company","contact"]};
+function layList(k){const def=LAY_DEF[k],sv=(LAYOUT&&Array.isArray(LAYOUT[k]))?LAYOUT[k].filter(x=>x&&x.id):[];
+  const out=sv.filter(x=>def.includes(x.id)||/^x-/.test(x.id));def.forEach(id=>{if(!out.some(x=>x.id===id))out.push({id,on:true})});return out}
+const layOn=k=>layList(k).filter(x=>x.on!==false);
+const layName=(it,d)=>{const n=it&&it.n;const v=n&&(n[S.lang]||n.sq||n.tr||n.en);return v?esc(v):d};
+const safeHref=h=>{h=String(h||"").trim();return /^(https?:\/\/|#|mailto:|tel:)/i.test(h)?h:"#home"};
+const extA=h=>/^https?:/i.test(h)?' target="_blank" rel="noopener"':"";
 let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
 (function applyCfg(){
   const ls=k=>{try{const v=localStorage.getItem("urime:"+k);return v?JSON.parse(v):null}catch(e){return null}};
@@ -1660,11 +1671,12 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     tags:[...TAGS],flower:FLOWER,tpl:JSON.parse(JSON.stringify(TPL)),occ:OCC.map(id=>({id,on:true,n:per(l=>T[l].cOcc[id])})),
     names:{tray:per(l=>({...T[l].cTray})),item:per(l=>({...T[l].cItem})),tpl:per(l=>({...T[l].tpl})),country:per(l=>({...T[l].cCountry}))},
     delivery:{fees:{...FEE},free:FREE,wolt:[...WOLT_CITIES],countries:Object.keys(COUNTRIES)},muni:MUNI,
-    text:per(l=>Object.fromEntries(TEXT_KEYS.map(k=>[k,JSON.parse(JSON.stringify(T[l][k]))]))),brand:{...BRAND},products:JSON.parse(JSON.stringify(PROD)),stock:STOCK_DEF,low:5};
+    text:per(l=>Object.fromEntries(TEXT_KEYS.map(k=>[k,JSON.parse(JSON.stringify(T[l][k]))]))),textAll:per(l=>Object.fromEntries(Object.keys(T.sq).filter(k=>isTxt(T.sq[k])&&!TEXT_KEYS.includes(k)).map(k=>[k,JSON.parse(JSON.stringify(isTxt(T[l][k])?T[l][k]:T.sq[k]))]))),brand:{...BRAND},products:JSON.parse(JSON.stringify(PROD)),stock:STOCK_DEF,low:5};
   try{localStorage.setItem("urime:defaults",JSON.stringify(defaults))}catch(e){}
   const cl=(v,k)=>typeof v==="string"?(k==="strip"||/^data:/.test(v)?v:v.replace(/[<>]/g,"").replace(/"/g,"”")):Array.isArray(v)?v.map(x=>cl(x,k)):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([kk,x])=>[kk,cl(x,kk)])):v;
   const c=cl(ls("cfg"));if(!c)return;
   try{
+    if(c.layout&&typeof c.layout==="object")LAYOUT=c.layout;
     if(c.brand){BRAND={...BRAND,...c.brand};if(BRAND.name==="Urime")BRAND.name="Tuana's";if(/^#6e1a2a$/i.test(BRAND.color||""))BRAND.color="#5e1424";if(BRAND.email==="info@urime.example")BRAND.email="info@tuanas.example"}
     if(c.trays)for(const k in c.trays){if(!TRAYS[k])continue;if(c.trays[k].base!=null)TRAYS[k].base=+c.trays[k].base;if(c.trays[k].on===false)TRAY_OFF.push(k)}
     if(c.items)for(const k in c.items){if(!(k in ITEMS))continue;const it=c.items[k];if(it.price!=null)ITEMS[k]=+it.price;if(it.on===false)ITEM_OFF.push(k);if(it.n)LANGS.forEach(l=>{if(it.n[l])T[l].cItem[k]=it.n[l]})}
@@ -1682,7 +1694,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     if(Array.isArray(c.coupons))COUPONS=c.coupons;
     if(c.delivery){const d=c.delivery;if(d.fees)Object.assign(FEE,d.fees);if(d.free!=null)FREE=+d.free;if(Array.isArray(d.wolt))WOLT_CITIES=d.wolt;
       if(Array.isArray(d.countries)&&d.countries.length){COUNTRIES={};["XK",...d.countries.filter(x=>x!=="XK")].forEach(k=>COUNTRIES[k]={})}}
-    if(c.text)LANGS.forEach(l=>{const o=c.text[l];if(o)for(const k in o)if(TEXT_KEYS.includes(k)&&o[k]!==""&&o[k]!=null)T[l][k]=o[k]});
+    if(c.text)LANGS.forEach(l=>{const o=c.text[l];if(o)for(const k in o)if((TEXT_KEYS.includes(k)||(typeof T.sq[k]==="string"&&typeof o[k]==="string")||(Array.isArray(T.sq[k])&&isTxt(o[k])&&o[k].length===T.sq[k].length))&&o[k]!==""&&o[k]!=null)T[l][k]=o[k]});
   }catch(err){console.warn("cfg",err)}
 })();
 let STK=(()=>{let s={};try{s=JSON.parse(localStorage.getItem("urime:stock")||"{}")||{}}catch(e){}return {tray:{...STOCK_DEF.tray,...(s.tray||{})},item:{...STOCK_DEF.item,...(s.item||{})},prod:{...STOCK_DEF.prod,...(s.prod||{})}}})();
@@ -1783,28 +1795,44 @@ function pieces(kind,b,seed){
   return out.join("");
 }
 let uid=0;
+const mixHex=(h,t,f)=>{const n=x=>parseInt(x,16),a=String(h).replace("#",""),q=a.length===3?a.split("").map(x=>x+x).join(""):a.padEnd(6,"0");
+  return "#"+[0,2,4].map(i=>Math.round(n(q.substr(i,2))+(t-n(q.substr(i,2)))*f).toString(16).padStart(2,"0")).join("")};
 function traySVG(c,o){
-  o=o||{};const g=geom(c.tray),id="t"+(++uid),rib=RIB[c.rib]||RIB.bordo,sel=o.sel;
-  const tag=c.tag||"",fs=Math.max(11,Math.min(20,230/Math.max(6,tag.length)));
-  let base="";
-  if(g.shape==="rect"){base=`<rect x="28" y="114" width="344" height="282" rx="16" fill="url(#${id}g)"/><rect x="36" y="122" width="328" height="266" rx="11" fill="#f3e9d6"/>
-    <path d="M40 404c4-10 16-12 22-6M360 404c-4-10-16-12-22-6" stroke="#b68a33" stroke-width="5" fill="none" stroke-linecap="round"/>`}
-  else{base=`<circle cx="${g.cx}" cy="${g.cy}" r="${g.R}" fill="url(#${id}c)" stroke="#c9d3da" stroke-width="2"/><circle cx="${g.cx}" cy="${g.cy}" r="${g.R-9}" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 5" opacity=".9"/><circle cx="${g.cx}" cy="${g.cy}" r="${g.R-14}" fill="#f6f1e8"/>`}
-  const slots=g.s.map((s,i)=>{const k=c.slots[i];
-    const fill=k?`<g clip-path="url(#${id}k${i})">${pieces(k,s.b,(i+1)*977+IK.indexOf(k)*131)}</g>`:`<text x="${s.c[0].toFixed(0)}" y="${(s.c[1]+7).toFixed(0)}" text-anchor="middle" font-size="22" fill="#b9a98f">+</text>`;
-    const tap=o.interactive?` data-slot="${i}" class="slotp" role="presentation"`:"";
-    return `<g${tap}${o.anim?` class="sl" style="--i:${i}"`:""}><path d="${s.d}" fill="${k?"#efe3cc":"#f8f2e7"}" stroke="#d9c7a3"/>${fill}${sel===i?`<path d="${s.d}" fill="none" stroke="#6e1a2a" stroke-width="3.5" stroke-dasharray="7 5"/>`:""}</g>`}).join("");
+  o=o||{};const g=geom(c.tray),id="t"+(++uid),rib=RIB[c.rib]||RIB.bordo,sel=o.sel,rL=mixHex(rib,255,.28),rD=mixHex(rib,0,.32);
+  const tag=c.tag||"",fs=Math.max(11,Math.min(20,230/Math.max(6,tag.length))),tw=Math.max(96,Math.min(140,tag.length*8+30));
+  let base;
+  if(g.shape==="rect"){base=`<rect x="34" y="128" width="332" height="282" rx="18" fill="#3a2410" opacity=".22" filter="url(#${id}b)"/>
+    <path d="M28 214q-20 0-20 20v52q0 20 20 20M372 214q20 0 20 20v52q0 20-20 20" fill="none" stroke="url(#${id}g)" stroke-width="9" stroke-linecap="round"/>
+    <rect x="26" y="112" width="348" height="286" rx="18" fill="url(#${id}g)"/>
+    <rect x="27.5" y="113.5" width="345" height="283" rx="16.5" fill="none" stroke="#fff6d8" stroke-opacity=".7" stroke-width="1.5"/>
+    <rect x="37" y="123" width="326" height="264" rx="10" fill="url(#${id}w)" stroke="#8a6424" stroke-opacity=".45"/>`}
+  else{base=`<ellipse cx="${g.cx}" cy="${g.cy+g.R*.1}" rx="${g.R*.98}" ry="${g.R*.96}" fill="#1f3340" opacity=".16" filter="url(#${id}b)"/>
+    <circle cx="${g.cx}" cy="${g.cy}" r="${g.R}" fill="url(#${id}c)" stroke="#c4d0d8" stroke-width="1.5"/>
+    <circle cx="${g.cx}" cy="${g.cy}" r="${g.R-6}" fill="none" stroke="#ffffff" stroke-width="7" stroke-dasharray="1.6 5.4" opacity=".95"/>
+    <path d="M${g.cx-g.R*.78} ${g.cy-g.R*.42}A${g.R-4} ${g.R-4} 0 0 1 ${g.cx-g.R*.2} ${g.cy-g.R*.95}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+    <circle cx="${g.cx}" cy="${g.cy}" r="${g.R-13}" fill="url(#${id}w)" stroke="#b8c6cf" stroke-opacity=".7"/>`}
+  const wells=g.s.map((s,i)=>{const k=c.slots[i],tap=o.interactive?` data-slot="${i}" class="slotp" role="presentation"`:"";
+    return `<g${tap}${o.anim?` class="sl" style="--i:${i}"`:""}><path d="${s.d}" fill="${k?"#eee8df":"#f5f2ee"}" stroke="#ddd3c4"/>${k?"":`<g transform="translate(${s.c[0].toFixed(0)} ${s.c[1].toFixed(0)})" stroke="#b7a58a" stroke-width="1.6" stroke-linecap="round" fill="none"><circle r="11" stroke-opacity=".45" stroke-dasharray="2.5 3"/><path d="M-4.5 0h9M0-4.5v9"/></g>`}</g>`}).join("");
+  const fills=g.s.map((s,i)=>{const k=c.slots[i];return `<g clip-path="url(#${id}k${i})" pointer-events="none"${o.anim?` class="sl" style="--i:${i}"`:""}>${k?`<g filter="url(#${id}d)">${pieces(k,s.b,(i+1)*977+IK.indexOf(k)*131)}</g>`:""}<path d="${s.d}" transform="translate(0 2.5)" fill="none" stroke="#3a2a10" stroke-opacity=".13" stroke-width="5"/></g>`}).join("");
+  const ring=sel!=null&&g.s[sel]?`<path d="${g.s[sel].d}" fill="none" stroke="#6e1a2a" stroke-width="3.5" stroke-dasharray="7 5" pointer-events="none"/>`:"";
   const clips=g.s.map((s,i)=>`<clipPath id="${id}k${i}"><path d="${s.d}"/></clipPath>`).join("");
-  const fl=c.fl?`<g stroke="#7a8c4e" stroke-width="1.3" fill="none">${[[-30,-62],[-14,-74],[4,-80],[20,-70],[34,-58],[-22,-46],[26,-44],[-4,-60],[12,-52]].map(([dx,dy])=>`<path d="M200 98 Q${200+dx*.4} ${98+dy*.5} ${200+dx} ${98+dy}"/>`).join("")}</g><g fill="#fffaf0" stroke="#e8dcc4" stroke-width=".6">${[[-30,-62],[-14,-74],[4,-80],[20,-70],[34,-58],[-22,-46],[26,-44],[-4,-60],[12,-52],[-36,-50],[38,-72],[-8,-84]].map(([dx,dy],j)=>`<circle cx="${200+dx}" cy="${98+dy}" r="${j%3?3.2:4}"/>`).join("")}</g>`:"";
-  const bow=`<path d="M200 100C168 66 120 70 126 100C132 128 172 116 200 100Z" fill="${rib}"/><path d="M200 100C232 66 280 70 274 100C268 128 228 116 200 100Z" fill="${rib}"/>
-    <path d="M196 104L168 166L182 160L190 176L200 108Z" fill="${rib}"/><path d="M204 104L232 166L218 160L210 176L200 108Z" fill="${rib}"/>
-    <path d="M200 100C174 78 140 80 140 98" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>
-    <rect x="191" y="91" width="18" height="18" rx="5" fill="#c9a24a"/>`;
-  const tg=tag?`<path d="M206 104Q228 104 246 112" stroke="#b68a33" stroke-width="1.2" fill="none"/><g transform="rotate(7 288 128)"><rect x="240" y="104" width="${Math.max(96,Math.min(140,tag.length*8+30))}" height="50" rx="10" fill="#fbf4e6" stroke="#c9a24a" stroke-width="1.5"/><text x="${240+Math.max(96,Math.min(140,tag.length*8+30))/2}" y="135" text-anchor="middle" font-family="'Great Vibes','Brush Script MT',cursive" font-size="${fs.toFixed(0)}" fill="#7d5d1d">${esc(tag)}</text></g>`:"";
+  const FL=[[-30,-62],[-14,-74],[4,-80],[20,-70],[34,-58],[-22,-46],[26,-44],[-4,-60],[12,-52]];
+  const fl=c.fl?`<g stroke="#6f8446" stroke-width="1.3" fill="none">${FL.map(([dx,dy])=>`<path d="M200 98 Q${200+dx*.4} ${98+dy*.5} ${200+dx} ${98+dy}"/>`).join("")}</g><g fill="#ffffff" stroke="#e2d9c8" stroke-width=".6">${[...FL,[-36,-50],[38,-72],[-8,-84]].map(([dx,dy],j)=>`<circle cx="${200+dx}" cy="${98+dy}" r="${j%3?3.2:4}"/>`).join("")}</g>`:"";
+  const bow=`<g transform="translate(200 102) scale(.9)" filter="url(#${id}d)">
+    <path d="M-4 4L-30 64l13-5 8 15L4 6z" fill="${rD}"/><path d="M4 4L30 64l-13-5-8 15L-4 6z" fill="url(#${id}r)"/>
+    <path d="M0 0C-30-36-80-30-74 0C-68 28-28 16 0 0Z" fill="url(#${id}r)"/><path d="M0 0C30-36 80-30 74 0C68 28 28 16 0 0Z" fill="url(#${id}r)"/>
+    <path d="M-8 2C-26-10-44-12-52-4M8 2C26-10 44-12 52-4" stroke="${rD}" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M-6-4C-24-24-52-26-60-12" stroke="#fff" stroke-opacity=".28" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="-10" y="-10" width="20" height="20" rx="6" fill="url(#${id}r)" stroke="${rD}" stroke-opacity=".5"/></g>`;
+  const tg=tag?`<path d="M206 104Q228 104 246 112" stroke="#a7802f" stroke-width="1.2" fill="none"/><g transform="rotate(7 288 128)" filter="url(#${id}d)"><rect x="240" y="104" width="${tw}" height="50" rx="10" fill="#ffffff" stroke="#c9a24a" stroke-width="1.5"/><rect x="244" y="108" width="${tw-8}" height="42" rx="7" fill="none" stroke="#c9a24a" stroke-opacity=".4"/><text x="${240+tw/2}" y="135" text-anchor="middle" font-family="'Great Vibes','Brush Script MT',cursive" font-size="${fs.toFixed(0)}" fill="#7d5d1d">${esc(tag)}</text></g>`:"";
   return `<svg viewBox="0 0 400 420" ${o.cls?`class="${o.cls}"`:""} ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true" focusable="false"'} xmlns="http://www.w3.org/2000/svg">
-   <defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d58b"/><stop offset=".45" stop-color="#c79a3c"/><stop offset=".7" stop-color="#e9c873"/><stop offset="1" stop-color="#a97c2b"/></linearGradient>
-   <radialGradient id="${id}c" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3eaee"/></radialGradient>${clips}</defs>
-   ${base}${slots}${g.shape==="rect"?`<path d="M60 140 L150 120 L80 380 L40 370Z" fill="#fff" opacity=".07"/>`:""}${o.bare?"":`<g class="bw">${fl}${bow}${tg}</g>`}</svg>`;
+   <defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9a"/><stop offset=".38" stop-color="#c99b3d"/><stop offset=".62" stop-color="#ecd087"/><stop offset="1" stop-color="#9b7027"/></linearGradient>
+   <radialGradient id="${id}c" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef3f6"/><stop offset="1" stop-color="#d6e0e6"/></radialGradient>
+   <radialGradient id="${id}w" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1ede8"/></radialGradient>
+   <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${rL}"/><stop offset=".55" stop-color="${rib}"/><stop offset="1" stop-color="${rD}"/></linearGradient>
+   <filter id="${id}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+   <filter id="${id}d" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#2a1708" flood-opacity=".28"/></filter>${clips}</defs>
+   ${base}${wells}${fills}${ring}${o.bare?"":`<g class="bw">${fl}${bow}${tg}</g>`}</svg>`;
 }
 
 /* ================= İkonlar ================= */
@@ -2006,8 +2034,17 @@ function megaHTML(d){const cs=deptCats(d);
   const feat=top.map(p=>`<a class="mg-t" href="#${p.id}"><span class="mg-a">${prodArt(p)}</span><span><b>${esc(pnm(p))}</b><small>${eur(p.price)}</small></span></a>`).join("");
   return `<div class="mega"><div class="mega-in"><div class="mg-g">${make}${tiles}</div>${feat?`<p class="mg-h">${t("bestT")}</p><div class="mg-g">${feat}</div>`:""}<a class="mg-all" href="#d-${d.id}">${t("seeAll")} · ${esc(deptLabel(d))} ${iArrow}</a></div></div>`}
 function navHTML(cur){const dc=cur.startsWith("d-")?cur.slice(2):deptOf(cur);
-  return `<a class="mkl" href="#b-new"${cur==="make"?' aria-current="page"':""}>${iPlus}${t("heroB")}</a><a class="mkl" href="#bag"${cur==="bag"?' aria-current="page"':""}>${ibag(16)}${t("bagB")}</a><span class="nsep" aria-hidden="true"></span>`+
-   DEPTS.filter(d=>deptCats(d).length||d.id==="gift").map(d=>`<div class="dd"><a class="ddt" href="#d-${d.id}"${dc===d.id?' aria-current="page"':""}>${esc(deptLabel(d))}<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>${megaHTML(d)}</div>`).join("");
+  const R={make:it=>`<a class="mkl" href="#b-new"${cur==="make"?' aria-current="page"':""}>${iPlus}${layName(it,t("heroB"))}</a>`,
+    bag:it=>`<a class="mkl" href="#bag"${cur==="bag"?' aria-current="page"':""}>${ibag(16)}${layName(it,t("bagB"))}</a>`};
+  let h="",sep=false;
+  layOn("nav").forEach(it=>{
+    if(R[it.id]){h+=R[it.id](it);return}
+    if(!sep&&(h)){h+=`<span class="nsep" aria-hidden="true"></span>`;sep=true}
+    if(it.id.startsWith("dept:")){const d=deptById(it.id.slice(5));if(!d||!(deptCats(d).length||d.id==="gift"))return;
+      h+=`<div class="dd"><a class="ddt" href="#d-${d.id}"${dc===d.id?' aria-current="page"':""}>${layName(it,esc(deptLabel(d)))}<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>${megaHTML(d)}</div>`;return}
+    if(it.id.startsWith("x-")){const hr=safeHref(it.href);h+=`<a href="${esc(hr)}"${extA(hr)}>${layName(it,"Link")}</a>`}
+  });
+  return h;
 }
 let CUR="";window.openSheet=m=>catSheet(CUR,m);
 function catSheet(cur,mode){
@@ -2077,32 +2114,33 @@ function vHome(){
   const shelf=["kafe","caj","erza","bimet","frutat","embelsira","kutite"].filter(c=>OCC.includes(c)&&occCount(c));
   const best=PROD.filter(p=>prodVisible(p)&&["kafe","caj","erza","bimet","frutat"].includes(p.cat)).sort((a,b)=>prodInStock(b)-prodInStock(a)||(b.pop||0)-(a.pop||0)).slice(0,8);
   const occs=deptCats(deptById("occ"));
-  return `<div class="view home">
-  <section class="hx" aria-labelledby="h-hero"><div class="hx-in">
+  const SEC={
+    hero:()=>`  <section class="hx" aria-labelledby="h-hero"><div class="hx-in">
     <div class="hx-copy"><h1 id="h-hero">${t("heroT")}</h1><p>${t("heroS")}</p></div>
     <div class="hx-stage">${hxStage()}</div>
     <div class="hx-cta"><a class="btn hx-p" href="#b-new">${iPlus}${t("heroB")}</a><a class="btn hx-p hx-p2" href="#bag">${ibag(18)}${t("bagB")}</a><a class="btn hx-g" href="#d-kafe">${t("dept").kafe}</a></div>
     <ul class="hx-trust" aria-label="${esc(t("iDelT"))}">
       <li>${iBolt}<span><b>${t("tr1")}</b>${t("tr1s")}</span></li><li>${iCash}<span><b>${t("tr2")}</b>${t("tr2s")}</span></li>
       <li>${iGift}<span><b>${t("tr3")}</b>${t("tr3s")}</span></li><li>${iHand}<span><b>${t("tr4")}</b>${t("tr4s")}</span></li></ul>
-  </div></section>
-  <section aria-labelledby="h-make"><div class="sh"><h2 id="h-make">${t("createT")}</h2></div>
+  </div></section>`,
+    make:()=>`  <section aria-labelledby="h-make"><div class="sh"><h2 id="h-make">${t("createT")}</h2></div>
     <div class="doors">
       <a class="door" href="#b-new"><span class="door-art">${traySVG(sFill,{label:""})}</span><span class="door-tx"><b>${t("heroB")}</b><span>${t("trayCardS")}</span>${trP.length?`<small>${t("fromT",{p:eur(Math.min(...trP))})}</small>`:""}</span><span class="door-go" aria-hidden="true">${iArrow}</span></a>
       <a class="door door-b" href="#bag"><span class="door-art">${bagSVG(sampleBag)}</span><span class="door-tx"><b>${t("bagB")}</b><span>${t("bagCardS")}</span>${bagMin?`<small>${t("fromB",{p:eur(bagMin)})}</small>`:""}</span><span class="door-go" aria-hidden="true">${iArrow}</span></a>
-    </div></section>
-  ${shelf.length?`<section aria-labelledby="h-dept"><div class="sh"><div><h2 id="h-dept">${t("deptT")}</h2><p class="cnt">${t("deptS")}</p></div><a href="#shop">${t("seeAll")} →</a></div>
-    <div class="shelf">${shelf.map((c,k)=>{const n=occCount(c);return `<a class="sh-t${k===0?" big":""}" href="#c-${c}" style="--tone:var(--tone-${k%4})"><span class="sh-art">${occArt(c)}</span><span class="sh-tx"><b>${L().cOcc[c]}</b><small>${occN(c)}</small></span></a>`}).join("")}</div></section>`:""}
-  ${best.length?`<section aria-labelledby="h-best"><div class="sh"><div><h2 id="h-best">${t("bestT")}</h2><p class="cnt">${t("bestS")}</p></div><a href="#d-kafe">${t("seeAll")} →</a></div><div class="grid">${best.map(pcard).join("")}</div></section>`:""}
-  ${ready.length?`<section aria-labelledby="h-ready"><div class="sh"><div><h2 id="h-ready">${t("readyT")}</h2><p class="cnt">${t("readyS")}</p></div><a href="#d-occ">${t("seeAll")} →</a></div><div class="grid">${ready.map(card).join("")}</div></section>`:""}
-  ${occs.length?`<section aria-labelledby="h-occ"><div class="sh"><h2 id="h-occ">${t("occT")}</h2><a href="#d-occ">${t("seeAll")} →</a></div>
-    <div class="ob">${occs.map((o,k)=>`<a class="ob-t${k===0?" big":""}" href="#c-${o}" style="--tone:var(--tone-${k%4})"><span class="ob-art">${occArt(o)}</span><span class="ob-tx"><b>${L().cOcc[o]}</b><small>${occCount(o)===1?t("giftN"):t("giftsN",{n:occCount(o)})}</small></span><span class="ob-ar" aria-hidden="true">${iArrow}</span></a>`).join("")}</div></section>`:""}
-  <section class="hw" aria-labelledby="h-how"><div class="sh"><h2 id="h-how">${t("howT")}</h2></div>
-    <ol>${L().how.map(([a,b],k)=>`<li><span class="hw-art">${k===0?traySVG({...sFill,slots:sFill.slots.map(()=>null)},{bare:1}):k===1?traySVG(sFill,{bare:1}):traySVG(sFill,{})}</span><span class="hw-n">${k+1}</span><b>${a}</b><span>${b}</span></li>`).join("")}</ol></section>
-  ${BRAND.soonFlowers?`<section class="soon" aria-labelledby="h-soon"><div><h2 id="h-soon">${t("soonT")}</h2><p>${t("soonS")}</p></div>
-    <ul><li>${iFlower}${t("flowersCat")}<span class="pill">${t("soon")}</span></li><li>${iShirt}${t("giftsCat")}<span class="pill">${t("soon")}</span></li></ul></section>`:""}
-  <section class="end" aria-labelledby="h-end"><div class="end-tx"><h2 id="h-end">${t("endT")}</h2><p>${t("endS")}</p><div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#bag">${t("bagB")}</a></div></div><span class="end-art">${bagSVG(sampleBag)}</span></section>
-  </div>`;
+    </div></section>`,
+    dept:()=>`  ${shelf.length?`<section aria-labelledby="h-dept"><div class="sh"><div><h2 id="h-dept">${t("deptT")}</h2><p class="cnt">${t("deptS")}</p></div><a href="#shop">${t("seeAll")} →</a></div>
+    <div class="shelf">${shelf.map((c,k)=>{const n=occCount(c);return `<a class="sh-t${k===0?" big":""}" href="#c-${c}" style="--tone:var(--tone-${k%4})"><span class="sh-art">${occArt(c)}</span><span class="sh-tx"><b>${L().cOcc[c]}</b><small>${occN(c)}</small></span></a>`}).join("")}</div></section>`:""}`,
+    best:()=>`  ${best.length?`<section aria-labelledby="h-best"><div class="sh"><div><h2 id="h-best">${t("bestT")}</h2><p class="cnt">${t("bestS")}</p></div><a href="#d-kafe">${t("seeAll")} →</a></div><div class="grid">${best.map(pcard).join("")}</div></section>`:""}`,
+    ready:()=>`  ${ready.length?`<section aria-labelledby="h-ready"><div class="sh"><div><h2 id="h-ready">${t("readyT")}</h2><p class="cnt">${t("readyS")}</p></div><a href="#d-occ">${t("seeAll")} →</a></div><div class="grid">${ready.map(card).join("")}</div></section>`:""}`,
+    occ:()=>`  ${occs.length?`<section aria-labelledby="h-occ"><div class="sh"><h2 id="h-occ">${t("occT")}</h2><a href="#d-occ">${t("seeAll")} →</a></div>
+    <div class="ob">${occs.map((o,k)=>`<a class="ob-t${k===0?" big":""}" href="#c-${o}" style="--tone:var(--tone-${k%4})"><span class="ob-art">${occArt(o)}</span><span class="ob-tx"><b>${L().cOcc[o]}</b><small>${occCount(o)===1?t("giftN"):t("giftsN",{n:occCount(o)})}</small></span><span class="ob-ar" aria-hidden="true">${iArrow}</span></a>`).join("")}</div></section>`:""}`,
+    how:()=>`  <section class="hw" aria-labelledby="h-how"><div class="sh"><h2 id="h-how">${t("howT")}</h2></div>
+    <ol>${L().how.map(([a,b],k)=>`<li><span class="hw-art">${k===0?traySVG({...sFill,slots:sFill.slots.map(()=>null)},{bare:1}):k===1?traySVG(sFill,{bare:1}):traySVG(sFill,{})}</span><span class="hw-n">${k+1}</span><b>${a}</b><span>${b}</span></li>`).join("")}</ol></section>`,
+    soon:()=>`  ${BRAND.soonFlowers?`<section class="soon" aria-labelledby="h-soon"><div><h2 id="h-soon">${t("soonT")}</h2><p>${t("soonS")}</p></div>
+    <ul><li>${iFlower}${t("flowersCat")}<span class="pill">${t("soon")}</span></li><li>${iShirt}${t("giftsCat")}<span class="pill">${t("soon")}</span></li></ul></section>`:""}`,
+    end:()=>`  <section class="end" aria-labelledby="h-end"><div class="end-tx"><h2 id="h-end">${t("endT")}</h2><p>${t("endS")}</p><div class="hbtns"><a class="btn p" href="#b-new">${t("heroB")}</a><a class="btn g" href="#bag">${t("bagB")}</a></div></div><span class="end-art">${bagSVG(sampleBag)}</span></section>`
+  };
+  return `<div class="view home">${layOn("home").map(x=>SEC[x.id]?SEC[x.id]():"").join("")}</div>`;
 }
 const nrm=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ı/g,"i").replace(/đ/g,"dj");
 function vList(occ,dept){
@@ -2812,7 +2850,7 @@ const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.
 const occCount=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
 const setHH=()=>{const h=document.querySelector("header.top");if(h){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");const lo=h.querySelector(".logo");if(lo){const keep=lo.getBoundingClientRect().bottom-h.getBoundingClientRect().top+8;document.documentElement.style.setProperty("--hmin",Math.max(0,h.offsetHeight-keep)+"px")}}};
 {let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(!matchMedia("(max-width:640px)").matches||document.activeElement===qIn){document.body.classList.remove("hdr-min");ly=y;return}if(y>ly+6&&y>160)document.body.classList.add("hdr-min");else if(y<ly-6||y<90)document.body.classList.remove("hdr-min");ly=y},{passive:true})}addEventListener("resize",setHH);
-function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · Prishtinë, Kosovë`}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
+function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · ${t("fLoc")}`}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
   document.documentElement.lang=S.lang==="sr"?"sr-Latn":S.lang;
   document.getElementById("stripTxt").innerHTML=t("strip");
   qIn.placeholder=t("search");document.getElementById("qLabel").textContent=t("search");
@@ -2829,10 +2867,12 @@ function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(f
   updCount();
   const L_=L();
   document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(30)}<span class="wm">${wmHTML(BRAND.name)}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
-   <nav aria-labelledby="fh5"><h2 id="fh5">${t("tabShop")}</h2><ul><li><a href="#b-new">${t("heroB")}</a></li><li><a href="#bag">${t("bagB")}</a></li>${DEPTS.filter(d=>deptCats(d).length).map(d=>`<li><a href="#d-${d.id}">${esc(deptLabel(d))}</a></li>`).join("")}</ul></nav>
-   <nav aria-labelledby="fh2"><h2 id="fh2">${t("f2")}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li><li><a href="#oneri">${t("sugLink")}</a></li></ul></nav>
-   <nav aria-labelledby="fh3"><h2 id="fh3">${t("f3")}</h2><ul>${L_.fc.map((x,i)=>`<li><a href="${["#help","#terms","#privacy"][i]||"#help"}">${x}</a></li>`).join("")}</ul></nav>
-   <div><h2>${t("f4")}</h2><ul><li>${esc(BRAND.phone)}</li><li>${esc(BRAND.email)}</li><li>${esc(BRAND.hours)}</li></ul></div>`;
+${(()=>{const xl=(LAYOUT&&Array.isArray(LAYOUT.footLinks)?LAYOUT.footLinks:[]).filter(x=>x&&x.on!==false);
+   const C={shop:it=>`<nav aria-labelledby="fh5"><h2 id="fh5">${layName(it,t("tabShop"))}</h2><ul>${layOn("nav").map(n=>n.id==="make"?`<li><a href="#b-new">${layName(n,t("heroB"))}</a></li>`:n.id==="bag"?`<li><a href="#bag">${layName(n,t("bagB"))}</a></li>`:n.id.startsWith("dept:")&&deptById(n.id.slice(5))&&deptCats(deptById(n.id.slice(5))).length?`<li><a href="#d-${n.id.slice(5)}">${layName(n,esc(deptLabel(deptById(n.id.slice(5)))))}</a></li>`:"").join("")}</ul></nav>`,
+    help:it=>`<nav aria-labelledby="fh2"><h2 id="fh2">${layName(it,t("f2"))}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li><li><a href="#oneri">${t("sugLink")}</a></li></ul></nav>`,
+    company:it=>`<nav aria-labelledby="fh3"><h2 id="fh3">${layName(it,t("f3"))}</h2><ul>${L_.fc.map((x,i)=>`<li><a href="${["#help","#terms","#privacy"][i]||"#help"}">${x}</a></li>`).join("")}${xl.map(x=>{const hr=safeHref(x.href);return `<li><a href="${esc(hr)}"${extA(hr)}>${layName(x,"Link")}</a></li>`}).join("")}</ul></nav>`,
+    contact:it=>`<div><h2>${layName(it,t("f4"))}</h2><ul><li>${esc(BRAND.phone)}</li><li>${esc(BRAND.email)}</li><li>${esc(BRAND.hours)}</li></ul></div>`};
+   return layOn("foot").map(it=>C[it.id]?C[it.id](it):"").join("")})()}`;
   applyBrand();
 }
 function updCount(){const n=count();document.getElementById("cartN").textContent=n;document.getElementById("cartBtn").setAttribute("aria-label",tn("cartA",n));const tb=document.getElementById("tabN");if(tb){tb.textContent=n;tb.hidden=!n}}
