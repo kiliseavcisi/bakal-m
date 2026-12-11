@@ -339,6 +339,20 @@ geri testinde denendi (bot filtreleri açık, coin başına 24 saatte tek işlem
 | Kutu = 4 mumun tamamı (iğneler dahil) | 387 işlem +0.275R, 106.4R | bizimki kaldı (iğne → dürbün çizgisi) |
 | ChoCh pivotu 5/5 (TradingView BoS/ChoCh ayarı) | 186 işlem +0.143R | 2/2 kaldı (3/3: +0.291R) |
 | Sadece dürbün (at nalı yok) | 303 işlem +0.351R, 106.4R, PF 1.72; at nalı tek başına 26 işlem +0.056R | `MUSTAFA_FORMASYON=durbun` seçenek |
+
+**Test ve onay tarifi (1h dürbün → 5m ChoCh, test = ortadaki mumun gövdesine giriş, BoS/ChoCh göstergesi 5/5 pivot),
+aynı test, bot filtreleri açık:**
+
+| Varyant (1h kutular) | İşlem | Ort. R | Toplam R | PF |
+|---|---|---|---|---|
+| Bot şu an: kenara dokunuş, 15m onay, 2/2 pivot | 90 | +0.382 | 34.4 | 1.73 |
+| Tarif birebir: işlem renginde orta mum gövdesi, 5m onay, 5/5 pivot | 143 | +0.208 | 29.7 | 1.41 |
+| Tarif, orta mumlardan herhangi biri, 5m, 5/5 | 175 | +0.232 | 40.5 | 1.45 |
+| 5m onay, kenar, 2/2 | 310 | +0.271 | 84.1 | 1.59 |
+| İşlem renginde orta mum, 15m onay, 2/2 | 64 | +0.513 | 32.8 | 2.04 |
+| Tüm sistemde orta mum testi (30m–1d) | 195 | +0.265 | 51.6 | 1.53 (bot: 272 işlem +0.361R, 98.3R) |
+
+Filtresiz hepsi eksi (−0.04..−0.09R). Tarifin kendisi filtrelerle artı, ama botun mevcut ayarları daha iyi; değişiklik yapılmadı.
 | Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
 | Fiyat kutunun derinine girsin | tutarsız | eklenmedi |
 | BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |
