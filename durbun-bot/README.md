@@ -314,6 +314,22 @@ tekrarı (146 coin, BTC+coin): denge şartı yok 89 işlem +14.6R; > 0 ise 44 i�
 | Tek başına fib 0.5–0.75 kutusu (kutu/kırılım olmadan) | rastgele girişten farksız | eklenmedi |
 | Hafta sonu işlem yok | tersi: hafta sonu daha iyi | eklenmedi |
 | Stop %2'den genişse girme | fark yok | eklenmedi |
+
+**KutuBot ile karşılaştırma (2026-12-11):** iki botun her parçası tek tek değiştirilerek 40 coin, 5m veri 2025–2026
+geri testinde denendi (bot filtreleri açık, coin başına 24 saatte tek işlem; temel: 296 işlem, +0.267R, toplam 78.9R, PF 1.54):
+
+| Parça | KutuBot'unki ile | Bota |
+|---|---|---|
+| Formasyon (dürbün/at nalı tespiti) | +0.145R | bizimki kaldı |
+| Kutu sınırları | +0.168R | bizimki kaldı |
+| Bölgeye dokunma (kenar yerine orta) | +0.183R | bizimki kaldı |
+| Giriş yeri (fib bacağı) | +0.264R (aynı) | bizimki kaldı |
+| Stop | +0.141R | bizimki kaldı |
+| Çıkış (KutuBot TP) | +0.228R | bizimki kaldı (iz) |
+| Kutu → onay zaman dilimi eşlemesi | +0.044R | bizimki kaldı |
+| Kırılım için bekleme süresi 24 → 96 saat | **+0.361R, toplam 98.3R, PF 1.78, 8 çeyreğin 7'si artı** | `MUSTAFA_TETIK_SAAT=96` (varsayılan) |
+| 30m tek kutular | 153 işlem +0.40R | `MUSTAFA_TEK_TFS` içinde (varsayılan) |
+| Tamamen KutuBot | −0.036R | — |
 | Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
 | Fiyat kutunun derinine girsin | tutarsız | eklenmedi |
 | BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |

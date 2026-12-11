@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-08 · Mehmet modeli (swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-11 · Mehmet modeli (swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -154,6 +154,7 @@ class Cfg:
         self.mus_giris = "aralik"
         self.mus_tek = False
         self.mus_tek_tfs: list = []
+        self.mus_tetik_saat = 96
         self.mus_btc_long = False
         self.mus_trend = False
         self.mus_denge, self.mus_denge_ters = None, 0.0
@@ -358,7 +359,13 @@ class Cfg:
             self.p.mus_fib_stop = float(os.getenv("MUSTAFA_FIB_STOP", "0"))
             # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
             self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
-            self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "1h,2h,4h,6h,12h,1d")
+            # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
+            # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
+            self.mus_tek_tfs = csv("MUSTAFA_TEK_TFS", "30m,1h,2h,4h,6h,12h,1d")
+            # kırılım (ChoCh) bölgeye dokunuştan sonra en fazla kaç saat beklenir. Eskiden 96 confirme mumu
+            # (15m'de 24 saat). Aynı test: 24 saat +0.267R / 78.9R, 48 saat +0.298R, 72 saat +0.346R,
+            # 96 saat +0.361R / 98.3R (iki yılda da daha iyi), 168 saat +0.368R, sınırsız +0.348R.
+            self.mus_tetik_saat = float(os.getenv("MUSTAFA_TETIK_SAAT", "96"))
             if self.mus_giris in ("kenar", "ic", "ic2") and os.getenv("MUSTAFA_ML_KENAR", "0") != "1":
                 self.mus_ml = False
             # confirme zaman dilimi: orantili = çiftteki büyük formasyona göre (30m..4h -> 15m, 6h/12h/1d -> 1h,
@@ -1348,7 +1355,8 @@ class Live:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height, line=s.line)
             if p.model == "cakisma":
-                s = cakisma_entry(base, m, p, dokunus_ms=192 * ltf_ms, giris=cfg.mus_giris)
+                s = cakisma_entry(base, m, p, dokunus_ms=192 * ltf_ms, giris=cfg.mus_giris,
+                                  tetik_mum=max(4, int(cfg.mus_tetik_saat * 3_600_000 // ltf_ms)))
                 if s.stage == CHOCH_BEKLENIYOR and "plan" not in rec["notified"]:
                     rec["notified"].append("plan")
                     if cfg.notify_plan:
