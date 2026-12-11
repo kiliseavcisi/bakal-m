@@ -1910,7 +1910,7 @@ function pcard(p){
 /* ================= Reyonlar ve hediye çantası ================= */
 const DEPTS=[{id:"gift",cats:["kutite"]},{id:"sweet",cats:["embelsira","frutat"]},{id:"kafe",cats:["kafe","caj"]},{id:"aktar",cats:["erza","bimet"]},{id:"occ",cats:null}];
 const deptById=id=>DEPTS.find(d=>d.id===id);
-const deptCats=d=>d?(d.cats?d.cats.filter(c=>OCC.includes(c)):OCC.filter(c=>!DEPTS.some(x=>x.cats&&x.cats.includes(c)))):[];
+const deptCats=d=>d?(d.cats?d.cats.filter(c=>OCC.includes(c)).sort((a,b)=>OCC.indexOf(a)-OCC.indexOf(b)):OCC.filter(c=>!DEPTS.some(x=>x.cats&&x.cats.includes(c)))):[];
 const deptOf=c=>(DEPTS.find(d=>deptCats(d).includes(c))||{}).id||"";
 const occN=c=>{const n=occCount(c),pr=!TPL.some(x=>x.occ===c&&tplVisible(x));return pr?tn("resultsP",n):n===1?t("giftN"):t("giftsN",{n})};
 const cap1=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
@@ -2111,7 +2111,7 @@ function vHome(){
   const sFill=TPL[0]?TPL[0].cfg:{tray:"rect9",slots:Array(9).fill("rose"),rib:"bordo",fl:true,tag:""};
   const trP=TPL.filter(tplVisible).map(x=>cfgPrice(x.cfg)),bagPool=PROD.filter(bagEligible),bagMin=bagPool.length?BAGS.s.base+Math.min(...bagPool.map(p=>p.price)):0;
   const sampleBag={size:"l",items:["pr-kafe-turke","pr-caj-zi","pr-hurci-sutlu","pr-erz-spec","pr-bim-mjalte","pr-fr-fstek","pr-caj-mali"].filter(id=>bagEligible(prodById(id))),rib:Object.keys(RIB)[0],tag:TAGS[0]||""};
-  const shelf=["kafe","caj","erza","bimet","frutat","embelsira","kutite"].filter(c=>OCC.includes(c)&&occCount(c));
+  const shelf=["kafe","caj","erza","bimet","frutat","embelsira","kutite"].filter(c=>OCC.includes(c)&&occCount(c)).sort((a,b)=>OCC.indexOf(a)-OCC.indexOf(b));
   const best=PROD.filter(p=>prodVisible(p)&&["kafe","caj","erza","bimet","frutat"].includes(p.cat)).sort((a,b)=>prodInStock(b)-prodInStock(a)||(b.pop||0)-(a.pop||0)).slice(0,8);
   const occs=deptCats(deptById("occ"));
   const SEC={

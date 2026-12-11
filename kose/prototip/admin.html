@@ -969,7 +969,7 @@ function render(keep){
 document.addEventListener("dragover",e=>{const z=e.target.closest("[data-drop]");if(!z)return;e.preventDefault();z.classList.add("drag")});
 document.addEventListener("dragleave",e=>{const z=e.target.closest("[data-drop]");if(z&&!z.contains(e.relatedTarget))z.classList.remove("drag")});
 document.addEventListener("drop",e=>{const z=e.target.closest("[data-drop]");if(!z)return;e.preventDefault();z.classList.remove("drag");const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)(z.dataset.drop==="tf"?tfImg:gfImg)(f)});
-window.addEventListener("hashchange",()=>{UI.open=UI.goNo||null;UI.goNo=null;UI.tplEdit=null;UI.gEdit=null;UI.gImg=undefined;UI.tImg=undefined;UI.ordTab="all";render()});
+window.addEventListener("hashchange",()=>{if(location.hash!=="#layout")LY=null;UI.open=UI.goNo||null;UI.goNo=null;UI.tplEdit=null;UI.gEdit=null;UI.gImg=undefined;UI.tImg=undefined;UI.ordTab="all";render()});
 document.getElementById("mnav").addEventListener("change",e=>location.hash="#"+e.target.value);
 window.addEventListener("storage",e=>{if(document.getElementById("app").hidden)return;if(e.key===K("events")){const ev=get("events",[]),last=ev[ev.length-1];if(last){const o=orders().find(x=>x.no===last.no);toast(last.type==="low"?`${tx(NLABEL.low)}: ${last.name} (${last.qty})`:`${tx(NLABEL[last.type])}: ${last.no}${o?" · "+o.name:""}`)}softRender()}else if(e.key===K("stock"))softRender();else if(e.key===K("orders")||e.key===K("user")||e.key===K("suggest"))softRender()});
 
@@ -1439,13 +1439,13 @@ const LY_HOME={hero:["Giriş alanı","Büyük bordo bölüm: başlık, canlı te
 const LY_FOOT={shop:["Kategoriler sütunu","Üst menüdeki sırayı izler"],help:["Yardım sütunu","Nasıl sipariş verilir, teslimat, iade…"],company:["Şirket sütunu","Hakkımızda, koşullar, gizlilik ve ek bağlantılar"],contact:["İletişim sütunu","Telefon, e-posta, saatler (Marka sayfasından)"]};
 Object.assign(SQ,{"Menü ve sayfa düzeni":"Menyja dhe faqja","Üst menü":"Menyja e sipërme","Ana sayfa bölümleri":"Seksionet e faqes kryesore","Alt kısım (footer)":"Fundi i faqes","Ek bağlantılar":"Lidhje shtesë","Sürükleyin ya da tutamağa gelip boşluk tuşuyla kaldırın, oklarla taşıyın.":"Tërhiqe, ose fokusoje dorezën dhe shtyp hapësirën, pastaj lëvize me shigjeta.","Görünür":"I dukshëm","Gizli":"I fshehur","Yukarı taşı":"Lëviz lart","Aşağı taşı":"Lëviz poshtë","Taşı":"Lëviz","Sitedeki adı":"Emri në faqe","boş: varsayılan":"bosh: parazgjedhja","Bağlantı ekle":"Shto lidhje","Bağlantı adı":"Emri i lidhjes","Adres (https://… ya da #sayfa)":"Adresa (https://… ose #faqja)","Sil":"Fshi","Düzeni kaydet":"Ruaj renditjen","Varsayılana döndür":"Kthe parazgjedhjen","Sitede gör":"Shiko në faqe","Menüyü düzenle":"Rregullo menynë","Bitti":"Gati","Sayfaları sürükleyerek sıralayın, gözle gizleyin. Bu ayar yalnızca sizin hesabınızda geçerlidir.":"Rendit faqet duke i tërhequr, fshihi me syrin. Ky cilësim vlen vetëm për llogarinë tënde.","Sıralamayı sıfırla":"Rivendos renditjen","Menü ve düzen kaydedildi":"Menyja dhe renditja u ruajtën","Tutamağı bıraktınız":"U lëshua","Geçerli bir adres girin":"Shkruaj një adresë të vlefshme"});
 const lyMerge=k=>{const def=LY_DEF[k],sv=(CFG.layout&&Array.isArray(CFG.layout[k]))?clone(CFG.layout[k]).filter(x=>x&&x.id):[];const out=sv.filter(x=>def.includes(x.id)||/^x-/.test(x.id));def.forEach(id=>{if(!out.some(x=>x.id===id))out.push({id,on:true})});return out};
-let LY=null;const lyLoad=()=>{LY={nav:lyMerge("nav"),home:lyMerge("home"),foot:lyMerge("foot"),footLinks:clone((CFG.layout&&CFG.layout.footLinks)||[])}};
+let LY=null;const lyLoad=()=>{LY={occ:E.occ().map(o=>({id:o.id,on:o.on!==false,n:o.n})),nav:lyMerge("nav"),home:lyMerge("home"),foot:lyMerge("foot"),footLinks:clone((CFG.layout&&CFG.layout.footLinks)||[])}};
 const gripI=`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg>`;
 const chevI=d=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="${d?"m6 9 6 6 6-6":"m6 15 6-6 6 6"}"/></svg>`;
-function lyRow(list,it,i,n,named){const nm=(list==="nav"?LY_NAME:list==="home"?LY_HOME:LY_FOOT)[it.id]||[it.n&&(it.n.tr||it.n.sq)||"Bağlantı",it.href||""];const l=UI.lang,cust=/^x-/.test(it.id);
+function lyRow(list,it,i,n,named){const nm=list==="occ"?[(it.n&&(it.n.tr||it.n.sq))||it.id,"Raf, açılır menü ve kategori sayfası sırası"]:(list==="nav"?LY_NAME:list==="home"?LY_HOME:LY_FOOT)[it.id]||[it.n&&(it.n.tr||it.n.sq)||"Bağlantı",it.href||""];const l=UI.lang,cust=/^x-/.test(it.id);
   return `<li class="ly-row${it.on===false?" off":""}" data-ly="${list}" data-i="${i}">
     <button type="button" class="ly-grip" data-lygrip aria-label="${tx("Taşı")}: ${esc(tx(nm[0]))}" aria-describedby="ly-hint">${gripI}</button>
-    <span class="ly-tx"><b>${esc(cust?(it.n&&(it.n[l]||it.n.sq||it.n.tr))||"Bağlantı":tx(nm[0]))}</b><small>${esc(cust?it.href||"":tx(nm[1]))}</small></span>
+    <span class="ly-tx"><b${list==="occ"?" data-noi18n":""}>${esc(cust?(it.n&&(it.n[l]||it.n.sq||it.n.tr))||"Bağlantı":list==="occ"?nm[0]:tx(nm[0]))}</b><small>${esc(cust?it.href||"":tx(nm[1]))}</small></span>
     ${named||cust?`<label class="ly-nm"><span class="sr">${tx("Sitedeki adı")} (${tx(LN[l])})</span><input type="text" data-lyname="${list}|${i}" value="${esc((it.n&&it.n[l])||"")}" placeholder="${esc(tx("Sitedeki adı"))} · ${esc(tx("boş: varsayılan"))}"></label>`:""}
     ${cust?`<label class="ly-nm"><span class="sr">${tx("Adres (https://… ya da #sayfa)")}</span><input type="text" data-lyhref="${list}|${i}" value="${esc(it.href||"")}" placeholder="https://"></label>`:""}
     <label class="sw-t"><input type="checkbox" data-lyon="${list}|${i}"${it.on!==false?" checked":""}><span aria-hidden="true"></span><span class="sr">${tx("Görünür")}</span></label>
@@ -1461,6 +1461,7 @@ function vLayout(){if(!LY)lyLoad();const l=UI.lang;
   <div class="cols">
   <section class="card"><h2>Üst menü</h2>${lyList("nav",true)}${lyAdd("nav")}</section>
   <section class="card"><h2>Ana sayfa bölümleri</h2>${lyList("home",false)}</section>
+  <section class="card"><h2>Kategoriler</h2><p class="ly-hint">Kahve, çay, baharat… rafların ve açılır menülerin sırası. Kapattığın kategori sitede görünmez.</p>${lyList("occ",false)}</section>
   <section class="card"><h2>Alt kısım (footer)</h2>${lyList("foot",true)}<h3 class="h3" style="margin-top:8px">Ek bağlantılar</h3>${LY.footLinks.length?lyList("footLinks",true):""}${lyAdd("footLinks")}</section>
   </div>
   <div class="savebar"><button class="btn g" data-act="ly-reset">${tx("Varsayılana döndür")}</button><button class="btn p" data-act="ly-save">${tx("Düzeni kaydet")}</button></div>`}
@@ -1472,7 +1473,7 @@ document.addEventListener("click",e=>{if(page()!=="layout")return;
   const mv=e.target.closest("[data-lymv]");if(mv){const [list,i,d]=mv.dataset.lymv.split("|");const to=+i+ +d;lyMove(list,+i,to);lyRe(`[data-lymv="${list}|${to}|${d}"]:not([disabled])`)||0;return}
   const dl=e.target.closest("[data-lydel]");if(dl){const [list,i]=dl.dataset.lydel.split("|");LY[list].splice(+i,1);lyRe();return}
   const a=e.target.closest("[data-act]");if(!a)return;
-  if(a.dataset.act==="ly-save"){CFG.layout=clone(LY);saveCfg(tx("Menü ve düzen kaydedildi"));return}
+  if(a.dataset.act==="ly-save"){const O=E.occ(),{occ,...lay}=LY;CFG.occ=occ.map(x=>({...(O.find(z=>z.id===x.id)||{id:x.id,n:x.n}),on:x.on!==false}));CFG.layout=clone(lay);saveCfg(tx("Menü ve düzen kaydedildi"));return}
   if(a.dataset.act==="ly-reset"){if(!confirm(tx("Varsayılana döndür")+"?"))return;delete CFG.layout;saveCfg(tx("Varsayılana döndür"));LY=null;render(true)}});
 document.addEventListener("change",e=>{const c=e.target.closest("[data-lyon]");if(!c)return;const [list,i]=c.dataset.lyon.split("|");LY[list][+i].on=c.checked;c.closest(".ly-row").classList.toggle("off",!c.checked)});
 document.addEventListener("input",e=>{const n=e.target.closest("[data-lyname],[data-lyhref]");if(!n)return;const [list,i]=(n.dataset.lyname||n.dataset.lyhref).split("|"),it=LY[list][+i];if(n.dataset.lyhref!=null)it.href=n.value.trim();else{it.n=it.n||{};it.n[UI.lang]=n.value}});
