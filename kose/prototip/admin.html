@@ -835,8 +835,8 @@ function vGoods(){
     <td data-l="Durum" class="g-du">${x.on===false?`<span class="pill cancelled">${tx("Gizli")}</span>`:stPillQ(q)}${x.nw?` <span class="pill shipped">${tx("Yeni")}</span>`:""}</td>
     <td class="wide g-ac"><div class="btns"><button class="btn g sm" data-act="g-edit" data-i="${i}">Düzenle</button><button class="btn d sm" data-act="g-del" data-i="${i}">Sil</button></div></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty"><p>Henüz ürün yok. "+ Yeni ürün" ile ekleyin.</p></div>`}</section>`;
 }
-const FOODC=["kafe","caj","erza","bimet","frutat","embelsira"];
-const noAlg=()=>E.products().filter(p=>p.on!==false&&FOODC.includes(p.cat)&&!Array.isArray(p.al));
+const isFood=c=>{const o=E.occ().find(z=>z.id===c);return ["sweet","kafe","aktar"].includes(o?oDept(o):"")};
+const noAlg=()=>E.products().filter(p=>p.on!==false&&isFood(p.cat)&&!Array.isArray(p.al));
 const ALG=[["nuts","Kuruyemiş"],["milk","Süt"],["gluten","Gluten"],["soy","Soya"],["eggs","Yumurta"],["sesame","Susam"]];
 function goodsForm(x,i,st){
   const O=E.occ(),img=UI.gImg!==undefined?UI.gImg:x.img;
@@ -868,13 +868,17 @@ function vStock(){
   ${sec("prod","Ürünler","Birim: adet")}${sec("tray","Tepsiler","Birim: adet")}${sec("item","Bölme içerikleri","Birim: bölme (1 birim = 1 bölme dolusu)")}
   <div class="savebar"><button class="btn p" data-act="save-stock">Stoğu kaydet</button></div>`;
 }
+const ODEPT=[["gift","Hediyeler"],["sweet","Tatlılar"],["kafe","Kahve ve çay"],["aktar","Baharat ve bitkiler"],["occ","Vesileler"]];
+const ODEF={kutite:"gift",embelsira:"sweet",frutat:"sweet",kafe:"kafe",caj:"kafe",erza:"aktar",bimet:"aktar"};
+const oDept=o=>o.dept||ODEF[o.id]||"occ";
 function vOccasions(){
   const O=E.occ(),b=E.brand();
   const TL=E.tpl(),PL=E.products();
   return `<div class="top"><div><h1>Kategoriler ve menü</h1><p>Üst menüdeki ve ana sayfadaki kategoriler (vesileler dahil). Bir kategoride hem hazır tepsiler hem ürünler olabilir. Sıra, menüdeki sıradır; kapalı kategori ve içindekiler sitede görünmez.</p></div><button class="btn g" data-act="occ-add">+ Kategori ekle</button></div>
-  <section class="card"><div class="tbl-wrap"><table><thead><tr><th>Sıra</th><th>Kod</th><th>Ad (SQ · EN · TR · SR)</th><th>İçerik</th><th>Menüde</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>
+  <section class="card"><div class="tbl-wrap"><table><thead><tr><th>Sıra</th><th>Kod</th><th>Ad (SQ · EN · TR · SR)</th><th>Menü grubu</th><th>İçerik</th><th>Menüde</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>
   ${O.map((o,i)=>`<tr><td><div class="btns" style="flex-wrap:nowrap"><button class="btn g sm" data-act="occ-up" data-i="${i}" aria-label="Yukarı"${i===0?" disabled":""}>↑</button><button class="btn g sm" data-act="occ-down" data-i="${i}" aria-label="Aşağı"${i===O.length-1?" disabled":""}>↓</button></div></td>
     <td><code>${esc(o.id)}</code></td><td style="min-width:420px"><div class="l4">${LANGS.map(l=>`<input type="text" aria-label="${o.id} ${l}" id="on-${i}-${l}" value="${esc((o.n||{})[l]||"")}">`).join("")}</div></td>
+    <td><label class="sr" for="od-${i}">Menü grubu: ${esc(o.id)}</label><select id="od-${i}">${ODEPT.map(([k,n])=>`<option value="${k}"${oDept(o)===k?" selected":""}>${n}</option>`).join("")}</select></td>
     <td><span>${TL.filter(x=>x.occ===o.id).length}</span> <span>${tx("tepsi")}</span> · <span>${PL.filter(x=>x.cat===o.id).length}</span> <span>${tx("ürün")}</span></td>
     <td><label class="chk"><input type="checkbox" id="oo-${i}"${o.on!==false?" checked":""}> Göster</label></td><td><button class="btn d sm" data-act="occ-del" data-i="${i}">Sil</button></td></tr>`).join("")}
   </tbody></table></div>
@@ -1014,10 +1018,10 @@ document.addEventListener("click",e=>{
     case"g-cancel":UI.gEdit=null;UI.gImg=undefined;render(true);break;
     case"g-noimg":{UI.gImg=null;const keep=collectGoods();render(true);restoreGoods(keep)}break;
     case"g-del":{if(!dbl(b))return;const P=E.products(),x=P.splice(+b.dataset.i,1)[0];CFG.products=P;const st=E.stock();delete st.prod[x.id];set("stock",st);saveCfg(`Silindi: ${(x.n||{})[AL]||x.id}`);render(true);break}
-    case"g-save":{const P=E.products(),i=+b.dataset.i,n=read4("gfn");if(!n.sq){toast("Ürün adını en az bir dilde yazın");document.getElementById("gfn-"+ALANG())?.focus();return}
+    case"g-save":{const P=E.products(),i=+b.dataset.i,n=read4("gfn");{const f=LANGS.map(l=>n[l].trim()).find(Boolean);if(f)LANGS.forEach(l=>{if(!n[l].trim())n[l]=f})}if(!n.sq){toast("Ürün adını en az bir dilde yazın");document.getElementById("gfn-"+ALANG())?.focus();return}
       const d=Object.fromEntries(LANGS.map(l=>[l,val("gfd-"+l)]));const prev=i===-1?{}:P[i];
       const pr=+val("gf-price");if(!(pr>0)){toast("Fiyat 0’dan büyük olmalı");document.getElementById("gf-price")?.focus();return}
-      if(FOODC.includes(val("gf-cat"))&&!chk("gf-al-set")){toast("Gıda ürünü: paketteki alerjen bilgisine bakıp işaretleyin ve “Alerjen bilgisi kontrol edildi” kutusunu seçin");document.getElementById("gf-al-set")?.focus();return}
+      if(isFood(val("gf-cat"))&&!chk("gf-al-set")){toast("Gıda ürünü: paketteki alerjen bilgisine bakıp işaretleyin ve “Alerjen bilgisi kontrol edildi” kutusunu seçin");document.getElementById("gf-al-set")?.focus();return}
       const x={...prev,id:i===-1?(()=>{const b="pr-"+slug(n.tr||n.sq);let id=b,k=2;while(P.some(z=>z.id===id))id=b+"-"+k++;return id})():prev.id,cat:val("gf-cat"),n,d,price:+val("gf-price")||0,old:+val("gf-old")||0,pop:+val("gf-pop")||0,icon:val("gf-icon"),w:val("gf-w").trim(),keep:Math.max(0,Math.round(+val("gf-keep")||0)),al:chk("gf-al-set")?ALG.map(a=>a[0]).filter(k=>chk("gf-al-"+k)):undefined,nw:chk("gf-nw")?1:0,on:chk("gf-on"),img:UI.gImg!==undefined?UI.gImg:(prev.img||null)};
       if(x.old&&x.old<=x.price)x.old=0;
       if(i===-1){while(P.some(y=>y.id===x.id))x.id+="-2";P.push(x)}else P[i]=x;
@@ -1052,10 +1056,10 @@ document.addEventListener("click",e=>{
       const tray=val("tf-tray"),cnt=E.trays()[tray].slots,slots=Array.from({length:cnt},(_,s)=>val("tf-s"+s)||Object.keys(E.items())[0]);
       const x={id:i===-1?slug(n.sq):L[i].id,occ:val("tf-occ"),pop:+val("tf-pop")||0,best:chk("tf-best")?1:0,nw:chk("tf-nw")?1:0,on:chk("tf-on"),n,cfg:{tray,slots,rib:val("tf-rib"),fl:chk("tf-fl"),tag:val("tf-tag").trim()},img:UI.tImg!==undefined?UI.tImg:(i===-1?null:(L[i].img||null))};UI.tImg=undefined;
       if(i===-1){while(L.some(y=>y.id===x.id))x.id+="-2";L.push(x)}else L[i]=x;CFG.tpl=L;UI.tplEdit=null;saveCfg(`Kaydedildi: ${n.tr||n.sq}`);render(true);break}
-    case"occ-add":{const O=collectOcc();O.push({id:"v"+Date.now().toString(36),on:true,n:{sq:"",en:"",tr:"",sr:""}});CFG.occ=O;render(true);toast("Yeni kategori satırı: adları girip kaydedin");break}
+    case"occ-add":{const O=collectOcc();O.push({id:"v"+Date.now().toString(36),dept:"gift",on:true,n:{sq:"",en:"",tr:"",sr:""}});CFG.occ=O;render(true);toast("Yeni kategori satırı: adları girip kaydedin");break}
     case"occ-del":{const O=collectOcc(),i=+b.dataset.i;if(E.tpl().some(x=>x.occ===O[i].id)||E.products().some(x=>x.cat===O[i].id)){toast("Bu kategoride hazır tepsi veya ürün var; önce onları başka kategoriye taşıyın");return}O.splice(i,1);CFG.occ=O;saveCfg();render(true);break}
     case"occ-up":case"occ-down":{const O=collectOcc(),i=+b.dataset.i,j=a==="occ-up"?i-1:i+1;[O[i],O[j]]=[O[j],O[i]];CFG.occ=O;saveCfg("Sıra güncellendi");render(true);break}
-    case"save-occ":{const O=collectOcc();if(O.some(o=>!o.n.sq)){toast("Her kategorinin en az bir dilde adı olmalı");return}CFG.occ=O;CFG.brand={...(CFG.brand||{}),soonFlowers:chk("soonF")};saveCfg();render(true);break}
+    case"save-occ":{const O=collectOcc();if(O.some(o=>!LANGS.some(l=>(o.n[l]||"").trim()))){toast("Her kategorinin en az bir dilde adı olmalı");return}O.forEach(o=>{const f=LANGS.map(l=>(o.n[l]||"").trim()).find(Boolean);LANGS.forEach(l=>{if(!(o.n[l]||"").trim())o.n[l]=f})});CFG.occ=O;CFG.brand={...(CFG.brand||{}),soonFlowers:chk("soonF")};saveCfg();render(true);break}
     case"save-delivery":{if(["fw","fc","fb","ff"].some(k=>val(k)===""||!(+val(k)>=0))){toast("Ücretleri ve ücretsiz kargo sınırını 0 ya da daha büyük bir sayı olarak girin");return}const wolt=[...document.querySelectorAll("[data-muni]")].filter(x=>x.checked).map(x=>x.dataset.muni);
       CFG.delivery={fees:{wolt:+val("fw"),courier:+val("fc"),balkan:+val("fb")},free:+val("ff"),wolt,countries:Object.keys(COUNTRY).filter(k=>k==="XK"||chk("dc-"+k))};CFG.brand={...(CFG.brand||{}),card:chk("cardSoon")};saveCfg();render(true);break}
     case"faq-add":{const F=collectFaq();F.push(["",""]);CFG.text=CFG.text||{};CFG.text[UI.lang]={...(CFG.text[UI.lang]||{}),...collectText(),faq:F};render(true);break}
@@ -1079,7 +1083,7 @@ const collectGoods=()=>{const o={};[...LANGS.map(l=>"gfn-"+l),...LANGS.map(l=>"g
 const restoreGoods=o=>{for(const k in o){const el=document.getElementById(k);if(el&&typeof o[k]==="string")el.value=o[k]}const a=document.getElementById("gf-nw"),b=document.getElementById("gf-on");if(a)a.checked=o.nw;if(b)b.checked=o.on;if(o.al)for(const k in o.al){const c=document.getElementById("gf-al-"+k);if(c)c.checked=o.al[k]}};
 const collectRibs=()=>[...document.querySelectorAll("[data-rib]")].map((r,i)=>({id:val("ri-"+i),color:val("rc-"+i),n:read4("rn-"+i)}));
 const collectTags=()=>[...document.querySelectorAll("[data-tag]")].map((_,i)=>val("tg-"+i));
-const collectOcc=()=>E.occ().map((o,i)=>({id:o.id,on:document.getElementById("oo-"+i)?chk("oo-"+i):o.on!==false,n:document.getElementById(`on-${i}-sq`)?read4("on-"+i):o.n}));
+const collectOcc=()=>E.occ().map((o,i)=>({id:o.id,dept:document.getElementById("od-"+i)?val("od-"+i):oDept(o),on:document.getElementById("oo-"+i)?chk("oo-"+i):o.on!==false,n:document.getElementById(`on-${i}-sq`)?read4("on-"+i):o.n}));
 const collectFaq=()=>[...document.querySelectorAll("[data-faq]")].map((_,i)=>[val("fq-"+i),val("fa-"+i)]);
 const collectText=()=>Object.fromEntries(TXT.map(([k])=>[k,val("tx-"+k)]));
 document.addEventListener("change",e=>{

@@ -1415,7 +1415,7 @@ let TPL=[
  {id:"lindje",occ:"lindje",pop:80,nw:1,cfg:{tray:"round4",slots:["plain","rose","choco","apricot"],rib:"blush",fl:true,tag:"Me dashuri"}},
  {id:"mini",occ:"faleminderit",pop:76,cfg:{tray:"round4",slots:["sarma","almond","apricot","choco"],rib:"champ",fl:false,tag:"Faleminderit"}}
 ];
-let OCC=["fejese","bajram","ditelindje","lindje","faleminderit"];
+let OCC=["fejese","bajram","ditelindje","lindje","faleminderit"],OCC_DEPT={};
 /* Puanlar yalnızca gerçek müşteri yorumlarından gelir; şimdilik yok. Örnek: {fejese:[4.9,86]} */
 const RATE={};
 let COUNTRIES={XK:{},AL:{},MK:{},ME:{},RS:{}};
@@ -1685,7 +1685,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     if(Array.isArray(c.tags)&&c.tags.length)TAGS=c.tags.filter(Boolean);
     if(c.flower!=null)FLOWER=+c.flower;
     if(Array.isArray(c.occ)&&c.occ.length&&(c.catV||1)<CAT_V){const have=c.occ.map(o=>o.id);OCC.forEach(id=>{if(!have.includes(id))c.occ.push({id,on:true})})}
-    if(Array.isArray(c.occ)&&c.occ.length){OCC=c.occ.filter(o=>o.on!==false).map(o=>o.id);c.occ.forEach(o=>LANGS.forEach(l=>{T[l].cOcc[o.id]=(o.n&&o.n[l])||(o.n&&o.n.sq)||o.id}))}
+    if(Array.isArray(c.occ)&&c.occ.length){OCC=c.occ.filter(o=>o.on!==false).map(o=>o.id);c.occ.forEach(o=>{if(o.dept)OCC_DEPT[o.id]=o.dept});c.occ.forEach(o=>LANGS.forEach(l=>{T[l].cOcc[o.id]=(o.n&&o.n[l])||(o.n&&o.n.sq)||o.id}))}
     if(Array.isArray(c.tpl)&&c.tpl.length){TPL=c.tpl.map(x=>({id:x.id,occ:x.occ,pop:+x.pop||0,best:x.best?1:0,nw:x.nw?1:0,on:x.on!==false,cfg:x.cfg,img:x.img||null}));
       c.tpl.forEach(x=>LANGS.forEach(l=>{T[l].tpl[x.id]=(x.n&&x.n[l])||(x.n&&x.n.sq)||x.id}));TPL_OFF=TPL.filter(x=>!x.on).map(x=>x.id)}
     if(Array.isArray(c.products)&&(c.catV||1)<CAT_V){const have=c.products.map(x=>x.id);PROD.filter(x=>x.v===CAT_V&&!have.includes(x.id)).forEach(x=>c.products.push(x))}
@@ -1910,7 +1910,8 @@ function pcard(p){
 /* ================= Reyonlar ve hediye çantası ================= */
 const DEPTS=[{id:"gift",cats:["kutite"]},{id:"sweet",cats:["embelsira","frutat"]},{id:"kafe",cats:["kafe","caj"]},{id:"aktar",cats:["erza","bimet"]},{id:"occ",cats:null}];
 const deptById=id=>DEPTS.find(d=>d.id===id);
-const deptCats=d=>d?(d.cats?d.cats.filter(c=>OCC.includes(c)).sort((a,b)=>OCC.indexOf(a)-OCC.indexOf(b)):OCC.filter(c=>!DEPTS.some(x=>x.cats&&x.cats.includes(c)))):[];
+const occDept=c=>OCC_DEPT[c]&&DEPTS.some(d=>d.id===OCC_DEPT[c])?OCC_DEPT[c]:((DEPTS.find(d=>d.cats&&d.cats.includes(c))||{}).id||"occ");
+const deptCats=d=>d?OCC.filter(c=>occDept(c)===d.id):[];
 const deptOf=c=>(DEPTS.find(d=>deptCats(d).includes(c))||{}).id||"";
 const occN=c=>{const n=occCount(c),pr=!TPL.some(x=>x.occ===c&&tplVisible(x));return pr?tn("resultsP",n):n===1?t("giftN"):t("giftsN",{n})};
 const cap1=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
@@ -2111,7 +2112,7 @@ function vHome(){
   const sFill=TPL[0]?TPL[0].cfg:{tray:"rect9",slots:Array(9).fill("rose"),rib:"bordo",fl:true,tag:""};
   const trP=TPL.filter(tplVisible).map(x=>cfgPrice(x.cfg)),bagPool=PROD.filter(bagEligible),bagMin=bagPool.length?BAGS.s.base+Math.min(...bagPool.map(p=>p.price)):0;
   const sampleBag={size:"l",items:["pr-kafe-turke","pr-caj-zi","pr-hurci-sutlu","pr-erz-spec","pr-bim-mjalte","pr-fr-fstek","pr-caj-mali"].filter(id=>bagEligible(prodById(id))),rib:Object.keys(RIB)[0],tag:TAGS[0]||""};
-  const shelf=["kafe","caj","erza","bimet","frutat","embelsira","kutite"].filter(c=>OCC.includes(c)&&occCount(c)).sort((a,b)=>OCC.indexOf(a)-OCC.indexOf(b));
+  const shelf=OCC.filter(c=>occDept(c)!=="occ"&&occCount(c));
   const best=PROD.filter(p=>prodVisible(p)&&["kafe","caj","erza","bimet","frutat"].includes(p.cat)).sort((a,b)=>prodInStock(b)-prodInStock(a)||(b.pop||0)-(a.pop||0)).slice(0,8);
   const occs=deptCats(deptById("occ"));
   const SEC={
