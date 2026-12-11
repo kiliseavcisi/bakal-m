@@ -77,3 +77,18 @@ def test_at_nali():
     down = [c(9, 10.1, 8.9, 10), c(10, 10.2, 9.6, 9.7), c(9.7, 10.05, 9.65, 9.95), c(9.95, 10.0, 8.3, 8.4)]
     s2 = detect_nal(down)
     assert s2 and s2.direction == "DOWN" and nal_box(s2) == (9.7, 10.2)
+
+
+def test_at_nali_kb():
+    from pattern import detect_nal
+    # K-Y-K-Y, 4. mum 3.'yü yutar -> yükseliş (4. mum 1.'den kısa olsa da)
+    up = [c(10, 10.1, 8.9, 9.0), c(9.0, 9.4, 8.8, 9.3), c(9.3, 9.35, 8.95, 9.05), c(9.0, 9.9, 8.95, 9.8)]
+    s = detect_nal(up, tanim="kb")
+    assert s and s.direction == "UP"
+    # 4. mum 3.'nün gövdesini yutmazsa değil
+    assert detect_nal(up[:3] + [c(9.1, 9.9, 9.05, 9.8)], tanim="kb") is None
+    # doji (gövde menzilin %15'inden küçük) varsa değil
+    assert detect_nal(up[:1] + [c(9.0, 9.9, 8.0, 9.05)] + up[2:], tanim="kb") is None
+    down = [c(9, 10.1, 8.9, 10), c(10, 10.2, 9.6, 9.7), c(9.7, 10.05, 9.65, 9.95), c(10.0, 10.05, 9.5, 9.6)]
+    s2 = detect_nal(down, tanim="kb")
+    assert s2 and s2.direction == "DOWN"

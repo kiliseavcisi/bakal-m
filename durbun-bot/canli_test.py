@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-11 · Mehmet modeli (swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-11b · Mehmet modeli (KutuBot at nalı tanımı, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -104,6 +104,9 @@ class Cfg:
         self.scan_ms = int(float(os.getenv("SCAN_EVERY_MINUTES", "15")) * 60_000)
         self.formasyonlar = [f for f in csv("FORMASYONLAR", "durbun,nal") if f in AD]
         self.nal_gun = int(os.getenv("NAL_GUN", "60"))
+        # At nalı tanımı: kb = KutuBot (4. mum 3.'yü yutar, doji yok) / tv = TradingView göstergesi (eski).
+        # Geri test (40 coin, 5m, 2025-26, dürbün + at nalı): kb 303 işlem +0.35R / 106R, tv 272 işlem +0.36R / 98R.
+        self.nal_tanim = os.getenv("NAL_TANIM", "kb").lower()
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
         # tarama özeti: hata = sadece veri alınamazsa (+ açılıştaki ilk tarama), her = her taramada, 0 = hiç.
         # Eski .env'lerdeki SCAN_NOTIFY=1 artık "hata" sayılır: 15 dk'lık özetler işlem mesajlarını yukarıda bırakıyordu.
@@ -1035,7 +1038,7 @@ class Live:
                     hc = data.fetch("binance", symbol, tf, limit=max(30, min(250, 120 * 3_600_000 // step + 8)))
                 for i in range(3, len(hc)):
                     w = hc[i - 3:i + 1]
-                    for ad, sig in (("durbun", detect(w, strict_wicks=self.cfg.strict)), ("nal", detect_nal(w))):
+                    for ad, sig in (("durbun", detect(w, strict_wicks=self.cfg.strict)), ("nal", detect_nal(w, tanim=self.cfg.nal_tanim))):
                         if not sig:
                             continue
                         lo, hi = min(q.low for q in w), max(q.high for q in w)
@@ -1249,7 +1252,7 @@ class Live:
                             log.info("DÜRBÜN %s %s %s", symbol, htf, sig.direction)
                             nd += 1
                 if "nal" in self.cfg.formasyonlar:
-                    sig = detect_nal(win)
+                    sig = detect_nal(win, tanim=self.cfg.nal_tanim)
                     if sig and sig.direction in self.cfg.directions and uygun(sig, end - 1):
                         key = f"nal:{symbol}:{htf}:{sig.candles[-1].time}"
                         if key not in self.st["seen"]:
