@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-11g · Mehmet modeli (1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-11h · Mehmet modeli (1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -691,7 +691,9 @@ def msg_mustafa_plan(rec: dict, s: Setup, cfg: "Cfg") -> str:
     lo, hi = s.extra.get("bolge", [0, 0])
     yon = "SHORT" if not s.up else "LONG"
     return (f"📌 <b>#{rec['symbol']}.P {yon} planı</b>\n"
-            f"{rec.get('tfler', '')} formasyon kutuları çakışıyor: bölge {px(lo)}–{px(hi)}$ (fiyat bölgeye geldi)\n"
+            + (f"{rec.get('tfler', '')} formasyon kutuları çakışıyor" if "+" in rec.get("tfler", "")
+               else f"{rec.get('tfler', '')} tek {AD.get(rec.get('formasyon', 'durbun'), 'dürbün')} kutusu")
+            + f": bölge {px(lo)}–{px(hi)}$ (fiyat bölgeye geldi)\n"
             + (f"Bölgede {'tepe' if not s.up else 'dip'} oluştuktan sonra fiyatı bölgeye iten son {'dip' if not s.up else 'tepe'} "
                f"{rec.get('ltf', '15m')} kapanışla kırılır ve PULLBACK gelirse {'short' if not s.up else 'long'}lanacak "
                f"(kırılım seviyesi emir mesajında). Alarm: {px(s.H)}$ (bölge kenarı)\n" if cfg.mus_giris in ("ic", "ic2") else
@@ -1870,8 +1872,11 @@ def main() -> None:
         else:
             ml_txt = ("🤖 Makine öğrenmesi filtresi: kapalı (Mustafa girişi için yeniden eğitilene kadar)\n"
                       if cfg.mus_giris in ("kenar", "ic", "ic2") else "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n")
-        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MEHMET modeli</b> (çakışma + kırılım) · sürüm {SURUM}\n" + ml_txt +
-                f"{', '.join(cfg.mus_tfs)} formasyon kutularının çakıştığı bölge → bölgeye dönüş → "
+        tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MEHMET modeli</b> (dürbün + doji + kırılım) · sürüm {SURUM}\n" + ml_txt +
+                (f"Tek {'/'.join(AD[f] for f in cfg.formasyonlar)} kutusu ({', '.join(cfg.mus_tek_tfs)}) veya "
+                 if cfg.mus_tek else "") +
+                f"{', '.join(cfg.mus_tfs)} kutularının çakıştığı bölge"
+                + (" · bölgede taze doji kutusu şart" if cfg.mus_doji > 0 else "") + " → bölgeye dönüş → "
                 + ("fiyat bölgeye girer, kırılım kutunun içinde: bölgedeki tepeden/dipten önceki son dip/tepe 15m "
                    "kapanışla kırılınca o seviyeye pullback limiti (Mustafa girişi)\n" if cfg.mus_giris == "ic" else
                    "fiyat bölgeye girer, bölgedeki tepeden/dipten önceki son dip/tepe (fiyatı bölgeye iten swing) "
