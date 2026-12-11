@@ -323,6 +323,7 @@ def arayuz() -> None:
         ("MUSTAFA_TREND", "Trend şartı: ikisi (BTC+coin) / coin (BTC tersse güçlü denge şart) / 0 (yok)", "", ["ikisi", "coin", "0"]),
         ("MUSTAFA_CIKIS", "Çıkış: iz (iz süren stop, hedef yok) / mustafa (TP 1/2/3R)", "", ["iz", "mustafa"]),
         ("MUSTAFA_FIB", "Fibonacci girişi: kırılımdan sonra limit onay hareketinin bu geri çekilmesinde (0.618 perfect entry / 0.5 / 0 = kırılan seviye)", "", ["0.618", "0.5", "0"]),
+        ("MUSTAFA_DOJI", "Taze doji şartı: bölgede test edilmemiş doji kutusu olmalı (0.1 = gövde menzilin %10'u / 0 = kapalı)", "", ["0.1", "0.05", "0.2", "0"]),
         ("NAL_TANIM", "At nalı tanımı: kb (KutuBot, 4. mum 3.'yü yutar) / tv (eski TradingView tanımı)", "", ["kb", "tv"]),
         ("MUSTAFA_FORMASYON", "Formasyonlar: durbun,nal (ikisi) / durbun (sadece dürbün, ilk tarif)", "", ["durbun,nal", "durbun"]),
         ("MUSTAFA_TETIK_SAAT", "Bölgeye dokunduktan sonra kırılım için en fazla bekleme (saat)", "", ["96", "48", "24"]),
@@ -337,7 +338,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic2", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "ikisi", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "iz", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic2", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_DOJI": "0.1", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "ikisi", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "iz", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     alan_w: dict[str, ttk.Widget] = {}
     alan_sira: dict[str, int] = {}

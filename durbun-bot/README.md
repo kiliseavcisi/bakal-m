@@ -354,6 +354,23 @@ aynı test, bot filtreleri açık:**
 | Tüm sistemde orta mum testi (30m–1d) | 195 | +0.265 | 51.6 | 1.53 (bot: 272 işlem +0.361R, 98.3R) |
 
 Filtresiz hepsi eksi (−0.04..−0.09R). Tarifin kendisi filtrelerle artı, ama botun mevcut ayarları daha iyi; değişiklik yapılmadı.
+
+**Taze doji şartı (2026-12-11):** Mustafa'nın grafiklerinde formasyon kutuları doji kutularıyla birlikte işaretleniyor
+(dürbün+doji, doji+at nalı). Doji = gövdesi menzilin en fazla %10'u olan mum; kutu = iğneden iğneye; yön = dojiden sonraki
+ilk kapanışın kutuyu kırdığı taraf (yukarı kırdıysa geri dönüşte long bölgesi). Şart: bölgeye dokunulduğunda bölgeyle
+kesişen, aynı yönlü, oluştuğundan beri hiç test edilmemiş bir doji kutusu (5m–1d) olmalı. Aynı test (40 coin, 2025–26):
+
+| | İşlem | Ort. R | Toplam R | PF | 2025 / 2026 | Çeyrek |
+|---|---|---|---|---|---|---|
+| Şartsız (önceki bot) | 303 | +0.351 | 106.4 | 1.72 | +0.30 / +0.40 | 7/8 |
+| **Taze doji var** | 245 | **+0.444** | **108.8** | **1.94** | +0.40 / +0.48 | **8/8** |
+| Taze doji yok (elenenler) | 80 | +0.070 | 5.6 | 1.14 | −0.01 / +0.13 | 3/8 |
+| Dürbün + taze doji | 193 | +0.501 | 96.7 | 2.11 | +0.45 / +0.54 | 8/8 |
+| At nalı + taze doji | 72 | +0.267 | 19.2 | 1.55 | | 5/8 |
+
+Doji oranı %5 / %20, eski at nalı tanımı, 24 saat bekleme ve Mustafa'nın tarifiyle de (−0.03R → +0.19R) aynı yönde.
+Doji zaman dilimi: 5m +0.36R, 15m +0.56R, 30m ve üstü +0.28R. Tek başına doji kutusu formasyon olarak +0.25R (eklenmedi).
+`MUSTAFA_DOJI=0.1` (varsayılan), `0` = kapalı.
 | Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
 | Fiyat kutunun derinine girsin | tutarsız | eklenmedi |
 | BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |

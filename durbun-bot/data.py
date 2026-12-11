@@ -170,8 +170,10 @@ def binance_ticks() -> dict:
     return out
 
 
-def fetch_binance(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
+def fetch_binance(symbol: str, interval: str, limit: int = 20, end: int | None = None) -> List[Candle]:
     params = {"symbol": symbol.upper(), "interval": interval, "limit": limit}
+    if end is not None:
+        params["endTime"] = int(end)  # bu zamana kadar açılmış son `limit` mum
     rows = _vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/klines", params),
                         lambda: _get(f"{_base()}/api/v3/klines", params))
     candles = [

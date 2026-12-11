@@ -92,3 +92,21 @@ def test_at_nali_kb():
     down = [c(9, 10.1, 8.9, 10), c(10, 10.2, 9.6, 9.7), c(9.7, 10.05, 9.65, 9.95), c(10.0, 10.05, 9.5, 9.6)]
     s2 = detect_nal(down, tanim="kb")
     assert s2 and s2.direction == "DOWN"
+
+
+def test_taze_doji():
+    from pattern import Candle, doji_kutulari, taze_dojiler
+    M = 300_000
+    k = lambda i, o, h, l, cl: Candle(i * M, o, h, l, cl)
+    cs = [k(0, 10, 10.5, 9.5, 10.02),      # doji: kutu 9.5-10.5
+          k(1, 10.0, 10.8, 9.9, 10.7),     # kapanış kutu üstünde -> UP, oluşum = 2. mumun kapanışı
+          k(2, 10.7, 11.5, 10.6, 11.4),
+          k(3, 11.4, 11.6, 11.0, 11.1)]
+    assert doji_kutulari(cs, M) == [(2 * M, "UP", 9.5, 10.5)]
+    # bölge 10.0-10.4'e 4. mumdan sonra dokunuldu: doji taze
+    assert taze_dojiler(cs, M, "UP", 10.0, 10.4, 5 * M, M) == 1
+    assert taze_dojiler(cs, M, "DOWN", 10.0, 10.4, 5 * M, M) == 0
+    assert taze_dojiler(cs, M, "UP", 12.0, 12.4, 5 * M, M) == 0   # kesişmiyor
+    # arada kutuya giren mum varsa taze değil
+    cs2 = cs + [k(4, 11.1, 11.2, 10.4, 10.9), k(5, 10.9, 11.0, 10.8, 10.9)]
+    assert taze_dojiler(cs2, M, "UP", 10.0, 10.4, 7 * M, M) == 0

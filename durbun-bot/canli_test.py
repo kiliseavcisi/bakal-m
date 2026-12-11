@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 import data
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
-from pattern import detect, detect_nal, nal_box
+from pattern import detect, detect_nal, nal_box, taze_dojiler
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-11b · Mehmet modeli (KutuBot at nalı tanımı, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-11c · Mehmet modeli (taze doji şartı, KutuBot at nalı tanımı, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -107,6 +107,11 @@ class Cfg:
         # At nalı tanımı: kb = KutuBot (4. mum 3.'yü yutar, doji yok) / tv = TradingView göstergesi (eski).
         # Geri test (40 coin, 5m, 2025-26, dürbün + at nalı): kb 303 işlem +0.35R / 106R, tv 272 işlem +0.36R / 98R.
         self.nal_tanim = os.getenv("NAL_TANIM", "kb").lower()
+        # Taze doji şartı: kırılım anında bölgeyle kesişen, aynı yönlü, henüz test edilmemiş bir doji kutusu
+        # (5m..1d) olmalı. Geri test (40 coin, 5m, 2025-26): 303 işlem +0.35R / 106R -> 245 işlem +0.44R / 109R,
+        # PF 1.72 -> 1.94, 8 çeyreğin 8'i artı; dojisiz işlemler 80 işlem +0.07R. 0 = kapalı.
+        self.mus_doji = float(os.getenv("MUSTAFA_DOJI", "0.1"))
+        self.mus_doji_tfs = csv("MUSTAFA_DOJI_TFS", "5m,15m,30m,1h,2h,4h,6h,12h,1d")
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
         # tarama özeti: hata = sadece veri alınamazsa (+ açılıştaki ilk tarama), her = her taramada, 0 = hiç.
         # Eski .env'lerdeki SCAN_NOTIFY=1 artık "hata" sayılır: 15 dk'lık özetler işlem mesajlarını yukarıda bırakıyordu.
@@ -705,6 +710,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                if rec.get("btc_ters") else "")
             + (f"⚖️ Alıcı/satıcı dengesi (24 saat): {'alıcılar' if (rec['denge'] > 0) == s.up else 'satıcılar'} baskın "
                f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "")
+            + (f"✳️ Bölgede taze doji: {', '.join(rec['doji'])}\n" if rec.get("doji") else "")
             + ("" if cfg.p.exit == "yarim" else f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n") +
             f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.extra.get('kirilan', s.H))}$ {'üstünde' if s.up else 'altında'} geldi"
             + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
@@ -1149,6 +1155,22 @@ class Live:
         v = sum(c.volume for c in ms)
         return ((1 if up else -1) * sum(2 * c.taker - c.volume for c in ms) / v) if v > 0 else None
 
+    def _taze_doji(self, symbol: str, up: bool, bolge: list, dokunus: int, ltf_ms: int):
+        """Bölgede taze doji olan zaman dilimleri (ör. ["15m", "1h"]); veri alınamazsa None."""
+        lo, hi = bolge
+        out = []
+        try:
+            for tf in self.cfg.mus_doji_tfs:
+                tf_ms = data.INTERVAL_MS[tf]
+                ms = data.fetch_binance(symbol, tf, limit=1000, end=dokunus)
+                if taze_dojiler(ms, tf_ms, "UP" if up else "DOWN", lo, hi, dokunus, ltf_ms,
+                                oran=self.cfg.mus_doji, en_eski=dokunus - 32 * 86_400_000):
+                    out.append(tf)
+        except Exception as ex:  # noqa: BLE001
+            log.warning("%s doji verisi alınamadı (%s); doji şartı bu kurulumda atlandı", symbol, ex)
+            return None
+        return out
+
     def _ml_ozellik(self, rec: dict, s: Setup, tt: int) -> dict:
         """mustafa_ml.OZ ile aynı özellikler (geri testteki tanımlar)."""
         from mustafa_ml import TFK
@@ -1432,6 +1454,14 @@ class Live:
                                      "?" if ct_ is None else ("aynı yönde" if ct_ else "ters/yatay"))
                             del self.st["setups"][key]
                             return
+                    if cfg.mus_doji > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
+                        dj = self._taze_doji(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
+                        if dj is not None:
+                            rec["doji"] = dj
+                            if not dj:
+                                log.info("%s: bölgede taze doji yok, emir verilmedi", key)
+                                del self.st["setups"][key]
+                                return
                     if cfg.mus_ml and self._ml().hazir:
                         oz = self._ml_ozellik(rec, s, tt)
                         r_tah, yuzde = self._ml().puan(oz)

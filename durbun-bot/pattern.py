@@ -158,3 +158,37 @@ def nal_box(sig: Signal) -> tuple:
     if sig.direction == "UP":
         return min(c.low for c in sig.candles), sig.line
     return sig.line, max(c.high for c in sig.candles)
+
+
+def doji_kutulari(candles: Sequence[Candle], tf_ms: int, oran: float = 0.1, ileri: int = 12) -> list:
+    """Doji kutuları: gövde <= oran * menzil olan mum; kutu = iğneden iğneye (alt, üst).
+    Yön: sonraki `ileri` mumda ilk kapanış kutunun üstündeyse "UP" (geri dönüşte long bölgesi),
+    altındaysa "DOWN". Oluşum zamanı = o kırılım mumunun kapanışı.
+    Dönüş: [(oluşum_ms, yön, alt, üst), ...]"""
+    out = []
+    for i, c in enumerate(candles):
+        rg = c.high - c.low
+        if rg <= 0 or abs(c.close - c.open) > oran * rg:
+            continue
+        for k in range(i + 1, min(i + 1 + ileri, len(candles))):
+            q = candles[k]
+            if q.close > c.high or q.close < c.low:
+                out.append((q.time + tf_ms, "UP" if q.close > c.high else "DOWN", c.low, c.high))
+                break
+    return out
+
+
+def taze_dojiler(candles: Sequence[Candle], tf_ms: int, yon: str, lo: float, hi: float, dokunus: int,
+                 ltf_ms: int, oran: float = 0.1, en_eski: int = 0) -> int:
+    """Bölgeyle (lo, hi) kesişen, aynı yönlü ve bölgeye dokunulduğu ana kadar hiç test edilmemiş (taze)
+    doji kutusu sayısı. Taze: oluşumundan sonra, dokunuştan bir onay mumu öncesine kadar kapanmış
+    mumların hiçbiri kutuya girmemiş."""
+    n = 0
+    for t0, d, a, u in doji_kutulari(candles, tf_ms, oran):
+        if d != yon or t0 > dokunus or t0 < en_eski or not max(a, lo) < min(u, hi):
+            continue
+        if any(c.time >= t0 and c.time + tf_ms <= dokunus - ltf_ms and c.low <= u and c.high >= a
+               for c in candles):
+            continue
+        n += 1
+    return n
