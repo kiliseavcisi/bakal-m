@@ -320,7 +320,7 @@ def arayuz() -> None:
         ("MUSTAFA_HACIM", "Hacim şartı (kırılım mumu / ortalama, 0 = kapalı)", "", None),
         ("MUSTAFA_GIRIS", "Giriş (ic2 = kutuya iten swing kırılımı / kenar = kutu kenarı / ic = kutu içi pivot / aralik)", "", ["ic2", "kenar", "ic", "aralik"]),
         ("MUSTAFA_TEK", "Tek formasyon kutusu da alınsın (1) / sadece çakışma (0)", "", ["1", "0"]),
-        ("MUSTAFA_TREND", "Trend şartı: ikisi (BTC+coin) / coin (BTC tersse güçlü denge şart) / 0 (yok)", "", ["ikisi", "coin", "0"]),
+        ("MUSTAFA_TREND", "Trend şartı: serbest (sadece coin trendi, BTC ters ise uyarı) / ikisi (BTC+coin) / coin (BTC tersse güçlü denge şart) / 0 (yok)", "", ["serbest", "ikisi", "coin", "0"]),
         ("MUSTAFA_CIKIS", "Çıkış: iz (iz süren stop, hedef yok) / mustafa (TP 1/2/3R)", "", ["iz", "mustafa"]),
         ("MUSTAFA_FIB", "Fibonacci girişi: kırılımdan sonra limit onay hareketinin bu geri çekilmesinde (0.618 perfect entry / 0.5 / 0 = kırılan seviye)", "", ["0.618", "0.5", "0"]),
         ("MUSTAFA_DOJI", "Taze doji şartı: bölgede test edilmemiş doji kutusu olmalı (0.1 = gövde menzilin %10'u / 0 = kapalı)", "", ["0.1", "0.05", "0.2", "0"]),
@@ -338,7 +338,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic2", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun", "MUSTAFA_DOJI": "0.1", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "ikisi", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "iz", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic2", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun", "MUSTAFA_DOJI": "0.1", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "iz", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     alan_w: dict[str, ttk.Widget] = {}
     alan_sira: dict[str, int] = {}

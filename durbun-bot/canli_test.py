@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-11e · Mehmet modeli (sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, BTC+coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-11f · Mehmet modeli (BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -321,8 +321,13 @@ class Cfg:
             # yükselebilir); BTC ters trenddeyse emir mesajına uyarı eklenir. Geri test: sadece coin trendi ≈ BTC+coin
             # (tek -0.003 / +0.002R, çakışma -0.003 / +0.009R); hiç filtre yok -0.05/-0.06R.
             # "ikisi" = BTC ve coin trendi ikisi de şart (eski "1"), "0"/"kapali" = filtre yok, sadece uyarı.
-            tr = os.getenv("MUSTAFA_TREND", "ikisi").strip().lower()
-            self.mus_trend = {"1": "ikisi", "coin": "coin", "ikisi": "ikisi", "2": "ikisi"}.get(tr, "")
+            # "serbest" (varsayılan 2026-12-11): BTC'nin yönü işlemi engellemez; formasyon + ChoCh + coinin kendi 4h
+            # trendi yeter, BTC ters ise emir mesajına sadece uyarı eklenir. Geri test (80 coin, dürbün + taze doji):
+            # BTC+coin 360 işlem +0.31R; serbest 523 işlem +0.18R (BTC'ye ters longlar 43 işlem +0.07R, ters shortlar
+            # 117 işlem -0.15R). "ikisi" ile BTC şartı geri gelir.
+            tr = os.getenv("MUSTAFA_TREND", "serbest").strip().lower()
+            self.mus_trend = {"1": "ikisi", "coin": "coin", "ikisi": "ikisi", "2": "ikisi", "serbest": "serbest",
+                              "long": "serbest"}.get(tr, "")
             # alıcı/satıcı dengesi: tetikten önceki 24 saatin (97 adet 15m
             # mum) taker alış-satış farkı / toplam hacim, işlem yönünde en az MUSTAFA_DENGE olmalı. Geri test (69 coin,
             # 2024-06..2026-11, stop C, TP 1/2/3R): coin trendi yönündeki işlemler denge > 0.02 ise tek kutu +0.023R /
@@ -1766,7 +1771,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261208"
+AYAR_GOC = "20261211"
 _GOC_NOTU: list = []
 
 
@@ -1776,16 +1781,17 @@ def ayar_goc() -> None:
     yol = HERE / ".env"
     if not yol.exists() or os.getenv("AYAR_GOC", "") >= AYAR_GOC:
         return
-    eski = {"MUSTAFA_GIRIS": ("kenar", "ic2"), "MUSTAFA_CIKIS": ("mustafa", "iz"), "MUSTAFA_TREND": ("1", "ikisi"),
-            "SCAN_NOTIFY": ("1", "hata")}
+    eski = {"MUSTAFA_GIRIS": (("kenar",), "ic2"), "MUSTAFA_CIKIS": (("mustafa",), "iz"),
+            "MUSTAFA_TREND": (("1", "ikisi"), "serbest"), "MUSTAFA_FORMASYON": (("durbun,nal",), "durbun"),
+            "SCAN_NOTIFY": (("1",), "hata")}
     satirlar = yol.read_text(encoding="utf-8").splitlines()
     for i, s in enumerate(satirlar):
         k, _, v = s.partition("=")
         k = k.strip()
-        if k in eski and not s.lstrip().startswith("#") and v.strip().lower() == eski[k][0]:
+        if k in eski and not s.lstrip().startswith("#") and v.strip().lower() in eski[k][0]:
             satirlar[i] = f"{k}={eski[k][1]}"
             os.environ[k] = eski[k][1]
-            _GOC_NOTU.append(f"{k}: {eski[k][0]} → {eski[k][1]}")
+            _GOC_NOTU.append(f"{k}: {v.strip()} → {eski[k][1]}")
     satirlar = [x for x in satirlar if x.partition("=")[0].strip() != "AYAR_GOC"] + [f"AYAR_GOC={AYAR_GOC}"]
     os.environ["AYAR_GOC"] = AYAR_GOC
     yol.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
@@ -1876,7 +1882,8 @@ def main() -> None:
                 + f"Yön formasyondan: {'sadece SHORT' if cfg.directions == {'DOWN'} else 'LONG ve SHORT'}"
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
                 + {"coin": f" · coinin kendi 4h trendi yönünde (BTC tersse alıcı/satıcı dengesi ≥ {cfg.mus_denge_ters:g} şart)",
-                   "ikisi": " · sadece BTC ve coinin 4h trendi yönünde"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
+                   "ikisi": " · sadece BTC ve coinin 4h trendi yönünde",
+                   "serbest": " · coinin kendi 4h trendi yönünde, BTC'den bağımsız (BTC ters ise uyarı)"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
                 + (f" · alıcı/satıcı dengesi (24s) işlem yönünde > {cfg.mus_denge:g}" if cfg.mus_denge is not None else "")
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic", "ic2") else " · stop bölgenin öbür ucu · ")

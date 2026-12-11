@@ -387,6 +387,12 @@ Sonuç: yeni coinlerde kazanç çok daha küçük (+0.09R civarı). Eski 40 coin
 At nalı iki sette de ortalamayı düşürdüğü için kapatıldı (`MUSTAFA_FORMASYON=durbun,nal` ile açılır).
 Taze doji yeni coinlerde ne katkı ne zarar. 80 coinde en iyi birleşim olduğu için kaldı.
 Gerçek para öncesi kâğıt üzerinde uzun takip şart.
+
+**BTC'den bağımsız yön (2026-12-11):** `MUSTAFA_TREND=serbest` (varsayılan). BTC'nin yönü işlemi engellemez: formasyon,
+ChoCh ve coinin kendi 4h trendi varsa BTC düşerken long, yükselirken short alınır. BTC ters ise emir mesajına uyarı eklenir.
+Geri test (80 coin, dürbün + taze doji): BTC+coin şartıyla 360 işlem +0.31R; serbestte 523 işlem +0.18R, toplam 93R.
+BTC'ye ters longlar 43 işlem +0.07R, ters shortlar 117 işlem −0.15R. Eski davranış `MUSTAFA_TREND=ikisi`.
+Panelin `.env`'e yazdığı `ikisi` ve `durbun,nal` değerleri ilk açılışta bir kez `serbest` ve `durbun` yapılır.
 | Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
 | Fiyat kutunun derinine girsin | tutarsız | eklenmedi |
 | BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |
