@@ -1062,6 +1062,18 @@ button.chip{cursor:pointer;font:inherit}
   body.pg-prod .pinfo .buyrow .btn{flex:1}
 }
 @media (prefers-reduced-motion:reduce){header.top{transition:none}}
+.sh-t.ph{position:relative;overflow:hidden;padding:0;grid-template-rows:1fr;color:#fff;isolation:isolate;background:#2a1a1d}
+.sh-t.ph .sh-art{position:absolute;inset:0;z-index:-1}
+.sh-t.ph .sh-art .ph-img,.sh-t.big.ph .sh-art .ph-img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+.sh-t.ph::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgba(28,8,13,.78),rgba(28,8,13,.2) 52%,rgba(28,8,13,0) 75%);pointer-events:none}
+.sh-t.ph .sh-tx{align-self:end;padding:16px 18px}
+.sh-t.ph .sh-tx b{text-shadow:0 1px 12px rgba(0,0,0,.25)}
+.sh-t.ph .sh-tx small{color:rgba(255,255,255,.86)}
+.sh-t.ph:hover .sh-art .ph-img{transform:scale(1.03)}
+.mg-a.ph img{object-fit:cover}
+.sh-t.ph[href="#c-kafe"] .ph-img{object-position:72% 60%}.sh-t.ph[href="#c-caj"] .ph-img{object-position:50% 70%}
+.fcred{font-size:.72rem;color:var(--muted);max-width:70ch}.fcred a{color:inherit}
+@media (max-width:640px){.sh-t.ph{min-height:150px}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1121,7 +1133,7 @@ button.chip{cursor:pointer;font:inherit}
   <div class="in">
     <div class="fgrid" id="foot"></div>
     <a class="wafab" id="wafab" target="_blank" rel="noopener"></a>
-    <div class="fbot"><span id="fcopy">© 2026 Tuana's · Prishtinë, Kosovë</span></div>
+    <div class="fbot"><span id="fcopy">© 2026 Tuana's · Prishtinë, Kosovë</span><span id="fcred" class="fcred"></span></div>
   </div>
 </footer>
 
@@ -1910,6 +1922,9 @@ function pcard(p){
 /* ================= Reyonlar ve hediye çantası ================= */
 const DEPTS=[{id:"gift",cats:["kutite"]},{id:"sweet",cats:["embelsira","frutat"]},{id:"kafe",cats:["kafe","caj"]},{id:"aktar",cats:["erza","bimet"]},{id:"occ",cats:null}];
 const deptById=id=>DEPTS.find(d=>d.id===id);
+/* Reyon fotoğrafları (Wikimedia Commons, lisans ve krediler footer'da) */
+const OCC_PH={kafe:["Tema","CC BY-SA 3.0","Turkish_coffee_in_Istanbul.jpg"],caj:["Tuncaybayram","CC BY-SA 4.0","CaybARDAK.jpg"],erza:["Christophe Schindler","CC0","Spices-bazaar.jpg"],bimet:["Rachel Dalby","CC BY-SA 4.0","Dried_chillies_in_Spice_Bazaar_Istanbul.jpg"],frutat:["Zeynel Cebeci","CC BY-SA 4.0","Dried_apricot,_Malatya_01.jpg"],embelsira:["Marek Ślusarczyk (Tupungato)","CC BY 3.0","013_Austrian_chocolates_in_Vienna_-_assorted_fancy_chocolate_pralines.jpg"],kutite:["Chris Brown","CC BY 2.0","Turkish_Delight_lokum.jpg"]};
+const occPh=(c,big)=>OCC_PH[c]?`<img class="ph-img" src="img/ph/${c}${big?"":"-600"}.webp"${big?` srcset="img/ph/${c}-600.webp 600w, img/ph/${c}.webp 1200w" sizes="(max-width:640px) 100vw, 50vw"`:""} alt="" loading="lazy" decoding="async">`:"";
 const deptCats=d=>d?(d.cats?d.cats.filter(c=>OCC.includes(c)):OCC.filter(c=>!DEPTS.some(x=>x.cats&&x.cats.includes(c)))):[];
 const deptOf=c=>(DEPTS.find(d=>deptCats(d).includes(c))||{}).id||"";
 const occN=c=>{const n=occCount(c),pr=!TPL.some(x=>x.occ===c&&tplVisible(x));return pr?tn("resultsP",n):n===1?t("giftN"):t("giftsN",{n})};
@@ -2028,7 +2043,7 @@ document.addEventListener("change",e=>{if(!S.g)return;if(e.target.id==="gTag"){S
 /* Menü: masaüstü mega menü + mobil alt sayfa */
 function deptLabel(d){return L().dept[d.id]||d.id}
 function megaHTML(d){const cs=deptCats(d);
-  const tiles=cs.map(c=>`<a class="mg-t" href="#c-${c}"><span class="mg-a">${occArt(c)}</span><span><b>${L().cOcc[c]}</b><small>${occN(c)}</small></span></a>`).join("");
+  const tiles=cs.map(c=>`<a class="mg-t" href="#c-${c}"><span class="mg-a${OCC_PH[c]?" ph":""}">${OCC_PH[c]?occPh(c):occArt(c)}</span><span><b>${L().cOcc[c]}</b><small>${occN(c)}</small></span></a>`).join("");
   const make=d.id==="gift"?`<a class="mg-t mg-mk" href="#b-new"><span class="mg-a">${traySVG({tray:"round4",slots:["rose","choco","apricot","almond"],rib:Object.keys(RIB)[0],fl:true,tag:""},{label:""})}</span><span><b>${t("heroB")}</b><small>${t("trayCardS")}</small></span></a><a class="mg-t mg-mk" href="#bag"><span class="mg-a">${bagSVG({size:"m",items:["pr-kafe-turke","pr-caj-zi","pr-hurci-sutlu","pr-erz-spec"].filter(prodById),rib:Object.keys(RIB)[0],tag:""})}</span><span><b>${t("bagB")}</b><small>${t("bagCardS")}</small></span></a>`:"";
   const top=d.id==="occ"?[]:PROD.filter(p=>prodVisible(p)&&cs.includes(p.cat)&&prodInStock(p)).sort((a,b)=>(b.pop||0)-(a.pop||0)).slice(0,d.id==="gift"?2:4);
   const feat=top.map(p=>`<a class="mg-t" href="#${p.id}"><span class="mg-a">${prodArt(p)}</span><span><b>${esc(pnm(p))}</b><small>${eur(p.price)}</small></span></a>`).join("");
@@ -2129,7 +2144,7 @@ function vHome(){
       <a class="door door-b" href="#bag"><span class="door-art">${bagSVG(sampleBag)}</span><span class="door-tx"><b>${t("bagB")}</b><span>${t("bagCardS")}</span>${bagMin?`<small>${t("fromB",{p:eur(bagMin)})}</small>`:""}</span><span class="door-go" aria-hidden="true">${iArrow}</span></a>
     </div></section>`,
     dept:()=>`  ${shelf.length?`<section aria-labelledby="h-dept"><div class="sh"><div><h2 id="h-dept">${t("deptT")}</h2><p class="cnt">${t("deptS")}</p></div><a href="#shop">${t("seeAll")} →</a></div>
-    <div class="shelf">${shelf.map((c,k)=>{const n=occCount(c);return `<a class="sh-t${k===0?" big":""}" href="#c-${c}" style="--tone:var(--tone-${k%4})"><span class="sh-art">${occArt(c)}</span><span class="sh-tx"><b>${L().cOcc[c]}</b><small>${occN(c)}</small></span></a>`}).join("")}</div></section>`:""}`,
+    <div class="shelf">${shelf.map((c,k)=>{const n=occCount(c);return `<a class="sh-t${k===0?" big":""}${OCC_PH[c]?" ph":""}" href="#c-${c}" style="--tone:var(--tone-${k%4})"><span class="sh-art">${OCC_PH[c]?occPh(c,k===0):occArt(c)}</span><span class="sh-tx"><b>${L().cOcc[c]}</b><small>${occN(c)}</small></span></a>`}).join("")}</div></section>`:""}`,
     best:()=>`  ${best.length?`<section aria-labelledby="h-best"><div class="sh"><div><h2 id="h-best">${t("bestT")}</h2><p class="cnt">${t("bestS")}</p></div><a href="#d-kafe">${t("seeAll")} →</a></div><div class="grid">${best.map(pcard).join("")}</div></section>`:""}`,
     ready:()=>`  ${ready.length?`<section aria-labelledby="h-ready"><div class="sh"><div><h2 id="h-ready">${t("readyT")}</h2><p class="cnt">${t("readyS")}</p></div><a href="#d-occ">${t("seeAll")} →</a></div><div class="grid">${ready.map(card).join("")}</div></section>`:""}`,
     occ:()=>`  ${occs.length?`<section aria-labelledby="h-occ"><div class="sh"><h2 id="h-occ">${t("occT")}</h2><a href="#d-occ">${t("seeAll")} →</a></div>
@@ -2850,7 +2865,7 @@ const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.
 const occCount=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
 const setHH=()=>{const h=document.querySelector("header.top");if(h){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");const lo=h.querySelector(".logo");if(lo){const keep=lo.getBoundingClientRect().bottom-h.getBoundingClientRect().top+8;document.documentElement.style.setProperty("--hmin",Math.max(0,h.offsetHeight-keep)+"px")}}};
 {let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(!matchMedia("(max-width:640px)").matches||document.activeElement===qIn){document.body.classList.remove("hdr-min");ly=y;return}if(y>ly+6&&y>160)document.body.classList.add("hdr-min");else if(y<ly-6||y<90)document.body.classList.remove("hdr-min");ly=y},{passive:true})}addEventListener("resize",setHH);
-function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · ${t("fLoc")}`}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
+function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · ${t("fLoc")}`}{const fr=document.getElementById("fcred");if(fr&&!fr.childNodes.length)fr.innerHTML="Foto: "+[...new Map(Object.values(OCC_PH).map(x=>[x[0],x])).values()].map(([a,l,f])=>`<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(a)}</a> (${l})`).join(", ")+" · Wikimedia Commons"}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
   document.documentElement.lang=S.lang==="sr"?"sr-Latn":S.lang;
   document.getElementById("stripTxt").innerHTML=t("strip");
   qIn.placeholder=t("search");document.getElementById("qLabel").textContent=t("search");
