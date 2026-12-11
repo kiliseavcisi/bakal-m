@@ -375,7 +375,9 @@ class Cfg:
             self.mus_conf = os.getenv("MUSTAFA_CONF", "orantili").lower()  # 📌 plan mesajları (200 coinde günde ~35)
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
-            self.formasyonlar = ["durbun", "nal"]
+            # MUSTAFA_FORMASYON=durbun: sadece dürbün (Mustafa'nın ilk tarifi). Geri test (40 coin, 5m, 2025-26):
+            # at nalı tek başına 26 işlem +0.06R; kapatınca 303 işlem +0.35R / 106R (açıkken 272 işlem +0.36R / 98R).
+            self.formasyonlar = [f for f in csv("MUSTAFA_FORMASYON", "durbun,nal") if f in AD] or ["durbun"]
 
     def kutu_bekle(self, htf: str) -> int:
         """Kutuya dönüş için beklenen üst-TF mum sayısı (1d: 10 gün, 1w: 6 hafta, diğerleri 12 mum)."""

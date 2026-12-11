@@ -330,6 +330,15 @@ geri testinde denendi (bot filtreleri açık, coin başına 24 saatte tek işlem
 | Kırılım için bekleme süresi 24 → 96 saat | **+0.361R, toplam 98.3R, PF 1.78, 8 çeyreğin 7'si artı** | `MUSTAFA_TETIK_SAAT=96` (varsayılan) |
 | 30m tek kutular | 153 işlem +0.40R | `MUSTAFA_TEK_TFS` içinde (varsayılan) |
 | Tamamen KutuBot | −0.036R | — |
+
+**Mustafa'nın ilk tarifiyle karşılaştırma (aynı test, 96 saat bekleme ile; temel 272 işlem +0.361R, 98.3R):**
+
+| İlk tariften | Sonuç | Bota |
+|---|---|---|
+| Dürbün çizgisi: 2. ve 3. mum gövdesi 1. ve 4. mumun gövdesini ihlal etmez (ikisi birden) | botun tanımı zaten bu; KutuBot'un gevşek çizgisi +0.145R | aynen |
+| Kutu = 4 mumun tamamı (iğneler dahil) | 387 işlem +0.275R, 106.4R | bizimki kaldı (iğne → dürbün çizgisi) |
+| ChoCh pivotu 5/5 (TradingView BoS/ChoCh ayarı) | 186 işlem +0.143R | 2/2 kaldı (3/3: +0.291R) |
+| Sadece dürbün (at nalı yok) | 303 işlem +0.351R, 106.4R, PF 1.72; at nalı tek başına 26 işlem +0.056R | `MUSTAFA_FORMASYON=durbun` seçenek |
 | Önce likidite alınsın (24 saatlik dip/tepe süpürülsün) | daha kötü | eklenmedi |
 | Fiyat kutunun derinine girsin | tutarsız | eklenmedi |
 | BTC sıkışmış / aralığın ortasında iken girme | tutarsız | eklenmedi |

@@ -323,6 +323,7 @@ def arayuz() -> None:
         ("MUSTAFA_TREND", "Trend şartı: ikisi (BTC+coin) / coin (BTC tersse güçlü denge şart) / 0 (yok)", "", ["ikisi", "coin", "0"]),
         ("MUSTAFA_CIKIS", "Çıkış: iz (iz süren stop, hedef yok) / mustafa (TP 1/2/3R)", "", ["iz", "mustafa"]),
         ("MUSTAFA_FIB", "Fibonacci girişi: kırılımdan sonra limit onay hareketinin bu geri çekilmesinde (0.618 perfect entry / 0.5 / 0 = kırılan seviye)", "", ["0.618", "0.5", "0"]),
+        ("MUSTAFA_FORMASYON", "Formasyonlar: durbun,nal (ikisi) / durbun (sadece dürbün, ilk tarif)", "", ["durbun,nal", "durbun"]),
         ("MUSTAFA_TETIK_SAAT", "Bölgeye dokunduktan sonra kırılım için en fazla bekleme (saat)", "", ["96", "48", "24"]),
         ("MUSTAFA_DENGE", "Alıcı/satıcı dengesi (24 saat) işlem yönünde bundan büyük olmalı (0) / kapali", "", ["0", "0.02", "kapali"]),
         ("MUSTAFA_MIN_RISK", "En küçük stop mesafesi (0.01 = %1)", "", None),
