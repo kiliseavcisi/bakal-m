@@ -34,6 +34,7 @@ class BinanceData:
         self.primary = primary.rstrip("/"); self.fallback = fallback.rstrip("/")
         self.mode = "futures"; self.client = httpx.Client(timeout=20)
         self._cache = {}
+        self._src = None                          # son veri kaynagi (futures/spot)
         self._down_until = 0                      # futures erisilemezse bir sure atla
         self.banned_until = 0                     # 418/429: bu zamana kadar istek ATMA
         self._used = []                           # (zaman, agirlik) son 60 sn
@@ -86,11 +87,14 @@ class BinanceData:
             except (RateLimited, SymbolUnavailable):
                 raise                                   # tek coin sorunu futures'i "kapali" saymaz
             except Exception:
-                self._down_until = time.time() + 600
+                self._down_until = time.time() + 120
         if data is None:
             if symbol.startswith("1000"):               # spot'ta yok ve fiyat olcegi farkli: atla
                 raise SymbolUnavailable(f"{symbol} spot yedekte yok")
             data = self._get(self.fallback, "/api/v3/klines", p); self.mode = "spot_fallback"
+        if self._src is not None and self._src != self.mode:
+            self._cache.clear()                        # kaynak degisti: spot ve vadeli mumlari KARISMASIN
+        self._src = self.mode
         now = int(time.time() * 1000)
         return [c for c in (Candle.from_binance(k) for k in data) if c.close_time <= now]
 
@@ -151,7 +155,7 @@ class BinanceData:
             except RateLimited:
                 raise
             except Exception:
-                self._down_until = time.time() + 600
+                self._down_until = time.time() + 120
         tick = self._get(self.fallback, "/api/v3/ticker/24hr", {})
         bad = ("UPUSDT", "DOWNUSDT", "BULLUSDT", "BEARUSDT")
         stable = {"USDCUSDT", "FDUSDUSDT", "TUSDUSDT", "USDPUSDT", "EURUSDT", "DAIUSDT", "BUSDUSDT"}

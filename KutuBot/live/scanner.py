@@ -64,6 +64,13 @@ class Engine:
                 self._err(f"Evren alinamadi: {e}")
         return self._universe
 
+    def _spot_blocked(self):
+        """Spot yedek veriyle calisiliyorsa True (sinyal/islem uretilmez, evren yenilenir)."""
+        if self.api.mode == "spot_fallback" and not self.s.allow_trades_on_fallback:
+            self._universe_ts = 0                    # vadeli donunce evren listesi yeniden alinsin
+            return True
+        return False
+
     def _filter_universe(self, syms):
         wl = {x.strip().upper() for x in self.s.coin_whitelist.split(",") if x.strip()}
         bl = {x.strip().upper() for x in self.s.coin_blacklist.split(",") if x.strip()}
@@ -373,8 +380,10 @@ class Engine:
             self._gap = max(s.scan_interval_min * 60, now - self._scan_started)
         self._scan_started = now
         syms = self.universe()
-        if self.api.mode == "spot_fallback" and not s.allow_trades_on_fallback and not s.signal_only:
-            self._err("Futures verisi alinamiyor, yedek (spot) moddayiz. Yeni islem acilmiyor.")
+        if self._spot_blocked():
+            # Spot grafik vadeliden FARKLI (fiyat, hacim, mum yapisi): sinyal de islem de uretme.
+            self._err("Vadeli (futures) verisi alinamiyor; spot yedek veriyle sinyal/islem URETILMIYOR. "
+                      "fapi.binance.com baglantisini (VPN/engel) kontrol edin.")
             self.status = "yedek_veri"; return
         pending = {o["setup_id"] for o in self.store.pending()}
         open_syms = {t["symbol"] for t in self.store.open_trades()}
@@ -389,6 +398,10 @@ class Engine:
                 funding = self.api.funding_rate(sym) if s.filter_funding else None
                 for tf in s.tf_list:
                     box_c = self.api.klines_cached(sym, tf, limit=200)   # yeni mum kapanmadiysa istek YOK
+                    if self._spot_blocked():                             # veri spot'a dustu: bu taramayi birak
+                        self._err("Vadeli (futures) verisi alinamiyor; spot yedek veriyle sinyal/islem URETILMIYOR. "
+                                  "fapi.binance.com baglantisini (VPN/engel) kontrol edin.")
+                        self.status = "yedek_veri"; return
                     if len(box_c) < 10:
                         continue
                     win = s.return_window_hours(tf) * 3600_000
