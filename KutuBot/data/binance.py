@@ -11,6 +11,10 @@ class RateLimited(RuntimeError):
         super().__init__(f"Binance engeli: {max(0, int(until - time.time()))} sn bekleniyor")
 
 
+class SymbolUnavailable(RuntimeError):
+    """Sembol bu piyasada yok (-1121 Invalid symbol / delist): tarama o coini sessizce atlar."""
+
+
 BUDGET_PER_MIN = 900        # Binance limiti: futures 2400, spot 6000 agirlik/dk; biz cok altinda kaliriz
 
 
@@ -63,6 +67,8 @@ class BinanceData:
                 self.banned_until = time.time() + wait
                 raise RateLimited(self.banned_until)
             if 400 <= r.status_code < 500:                       # gecersiz sembol vb: tekrar deneme
+                if "-1121" in r.text:
+                    raise SymbolUnavailable(f"{params.get('symbol')} bu piyasada yok")
                 raise RuntimeError(f"Binance {r.status_code}: {r.text[:120]}")
             if r.status_code >= 500:
                 last = RuntimeError(f"HTTP {r.status_code}"); time.sleep(1); continue
@@ -77,11 +83,13 @@ class BinanceData:
         if time.time() > self._down_until:
             try:
                 data = self._get(self.primary, "/fapi/v1/klines", p); self.mode = "futures"
-            except RateLimited:
-                raise
+            except (RateLimited, SymbolUnavailable):
+                raise                                   # tek coin sorunu futures'i "kapali" saymaz
             except Exception:
                 self._down_until = time.time() + 600
         if data is None:
+            if symbol.startswith("1000"):               # spot'ta yok ve fiyat olcegi farkli: atla
+                raise SymbolUnavailable(f"{symbol} spot yedekte yok")
             data = self._get(self.fallback, "/api/v3/klines", p); self.mode = "spot_fallback"
         now = int(time.time() * 1000)
         return [c for c in (Candle.from_binance(k) for k in data) if c.close_time <= now]

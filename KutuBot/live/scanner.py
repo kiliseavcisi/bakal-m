@@ -11,7 +11,7 @@ from core.entry_stop import fib_entry, compute_stop, leverage_and_liq
 from core.exits import ExitManager
 from core.indicators import atr_at
 from core.risk import position_size, effective_risk_pct, can_open
-from data.binance import BinanceData, RateLimited
+from data.binance import BinanceData, RateLimited, SymbolUnavailable
 from live.state import Store
 from live import notifier as tg
 from live.trader import Futures, TradeError
@@ -42,6 +42,7 @@ class Engine:
         self.progress = ""
         self._tr = None
         self._acct = None
+        self._seen_err = {}
         self._scan_started = 0
         self._last_eval = {}                         # (coin, kutuTF) -> son basarili degerlendirme zamani
         self._gap = s.scan_interval_min * 60
@@ -86,7 +87,8 @@ class Engine:
         import logging; logging.getLogger("kutubot").error(msg)
         self.last_error = msg
         self.store.log("HATA", msg)
-        tg.error(self.s, msg)
+        if time.time() - self._seen_err.get(msg, 0) > 3600:           # ayni hata saatte bir kez Telegram'a
+            self._seen_err[msg] = time.time(); tg.error(self.s, msg)
 
     def _day_start_ms(self):
         tr = datetime.now(timezone.utc) + timedelta(hours=3)          # Turkiye gunu (UTC+3)
@@ -434,6 +436,10 @@ class Engine:
                             tg.order_placed(s, {**o, "box_tf": tf})
                     self._last_eval[(sym, tf)] = t_eval
                 time.sleep(0.1)
+            except SymbolUnavailable as e:
+                k = ("yok", sym)
+                if time.time() - self._seen_err.get(k, 0) > 3600:      # saatte bir kez, sadece kayit (Telegram YOK)
+                    self._seen_err[k] = time.time(); self.store.log("BILGI", f"{sym} atlandi: {e}")
             except RateLimited as e:
                 self.status = "binance_engeli"
                 self._err(f"Binance istek sinirina takildi; {int(e.until - time.time())} sn sonra devam edilecek. "
