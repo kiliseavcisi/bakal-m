@@ -1072,7 +1072,7 @@ button.chip{cursor:pointer;font:inherit}
 .sh-t.ph:hover .sh-art .ph-img{transform:scale(1.03)}
 .mg-a.ph img{object-fit:cover}
 .sh-t.ph[href="#c-kafe"] .ph-img{object-position:72% 60%}.sh-t.ph[href="#c-caj"] .ph-img{object-position:50% 70%}
-.fcred{font-size:.72rem;color:var(--muted);max-width:70ch}.fcred a{color:inherit}
+.fcred{font-size:.72rem;color:var(--muted);max-width:70ch;margin-top:28px}.fcred a{color:inherit}
 @media (max-width:640px){.sh-t.ph{min-height:150px}}
 </style>
 
@@ -1133,7 +1133,7 @@ button.chip{cursor:pointer;font:inherit}
   <div class="in">
     <div class="fgrid" id="foot"></div>
     <a class="wafab" id="wafab" target="_blank" rel="noopener"></a>
-    <div class="fbot"><span id="fcopy">© 2026 Tuana's · Prishtinë, Kosovë</span><span id="fcred" class="fcred"></span></div>
+    <div class="fbot"><span id="fcopy">© 2026 Tuana's · Prishtinë, Kosovë</span></div>
   </div>
 </footer>
 
@@ -1924,6 +1924,7 @@ const DEPTS=[{id:"gift",cats:["kutite"]},{id:"sweet",cats:["embelsira","frutat"]
 const deptById=id=>DEPTS.find(d=>d.id===id);
 /* Reyon fotoğrafları (Wikimedia Commons, lisans ve krediler footer'da) */
 const OCC_PH={kafe:["Tema","CC BY-SA 3.0","Turkish_coffee_in_Istanbul.jpg"],caj:["Tuncaybayram","CC BY-SA 4.0","CaybARDAK.jpg"],erza:["Christophe Schindler","CC0","Spices-bazaar.jpg"],bimet:["Rachel Dalby","CC BY-SA 4.0","Dried_chillies_in_Spice_Bazaar_Istanbul.jpg"],frutat:["Zeynel Cebeci","CC BY-SA 4.0","Dried_apricot,_Malatya_01.jpg"],embelsira:["Marek Ślusarczyk (Tupungato)","CC BY 3.0","013_Austrian_chocolates_in_Vienna_-_assorted_fancy_chocolate_pralines.jpg"],kutite:["Chris Brown","CC BY 2.0","Turkish_Delight_lokum.jpg"]};
+const phCred=()=>"Foto: "+[...new Map(Object.values(OCC_PH).map(x=>[x[0],x])).values()].map(([a,l,f])=>`<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(a)}</a> (${l})`).join(", ")+" · Wikimedia Commons";
 const occPh=(c,big)=>OCC_PH[c]?`<img class="ph-img" src="img/ph/${c}${big?"":"-600"}.webp"${big?` srcset="img/ph/${c}-600.webp 600w, img/ph/${c}.webp 1200w" sizes="(max-width:640px) 100vw, 50vw"`:""} alt="" loading="lazy" decoding="async">`:"";
 const deptCats=d=>d?(d.cats?d.cats.filter(c=>OCC.includes(c)):OCC.filter(c=>!DEPTS.some(x=>x.cats&&x.cats.includes(c)))):[];
 const deptOf=c=>(DEPTS.find(d=>deptCats(d).includes(c))||{}).id||"";
@@ -2571,7 +2572,7 @@ function vPolicy(sec){
   return `<div class="view"><div class="help pol"><h1>${H[sec]}</h1><p class="note">${t("polDraft")}</p>
     <div class="chips" role="group" aria-label="${esc(t("helpT"))}">${["terms","privacy","returns"].map(k=>`<a class="chip" href="#${k}"${k===sec?' aria-current="page"':""}>${H[k]}</a>`).join("")}</div>
     <ol class="polL">${L().pol[sec].map(x=>`<li>${x}</li>`).join("")}</ol>
-    <div class="info"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div></div></div>`;
+    <div class="info"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div>${sec==="terms"?`<p class="fcred">${phCred()}</p>`:""}</div></div>`;
 }
 function reorder(no){const o=S.orders.find(x=>x.no===no);if(!o)return;let ok=0;
   for(const i of o.items){const line=i.bag?{bag:clone(i.bag),qty:i.qty}:i.prod?{prod:i.prod,qty:i.qty}:{tpl:i.tpl||null,cfg:clone(i.cfg),qty:i.qty};
@@ -2865,7 +2866,7 @@ const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.
 const occCount=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
 const setHH=()=>{const h=document.querySelector("header.top");if(h){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");const lo=h.querySelector(".logo");if(lo){const keep=lo.getBoundingClientRect().bottom-h.getBoundingClientRect().top+8;document.documentElement.style.setProperty("--hmin",Math.max(0,h.offsetHeight-keep)+"px")}}};
 {let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(!matchMedia("(max-width:640px)").matches||document.activeElement===qIn){document.body.classList.remove("hdr-min");ly=y;return}if(y>ly+6&&y>160)document.body.classList.add("hdr-min");else if(y<ly-6||y<90)document.body.classList.remove("hdr-min");ly=y},{passive:true})}addEventListener("resize",setHH);
-function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · ${t("fLoc")}`}{const fr=document.getElementById("fcred");if(fr&&!fr.childNodes.length)fr.innerHTML="Foto: "+[...new Map(Object.values(OCC_PH).map(x=>[x[0],x])).values()].map(([a,l,f])=>`<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(a)}</a> (${l})`).join(", ")+" · Wikimedia Commons"}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
+function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · ${t("fLoc")}`}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
   document.documentElement.lang=S.lang==="sr"?"sr-Latn":S.lang;
   document.getElementById("stripTxt").innerHTML=t("strip");
   qIn.placeholder=t("search");document.getElementById("qLabel").textContent=t("search");
