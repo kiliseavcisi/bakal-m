@@ -59,3 +59,8 @@ BTC tersken yarım risk: toplam 159R → 153R, en büyük düşüş 41R → 35R 
 Grubun paylaştığı 146 işlem/kurulumla karşılaştırma: kutuların hepsinde bot da bir dürbün kutusu görüyor;
 yön, kutu eşleştiğinde %83 aynı. Grubun girişlerinin çoğu 5m/15m kutudan ve ChoCh beklemeden yapıldığı için
 bot bunların çoğunu birebir almıyor; bu girişleri aynen kopyalamak geri testte eksi verdi (−0,08 / −0,21R).
+
+Denenip eklenmeyenler: kutuyu ilk dokunuşta giriş dolmazsa ikinci kez kullanmak (105 ek işlem +0,10R; ilk dokunuş
+işlemlerinin yerini aldığı için yeni 40 coinde ortalama +0,165 → +0,130R) · at nalını giriş kutusu yapmak (her
+tanımda eksi) · likidite süpürmeyi şart koşmak (daha kötü) · 15m ve 45m kutular (ortalamayı düşürüyor) · bias olarak
+pahalı/ucuz bölge, haftalık yapı, günlük EMA'lar.
