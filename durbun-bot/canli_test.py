@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 import data
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
-from pattern import detect, detect_nal, nal_box, taze_dojiler, taze_nallar
+from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_nallar, yapi_yonu
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-12a · Mehmet modeli (at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-12b · Mehmet modeli (bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -119,6 +119,15 @@ class Cfg:
         # isaret = sadece mesajda göster (varsayılan), sart = yoksa emir verme, 0 = kapalı.
         self.mus_nal_seviye = os.getenv("MUSTAFA_NAL_SEVIYE", "isaret").strip().lower()
         self.mus_nal_tfs = csv("MUSTAFA_NAL_TFS", "5m,15m,30m,1h")
+        # Bias (yol): coinin büyük zaman dilimindeki yönü; işlem bu yönde olmalı (MUSTAFA_TREND açıkken).
+        # bosyapi (varsayılan): fiyat günlük boşaltılmış bölgedeyse (güçlü günlük mumun çıktığı bölgeye son
+        #   MUSTAFA_BOS_GUN gün içinde dönüş) o hareketin yönü, değilse 4h piyasa yapısı (son kırılan pivot).
+        # bos: sadece boşaltılmış bölge yönündeki işlemler (az ama güçlü). yapi: sadece 4h yapı. ema: eski 4h EMA50.
+        # Geri test (80 coin, 2025-26, dürbün + doji + hacim + denge): ema 622 işlem +0.175R (yeni 40 coin +0.109R),
+        # bosyapi 673 işlem +0.244R (yeni 40 coin +0.189R), bos 306 işlem +0.385R (yeni 40 coin +0.322R).
+        self.mus_bias = os.getenv("MUSTAFA_BIAS", "bosyapi").strip().lower()
+        self.mus_bos_k = float(os.getenv("MUSTAFA_BOS_K", "1.25"))
+        self.mus_bos_gun = int(float(os.getenv("MUSTAFA_BOS_GUN", "60")))
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
         # tarama özeti: hata = sadece veri alınamazsa (+ açılıştaki ilk tarama), her = her taramada, 0 = hiç.
         # Eski .env'lerdeki SCAN_NOTIFY=1 artık "hata" sayılır: 15 dk'lık özetler işlem mesajlarını yukarıda bırakıyordu.
@@ -726,6 +735,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                if rec.get("btc_ters") else "")
             + (f"⚖️ Alıcı/satıcı dengesi (24 saat): {'alıcılar' if (rec['denge'] > 0) == s.up else 'satıcılar'} baskın "
                f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "")
+            + (f"🧭 Bias (yol): {'günlük boşaltılmış bölge' if rec['bias'][1] == 'bos' else '4h piyasa yapısı'} → "
+               f"{'LONG' if rec['bias'][0] > 0 else 'SHORT'}\n" if rec.get("bias") and rec["bias"][0] else "")
             + (f"✳️ Bölgede taze doji: {', '.join(rec['doji'])}\n" if rec.get("doji") else "")
             + (f"🧲 Bölgede taze at nalı seviyesi: {', '.join(rec['nal_seviye'])} (güçlü kurulum)\n" if rec.get("nal_seviye")
                else "▫️ Bölgede taze at nalı seviyesi yok (daha zayıf kurulum)\n" if rec.get("nal_seviye") == [] else "")
@@ -1160,6 +1171,18 @@ class Live:
             log.debug("%s 4h trend alınamadı: %s", symbol, ex)
             return None
 
+    def _bias(self, symbol: str):
+        """Coinin bias'ı (yol): (yön +1/-1/0, kaynak "bos"/"yapi"). Veri alınamazsa None."""
+        try:
+            g = data.fetch("binance", symbol, "1d", limit=150)
+            b = bosaltilmis_bolge(g, self.cfg.mus_bos_k, self.cfg.mus_bos_gun)
+            if b or self.cfg.mus_bias == "bos":
+                return b, "bos"
+            return yapi_yonu(data.fetch("binance", symbol, "4h", limit=300), 3), "yapi"
+        except Exception as ex:  # noqa: BLE001
+            log.debug("%s bias alınamadı: %s", symbol, ex)
+            return None
+
     def _denge(self, symbol: str, up: bool, tt: int):
         """Tetik mumu dahil son 97 adet 15m mumun (24 saat) taker alış-satış farkı / hacim, işlem yönünde (+ = lehte).
         Veri yoksa None."""
@@ -1480,12 +1503,21 @@ class Live:
                         del self.st["setups"][key]
                         return
                     if cfg.mus_trend:
-                        ct_ = self._coin_trend(rec["symbol"], s.up)
                         btc_kotu = cfg.mus_trend == "ikisi" and (btc is None or btc != s.up)
+                        if cfg.mus_bias == "ema":
+                            ct_ = self._coin_trend(rec["symbol"], s.up)
+                            ct_txt = "?" if ct_ is None else ("aynı yönde" if ct_ else "ters/yatay")
+                        else:
+                            bi = self._bias(rec["symbol"])
+                            ct_ = None if bi is None else int(bi[0] == (1 if s.up else -1))
+                            if bi is not None:
+                                rec["bias"] = list(bi)
+                            ct_txt = "?" if bi is None else (
+                                f"{'günlük boşaltılmış bölge' if bi[1] == 'bos' else '4h yapı'} "
+                                f"{'yukarı' if bi[0] > 0 else 'aşağı' if bi[0] < 0 else 'yok'}")
                         if btc_kotu or not ct_:
-                            log.info("%s: trend tersi (BTC %s, coin 4h trendi %s), emir verilmedi", key,
-                                     "?" if btc is None else ("yükselişte" if btc else "düşüşte"),
-                                     "?" if ct_ is None else ("aynı yönde" if ct_ else "ters/yatay"))
+                            log.info("%s: bias/trend tersi (BTC %s, coin %s), emir verilmedi", key,
+                                     "?" if btc is None else ("yükselişte" if btc else "düşüşte"), ct_txt)
                             del self.st["setups"][key]
                             return
                     if cfg.mus_doji > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
@@ -1924,7 +1956,10 @@ def main() -> None:
                 + (" (long için BTC de yükselişte olmalı)" if cfg.mus_btc_long and 'UP' in cfg.directions else "")
                 + {"coin": f" · coinin kendi 4h trendi yönünde (BTC tersse alıcı/satıcı dengesi ≥ {cfg.mus_denge_ters:g} şart)",
                    "ikisi": " · sadece BTC ve coinin 4h trendi yönünde",
-                   "serbest": " · coinin kendi 4h trendi yönünde, BTC'den bağımsız (BTC ters ise uyarı)"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
+                   "serbest": " · coinin kendi yolunda (bias), BTC'den bağımsız (BTC ters ise uyarı)"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
+                + ({"bosyapi": " · bias: günlük boşaltılmış bölge, yoksa 4h piyasa yapısı",
+                    "bos": " · bias: sadece günlük boşaltılmış bölge yönünde", "yapi": " · bias: 4h piyasa yapısı",
+                    "ema": " · bias: 4h EMA50 trendi"}.get(cfg.mus_bias, "") if cfg.mus_trend else "")
                 + (f" · alıcı/satıcı dengesi (24s) işlem yönünde > {cfg.mus_denge:g}" if cfg.mus_denge is not None else "")
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic", "ic2") else " · stop bölgenin öbür ucu · ")

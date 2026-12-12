@@ -228,3 +228,58 @@ def taze_dojiler(candles: Sequence[Candle], tf_ms: int, yon: str, lo: float, hi:
     doji kutusu sayısı. Taze: oluşumundan sonra, dokunuştan bir onay mumu öncesine kadar kapanmış
     mumların hiçbiri kutuya girmemiş."""
     return _taze_say(doji_kutulari(candles, tf_ms, oran), candles, tf_ms, yon, lo, hi, dokunus, ltf_ms, en_eski)
+
+
+# --------------------------------------------------------------------------------------------------
+# Bias (yol): coinin büyük zaman dilimindeki yönü.
+# 1) Günlük boşaltılmış bölge: günlük mum gövdesi önceki 14 günün ortalama mum boyunun k katından büyükse
+#    (güçlü hareket) hareketin çıktığı bölge = önceki günün iğneden iğneye aralığı + güçlü mumun açılışı.
+#    Fiyat sonraki `hafiza` gün içinde bu bölgeye geri dönerse bias o hareketin yönüdür (aşağı hareketin
+#    çıktığı bölgeye dönüş = short bias). Birden çok bölge varsa en yenisi geçerli.
+# 2) Bölge yoksa 4h piyasa yapısı: pivot (pv+pv mum) tepe kapanışla kırıldıysa yukarı, dip kırıldıysa aşağı.
+# Geri test (80 coin, 2025-2026, dürbün + doji + hacim + denge): EMA50 4h trendi 622 işlem +0.175R
+# (yeni 40 coin +0.109R); boşaltılmış bölge, yoksa 4h yapı 673 işlem +0.244R (yeni 40 coin +0.189R);
+# sadece boşaltılmış bölge yönünde 306 işlem +0.385R (yeni 40 coin +0.322R).
+# --------------------------------------------------------------------------------------------------
+def bosaltilmis_bolge(gunluk: Sequence[Candle], k: float = 1.25, hafiza: int = 60) -> int:
+    """Son (kapanmış) günlük mumun dokunduğu en yeni boşaltılmış bölgenin yönü: +1 / -1, yoksa 0."""
+    n = len(gunluk)
+    if n < 16:
+        return 0
+    boy = [c.high - c.low for c in gunluk]
+    bolgeler = []
+    son = 0
+    for i in range(1, n):
+        c = gunluk[i]
+        son = 0
+        for lo, hi, d, j in reversed(bolgeler):
+            if i - j <= hafiza and c.low <= hi and c.high >= lo:
+                son = d
+                break
+        if i >= 14:
+            atr = sum(boy[i - 14:i]) / 14
+            b = c.close - c.open
+            if atr > 0 and abs(b) > k * atr:
+                p = gunluk[i - 1]
+                bolgeler.append((min(p.low, c.open), max(p.high, c.open), 1 if b > 0 else -1, i))
+    return son
+
+
+def yapi_yonu(mumlar: Sequence[Candle], pv: int = 3) -> int:
+    """Piyasa yapısı: son kırılan pivotun yönü (+1 tepe kapanışla kırıldı, -1 dip kırıldı, 0 henüz yok)."""
+    ph = pl = None
+    s = 0
+    for i in range(len(mumlar)):
+        k = i - pv
+        if k - pv >= 0:
+            pencere = mumlar[k - pv:k + pv + 1]
+            if mumlar[k].high >= max(c.high for c in pencere):
+                ph = mumlar[k].high
+            if mumlar[k].low <= min(c.low for c in pencere):
+                pl = mumlar[k].low
+        c = mumlar[i].close
+        if ph is not None and c > ph:
+            s, ph = 1, None
+        elif pl is not None and c < pl:
+            s, pl = -1, None
+    return s

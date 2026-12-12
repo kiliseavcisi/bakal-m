@@ -401,6 +401,27 @@ Eski 40 coin +0.37 / +0.07, yeni 40 coin +0.14 / +0.10. En çok 30m (+0.59) ve 1
 `MUSTAFA_NAL_SEVIYE=isaret` (varsayılan, mesajda gösterilir), `sart` (yoksa emir verilmez; toplam R 104 → 74), `0` kapalı.
 4 mumluk at nalı formasyon kutusu tanımları (KutuBot, TradingView, kenarlar uzun) hiçbir zaman diliminde artı vermedi.
 
+**Bias / yol (2026-12-12b):** `MUSTAFA_BIAS=bosyapi` (varsayılan). İşlem coinin büyük zaman dilimindeki yolunda olmalı:
+1. *Günlük boşaltılmış bölge:* gövdesi 14 günlük ortalama mum boyunun 1.25 katından büyük günlük mumun çıktığı bölge
+   (önceki günün iğneden iğneye aralığı + güçlü mumun açılışı). Fiyat 60 gün içinde bu bölgeye dönerse bias o hareketin
+   yönüdür: aşağı boşaltılan bölgeye yükselen fiyat → short, yukarı boşaltılan bölgeye düşen fiyat → long.
+2. Bölge yoksa *4h piyasa yapısı:* son kapanışla kırılan pivot (3+3 mum) tepe ise yukarı, dip ise aşağı.
+
+Geri test (80 coin, 2025-26, dürbün + taze doji + hacim + denge; yeni 40 coin dışarıda bırakılmış test):
+
+| Bias | İşlem | Ort. R | Eski 40 / yeni 40 coin | PF | Çeyrek |
+|---|---|---|---|---|---|
+| Yok | 1361 | +0.08 | +0.12 / +0.04 | 1.15 | 7/8 |
+| 4h EMA50 (eski) | 622 | +0.18 | +0.23 / +0.11 | 1.33 | 6/8 |
+| 4h piyasa yapısı | 713 | +0.21 | +0.27 / +0.14 | 1.39 | 7/8 |
+| **Boşaltılmış bölge, yoksa 4h yapı** | 673 | **+0.24** | +0.29 / +0.19 | 1.45 | 7/8 |
+| Sadece boşaltılmış bölge yönünde (`bos`) | 306 | +0.39 | +0.44 / +0.32 | – | – |
+| Boşaltılmış bölgeye ters | ~300 | ≈0 | | | |
+
+Parametre taraması (k 1.0–2.0, hafıza 30–120 gün): 1.25–1.5 / 30–60 gün aralığında sonuç benzer, k=2'de bölge çok
+azalıyor. Pahalı/ucuz bölge (aralığın üst/alt yarısı), haftalık yapı ve günlük EMA'lar bias olarak işe yaramadı.
+Emir mesajında "🧭 Bias (yol)" satırı görünür. Eski davranış `MUSTAFA_BIAS=ema`.
+
 **BTC'den bağımsız yön (2026-12-11):** `MUSTAFA_TREND=serbest` (varsayılan). BTC'nin yönü işlemi engellemez: formasyon,
 ChoCh ve coinin kendi 4h trendi varsa BTC düşerken long, yükselirken short alınır. BTC ters ise emir mesajına uyarı eklenir.
 Geri test (80 coin, dürbün + taze doji): BTC+coin şartıyla 360 işlem +0.31R; serbestte 523 işlem +0.18R, toplam 93R.

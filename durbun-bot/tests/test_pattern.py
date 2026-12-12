@@ -130,3 +130,19 @@ def test_at_nali_seviyesi():
                                                      (43.7, 43.7, 43.2, 43.3), (43.0, 43.3, 42.9, 43.2),
                                                      (43.2, 44.9, 43.2, 44.8), (44.8, 45.0, 44.7, 44.9)])]
     assert nal_seviyeleri(cs2, M) == []
+
+
+def test_bias_bosaltilmis_bolge_ve_yapi():
+    from pattern import bosaltilmis_bolge, yapi_yonu
+    D = 86_400_000
+    g = [Candle(i * D, 100, 101, 99, 100.2) for i in range(20)]
+    # güçlü düşüş mumu: 100 -> 94 (boy ortalaması 2, gövde 6 > 1.25*2); bölge = önceki gün 99..101 + açılış 100
+    g.append(Candle(20 * D, 100, 100.5, 93.5, 94))
+    g += [Candle((21 + i) * D, 94, 95, 93, 94.5) for i in range(3)]
+    assert bosaltilmis_bolge(g) == 0          # henüz bölgeye dönmedi
+    g.append(Candle(24 * D, 95, 99.5, 94.8, 99))  # bölgeye geri döndü -> aşağı hareketin yönü: short bias
+    assert bosaltilmis_bolge(g) == -1
+    assert bosaltilmis_bolge(g, hafiza=2) == 0  # bölge eskidi
+    # yapı: yükselen pivot tepe kapanışla kırılırsa +1
+    m = [Candle(i, 10, 10 + h, 9 + h, 9.5 + h) for i, h in enumerate([0, 1, 2, 3, 2, 1, 0, 1, 2, 3.5, 4.5])]
+    assert yapi_yonu(m, 2) == 1
