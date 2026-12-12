@@ -833,8 +833,17 @@ function vGoods(){
     <td data-l="Ürün" class="wide g-nm"><b data-noi18n>${esc((x.n||{})[AL]||(x.n||{}).sq||x.id)}</b><span class="sub" data-noi18n>${esc(x.id)}</span></td><td data-l="Kategori" class="g-cat" data-noi18n>${esc((O.find(o=>o.id===x.cat)||{n:{[AL]:x.cat}}).n[AL]||x.cat)}</td>
     <td class="num g-pr" data-l="Fiyat"><b>${eur(x.price)}</b>${x.old?`<span class="sub"><s>${eur(x.old)}</s></span>`:""}</td><td class="num g-st" data-l="Stok" data-u="${tx("adet")}">${q}</td>
     <td data-l="Durum" class="g-du">${x.on===false?`<span class="pill cancelled">${tx("Gizli")}</span>`:stPillQ(q)}${x.nw?` <span class="pill shipped">${tx("Yeni")}</span>`:""}</td>
-    <td class="wide g-ac"><div class="btns"><button class="btn g sm" data-act="g-edit" data-i="${i}">Düzenle</button><button class="btn d sm" data-act="g-del" data-i="${i}">Sil</button></div></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty"><p>Henüz ürün yok. "+ Yeni ürün" ile ekleyin.</p></div>`}</section>`;
+    <td class="wide g-ac"><div class="btns"><button class="btn g sm" data-act="g-edit" data-i="${i}">Düzenle</button><button class="btn d sm" data-act="g-del" data-i="${i}">Sil</button></div></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty"><p>Henüz ürün yok. "+ Yeni ürün" ile ekleyin.</p></div>`}</section>
+  ${bagDiscCard()}`;
 }
+const BDEF=[{n:3,p:5},{n:5,p:10},{n:7,p:15}];
+const bagDiscE=()=>Array.isArray(CFG.bagDisc)?CFG.bagDisc:BDEF;
+function bagDiscCard(){const B=bagDiscE(),rows=[0,1,2].map(i=>B[i]||{n:"",p:""});
+  return `<section class="card" aria-labelledby="bd-h"><div class="card-h"><h2 id="bd-h">Çanta indirimi</h2><p>Müşteri çantaya ne kadar çok ürün koyarsa ürünlerin toplamından o kadar indirim alır. Çanta ücretine indirim uygulanmaz. Bir kademeyi kapatmak için yüzdeyi boş bırakın. En büyük çanta 9 ürün alır.</p></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Kademe</th><th class="num">En az ürün</th><th class="num">İndirim (%)</th></tr></thead><tbody>
+    ${rows.map((r,i)=>`<tr><td><b>${i+1}. kademe</b></td><td class="num"><input type="number" min="2" max="9" step="1" id="bdn-${i}" aria-label="${i+1}. kademe en az ürün" value="${r.n}" style="width:90px"></td><td class="num"><input type="number" min="0" max="50" step="1" id="bdp-${i}" aria-label="${i+1}. kademe indirim yüzdesi" value="${r.p}" style="width:90px"></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="savebar"><button class="btn g" data-act="bd-off">İndirimi kapat</button><button class="btn p" data-act="save-bd">Çanta indirimini kaydet</button></div></section>`}
 const isFood=c=>{const o=E.occ().find(z=>z.id===c);return ["sweet","kafe","aktar"].includes(o?oDept(o):"")};
 const noAlg=()=>E.products().filter(p=>p.on!==false&&isFood(p.cat)&&!Array.isArray(p.al));
 const ALG=[["nuts","Kuruyemiş"],["milk","Süt"],["gluten","Gluten"],["soy","Soya"],["eggs","Yumurta"],["sesame","Susam"]];
@@ -1026,6 +1035,11 @@ document.addEventListener("click",e=>{
       if(x.old&&x.old<=x.price)x.old=0;
       if(i===-1){while(P.some(y=>y.id===x.id))x.id+="-2";P.push(x)}else P[i]=x;
       CFG.products=P;const st=E.stock();st.prod[x.id]=Math.max(0,Math.round(+val("gf-stock")||0));set("stock",st);UI.gEdit=null;UI.gImg=undefined;saveCfg(`Kaydedildi: ${n[AL]||n.sq}`);render(true);break}
+    case"save-bd":{const out=[];for(let i=0;i<3;i++){const n=val("bdn-"+i),q=val("bdp-"+i);if(n===""&&q==="")continue;const nn=Math.round(+n),pp=+q;
+        if(!(nn>=2&&nn<=9)){toast(`${i+1}. kademe: en az ürün 2 ile 9 arasında olmalı`);return}if(q===""||pp===0)continue;if(!(pp>0&&pp<=50)){toast(`${i+1}. kademe: indirim 1 ile 50 arasında olmalı`);return}out.push({n:nn,p:pp})}
+      out.sort((a,b)=>a.n-b.n);if(out.some((x,i)=>i&&x.n===out[i-1].n)){toast("İki kademe aynı ürün sayısına sahip olamaz");return}if(out.some((x,i)=>i&&x.p<=out[i-1].p)){toast("Daha çok ürün daha yüksek indirim almalı");return}
+      CFG.bagDisc=out;saveCfg(out.length?"Çanta indirimi kaydedildi":"Çanta indirimi kapatıldı");render(true);break}
+    case"bd-off":{CFG.bagDisc=[];saveCfg("Çanta indirimi kapatıldı");render(true);break}
     case"save-stock":{const st=E.stock();stockRows().forEach(r=>{const el=document.getElementById(`sq-${r.kind}-${r.id}`);if(el)st[r.kind][r.id]=Math.max(0,Math.round(+el.value||0))});set("stock",st);CFG.lowStock=Math.max(0,+val("lowS")||0);saveCfg("Stok güncellendi");render(true);break}
     case"bell":{const np=document.getElementById("np");openNP(np.hidden);break}
     case"np-close":openNP(false);break;

@@ -990,6 +990,13 @@ header.top .in{position:relative}
 .g-tot span{color:var(--ink);font-weight:600}
 .g-left{font-size:.85rem;color:var(--gold-t);font-weight:600}
 .g-left.full{color:var(--ok)}
+.g-disc span,.g-disc b{color:var(--ok);font-weight:600}
+.g-nudge{font-size:.85rem;color:var(--ink);background:var(--ice);border-radius:8px;padding:8px 10px;margin:6px 0 0}
+.g-tiers{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 12px}
+.g-tl{font-size:.82rem;color:var(--muted);margin-right:2px}
+.g-ti{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);transition:background .2s,border-color .2s,color .2s}
+.g-ti.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.g-ti.off{opacity:.45}
 .g-steps{display:grid;gap:30px}
 .g-steps h2{font-size:1.35rem;margin-bottom:12px}
 .g-h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
@@ -1484,7 +1491,7 @@ const CAT_V=2;
 [["sq",{dept:{gift:"Dhurata",sweet:"Ëmbëlsira",kafe:"Kafe & çaj",aktar:"Erëza & bimë",occ:"Rastet"},cBag:{s:"e vogël",m:"e mesme",l:"e madhe"},
   bagT:"Krijo çantën e dhuratës",bagB:"Krijo çantën",bagS:"Zgjidh madhësinë, mbushe me kafe, çaj, çokollatë dhe erëza, shto shiritin dhe mesazhin.",
   trayCardS:"Llokum, fruta të thata dhe çokollata në një tabaka elegante.",bagCardS:"Kafe, çaj, erëza dhe ëmbëlsira në një çantë dhuratë.",
-  gSize:"1. Madhësia e çantës",gFill:"2. Mbushe",gFinish:"3. Shiriti dhe mesazhi",gCap:"{n} produkte",gLeft:"Edhe {n} vende të lira",gFull:"Çanta është plot",gEmpty:"Shto të paktën 1 produkt",
+  gSize:"1. Madhësia e çantës",gFill:"2. Mbushe",gFinish:"3. Shiriti dhe mesazhi",gCap:"{n} produkte",gLeft:"Edhe {n} vende të lira",gFull:"Çanta është plot",gEmpty:"Shto të paktën 1 produkt",gDisc:"Zbritje e çantës {p}%",gNext:"Shto edhe {k} produkte për {p}% zbritje",gTierT:"Sa më shumë, aq më lirë",gTier:"{n}+ produkte −{p}%",gUpTo:"Deri në {p}% zbritje",
   gBase:"Çanta, shiriti dhe kartolina",gSave:"Ruaj ndryshimet",gAddI:"Shto në çantë",gRmI:"Hiq nga çanta",gTrim:"Çanta e re merr {n} produkte; të tjerat u hoqën.",gNoTag:"Pa etiketë",bagName:"Çantë dhuratë {s}",
   menuT:"Menyja",createT:"Çfarë të krijojmë?",deptT:"Repartet",deptS:"Nga kafeja te erëzat: gjithçka që gjen në një aktar, plus ëmbëlsira për dhuratë.",bestT:"Më të shiturat",bestS:"Kafe, çaj dhe erëza që klientët porosisin sërish.",quickT:"Lidhje të shpejta",fromB:"Çanta nga {p}",fromT:"Tabakaja nga {p}",
   heroT:"Dhurata, kafe, çaj dhe erëza. Të gjitha në një vend.",heroS:"Krijo tabakanë ose çantën tënde të dhuratës, ose zgjidh nga raftet e aktarit tonë: kafe, çaj, erëza, fruta të thata dhe çokollata. Ta sjellim në derë.",
@@ -1492,7 +1499,7 @@ const CAT_V=2;
  ["en",{dept:{gift:"Gifts",sweet:"Sweets",kafe:"Coffee & tea",aktar:"Spices & herbs",occ:"Occasions"},cBag:{s:"Small",m:"Medium",l:"Large"},
   bagT:"Build a gift bag",bagB:"Build a bag",bagS:"Pick a size, fill it with coffee, tea, chocolate and spices, then add a ribbon and a note.",
   trayCardS:"Lokum, dried fruit and chocolate on an elegant tray.",bagCardS:"Coffee, tea, spices and sweets in a gift bag.",
-  gSize:"1. Bag size",gFill:"2. Fill it",gFinish:"3. Ribbon and note",gCap:"{n} items",gLeft:"{n} spaces left",gFull:"The bag is full",gEmpty:"Add at least 1 item",
+  gSize:"1. Bag size",gFill:"2. Fill it",gFinish:"3. Ribbon and note",gCap:"{n} items",gLeft:"{n} spaces left",gFull:"The bag is full",gEmpty:"Add at least 1 item",gDisc:"Bag discount {p}%",gNext:"Add {k} more for {p}% off",gTierT:"The more you add, the less you pay",gTier:"{n}+ items −{p}%",gUpTo:"Up to {p}% off",
   gBase:"Bag, ribbon and card",gSave:"Save changes",gAddI:"Add to bag",gRmI:"Remove from bag",gTrim:"The new bag holds {n} items; the rest were taken out.",gNoTag:"No tag",bagName:"{s} gift bag",
   menuT:"Menu",createT:"What shall we make?",deptT:"Shop by department",deptS:"From coffee to spices: everything a traditional spice shop sells, plus sweets for gifting.",bestT:"Bestsellers",bestS:"Coffee, tea and spices customers order again.",quickT:"Quick links",fromB:"Bags from {p}",fromT:"Trays from {p}",
   heroT:"Gifts, coffee, tea and spices, all in one place.",heroS:"Build your own gift tray or bag, or shop our spice-shop shelves: coffee, tea, spices, dried fruit and chocolate. Delivered to your door.",
@@ -1500,7 +1507,7 @@ const CAT_V=2;
  ["tr",{dept:{gift:"Hediye",sweet:"Tatlılar",kafe:"Kahve & çay",aktar:"Baharat & aktar",occ:"Özel günler"},cBag:{s:"Küçük",m:"Orta",l:"Büyük"},
   bagT:"Hediye çantası oluştur",bagB:"Çanta oluştur",bagS:"Boyunu seç; kahve, çay, çikolata ve baharatla doldur, kurdeleni ve notunu ekle.",
   trayCardS:"Lokum, kuru meyve ve çikolata şık bir tepside.",bagCardS:"Kahve, çay, baharat ve tatlılar bir hediye çantasında.",
-  gSize:"1. Çanta boyu",gFill:"2. İçini doldur",gFinish:"3. Kurdele ve not",gCap:"{n} ürün",gLeft:"{n} yer kaldı",gFull:"Çanta doldu",gEmpty:"En az 1 ürün ekle",
+  gSize:"1. Çanta boyu",gFill:"2. İçini doldur",gFinish:"3. Kurdele ve not",gCap:"{n} ürün",gLeft:"{n} yer kaldı",gFull:"Çanta doldu",gEmpty:"En az 1 ürün ekle",gDisc:"Çanta indirimi %{p}",gNext:"{k} ürün daha ekle, %{p} indirim kazan",gTierT:"Çok alana indirim",gTier:"{n}+ ürün −%{p}",gUpTo:"En fazla %{p} indirim",
   gBase:"Çanta, kurdele ve kart",gSave:"Değişiklikleri kaydet",gAddI:"Çantaya ekle",gRmI:"Çantadan çıkar",gTrim:"Yeni çantaya {n} ürün sığıyor; fazlası çıkarıldı.",gNoTag:"Etiketsiz",bagName:"{s} hediye çantası",
   menuT:"Menü",createT:"Ne hazırlayalım?",deptT:"Reyonlar",deptS:"Kahveden baharata, bir aktarda ne varsa; yanında hediyelik tatlılar.",bestT:"Çok satanlar",bestS:"Müşterilerin tekrar tekrar aldığı kahve, çay ve baharatlar.",quickT:"Hızlı bağlantılar",fromB:"Çanta {p}'dan",fromT:"Tepsi {p}'dan",
   heroT:"Hediye, kahve, çay ve baharat. Hepsi tek yerde.",heroS:"Kendi hediye tepsini ya da çantanı oluştur veya aktar raflarımızdan seç: kahve, çay, baharat, kuru meyve ve çikolata. Kapına getiriyoruz.",
@@ -1508,7 +1515,7 @@ const CAT_V=2;
  ["sr",{dept:{gift:"Pokloni",sweet:"Slatkiši",kafe:"Kafa i čaj",aktar:"Začini i bilje",occ:"Prilike"},cBag:{s:"mala",m:"srednja",l:"velika"},
   bagT:"Napravi poklon kesu",bagB:"Napravi kesu",bagS:"Izaberi veličinu, napuni je kafom, čajem, čokoladom i začinima, pa dodaj mašnu i poruku.",
   trayCardS:"Ratluk, suvo voće i čokolada na elegantnom poslužavniku.",bagCardS:"Kafa, čaj, začini i slatkiši u poklon kesi.",
-  gSize:"1. Veličina kese",gFill:"2. Napuni je",gFinish:"3. Mašna i poruka",gCap:"{n} proizvoda",gLeft:"Još {n} slobodnih mesta",gFull:"Kesa je puna",gEmpty:"Dodaj bar 1 proizvod",
+  gSize:"1. Veličina kese",gFill:"2. Napuni je",gFinish:"3. Mašna i poruka",gCap:"{n} proizvoda",gLeft:"Još {n} slobodnih mesta",gFull:"Kesa je puna",gEmpty:"Dodaj bar 1 proizvod",gDisc:"Popust na kesu {p}%",gNext:"Dodaj još {k} za {p}% popusta",gTierT:"Što više dodaš, manje plaćaš",gTier:"{n}+ proizvoda −{p}%",gUpTo:"Do {p}% popusta",
   gBase:"Kesa, mašna i čestitka",gSave:"Sačuvaj izmene",gAddI:"Dodaj u kesu",gRmI:"Ukloni iz kese",gTrim:"Nova kesa prima {n} proizvoda; ostali su izvađeni.",gNoTag:"Bez etikete",bagName:"Poklon kesa – {s}",
   menuT:"Meni",createT:"Šta da napravimo?",deptT:"Odeljenja",deptS:"Od kafe do začina: sve što ima prava začinska radnja, plus slatkiši za poklon.",bestT:"Najprodavanije",bestS:"Kafa, čaj i začini koje kupci ponovo naručuju.",quickT:"Brze veze",fromB:"Kese od {p}",fromT:"Poslužavnici od {p}",
   heroT:"Pokloni, kafa, čaj i začini. Sve na jednom mestu.",heroS:"Napravi svoj poklon poslužavnik ili kesu, ili biraj s naših polica: kafa, čaj, začini, suvo voće i čokolada. Dostavljamo na vrata.",
@@ -1566,7 +1573,13 @@ PROD.filter(p=>p.v===2).forEach(p=>{STOCK_DEF.prod[p.id]=30});
 let BAGS={s:{slots:4,base:4,size:"18\u00a0×\u00a022\u00a0cm"},m:{slots:6,base:6,size:"24\u00a0×\u00a030\u00a0cm"},l:{slots:9,base:8,size:"32\u00a0×\u00a038\u00a0cm"}};
 const BAG_CATS=["kafe","caj","embelsira","erza","frutat","bimet"];
 const bagEligible=p=>prodVisible(p)&&BAG_CATS.includes(p.cat)&&p.bag!==false;
-const bagPrice=g=>(BAGS[g.size]?BAGS[g.size].base:0)+(g.items||[]).reduce((a,id)=>a+(+((prodById(id)||{}).price)||0),0);
+let BAG_DISC=[{n:3,p:5},{n:5,p:10},{n:7,p:15}];
+const bagTiers=()=>BAG_DISC.filter(x=>x.n>0&&x.p>0).sort((a,b)=>a.n-b.n);
+const bagTier=n=>bagTiers().filter(x=>n>=x.n).pop()||null;
+const bagNext=(n,cap)=>bagTiers().find(x=>x.n>n&&x.n<=cap)||null;
+const bagSub=g=>(g.items||[]).reduce((a,id)=>a+(+((prodById(id)||{}).price)||0),0);
+const bagDisc=g=>{const x=bagTier((g.items||[]).length);return x?Math.round(bagSub(g)*x.p)/100:0};
+const bagPrice=g=>Math.round(((BAGS[g.size]?BAGS[g.size].base:0)+bagSub(g)-bagDisc(g))*100)/100;
 const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&&g.items.length<=BAGS[g.size].slots&&g.items.every(id=>{const p=prodById(id);return p&&p.on!==false}));
 /* ================= Tam sürüm: WhatsApp/Viber ile sipariş, kupon, öneri ================= */
 [["sq",{proto:"",chT:"Me cilin aplikacion ta dërgosh porosinë?",verT:"Dërgo porosinë",verS:"Hapi i fundit: butoni hap {ch} me porosinë të shkruar. Kur shtyp Dërgo, porosia na vjen nga numri yt {p}, kështu numri verifikohet.",
@@ -1691,6 +1704,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     if(Array.isArray(c.products)&&(c.catV||1)<CAT_V){const have=c.products.map(x=>x.id);PROD.filter(x=>x.v===CAT_V&&!have.includes(x.id)).forEach(x=>c.products.push(x))}
     if(Array.isArray(c.products))PROD=c.products.map(x=>({...x,price:+x.price||0,old:+x.old||0,pop:+x.pop||0}));
     if(c.lowStock!=null)LOWSTOCK=+c.lowStock;
+    if(Array.isArray(c.bagDisc))BAG_DISC=c.bagDisc.map(x=>({n:Math.round(+x.n||0),p:Math.min(50,Math.max(0,+x.p||0))})).filter(x=>x.n>0&&x.p>0);
     if(Array.isArray(c.coupons))COUPONS=c.coupons;
     if(c.delivery){const d=c.delivery;if(d.fees)Object.assign(FEE,d.fees);if(d.free!=null)FREE=+d.free;if(Array.isArray(d.wolt))WOLT_CITIES=d.wolt;
       if(Array.isArray(d.countries)&&d.countries.length){COUNTRIES={};["XK",...d.countries.filter(x=>x!=="XK")].forEach(k=>COUNTRIES[k]={})}}
@@ -1962,11 +1976,15 @@ function gInit(key){
   else S.g={size:"m",items:[],rib:Object.keys(RIB)[0],tag:TAGS[0]||"",msg:"",edit:-1,f:"all"};
 }
 const gCnt=id=>S.g.items.filter(x=>x===id).length;
-function gSum(){const g=S.g,cap=BAGS[g.size].slots,n=g.items.length;
+function gSum(){const g=S.g,cap=BAGS[g.size].slots,n=g.items.length,x=bagTier(n),nx=bagNext(n,cap),d=bagDisc(g);
   return `<div class="g-row"><span>${t("gBase")}</span><b>${eur(BAGS[g.size].base)}</b></div>
   ${groupItems(g.items).map(([id,q])=>{const p=prodById(id)||{};return `<div class="g-row"><span>${q} × ${esc(pnm(p))}</span><b>${eur((p.price||0)*q)}</b></div>`}).join("")}
+  ${d?`<div class="g-row g-disc"><span>${t("gDisc",{p:x.p})}</span><b>−${eur(d)}</b></div>`:""}
   <div class="g-row g-tot"><span>${t("total")}</span><b>${eur(bagPrice(g))}</b></div>
-  <p class="g-left${n>=cap?" full":""}" aria-live="polite">${n===0?t("gEmpty"):n>=cap?t("gFull"):t("gLeft",{n:cap-n})}</p>`}
+  <p class="g-left${n>=cap?" full":""}" aria-live="polite">${n===0?t("gEmpty"):n>=cap?t("gFull"):t("gLeft",{n:cap-n})}</p>
+  ${nx&&n?`<p class="g-nudge">${t("gNext",{k:nx.n-n,p:nx.p})}</p>`:""}`}
+function gTiersH(){const g=S.g,cap=BAGS[g.size].slots,n=g.items.length,on=bagTier(n),ts=bagTiers();if(!ts.length)return "";
+  return `<span class="g-tl">${t("gTierT")}</span>${ts.map(x=>`<span class="g-ti${on&&on.n===x.n?" on":""}${x.n>cap?" off":""}">${t("gTier",{n:x.n,p:x.p})}</span>`).join("")}`}
 function gRow(p){const g=S.g,c=gCnt(p.id),full=g.items.length>=BAGS[g.size].slots,nm=pnm(p);
   return `<li class="g-it${c?" on":""}"><span class="g-im">${prodArt(p,"gimg")}</span><span class="g-nm"><b>${esc(nm)}</b><small>${esc(L().cOcc[p.cat]||"")} · ${eur(p.price)}</small></span>
   <div class="step sm" role="group" aria-label="${esc(nm)}"><button type="button" data-gi="${p.id}" data-d="-1" aria-label="${esc(t("gRmI"))}: ${esc(nm)}"${c?"":" disabled"}>−</button><output aria-live="polite">${c}</output><button type="button" data-gi="${p.id}" data-d="1" aria-label="${esc(t("gAddI"))}: ${esc(nm)}"${full||!prodInStock(p)?" disabled":""}>+</button></div></li>`}
@@ -1983,6 +2001,7 @@ function vBag(key){
    <div class="g-steps">
     <section aria-labelledby="g1"><h2 id="g1">${t("gSize")}</h2><div class="g-sizes" role="radiogroup" aria-labelledby="g1">${Object.keys(BAGS).map(k=>`<button type="button" role="radio" aria-checked="${g.size===k}" data-gs="${k}"><span class="g-sa">${bagSVG({size:k,items:[],rib:g.rib,tag:""})}</span><b>${cap1(L().cBag[k])}</b><small>${t("gCap",{n:BAGS[k].slots})} · ${BAGS[k].size}</small><span class="g-sp">${eur(BAGS[k].base)}</span></button>`).join("")}</div></section>
     <section aria-labelledby="g2"><div class="g-h2"><h2 id="g2">${t("gFill")}</h2><span class="g-cnt" id="gCnt">${g.items.length}/${cap}</span></div>
+     <div class="g-tiers" id="gTiers">${gTiersH()}</div>
      <div class="chips g-chips" role="group" aria-label="${esc(t("gFill"))}"><button type="button" class="chip" data-gf="all" aria-pressed="${g.f==="all"}">${t("all")}</button>${cats.map(c=>`<button type="button" class="chip" data-gf="${c}" aria-pressed="${g.f===c}">${L().cOcc[c]}</button>`).join("")}</div>
      <ul class="g-list" id="gList">${list.map(gRow).join("")}</ul></section>
     <section aria-labelledby="g3"><h2 id="g3">${t("gFinish")}</h2>
@@ -1999,7 +2018,7 @@ function gRefresh(full,focusSel){
   if(full){const y=scrollY;app.innerHTML=vBag(S.gKey);scrollTo(0,y)}
   else{const g=S.g,cap=BAGS[g.size].slots;
     document.getElementById("gArt").innerHTML=bagSVG(g,{label:bagTitle(g),cls:"bagsvg big"});document.getElementById("gSum").innerHTML=gSum();
-    document.getElementById("gThumb").innerHTML=bagSVG(g);document.getElementById("gBarT").textContent=eur(bagPrice(g));document.getElementById("gCnt").textContent=g.items.length+"/"+cap;
+    document.getElementById("gThumb").innerHTML=bagSVG(g);document.getElementById("gBarT").textContent=eur(bagPrice(g));document.getElementById("gCnt").textContent=g.items.length+"/"+cap;const gt=document.getElementById("gTiers");if(gt)gt.innerHTML=gTiersH();
     document.querySelectorAll("[data-gadd]").forEach(b=>b.disabled=!g.items.length);
     const pool=PROD.filter(bagEligible),list=pool.filter(p=>g.f==="all"||p.cat===g.f).sort((a,b)=>prodInStock(b)-prodInStock(a)||(b.pop||0)-(a.pop||0));
     document.getElementById("gList").innerHTML=list.map(gRow).join("")}
@@ -2127,7 +2146,7 @@ function vHome(){
     make:()=>`  <section aria-labelledby="h-make"><div class="sh"><h2 id="h-make">${t("createT")}</h2></div>
     <div class="doors">
       <a class="door" href="#b-new"><span class="door-art">${traySVG(sFill,{label:""})}</span><span class="door-tx"><b>${t("heroB")}</b><span>${t("trayCardS")}</span>${trP.length?`<small>${t("fromT",{p:eur(Math.min(...trP))})}</small>`:""}</span><span class="door-go" aria-hidden="true">${iArrow}</span></a>
-      <a class="door door-b" href="#bag"><span class="door-art">${bagSVG(sampleBag)}</span><span class="door-tx"><b>${t("bagB")}</b><span>${t("bagCardS")}</span>${bagMin?`<small>${t("fromB",{p:eur(bagMin)})}</small>`:""}</span><span class="door-go" aria-hidden="true">${iArrow}</span></a>
+      <a class="door door-b" href="#bag"><span class="door-art">${bagSVG(sampleBag)}</span><span class="door-tx"><b>${t("bagB")}</b><span>${t("bagCardS")}</span>${bagMin?`<small>${t("fromB",{p:eur(bagMin)})}${(()=>{const mc=Math.max(...Object.values(BAGS).map(x=>x.slots)),x=bagTiers().filter(x=>x.n<=mc).pop();return x?` · ${t("gUpTo",{p:x.p})}`:""})()}</small>`:""}</span><span class="door-go" aria-hidden="true">${iArrow}</span></a>
     </div></section>`,
     dept:()=>`  ${shelf.length?`<section aria-labelledby="h-dept"><div class="sh"><div><h2 id="h-dept">${t("deptT")}</h2><p class="cnt">${t("deptS")}</p></div><a href="#shop">${t("seeAll")} →</a></div>
     <div class="shelf">${shelf.map((c,k)=>{const n=occCount(c);return `<a class="sh-t${k===0?" big":""}" href="#c-${c}" style="--tone:var(--tone-${k%4})"><span class="sh-art">${occArt(c)}</span><span class="sh-tx"><b>${L().cOcc[c]}</b><small>${occN(c)}</small></span></a>`}).join("")}</div></section>`:""}`,
