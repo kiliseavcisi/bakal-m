@@ -137,6 +137,13 @@ formasyon kutularının çakışması + kırılım + pullback limit emir) çalı
   `cuzdan_anahtar.dat` içinde (asla commit'lenmez). Gerçek mod: çekim izni açık anahtar reddedilir; kâğıt test
   şartları (100 işlem, ≥ +0.10R/işlem) sağlanmadıysa yalnızca yazılı onayla açılır. **Önce Demo'da dene.**
   Hesap mesajları sadece `.env`'deki sahibe gider, abonelere gitmez.
+- **Cüzdanın hata korumaları (2026-12-12c):** emir isteği zaman aşımına uğrarsa emir kimliğiyle borsaya sorulur
+  (gittiyse takibe alınır, çift emir olmaz) · coin için kaldıraç çok yüksekse yarıya düşürülerek denenir · istek
+  sınırı (429/418) aşılırsa beklenir · stop konurken zaman aşımı olursa borsadaki stop bulunup kullanılır · pozisyondaki
+  stop 10 dakikada bir kontrol edilir, elle silinmişse yeniden konur · açılışta botun açmadığı pozisyonlar sahibe
+  bildirilir (dokunulmaz) · BTC ters trenddeyse risk `CUZDAN_BTC_TERS_RISK` (0.5) ile çarpılır (geri testte toplam
+  159R → 153R, en büyük düşüş 41R → 35R). **Telegram'dan acil durdurma:** sahip `/acil` yazarsa botun açtığı tüm
+  borsa emir ve pozisyonları kapatılır ve `/devam` yazılana kadar yeni emir verilmez. Algoritmanın tamamı: `FORMUL.md`.
 
 ## Web sayfası (Netlify)
 

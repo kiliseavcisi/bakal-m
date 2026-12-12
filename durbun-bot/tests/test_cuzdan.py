@@ -45,7 +45,7 @@ class SahteBorsa(cuzdan.Borsa):
     def limit(self, sym, side, adet, fiyat, cid, reduce=False):
         self.n += 1
         self.emirler[self.n] = dict(sym=sym, side=side, adet=Decimal(adet), fiyat=float(fiyat), reduce=reduce,
-                                    status="NEW", executedQty="0")
+                                    status="NEW", executedQty="0", cid=cid)
         return {"orderId": self.n}
 
     def stop(self, sym, side, tetik, cid):
@@ -73,6 +73,24 @@ class SahteBorsa(cuzdan.Borsa):
 
     def piyasa_kapat(self, sym, side, adet):
         self.poz[sym] = 0.0
+
+    def istek(self, *a, **k):   # testler asla ağa çıkmasın
+        raise AssertionError(f"sahte borsada gerçek istek: {a}")
+
+    def pozisyonlar(self, sym=None):
+        return [{"symbol": s_, "positionAmt": str(v)} for s_, v in self.poz.items() if v and (sym in (None, s_))]
+
+    def emir_cid(self, sym, cid):
+        return next(({"orderId": i, **e} for i, e in self.emirler.items() if e.get("cid") == cid), None)
+
+    def acik_stoplar(self, sym):
+        return [{"algoId": i, "side": a["side"], "orderType": "STOP_MARKET"} for i, a in self.algolar.items()
+                if a["sym"] == sym and a["durum"] == "NEW"]
+
+    def algo_hepsini_iptal(self, sym):
+        for a in self.algolar.values():
+            if a["sym"] == sym and a["durum"] == "NEW":
+                a["durum"] = "CANCELED"
 
     # test yardımcıları
     def doldur(self, oid):
@@ -253,3 +271,126 @@ def test_iz_stop_konamazsa_uyari_ve_tekrar():
     u.tick(setups)   # sonraki turda tekrar konur
     acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
     assert len(acik) == 1 and any("yeniden kondu" in m for m in tg.sahip)
+
+
+# ---------------------------------------------------------------- hata senaryoları
+import requests  # noqa: E402
+
+
+def test_emir_zaman_asimi_ama_borsada_var_takibe_alinir(monkeypatch):
+    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    gercek_limit = b.limit
+
+    def yavas(*a, **k):
+        gercek_limit(*a, **k)          # emir borsaya ulaştı ama yanıt gelmedi
+        raise requests.Timeout("okuma zaman aşımı")
+    monkeypatch.setattr(b, "limit", yavas)
+    monkeypatch.setattr(cuzdan.time, "sleep", lambda s: None)
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    assert st["borsa"]["k1"]["oid"] == 1 and len(b.emirler) == 1   # çift emir yok, takipte
+
+
+def test_emir_zaman_asimi_borsada_yok_kayit_yok(monkeypatch):
+    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    monkeypatch.setattr(b, "limit", lambda *a, **k: (_ for _ in ()).throw(requests.ConnectionError("koptu")))
+    monkeypatch.setattr(cuzdan.time, "sleep", lambda s: None)
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    assert "k1" not in st.get("borsa", {}) and any("verilemedi" in m for m in tg.sahip)
+
+
+def test_kaldirac_cok_yuksekse_dusurulur(monkeypatch):
+    u, b, tg, st = kur(MUSTAFA_CIKIS="iz", CUZDAN_KALDIRAC="20")
+    denenen = []
+
+    def hazirla(sym, k):
+        denenen.append(k)
+        if k > 5:
+            raise cuzdan.BorsaHata(-4028, "Leverage is not valid")
+    monkeypatch.setattr(b, "hazirla_sembol", hazirla)
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    assert denenen == [20, 10, 5] and "k1" in st["borsa"]
+
+
+def test_btc_ters_yarim_risk():
+    u, b, tg, st = kur(CUZDAN_RISK="1", MUSTAFA_CIKIS="iz")
+    u.emir_ver("k1", {"symbol": "ETHUSDT", "btc_ters": True}, setup())
+    assert b.emirler[1]["adet"] == Decimal("0.25")  # 1000 * %1 * 0.5 / 20
+
+
+def test_stop_zaman_asimi_ama_konmus_cift_stop_yok(monkeypatch):
+    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    gercek_stop = b.stop
+
+    def yavas_stop(*a, **k):
+        gercek_stop(*a, **k)
+        raise requests.Timeout("yanıt yok")
+    monkeypatch.setattr(b, "stop", yavas_stop)
+    b.doldur(1)
+    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    u.tick(setups)
+    u.tick(setups)
+    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    assert len(acik) == 1 and st["borsa"]["k1"]["stop_id"]
+
+
+def test_elle_silinen_stop_yeniden_konur():
+    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    b.doldur(1)
+    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    u.tick(setups)
+    for a in b.algolar.values():
+        a["durum"] = "CANCELED"          # kullanıcı borsadan stopu sildi
+    st["borsa"]["k1"]["stop_bakildi"] = 0
+    u.tick(setups)   # kontrol: stop yok -> uyarı
+    u.tick(setups)   # yeniden konur
+    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    assert len(acik) == 1 and acik[0]["tetik"] == 2020.0
+    assert any("bulunamadı" in m for m in tg.sahip)
+
+
+def test_istek_siniri_bekletir():
+    b = cuzdan.Borsa("demo", "k", "s")
+
+    class Y:
+        status_code, headers, text = 429, {"Retry-After": "30"}, ""
+
+        def json(self):
+            return {}
+    b.http = type("H", (), {"request": lambda *a, **k: Y()})()
+    try:
+        b.istek("GET", "/fapi/v1/x", imzali=False)
+        assert False
+    except cuzdan.BorsaHata as e:
+        assert e.code == -1003
+    try:   # bekleme süresince hiç istek gitmez
+        b.istek("GET", "/fapi/v1/x", imzali=False)
+        assert False
+    except cuzdan.BorsaHata as e:
+        assert "bekleniyor" in e.msg
+
+
+def test_acil_durdurma_kapatir_ve_yeni_emri_engeller(tmp_path, monkeypatch):
+    monkeypatch.setattr(cuzdan, "ACIL_DOSYA", tmp_path / "acil.json")
+    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    b.doldur(1)
+    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    u.tick(setups)
+    cuzdan.Uygulayici.acil_ayarla(True)
+    u.tick(setups)
+    assert b.poz["ETHUSDT"] == 0.0 and "k1" not in st["borsa"]
+    b._bilgi["BTCUSDT"] = dict(b._bilgi["ETHUSDT"])
+    u.emir_ver("k2", {"symbol": "BTCUSDT"}, setup())
+    assert "k2" not in st["borsa"] and any("ACİL" in m for m in tg.sahip)
+    cuzdan.Uygulayici.acil_ayarla(False)
+    u.emir_ver("k2", {"symbol": "BTCUSDT"}, setup())
+    assert "k2" in st["borsa"]
+
+
+def test_acilista_yabanci_pozisyon_bildirilir():
+    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    b.poz["SOLUSDT"] = 3.0
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    assert any("SOLUSDT" in m and "dokunmaz" in m for m in tg.sahip)

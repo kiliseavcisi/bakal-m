@@ -574,10 +574,12 @@ def arayuz() -> None:
     ab.pack(anchor="w", pady=6)
 
     ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
-        ("CUZDAN_RISK", "0.5"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_MAX_POZ", "5"), ("CUZDAN_GUNLUK_ZARAR", "3"))}
+        ("CUZDAN_RISK", "0.5"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_MAX_POZ", "5"), ("CUZDAN_GUNLUK_ZARAR", "3"),
+        ("CUZDAN_BTC_TERS_RISK", "0.5"))}
     ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
     for k, ad in (("CUZDAN_RISK", "İşlem başı risk (% bakiye)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
-                  ("CUZDAN_MAX_POZ", "En fazla açık pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (%)")):
+                  ("CUZDAN_MAX_POZ", "En fazla açık pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (%)"),
+                  ("CUZDAN_BTC_TERS_RISK", "BTC ters trenddeyken risk çarpanı")):
         f = ttk.Frame(sol)
         f.pack(anchor="w", fill="x", pady=1)
         ttk.Label(f, text=ad, width=28).pack(side="left")

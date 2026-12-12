@@ -157,6 +157,14 @@ class Telegram:
                     _abone_kaydet(liste)
                     log.info("Yeni abone: %s (%s)", ad, cid)
                 self._gonder_tek(cid, KARSILAMA)
+            elif komut in ("/acil", "/devam") and cid in self.chat_ids:
+                # sadece sahip: cüzdandaki tüm emir/pozisyonları kapat ve yeni emri durdur / tekrar başlat
+                import cuzdan
+                cuzdan.Uygulayici.acil_ayarla(komut == "/acil")
+                self._gonder_tek(cid, "🛑 Acil durdurma istendi: bot açtığı tüm borsa emir ve pozisyonlarını kapatacak, "
+                                      "/devam yazılana kadar yeni emir vermeyecek." if komut == "/acil" else
+                                 "▶️ Acil durdurma kaldırıldı: borsa emirleri yeniden verilebilir.")
+                log.warning("Sahip komutu: %s", komut)
             elif komut == "/dur":
                 _abone_kaydet([a for a in liste if str(a["id"]) != cid])
                 self._gonder_tek(cid, "🔕 Mesajlar durduruldu. Tekrar başlamak için /start")

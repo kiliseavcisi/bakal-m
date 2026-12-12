@@ -1,30 +1,61 @@
-# Mehmet modeli: formül
+# Mehmet modeli: algoritma (sürüm 2026-12-12c)
 
-Gruptaki işlemlerin (yazılı emirler, "kapanış + pullback" planları, ekran görüntüleri; toplam 26 işlem) giriş ve
-stop seviyeleri o anki grafiklerdeki formasyonlarla karşılaştırılarak çıkarıldı. Girişler formasyon gövde
-çizgisine, aynı aralıktaki rastgele fiyatlara göre 2-3 kat daha yakın (medyan uzaklık %0,12'ye karşı %0,40;
-%0,15 içinde olanlar %54'e karşı %28). Konuşma içeriği bu depoda tutulmaz.
+Grubun paylaştığı işlemler, kurallar ve grafikler incelenerek kurulan, geri testle ayarlanan algoritma.
+Konuşma içeriği, ekran görüntüleri ve alıntılar bu depoda tutulmaz. Kısaca: **yol (bias) → bölge (kutu) →
+bölgede likidite → küçük zaman diliminde kırılım (ChoCh) → Fibonacci geri çekilmesine giriş → iz süren stop.**
 
-## Kurallar (short; long için tersi)
+Aşağıda short anlatılıyor; long için her şeyin tersi.
 
-1. **Çizgi:** 15m, 30m, 45m, 1h, 2h, 4h ya da 6h grafikte düşüş yönlü dürbün veya at nalı formasyonu. Gövde çizgisi
-   (kutunun alt kenarı) seviyedir. Formasyon 2 güne kadar eski olabilir. Çoğu işlem 30m-1h formasyonundan; birden fazla
-   zaman diliminin çizgisi aynı seviyedeyse (ör. 30m + 45m + 4h) daha güçlü kabul edilir ama şart değildir.
-2. **Dönüş:** Fiyat kutuya geri girer (çizginin üstüne çıkar), kutudaki tepe izlenir.
-3. **Onay:** 15m mum çizginin altında kapanır (kırılım). Kırılım mumunun hacmi ortalamanın en az 1,5 katı.
-4. **Giriş:** Çizgiye pullback limit emri.
-5. **Stop:** Kutunun üst kenarının ya da kutudaki tepenin hemen üstü (%0,1 pay). Mustafa genelde ikisinden yakın
-   olanı kullanıyor (ortanca stop %0,6); kutunun üst kenarı daha geniş (ortanca %1,4).
-6. **Yönetim:** TP 1R / 2R / 3R, her birinde üçte bir; TP1 gelince stop girişe.
-7. Kutunun üst kenarı kapanışla kırılırsa kurulum iptal.
+## 1. Yol (bias): coin nereye gitmek istiyor?
+`MUSTAFA_BIAS=bosyapi` (varsayılan)
+- **Günlük boşaltılmış bölge:** gövdesi önceki 14 günün ortalama mum boyunun 1,25 katından büyük günlük mum güçlü
+  bir harekettir. Hareketin çıktığı bölge = önceki günün iğneden iğneye aralığı + güçlü mumun açılışı. Fiyat 60 gün
+  içinde bu bölgeye geri dönerse yol o hareketin yönüdür (aşağı boşaltılan bölgeye yükselen fiyat → short).
+- Bölge yoksa **4h piyasa yapısı:** son kapanışla kırılan pivot (3+3 mum) dip ise yol aşağı.
+- İşlem yolun yönünde değilse açılmaz. BTC işlemi engellemez; BTC ters trenddeyse (4h EMA200) mesajda uyarı,
+  cüzdanda yarım risk (`CUZDAN_BTC_TERS_RISK=0.5`).
 
-## Geri test (`TEK=1 GIRIS=kenar TFS=15min,30min,45min,1h,2h,4h,6h python cakisma.py`, 100 coin, 2020-2026)
+## 2. Bölge (kutu)
+- 30m, 1h, 2h, 4h, 6h, 12h, 1d, 1w grafikte **dürbün** formasyonu (tek kutu yeter) veya birden fazla zaman diliminin
+  kutularının çakıştığı bölge. Kutu en fazla 10 gün eski.
+- Kutu **taze** olmalı (oluştuktan sonra fiyat girmemiş). Kutunun uzak kenarı kapanışla kırılırsa kurulum iptal.
+- Bölgede **taze doji** kutusu şart (5m-1d, gövde ≤ menzilin %10'u).
+- Bölgede taze **at nalı seviyesi** (renkleri sırayla değişen 4 mumun aynı fiyatta üst üste binen gövdeleri, 5m-1h)
+  varsa mesajda "güçlü kurulum" yazar (şart değil).
 
-İşlem başı, %0,1 gidiş-dönüş ücret dahil, TP 1/2/3R:
+## 3. Bölgede likidite ve kırılım (ChoCh)
+- Fiyat bölgeye girer; bölgedeki en uç tepe izlenir (alıcıların stopları burada alınır).
+- Kutunun zaman dilimine göre küçük zaman diliminde (30m-4h kutu → 15m, 6h-1d → 1h, 1w → 4h) bölgeye
+  fiyatı iten son dip kapanışla kırılır: **ChoCh**. Kutuya dönüşten sonra en fazla 96 saat beklenir.
+- Kırılım mumunun hacmi son 24 saatin ortalamasının en az 1,5 katı; son 24 saatte satıcılar baskın
+  (taker alış-satış dengesi işlem yönünde > 0).
 
-| Stop | Sonuç | Aynı riskle rastgele | Ortanca stop |
+## 4. Giriş, stop, çıkış
+- **Giriş:** kırılım hareketinin (bölgedeki tepe → kırılım sonrası dip) 0,618 Fibonacci geri çekilmesine limit emir;
+  6 saatte dolmazsa iptal. Fiyat dolmadan 1R gerisine kaçarsa iptal.
+- **Stop:** bölgedeki tepenin %0,1 üstü; en az %1 (daha darsa %1'e genişletilir), en fazla %12.
+- **Çıkış:** iz süren stop: fiyat +1R'yi geçince stop girişe, +2R'de +1R'ye ... (her tam R'de bir basamak);
+  en uzun 10 gün.
+
+## 5. Otomatik işlem (cüzdan)
+`CUZDAN_MOD=demo` (önce sahte parayla) / `gercek` (panelden onay gerekir). Kâğıt bot emir verince borsaya aynı
+limit emir gider; dolunca stop konur, iz süren stop borsada taşınır; kâğıt kurulum iptal olursa borsa emri iptal.
+Hata durumları ve korumalar `cuzdan.py` başındaki açıklamada; Telegram'da sahip `/acil` (hepsini kapat, yeni emir
+yok) ve `/devam` yazabilir.
+
+## Geri test özeti (80 coin, 2025-2026, ücret dahil; yeni 40 coin ayrıca dışarıda bırakılmış test)
+
+| Aşama | İşlem | Ort. R | Yeni 40 coin |
 |---|---|---|---|
-| Kutunun üst kenarı | −0,04R | −0,09R | %1,4 |
-| Yakın olanı (Mustafa gibi) | −0,17R | −0,20R | %0,6 |
+| Kutu + ChoCh + fib giriş, filtresiz | 14159 | −0,04 | −0,06 |
+| + hacim + denge + taze doji | 1361 | +0,08 | +0,04 |
+| + yol (eski: 4h EMA50) | 622 | +0,18 | +0,11 |
+| **+ yol (boşaltılmış bölge / 4h yapı)** | 673 | **+0,24** | **+0,19** |
+| aynı, BTC de aynı yönde | 399 | +0,37 | +0,21 |
+| aynı, BTC ters | 283 | +0,05 | +0,10 |
 
-Kural rastgele girişten 0,04-0,05R iyi, ama ücretten sonra eksi. Kısa stopta ücret tek başına ~0,17R.
+BTC tersken yarım risk: toplam 159R → 153R, en büyük düşüş 41R → 35R (getiri/düşüş 3,9 → 4,4).
+
+Grubun paylaştığı 146 işlem/kurulumla karşılaştırma: kutuların hepsinde bot da bir dürbün kutusu görüyor;
+yön, kutu eşleştiğinde %83 aynı. Grubun girişlerinin çoğu 5m/15m kutudan ve ChoCh beklemeden yapıldığı için
+bot bunların çoğunu birebir almıyor; bu girişleri aynen kopyalamak geri testte eksi verdi (−0,08 / −0,21R).
