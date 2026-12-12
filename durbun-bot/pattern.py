@@ -178,13 +178,35 @@ def doji_kutulari(candles: Sequence[Candle], tf_ms: int, oran: float = 0.1, iler
     return out
 
 
-def taze_dojiler(candles: Sequence[Candle], tf_ms: int, yon: str, lo: float, hi: float, dokunus: int,
-                 ltf_ms: int, oran: float = 0.1, en_eski: int = 0) -> int:
-    """Bölgeyle (lo, hi) kesişen, aynı yönlü ve bölgeye dokunulduğu ana kadar hiç test edilmemiş (taze)
-    doji kutusu sayısı. Taze: oluşumundan sonra, dokunuştan bir onay mumu öncesine kadar kapanmış
-    mumların hiçbiri kutuya girmemiş."""
+def nal_seviyeleri(candles: Sequence[Candle], tf_ms: int, tol: float = 0.001, ileri: int = 12) -> list:
+    """At nalı seviyesi: renkleri sırayla
+    değişen 4 mum (K-Y-K-Y ya da Y-K-Y-K), gövdeleri aynı fiyatta üst üste biniyor (gövde kesişimindeki
+    boşluk en fazla tol * fiyat; iğneler sayılmaz). Seviye bandı = gövde kesişimi (en az %0.1 genişlik).
+    Yön: sonraki `ileri` mumda bandın dışına ilk kapanış (üstüne: "UP" = geri dönüşte long desteği).
+    Dönüş: [(oluşum_ms, yön, alt, üst), ...] (oluşum = kırılım mumunun kapanışı)."""
+    out = []
+    for j in range(3, len(candles)):
+        w = candles[j - 3:j + 1]
+        renk = [c.green for c in w], [c.red for c in w]
+        if not ((renk[1][0] and renk[0][1] and renk[1][2] and renk[0][3])
+                or (renk[0][0] and renk[1][1] and renk[0][2] and renk[1][3])):
+            continue
+        u, a = max(c.body_bottom for c in w), min(c.body_top for c in w)
+        if u - a > tol * w[-1].close:
+            continue
+        lo, hi = min(u, a), max(u, a)
+        m = (lo + hi) / 2
+        lo, hi = min(lo, m * 0.9995), max(hi, m * 1.0005)
+        for c in candles[j + 1:j + 1 + ileri]:
+            if c.close > hi or c.close < lo:
+                out.append((c.time + tf_ms, "UP" if c.close > hi else "DOWN", lo, hi))
+                break
+    return out
+
+
+def _taze_say(kutular, candles, tf_ms, yon, lo, hi, dokunus, ltf_ms, en_eski) -> int:
     n = 0
-    for t0, d, a, u in doji_kutulari(candles, tf_ms, oran):
+    for t0, d, a, u in kutular:
         if d != yon or t0 > dokunus or t0 < en_eski or not max(a, lo) < min(u, hi):
             continue
         if any(c.time >= t0 and c.time + tf_ms <= dokunus - ltf_ms and c.low <= u and c.high >= a
@@ -192,3 +214,17 @@ def taze_dojiler(candles: Sequence[Candle], tf_ms: int, yon: str, lo: float, hi:
             continue
         n += 1
     return n
+
+
+def taze_nallar(candles: Sequence[Candle], tf_ms: int, yon: str, lo: float, hi: float, dokunus: int,
+                ltf_ms: int, en_eski: int = 0) -> int:
+    """Bölgeyle kesişen, aynı yönlü, dokunuşa kadar test edilmemiş at nalı seviyesi sayısı (taze_dojiler gibi)."""
+    return _taze_say(nal_seviyeleri(candles, tf_ms), candles, tf_ms, yon, lo, hi, dokunus, ltf_ms, en_eski)
+
+
+def taze_dojiler(candles: Sequence[Candle], tf_ms: int, yon: str, lo: float, hi: float, dokunus: int,
+                 ltf_ms: int, oran: float = 0.1, en_eski: int = 0) -> int:
+    """Bölgeyle (lo, hi) kesişen, aynı yönlü ve bölgeye dokunulduğu ana kadar hiç test edilmemiş (taze)
+    doji kutusu sayısı. Taze: oluşumundan sonra, dokunuştan bir onay mumu öncesine kadar kapanmış
+    mumların hiçbiri kutuya girmemiş."""
+    return _taze_say(doji_kutulari(candles, tf_ms, oran), candles, tf_ms, yon, lo, hi, dokunus, ltf_ms, en_eski)

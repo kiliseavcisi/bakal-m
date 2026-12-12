@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 import data
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
-from pattern import detect, detect_nal, nal_box, taze_dojiler
+from pattern import detect, detect_nal, nal_box, taze_dojiler, taze_nallar
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-11h · Mehmet modeli (1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-12a · Mehmet modeli (at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -112,6 +112,13 @@ class Cfg:
         # PF 1.72 -> 1.94, 8 çeyreğin 8'i artı; dojisiz işlemler 80 işlem +0.07R. 0 = kapalı.
         self.mus_doji = float(os.getenv("MUSTAFA_DOJI", "0.1"))
         self.mus_doji_tfs = csv("MUSTAFA_DOJI_TFS", "5m,15m,30m,1h,2h,4h,6h,12h,1d")
+        # At nalı seviyesi: renkleri sırayla değişen 4 mumun
+        # üst üste binen gövdeleri. Bölgede taze (test edilmemiş) at nalı seviyesi var mı (5m..1h)?
+        # Geri test (80 coin, 2025-26, dürbün + taze doji): seviye varsa 287 işlem +0.26R (2025 +0.24 / 2026 +0.28,
+        # PF 1.52, 7/8 çeyrek), yoksa 295 işlem +0.09R. Şart yapılınca toplam R 104 -> 74 (işlem yarıya iner).
+        # isaret = sadece mesajda göster (varsayılan), sart = yoksa emir verme, 0 = kapalı.
+        self.mus_nal_seviye = os.getenv("MUSTAFA_NAL_SEVIYE", "isaret").strip().lower()
+        self.mus_nal_tfs = csv("MUSTAFA_NAL_TFS", "5m,15m,30m,1h")
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
         # tarama özeti: hata = sadece veri alınamazsa (+ açılıştaki ilk tarama), her = her taramada, 0 = hiç.
         # Eski .env'lerdeki SCAN_NOTIFY=1 artık "hata" sayılır: 15 dk'lık özetler işlem mesajlarını yukarıda bırakıyordu.
@@ -720,6 +727,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             + (f"⚖️ Alıcı/satıcı dengesi (24 saat): {'alıcılar' if (rec['denge'] > 0) == s.up else 'satıcılar'} baskın "
                f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "")
             + (f"✳️ Bölgede taze doji: {', '.join(rec['doji'])}\n" if rec.get("doji") else "")
+            + (f"🧲 Bölgede taze at nalı seviyesi: {', '.join(rec['nal_seviye'])} (güçlü kurulum)\n" if rec.get("nal_seviye")
+               else "▫️ Bölgede taze at nalı seviyesi yok (daha zayıf kurulum)\n" if rec.get("nal_seviye") == [] else "")
             + ("" if cfg.p.exit == "yarim" else f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n") +
             f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.extra.get('kirilan', s.H))}$ {'üstünde' if s.up else 'altında'} geldi"
             + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
@@ -1164,6 +1173,22 @@ class Live:
         v = sum(c.volume for c in ms)
         return ((1 if up else -1) * sum(2 * c.taker - c.volume for c in ms) / v) if v > 0 else None
 
+    def _taze_nal(self, symbol: str, up: bool, bolge: list, dokunus: int, ltf_ms: int):
+        """Bölgede taze at nalı seviyesi olan zaman dilimleri; veri alınamazsa None."""
+        lo, hi = bolge
+        out = []
+        try:
+            for tf in self.cfg.mus_nal_tfs:
+                tf_ms = data.INTERVAL_MS[tf]
+                ms = data.fetch_binance(symbol, tf, limit=1000, end=dokunus)
+                if taze_nallar(ms, tf_ms, "UP" if up else "DOWN", lo, hi, dokunus, ltf_ms,
+                               en_eski=dokunus - 32 * 86_400_000):
+                    out.append(tf)
+        except Exception as ex:  # noqa: BLE001
+            log.warning("%s at nalı verisi alınamadı (%s); at nalı kontrolü bu kurulumda atlandı", symbol, ex)
+            return None
+        return out
+
     def _taze_doji(self, symbol: str, up: bool, bolge: list, dokunus: int, ltf_ms: int):
         """Bölgede taze doji olan zaman dilimleri (ör. ["15m", "1h"]); veri alınamazsa None."""
         lo, hi = bolge
@@ -1469,6 +1494,14 @@ class Live:
                             rec["doji"] = dj
                             if not dj:
                                 log.info("%s: bölgede taze doji yok, emir verilmedi", key)
+                                del self.st["setups"][key]
+                                return
+                    if cfg.mus_nal_seviye in ("isaret", "sart") and s.extra.get("dokunus") and s.extra.get("bolge"):
+                        ns = self._taze_nal(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
+                        if ns is not None:
+                            rec["nal_seviye"] = ns
+                            if not ns and cfg.mus_nal_seviye == "sart":
+                                log.info("%s: bölgede taze at nalı seviyesi yok, emir verilmedi", key)
                                 del self.st["setups"][key]
                                 return
                     if cfg.mus_ml and self._ml().hazir:
@@ -1876,7 +1909,9 @@ def main() -> None:
                 (f"Tek {'/'.join(AD[f] for f in cfg.formasyonlar)} kutusu ({', '.join(cfg.mus_tek_tfs)}) veya "
                  if cfg.mus_tek else "") +
                 f"{', '.join(cfg.mus_tfs)} kutularının çakıştığı bölge"
-                + (" · bölgede taze doji kutusu şart" if cfg.mus_doji > 0 else "") + " → bölgeye dönüş → "
+                + (" · bölgede taze doji kutusu şart" if cfg.mus_doji > 0 else "")
+                + {"sart": " · bölgede taze at nalı seviyesi şart", "isaret": " · at nalı seviyesi mesajda gösterilir"}.get(cfg.mus_nal_seviye, "")
+                + " → bölgeye dönüş → "
                 + ("fiyat bölgeye girer, kırılım kutunun içinde: bölgedeki tepeden/dipten önceki son dip/tepe 15m "
                    "kapanışla kırılınca o seviyeye pullback limiti (Mustafa girişi)\n" if cfg.mus_giris == "ic" else
                    "fiyat bölgeye girer, bölgedeki tepeden/dipten önceki son dip/tepe (fiyatı bölgeye iten swing) "

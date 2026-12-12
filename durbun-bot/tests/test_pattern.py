@@ -110,3 +110,23 @@ def test_taze_doji():
     # arada kutuya giren mum varsa taze değil
     cs2 = cs + [k(4, 11.1, 11.2, 10.4, 10.9), k(5, 10.9, 11.0, 10.8, 10.9)]
     assert taze_dojiler(cs2, M, "UP", 10.0, 10.4, 7 * M, M) == 0
+
+
+def test_at_nali_seviyesi():
+    """Renkleri değişen 4 mum, gövdeleri aynı fiyatta, sonra yukarı kırılım."""
+    from pattern import Candle, nal_seviyeleri, taze_nallar
+    M = 900_000
+    ohlc = [(44.0, 44.1, 43.9, 44.0), (43.89, 44.13, 43.71, 43.86), (43.87, 44.05, 43.76, 43.91),
+            (43.92, 43.99, 43.69, 43.91), (43.91, 44.51, 43.91, 44.51), (44.5, 44.76, 44.26, 44.67)]
+    cs = [Candle(i * M, *x) for i, x in enumerate(ohlc)]
+    sv = nal_seviyeleri(cs, M)
+    assert len(sv) == 1 and sv[0][1] == "UP" and sv[0][0] == 6 * M
+    _, _, lo, hi = sv[0]
+    assert lo <= 43.9 <= hi
+    assert taze_nallar(cs, M, "UP", 43.8, 44.0, 7 * M, M) == 1
+    assert taze_nallar(cs, M, "DOWN", 43.8, 44.0, 7 * M, M) == 0
+    # renkler değişiyor ama gövdeler merdiven gibi aşağı iniyor (ortak fiyat yok): seviye yok
+    cs2 = [Candle(i * M, *x) for i, x in enumerate([(44.0, 44.1, 43.7, 43.8), (43.5, 43.8, 43.4, 43.7),
+                                                     (43.7, 43.7, 43.2, 43.3), (43.0, 43.3, 42.9, 43.2),
+                                                     (43.2, 44.9, 43.2, 44.8), (44.8, 45.0, 44.7, 44.9)])]
+    assert nal_seviyeleri(cs2, M) == []

@@ -355,7 +355,7 @@ aynı test, bot filtreleri açık:**
 
 Filtresiz hepsi eksi (−0.04..−0.09R). Tarifin kendisi filtrelerle artı, ama botun mevcut ayarları daha iyi; değişiklik yapılmadı.
 
-**Taze doji şartı (2026-12-11):** Mustafa'nın grafiklerinde formasyon kutuları doji kutularıyla birlikte işaretleniyor
+**Taze doji şartı (2026-12-11):** Formasyon kutuları doji kutularıyla birlikte değerlendirilir
 (dürbün+doji, doji+at nalı). Doji = gövdesi menzilin en fazla %10'u olan mum; kutu = iğneden iğneye; yön = dojiden sonraki
 ilk kapanışın kutuyu kırdığı taraf (yukarı kırdıysa geri dönüşte long bölgesi). Şart: bölgeye dokunulduğunda bölgeyle
 kesişen, aynı yönlü, oluştuğundan beri hiç test edilmemiş bir doji kutusu (5m–1d) olmalı. Aynı test (40 coin, 2025–26):
@@ -387,6 +387,19 @@ Sonuç: yeni coinlerde kazanç çok daha küçük (+0.09R civarı). Eski 40 coin
 At nalı iki sette de ortalamayı düşürdüğü için kapatıldı (`MUSTAFA_FORMASYON=durbun,nal` ile açılır).
 Taze doji yeni coinlerde ne katkı ne zarar. 80 coinde en iyi birleşim olduğu için kaldı.
 Gerçek para öncesi kâğıt üzerinde uzun takip şart.
+
+**At nalı seviyesi (2026-12-12):** At nalı burada bir kutu değil, bölgenin içindeki bir seviye: renkleri sırayla
+değişen 4 mumun (K-Y-K-Y / Y-K-Y-K) üst üste binen gövdeleri, iğneler sayılmaz. Bot, kırılım anında bölgede test edilmemiş
+at nalı seviyesi (5m-1h) olup olmadığına bakar. Geri test (80 coin, 2025-26, dürbün + taze doji, filtreler açık):
+
+| | İşlem | Ort. R | 2025 / 2026 | PF | Çeyrek |
+|---|---|---|---|---|---|
+| Bölgede taze at nalı seviyesi var | 287 | **+0.26** | +0.24 / +0.28 | 1.52 | 7/8 |
+| Yok | 295 | +0.09 | −0.07 / +0.21 | 1.17 | 5/8 |
+
+Eski 40 coin +0.37 / +0.07, yeni 40 coin +0.14 / +0.10. En çok 30m (+0.59) ve 1h (+0.37) kutularda fark ediyor.
+`MUSTAFA_NAL_SEVIYE=isaret` (varsayılan, mesajda gösterilir), `sart` (yoksa emir verilmez; toplam R 104 → 74), `0` kapalı.
+4 mumluk at nalı formasyon kutusu tanımları (KutuBot, TradingView, kenarlar uzun) hiçbir zaman diliminde artı vermedi.
 
 **BTC'den bağımsız yön (2026-12-11):** `MUSTAFA_TREND=serbest` (varsayılan). BTC'nin yönü işlemi engellemez: formasyon,
 ChoCh ve coinin kendi 4h trendi varsa BTC düşerken long, yükselirken short alınır. BTC ters ise emir mesajına uyarı eklenir.
