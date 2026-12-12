@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-12c · Mehmet modeli (cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-12d · Mehmet modeli (ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -376,7 +376,11 @@ class Cfg:
             # iz süren stop): tek kutu kenar +0.040 -> ic2 +0.064R, çakışma +0.087 -> +0.127R (alıcı dengesi lehteyse
             # +0.097 / +0.161R), işlem sayısı yaklaşık yarısı. 2-6 Aralık tekrarı (146 coin, iz): kenar 44 işlem +20.0R,
             # ic2 22 işlem +35.7R (açık pozisyonlar son fiyatla).
-            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "ic2").lower()
+            # 2026-12-12d: varsayılan "ic" (ChoCh kutunun içinde: kırılan dip/tepe bölgenin içinde olmalı; kutunun
+            # dışında yapılan kırılım sayılmaz). Geri test (80 coin 2025-26, dürbün + doji + hacim + denge + bias,
+            # fib 0.618, iz): ic2 682 işlem +0.234R (yeni 40 coin +0.165R, toplam 159R); ic 301 işlem +0.259R
+            # (yeni 40 coin +0.281R, toplam 78R). Kırılım kapanışının da kutuda olması şartı daha kötü (+0.174R).
+            self.mus_giris = os.getenv("MUSTAFA_GIRIS", "ic").lower()
             # Fibonacci girişi (ic/ic2): limit, onay bacağının (bölgedeki uç -> kırılıma kadarki karşı uç) bu geri
             # çekilmesinde (Mustafa "perfect entry": 0.618, kaçma riski varsa 0.5). 0 = kırılan seviyeye limit.
             # Geri test (100 coin 2020-26, trend + iz): kırılım tek +0.064R / çakışma +0.127R; fib 0.618 +0.089 / +0.080R
@@ -1839,7 +1843,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261211"
+AYAR_GOC = "20261212"
 _GOC_NOTU: list = []
 
 
@@ -1849,7 +1853,7 @@ def ayar_goc() -> None:
     yol = HERE / ".env"
     if not yol.exists() or os.getenv("AYAR_GOC", "") >= AYAR_GOC:
         return
-    eski = {"MUSTAFA_GIRIS": (("kenar",), "ic2"), "MUSTAFA_CIKIS": (("mustafa",), "iz"),
+    eski = {"MUSTAFA_GIRIS": (("kenar", "ic2"), "ic"), "MUSTAFA_CIKIS": (("mustafa",), "iz"),
             "MUSTAFA_TREND": (("1", "ikisi"), "serbest"), "MUSTAFA_FORMASYON": (("durbun,nal",), "durbun"),
             "SCAN_NOTIFY": (("1",), "hata")}
     satirlar = yol.read_text(encoding="utf-8").splitlines()
@@ -1944,8 +1948,10 @@ def main() -> None:
                 + (" · bölgede taze doji kutusu şart" if cfg.mus_doji > 0 else "")
                 + {"sart": " · bölgede taze at nalı seviyesi şart", "isaret": " · at nalı seviyesi mesajda gösterilir"}.get(cfg.mus_nal_seviye, "")
                 + " → bölgeye dönüş → "
-                + ("fiyat bölgeye girer, kırılım kutunun içinde: bölgedeki tepeden/dipten önceki son dip/tepe 15m "
-                   "kapanışla kırılınca o seviyeye pullback limiti (Mustafa girişi)\n" if cfg.mus_giris == "ic" else
+                + ("fiyat bölgeye girer, ChoCh kutunun içinde: bölgedeki tepeden/dipten önceki, bölgenin içindeki son "
+                   "dip/tepe kapanışla kırılınca "
+                   + (f"onay hareketinin {cfg.p.mus_fib:g} Fibonacci geri çekilmesine limit\n" if cfg.p.mus_fib > 0
+                      else "o seviyeye pullback limiti\n") if cfg.mus_giris == "ic" else
                    "fiyat bölgeye girer, bölgedeki tepeden/dipten önceki son dip/tepe (fiyatı bölgeye iten swing) "
                    + (f"kapanışla kırılınca onay hareketinin {cfg.p.mus_fib:g} Fibonacci geri çekilmesine limit\n"
                       if cfg.p.mus_fib > 0 else "kapanışla kırılınca o seviyeye pullback limiti\n") if cfg.mus_giris == "ic2" else

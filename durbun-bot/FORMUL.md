@@ -26,7 +26,11 @@ Aşağıda short anlatılıyor; long için her şeyin tersi.
 ## 3. Bölgede likidite ve kırılım (ChoCh)
 - Fiyat bölgeye girer; bölgedeki en uç tepe izlenir (alıcıların stopları burada alınır).
 - Kutunun zaman dilimine göre küçük zaman diliminde (30m-4h kutu → 15m, 6h-1d → 1h, 1w → 4h) bölgeye
-  fiyatı iten son dip kapanışla kırılır: **ChoCh**. Kutuya dönüşten sonra en fazla 96 saat beklenir.
+  bölgedeki tepeden önceki son dip kapanışla kırılır: **ChoCh**. **Kırılan dip kutunun içinde olmalı**; kutunun
+  dışında (short için kutunun altında) yapılan kırılım sayılmaz. Kutuya dönüşten sonra en fazla 96 saat beklenir.
+  (`MUSTAFA_GIRIS=ic`, varsayılan. Eski `ic2` = kutunun dışında kalan dip de olabilir: 682 işlem +0,234R,
+  yeni 40 coin +0,165R; `ic` 301 işlem +0,259R, yeni 40 coin +0,281R. Kırılım kapanışının da kutuda olması
+  şartı daha kötü: +0,174R.)
 - Kırılım mumunun hacmi son 24 saatin ortalamasının en az 1,5 katı; son 24 saatte satıcılar baskın
   (taker alış-satış dengesi işlem yönünde > 0).
 
