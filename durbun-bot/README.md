@@ -380,6 +380,19 @@ Doji oranı %5 / %20, eski at nalı tanımı, 24 saat bekleme ve Mustafa'nın ta
 Doji zaman dilimi: 5m +0.36R, 15m +0.56R, 30m ve üstü +0.28R. Tek başına doji kutusu formasyon olarak +0.25R (eklenmedi).
 `MUSTAFA_DOJI=0.1` (varsayılan), `0` = kapalı.
 
+**Likidite + 5m doji (2026-12-13, varsayılan):** bölgede en az 2 taze eşit tepe (short) / eşit dip (long) olmalı
+(stop havuzu: iki pivot arasındaki fark ≤ %0,1, oluştuktan sonra fiyat dokunmamış) ve taze dojilerden biri 5m olmalı.
+Geri test (80 coin 2025-26, ChoCh kutuda + bias + hacim + denge):
+
+| | İşlem | Ort. R | Stop oranı | Yeni 40 coin | Artı çeyrek | Toplam R |
+|---|---|---|---|---|---|---|
+| Şartsız | 301 | +0.26 | %46 | +0.28 | 5/8 | 78 |
+| Eşit tepe/dip ≥ 2 | 151 | +0.59 | %42 | +0.66 | 6/8 | 88 |
+| 5m doji | 224 | +0.43 | %42 | +0.49 | 5/8 | 96 |
+| **İkisi birlikte** | 106 | **+0.83** | **%38** | **+1.04** | **8/8** | 88 |
+
+`MUSTAFA_ESIT=0` ve `MUSTAFA_DOJI_ZORUNLU=` (boş) ile kapatılır.
+
 **Görülmemiş 40 coinle sağlama (2026-12-11):** Yukarıdaki ayarların hepsi aynı 40 coinde seçildi. Hiç kullanılmamış
 40 yeni coinle (TON, PENDLE, ORDI, GALA, RUNE, WIF, CAKE, …, aynı tarih aralığı, aynı filtreler) tekrarlandı:
 

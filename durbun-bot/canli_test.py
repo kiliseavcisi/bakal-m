@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 import data
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
-from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_nallar, yapi_yonu
+from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-12d · Mehmet modeli (ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-13 · Mehmet modeli (likidite + 5m doji şartı, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -112,6 +112,14 @@ class Cfg:
         # PF 1.72 -> 1.94, 8 çeyreğin 8'i artı; dojisiz işlemler 80 işlem +0.07R. 0 = kapalı.
         self.mus_doji = float(os.getenv("MUSTAFA_DOJI", "0.1"))
         self.mus_doji_tfs = csv("MUSTAFA_DOJI_TFS", "5m,15m,30m,1h,2h,4h,6h,12h,1d")
+        # Likidite + 5m doji (2026-12-13): bölgede en az MUSTAFA_ESIT adet taze eşit tepe/dip (stop havuzu) ve
+        # MUSTAFA_DOJI_ZORUNLU zaman dilimlerinde taze doji olmalı. Geri test (80 coin 2025-26, ChoCh kutuda,
+        # bias, hacim, denge): şart yokken 301 işlem +0.26R, stop %46, yeni 40 coin +0.28R, 5/8 çeyrek artı,
+        # toplam 78R; ikisi birlikte 106 işlem +0.83R, stop %38, yeni 40 coin +1.04R, 8/8 çeyrek, toplam 88R.
+        # Tek başına: eşit seviye >=2 151 işlem +0.59R; 5m doji 224 işlem +0.43R. 0 / boş = kapalı.
+        self.mus_esit = int(os.getenv("MUSTAFA_ESIT", "2"))
+        self.mus_esit_tfs = csv("MUSTAFA_ESIT_TFS", "5m,15m,30m,1h,2h,4h,6h,12h,1d")
+        self.mus_doji_zorunlu = csv("MUSTAFA_DOJI_ZORUNLU", "5m")
         # At nalı seviyesi: renkleri sırayla değişen 4 mumun
         # üst üste binen gövdeleri. Bölgede taze (test edilmemiş) at nalı seviyesi var mı (5m..1h)?
         # Geri test (80 coin, 2025-26, dürbün + taze doji): seviye varsa 287 işlem +0.26R (2025 +0.24 / 2026 +0.28,
@@ -742,6 +750,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             + (f"🧭 Bias (yol): {'günlük boşaltılmış bölge' if rec['bias'][1] == 'bos' else '4h piyasa yapısı'} → "
                f"{'LONG' if rec['bias'][0] > 0 else 'SHORT'}\n" if rec.get("bias") and rec["bias"][0] else "")
             + (f"✳️ Bölgede taze doji: {', '.join(rec['doji'])}\n" if rec.get("doji") else "")
+            + (f"💧 Likidite (taze eşit {'dip' if s.up else 'tepe'}): {', '.join(rec['esit'])}\n" if rec.get("esit") else "")
             + (f"🧲 Bölgede taze at nalı seviyesi: {', '.join(rec['nal_seviye'])} (güçlü kurulum)\n" if rec.get("nal_seviye")
                else "▫️ Bölgede taze at nalı seviyesi yok (daha zayıf kurulum)\n" if rec.get("nal_seviye") == [] else "")
             + ("" if cfg.p.exit == "yarim" else f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n") +
@@ -1207,7 +1216,7 @@ class Live:
         try:
             for tf in self.cfg.mus_nal_tfs:
                 tf_ms = data.INTERVAL_MS[tf]
-                ms = data.fetch_binance(symbol, tf, limit=1000, end=dokunus)
+                ms = self._mumlar(symbol, tf, dokunus)
                 if taze_nallar(ms, tf_ms, "UP" if up else "DOWN", lo, hi, dokunus, ltf_ms,
                                en_eski=dokunus - 32 * 86_400_000):
                     out.append(tf)
@@ -1216,6 +1225,43 @@ class Live:
             return None
         return out
 
+    def _mumlar(self, symbol: str, tf: str, end: int):
+        """Aynı kurulum için doji / eşit seviye kontrolleri aynı mumları bir kez çeker (küçük önbellek)."""
+        ob = self.__dict__.setdefault("_mum_onbellek", {})
+        k = (symbol, tf, end)
+        if k not in ob:
+            if len(ob) > 40:
+                ob.clear()
+            # Geri testteki gibi son 32 günü kapsa (5m/15m/30m için birkaç sayfa çekilir)
+            tf_ms = data.INTERVAL_MS[tf]
+            mum = data.fetch_binance(symbol, tf, limit=1000, end=end)
+            sayfa = 0
+            while mum and mum[0].time > end - 32 * 86_400_000 and sayfa < 9:
+                once = data.fetch_binance(symbol, tf, limit=1000, end=mum[0].time - 1)
+                once = [c for c in once if c.time < mum[0].time]
+                if not once:
+                    break
+                mum = once + mum
+                sayfa += 1
+            ob[k] = mum
+        return ob[k]
+
+    def _taze_esit(self, symbol: str, up: bool, bolge: list, dokunus: int, ltf_ms: int):
+        """Bölgede taze eşit tepe/dip (likidite) sayısı ve zaman dilimleri; veri alınamazsa None."""
+        lo, hi = bolge
+        say, tfs = 0, []
+        try:
+            for tf in self.cfg.mus_esit_tfs:
+                n = taze_esitler(self._mumlar(symbol, tf, dokunus), data.INTERVAL_MS[tf], "UP" if up else "DOWN",
+                                 lo, hi, dokunus, ltf_ms, en_eski=dokunus - 32 * 86_400_000)
+                if n:
+                    say += n
+                    tfs.append(f"{tf}×{n}" if n > 1 else tf)
+        except Exception as ex:  # noqa: BLE001
+            log.warning("%s eşit tepe/dip verisi alınamadı (%s); likidite şartı bu kurulumda atlandı", symbol, ex)
+            return None
+        return say, tfs
+
     def _taze_doji(self, symbol: str, up: bool, bolge: list, dokunus: int, ltf_ms: int):
         """Bölgede taze doji olan zaman dilimleri (ör. ["15m", "1h"]); veri alınamazsa None."""
         lo, hi = bolge
@@ -1223,7 +1269,7 @@ class Live:
         try:
             for tf in self.cfg.mus_doji_tfs:
                 tf_ms = data.INTERVAL_MS[tf]
-                ms = data.fetch_binance(symbol, tf, limit=1000, end=dokunus)
+                ms = self._mumlar(symbol, tf, dokunus)
                 if taze_dojiler(ms, tf_ms, "UP" if up else "DOWN", lo, hi, dokunus, ltf_ms,
                                 oran=self.cfg.mus_doji, en_eski=dokunus - 32 * 86_400_000):
                     out.append(tf)
@@ -1530,6 +1576,21 @@ class Live:
                             rec["doji"] = dj
                             if not dj:
                                 log.info("%s: bölgede taze doji yok, emir verilmedi", key)
+                                del self.st["setups"][key]
+                                return
+                            eksik = [x for x in cfg.mus_doji_zorunlu if x not in dj]
+                            if eksik:
+                                log.info("%s: bölgede %s taze doji yok (var: %s), emir verilmedi", key,
+                                         "/".join(eksik), ", ".join(dj))
+                                del self.st["setups"][key]
+                                return
+                    if cfg.mus_esit > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
+                        es = self._taze_esit(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
+                        if es is not None:
+                            rec["esit"] = es[1]
+                            if es[0] < cfg.mus_esit:
+                                log.info("%s: bölgede taze eşit tepe/dip %d (en az %d gerekli), emir verilmedi",
+                                         key, es[0], cfg.mus_esit)
                                 del self.st["setups"][key]
                                 return
                     if cfg.mus_nal_seviye in ("isaret", "sart") and s.extra.get("dokunus") and s.extra.get("bolge"):

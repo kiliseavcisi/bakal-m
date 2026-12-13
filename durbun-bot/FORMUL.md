@@ -19,7 +19,12 @@ Aşağıda short anlatılıyor; long için her şeyin tersi.
 - 30m, 1h, 2h, 4h, 6h, 12h, 1d, 1w grafikte **dürbün** formasyonu (tek kutu yeter) veya birden fazla zaman diliminin
   kutularının çakıştığı bölge. Kutu en fazla 10 gün eski.
 - Kutu **taze** olmalı (oluştuktan sonra fiyat girmemiş). Kutunun uzak kenarı kapanışla kırılırsa kurulum iptal.
-- Bölgede **taze doji** kutusu şart (5m-1d, gövde ≤ menzilin %10'u).
+- Bölgede **taze doji** kutusu şart (5m-1d, gövde ≤ menzilin %10'u); bunlardan biri **5m** doji olmalı.
+- Bölgede **likidite** şart: en az 2 taze **eşit tepe** (short) / **eşit dip** (long). Eşit tepe = iki pivot tepe
+  (2+2 mum) arasındaki fark ≤ %0,1, aralarında 3-50 mum ve aradaki fiyat ikisinin üstüne çıkmamış (5m-1d).
+  Taze = oluştuktan sonra fiyat girmemiş: stoplar hâlâ orada, fiyat bölgeye gelince bu stopları alıp döner.
+  (`MUSTAFA_ESIT=2`, `MUSTAFA_DOJI_ZORUNLU=5m`; ikisi birlikte 301 işlem +0,26R → 106 işlem +0,83R, stop oranı
+  %46 → %38, yeni 40 coin +0,28 → +1,04R, 8/8 çeyrek artı, toplam R 78 → 88.)
 - Bölgede taze **at nalı seviyesi** (renkleri sırayla değişen 4 mumun aynı fiyatta üst üste binen gövdeleri, 5m-1h)
   varsa mesajda "güçlü kurulum" yazar (şart değil).
 
@@ -57,6 +62,8 @@ yok) ve `/devam` yazabilir.
 | **+ yol (boşaltılmış bölge / 4h yapı)** | 673 | **+0,24** | **+0,19** |
 | aynı, BTC de aynı yönde | 399 | +0,37 | +0,21 |
 | aynı, BTC ters | 283 | +0,05 | +0,10 |
+| ChoCh kutunun içinde (`ic`) | 301 | +0,26 | +0,28 |
+| **+ likidite (≥2 taze eşit tepe/dip) + 5m doji** | 106 | **+0,83** | **+1,04** |
 
 BTC tersken yarım risk: toplam 159R → 153R, en büyük düşüş 41R → 35R (getiri/düşüş 3,9 → 4,4).
 

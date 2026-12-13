@@ -146,3 +146,18 @@ def test_bias_bosaltilmis_bolge_ve_yapi():
     # yapı: yükselen pivot tepe kapanışla kırılırsa +1
     m = [Candle(i, 10, 10 + h, 9 + h, 9.5 + h) for i, h in enumerate([0, 1, 2, 3, 2, 1, 0, 1, 2, 3.5, 4.5])]
     assert yapi_yonu(m, 2) == 1
+
+
+def test_esit_tepe_likidite_taze():
+    from pattern import esit_seviyeler, taze_esitler
+    T = 900_000
+    hi = [100, 101, 103, 105, 103, 101, 100, 99, 100, 102, 105.05, 102, 100, 99, 98, 97, 96]
+    cs = [Candle(i * T, h - 1, h, h - 2, h - 1, 1) for i, h in enumerate(hi)]
+    ev = esit_seviyeler(cs, T)
+    tepe = [e for e in ev if e[1] == "DOWN"]
+    assert tepe and tepe[0][2] <= 105 and tepe[0][3] >= 105.05 and tepe[0][3] - tepe[0][2] >= 0.001 * 105 - 1e-9
+    assert tepe[0][0] == cs[12].time + T          # ikinci tepenin onay mumu kapanışı
+    dokunus = cs[-1].time + T
+    assert taze_esitler(cs, T, "DOWN", 104.9, 106, dokunus, T) == 1
+    assert taze_esitler(cs, T, "UP", 104.9, 106, dokunus, T) == 0
+    assert taze_esitler(cs, T, "DOWN", 90, 95, dokunus, T) == 0

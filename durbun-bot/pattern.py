@@ -204,6 +204,35 @@ def nal_seviyeleri(candles: Sequence[Candle], tf_ms: int, tol: float = 0.001, il
     return out
 
 
+def esit_seviyeler(candles: Sequence[Candle], tf_ms: int, tol: float = 0.001, pv: int = 2, ara: int = 50) -> list:
+    """Eşit dipler ("UP": geri dönüşte long) / eşit tepeler ("DOWN"): iki pivot (pv+pv mum) arasındaki fark
+    en fazla tol * fiyat, aralarında 3..ara mum ve aradaki fiyat ikisinin de dışına çıkmamış. Bunlar
+    likidite (stop) havuzudur. Kutu = iki seviyenin aralığı (en az tol genişliğinde).
+    Oluşum = ikinci pivotun onay mumunun kapanışı. Dönüş: [(oluşum_ms, yön, alt, üst), ...]"""
+    n = len(candles)
+    H = [c.high for c in candles]
+    L = [c.low for c in candles]
+    pl = [i for i in range(pv, n - pv) if L[i] <= min(L[i - pv:i + pv + 1])]
+    ph = [i for i in range(pv, n - pv) if H[i] >= max(H[i - pv:i + pv + 1])]
+    out = []
+    for piv, A, yon in ((pl, L, "UP"), (ph, H, "DOWN")):
+        for a_i, i in enumerate(piv):
+            for j in piv[a_i + 1:]:
+                if j - i > ara:
+                    break
+                if j - i < 3 or abs(A[j] - A[i]) > tol * A[i]:
+                    continue
+                ara_ = A[i + 1:j]
+                if (yon == "UP" and min(ara_) < min(A[i], A[j])) or (yon == "DOWN" and max(ara_) > max(A[i], A[j])):
+                    continue
+                lo, hi = min(A[i], A[j]), max(A[i], A[j])
+                if hi - lo < tol * lo:
+                    lo, hi = lo - tol * lo / 2, hi + tol * lo / 2
+                out.append((candles[j + pv].time + tf_ms, yon, lo, hi))
+                break
+    return out
+
+
 def _taze_say(kutular, candles, tf_ms, yon, lo, hi, dokunus, ltf_ms, en_eski) -> int:
     n = 0
     for t0, d, a, u in kutular:
@@ -283,3 +312,9 @@ def yapi_yonu(mumlar: Sequence[Candle], pv: int = 3) -> int:
         elif pl is not None and c < pl:
             s, pl = -1, None
     return s
+
+
+def taze_esitler(candles: Sequence[Candle], tf_ms: int, yon: str, lo: float, hi: float, dokunus: int,
+                 ltf_ms: int, en_eski: int = 0) -> int:
+    """Bölgeyle kesişen, aynı yönlü, dokunuşa kadar test edilmemiş eşit tepe/dip (likidite) sayısı."""
+    return _taze_say(esit_seviyeler(candles, tf_ms), candles, tf_ms, yon, lo, hi, dokunus, ltf_ms, en_eski)
