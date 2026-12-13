@@ -391,7 +391,9 @@ Geri test (80 coin 2025-26, ChoCh kutuda + bias + hacim + denge):
 | 5m doji | 224 | +0.43 | %42 | +0.49 | 5/8 | 96 |
 | **İkisi birlikte** | 106 | **+0.83** | **%38** | **+1.04** | **8/8** | 88 |
 
-`MUSTAFA_ESIT=0` ve `MUSTAFA_DOJI_ZORUNLU=` (boş) ile kapatılır.
+| + uç mum hacmi ≥ 1× (`MUSTAFA_UC_HACIM=1.0`) | 73 | **+1.01** | **%33** | **+1.19** | **8/8** | 74 |
+
+`MUSTAFA_ESIT=0`, `MUSTAFA_DOJI_ZORUNLU=` (boş) ve `MUSTAFA_UC_HACIM=0` ile kapatılır.
 
 **Görülmemiş 40 coinle sağlama (2026-12-11):** Yukarıdaki ayarların hepsi aynı 40 coinde seçildi. Hiç kullanılmamış
 40 yeni coinle (TON, PENDLE, ORDI, GALA, RUNE, WIF, CAKE, …, aynı tarih aralığı, aynı filtreler) tekrarlandı:

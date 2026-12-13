@@ -25,6 +25,8 @@ Aşağıda short anlatılıyor; long için her şeyin tersi.
   Taze = oluştuktan sonra fiyat girmemiş: stoplar hâlâ orada, fiyat bölgeye gelince bu stopları alıp döner.
   (`MUSTAFA_ESIT=2`, `MUSTAFA_DOJI_ZORUNLU=5m`; ikisi birlikte 301 işlem +0,26R → 106 işlem +0,83R, stop oranı
   %46 → %38, yeni 40 coin +0,28 → +1,04R, 8/8 çeyrek artı, toplam R 78 → 88.)
+- Bölgedeki uç mumun (tepe/dip, likiditenin alındığı mum) hacmi kırılımdan önceki 20 mumun ortalamasının en az
+  1 katı olmalı (`MUSTAFA_UC_HACIM=1.0`): 106 işlem +0,83R → 73 işlem +1,01R, stop %38 → %33, yeni 40 coin +1,19R.
 - Bölgede taze **at nalı seviyesi** (renkleri sırayla değişen 4 mumun aynı fiyatta üst üste binen gövdeleri, 5m-1h)
   varsa mesajda "güçlü kurulum" yazar (şart değil).
 
@@ -63,7 +65,8 @@ yok) ve `/devam` yazabilir.
 | aynı, BTC de aynı yönde | 399 | +0,37 | +0,21 |
 | aynı, BTC ters | 283 | +0,05 | +0,10 |
 | ChoCh kutunun içinde (`ic`) | 301 | +0,26 | +0,28 |
-| **+ likidite (≥2 taze eşit tepe/dip) + 5m doji** | 106 | **+0,83** | **+1,04** |
+| + likidite (≥2 taze eşit tepe/dip) + 5m doji | 106 | +0,83 | +1,04 |
+| **+ uç mum hacmi ≥ 1×** | 73 | **+1,01** | **+1,19** |
 
 BTC tersken yarım risk: toplam 159R → 153R, en büyük düşüş 41R → 35R (getiri/düşüş 3,9 → 4,4).
 

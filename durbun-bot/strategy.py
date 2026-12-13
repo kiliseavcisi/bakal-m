@@ -554,6 +554,9 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
                 s.H = piv
                 s.extra["tetik"] = c.time
                 s.extra["uc"] = uc
+                ort = [x.volume for x in m[max(0, q - 20):q]]
+                if ort and sum(ort) > 0:  # uç (likiditenin alındığı) mumun hacmi / kırılımdan önceki 20 mum ortalaması
+                    s.extra["uc_hacim"] = round(m[iuc].volume / (sum(ort) / len(ort)), 3)
                 s.stop = stop
                 return _geri_test(s, m, p, q, piv, risk, test_mum)
     if len(m) > k + tetik_mum:

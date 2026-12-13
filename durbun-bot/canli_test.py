@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-13 · Mehmet modeli (likidite + 5m doji şartı, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-13b · Mehmet modeli (likidite + 5m doji + uç mum hacmi şartı, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -120,6 +120,10 @@ class Cfg:
         self.mus_esit = int(os.getenv("MUSTAFA_ESIT", "2"))
         self.mus_esit_tfs = csv("MUSTAFA_ESIT_TFS", "5m,15m,30m,1h,2h,4h,6h,12h,1d")
         self.mus_doji_zorunlu = csv("MUSTAFA_DOJI_ZORUNLU", "5m")
+        # Uç mum hacmi: bölgedeki tepe/dip (likiditenin süpürüldüğü) mumun hacmi, kırılımdan önceki 20 alt TF mumun
+        # ortalamasının en az bu katı. Geri test (likidite + 5m doji ile): 106 işlem +0.83R, stop %38 -> 73 işlem
+        # +1.01R, stop %33, yeni 40 coin +1.04 -> +1.19R, 8/8 çeyrek. 0 = kapalı.
+        self.mus_uc_hacim = float(os.getenv("MUSTAFA_UC_HACIM", "1.0"))
         # At nalı seviyesi: renkleri sırayla değişen 4 mumun
         # üst üste binen gövdeleri. Bölgede taze (test edilmemiş) at nalı seviyesi var mı (5m..1h)?
         # Geri test (80 coin, 2025-26, dürbün + taze doji): seviye varsa 287 işlem +0.26R (2025 +0.24 / 2026 +0.28,
@@ -750,7 +754,8 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
             + (f"🧭 Bias (yol): {'günlük boşaltılmış bölge' if rec['bias'][1] == 'bos' else '4h piyasa yapısı'} → "
                f"{'LONG' if rec['bias'][0] > 0 else 'SHORT'}\n" if rec.get("bias") and rec["bias"][0] else "")
             + (f"✳️ Bölgede taze doji: {', '.join(rec['doji'])}\n" if rec.get("doji") else "")
-            + (f"💧 Likidite (taze eşit {'dip' if s.up else 'tepe'}): {', '.join(rec['esit'])}\n" if rec.get("esit") else "")
+            + (f"💧 Likidite (taze eşit {'dip' if s.up else 'tepe'}): {', '.join(rec['esit'])}"
+               + (f" · uç mum hacmi {s.extra['uc_hacim']:.1f}x" if s.extra.get("uc_hacim") else "") + "\n" if rec.get("esit") else "")
             + (f"🧲 Bölgede taze at nalı seviyesi: {', '.join(rec['nal_seviye'])} (güçlü kurulum)\n" if rec.get("nal_seviye")
                else "▫️ Bölgede taze at nalı seviyesi yok (daha zayıf kurulum)\n" if rec.get("nal_seviye") == [] else "")
             + ("" if cfg.p.exit == "yarim" else f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n") +
@@ -1584,6 +1589,12 @@ class Live:
                                          "/".join(eksik), ", ".join(dj))
                                 del self.st["setups"][key]
                                 return
+                    uh = s.extra.get("uc_hacim")
+                    if cfg.mus_uc_hacim > 0 and uh is not None and uh < cfg.mus_uc_hacim:
+                        log.info("%s: uç mum hacmi %.2fx (en az %.2fx gerekli; likidite hacimle alınmadı), emir verilmedi",
+                                 key, uh, cfg.mus_uc_hacim)
+                        del self.st["setups"][key]
+                        return
                     if cfg.mus_esit > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
                         es = self._taze_esit(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
                         if es is not None:
