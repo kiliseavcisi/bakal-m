@@ -7,12 +7,12 @@ bölgede likidite → küçük zaman diliminde kırılım (ChoCh) → Fibonacci 
 Aşağıda short anlatılıyor; long için her şeyin tersi.
 
 ## 1. Yol (bias): coin nereye gitmek istiyor?
-`MUSTAFA_BIAS=bos` (varsayılan, 2026-12-13: az ama sağlam işlem)
+`MUSTAFA_BIAS=bosyapi` (varsayılan)
 - **Günlük boşaltılmış bölge:** gövdesi önceki 14 günün ortalama mum boyunun 1,25 katından büyük günlük mum güçlü
   bir harekettir. Hareketin çıktığı bölge = önceki günün iğneden iğneye aralığı + güçlü mumun açılışı. Fiyat 60 gün
   içinde bu bölgeye geri dönerse yol o hareketin yönüdür (aşağı boşaltılan bölgeye yükselen fiyat → short).
-- Fiyat böyle bir bölgede değilse işlem yok. (`bosyapi`: bölge yoksa 4h piyasa yapısı, kırılan son pivot 3+3 mum;
-  tüm şartlarla bosyapi 106 işlem +0,83R stop %38, bos 31 işlem +1,23R stop %26, yeni 40 coin +1,10R.)
+- Bölge yoksa **4h piyasa yapısı:** son kapanışla kırılan pivot (3+3 mum) dip ise yol aşağı. (`bos` = sadece bölge:
+  tüm şartlarla 31 işlem +1,23R ama toplam 38R; bosyapi 106 işlem +0,83R, toplam 88R.)
 - İşlem yolun yönünde değilse açılmaz. BTC işlemi engellemez; BTC ters trenddeyse (4h EMA200) mesajda uyarı,
   cüzdanda yarım risk (`CUZDAN_BTC_TERS_RISK=0.5`).
 
@@ -27,7 +27,8 @@ Aşağıda short anlatılıyor; long için her şeyin tersi.
   (`MUSTAFA_ESIT=2`, `MUSTAFA_DOJI_ZORUNLU=5m`; ikisi birlikte 301 işlem +0,26R → 106 işlem +0,83R, stop oranı
   %46 → %38, yeni 40 coin +0,28 → +1,04R, 8/8 çeyrek artı, toplam R 78 → 88.)
 - Bölgedeki uç mumun (tepe/dip, likiditenin alındığı mum) hacmi kırılımdan önceki 20 mumun ortalamasının en az
-  1 katı olmalı (`MUSTAFA_UC_HACIM=1.0`): 106 işlem +0,83R → 73 işlem +1,01R, stop %38 → %33, yeni 40 coin +1,19R.
+  1 katı şartı (`MUSTAFA_UC_HACIM=1.0`, varsayılan kapalı): 106 işlem +0,83R → 73 işlem +1,01R, stop %38 → %33,
+  ama toplam R 88 → 74.
 - Bölgede taze **at nalı seviyesi** (renkleri sırayla değişen 4 mumun aynı fiyatta üst üste binen gövdeleri, 5m-1h)
   varsa mesajda "güçlü kurulum" yazar (şart değil).
 
@@ -66,8 +67,8 @@ yok) ve `/devam` yazabilir.
 | aynı, BTC de aynı yönde | 399 | +0,37 | +0,21 |
 | aynı, BTC ters | 283 | +0,05 | +0,10 |
 | ChoCh kutunun içinde (`ic`) | 301 | +0,26 | +0,28 |
-| + likidite (≥2 taze eşit tepe/dip) + 5m doji | 106 | +0,83 | +1,04 |
-| **+ uç mum hacmi ≥ 1×** | 73 | **+1,01** | **+1,19** |
+| **+ likidite (≥2 taze eşit tepe/dip) + 5m doji (varsayılan)** | 106 | **+0,83** | **+1,04** |
+| + uç mum hacmi ≥ 1× (kapalı) | 73 | +1,01 | +1,19 |
 
 BTC tersken yarım risk: toplam 159R → 153R, en büyük düşüş 41R → 35R (getiri/düşüş 3,9 → 4,4).
 
