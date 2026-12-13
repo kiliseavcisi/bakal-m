@@ -1265,7 +1265,7 @@ class Live:
                     say += n
                     tfs.append(f"{tf}×{n}" if n > 1 else tf)
         except Exception as ex:  # noqa: BLE001
-            log.warning("%s eşit tepe/dip verisi alınamadı (%s); likidite şartı bu kurulumda atlandı", symbol, ex)
+            log.warning("%s eşit tepe/dip verisi alınamadı (%s)", symbol, ex)
             return None
         return say, tfs
 
@@ -1281,7 +1281,7 @@ class Live:
                                 oran=self.cfg.mus_doji, en_eski=dokunus - 32 * 86_400_000):
                     out.append(tf)
         except Exception as ex:  # noqa: BLE001
-            log.warning("%s doji verisi alınamadı (%s); doji şartı bu kurulumda atlandı", symbol, ex)
+            log.warning("%s doji verisi alınamadı (%s)", symbol, ex)
             return None
         return out
 
@@ -1579,6 +1579,10 @@ class Live:
                             return
                     if cfg.mus_doji > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
                         dj = self._taze_doji(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
+                        if dj is None:  # veri yoksa şart doğrulanamaz: güvenli tarafta kal (az ama doğru işlem)
+                            log.info("%s: doji verisi alınamadı, şart doğrulanamadı, emir verilmedi", key)
+                            del self.st["setups"][key]
+                            return
                         if dj is not None:
                             rec["doji"] = dj
                             if not dj:
@@ -1599,6 +1603,10 @@ class Live:
                         return
                     if cfg.mus_esit > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
                         es = self._taze_esit(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
+                        if es is None:
+                            log.info("%s: eşit tepe/dip verisi alınamadı, likidite şartı doğrulanamadı, emir verilmedi", key)
+                            del self.st["setups"][key]
+                            return
                         if es is not None:
                             rec["esit"] = es[1]
                             if es[0] < cfg.mus_esit:
@@ -1927,17 +1935,28 @@ def ayar_goc() -> None:
     yol = HERE / ".env"
     if not yol.exists() or os.getenv("AYAR_GOC", "") >= AYAR_GOC:
         return
-    eski = {"MUSTAFA_GIRIS": (("kenar", "ic2"), "ic"), "MUSTAFA_BIAS": (("bos",), "bosyapi"), "MUSTAFA_UC_HACIM": (("1.0", "1"), "0"), "MUSTAFA_CIKIS": (("mustafa",), "iz"),
-            "MUSTAFA_TREND": (("1", "ikisi"), "serbest"), "MUSTAFA_FORMASYON": (("durbun,nal",), "durbun"),
-            "SCAN_NOTIFY": (("1",), "hata")}
+    once = os.getenv("AYAR_GOC", "")
+    # (sürüm, ayar, eski değerler, yeni değer, sadece bu sürümlerden gelenlere): her adım yalnızca o sürümden ÖNCEKİ
+    # .env'lere bir kez uygulanır; kullanıcının sonradan bilerek seçtiği değer bir sonraki güncellemede bozulmaz.
+    adimlar = [("20261207", "MUSTAFA_GIRIS", ("kenar",), "ic2", None),
+               ("20261207", "MUSTAFA_CIKIS", ("mustafa",), "iz", None),
+               ("20261208", "SCAN_NOTIFY", ("1",), "hata", None),
+               ("20261211", "MUSTAFA_TREND", ("1", "ikisi"), "serbest", None),
+               ("20261211", "MUSTAFA_FORMASYON", ("durbun,nal",), "durbun", None),
+               ("20261212", "MUSTAFA_GIRIS", ("kenar", "ic2"), "ic", None),
+               # 2026-12-13c bosyapi'yi bos'a, 13b/13c panel varsayılanı uç hacmini 1.0'a çevirmişti: geri al
+               ("20261214", "MUSTAFA_BIAS", ("bos",), "bosyapi", ("20261213",)),
+               ("20261214", "MUSTAFA_UC_HACIM", ("1.0", "1"), "0", ("20261212", "20261213"))]
     satirlar = yol.read_text(encoding="utf-8").splitlines()
-    for i, s in enumerate(satirlar):
-        k, _, v = s.partition("=")
-        k = k.strip()
-        if k in eski and not s.lstrip().startswith("#") and v.strip().lower() in eski[k][0]:
-            satirlar[i] = f"{k}={eski[k][1]}"
-            os.environ[k] = eski[k][1]
-            _GOC_NOTU.append(f"{k}: {v.strip()} → {eski[k][1]}")
+    for surum, ad, eskiler, yeni, kaynak in adimlar:
+        if once >= surum or (kaynak and once not in kaynak):
+            continue
+        for i, s in enumerate(satirlar):
+            k, _, v = s.partition("=")
+            if k.strip() == ad and not s.lstrip().startswith("#") and v.strip().lower() in eskiler:
+                satirlar[i] = f"{ad}={yeni}"
+                os.environ[ad] = yeni
+                _GOC_NOTU.append(f"{ad}: {v.strip()} → {yeni}")
     satirlar = [x for x in satirlar if x.partition("=")[0].strip() != "AYAR_GOC"] + [f"AYAR_GOC={AYAR_GOC}"]
     os.environ["AYAR_GOC"] = AYAR_GOC
     yol.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
