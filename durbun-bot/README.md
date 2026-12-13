@@ -245,7 +245,7 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
 Mustafa'nın paylaştığı kurulumlardan (ör. BCH 15mmeq): üst zaman dilimlerindeki formasyonların üst üste bindiği bölgeden dönüş ve aralık kırılımında pullback.
 
-1. 30m, 45m, 1h, 2h, 4h, 6h, 12h, 1d ve 1w'de dürbün / at nalı (`MUSTAFA_TFS`; 45m 15 dakikalık mumlardan üretilir). Farklı iki zaman diliminde, 72 saat içinde oluşmuş aynı yönlü iki formasyonun kutuları kesişirse bölge kurulur.
+1. 30m, 1h, 2h, 4h, 6h, 12h, 1d ve 1w'de dürbün / at nalı (`MUSTAFA_TFS`; 45m isteğe bağlı eklenebilir, 15 dakikalık mumlardan üretilir; son sistemde 45m 21 işlem +0.05R olduğu için varsayılandan çıkarıldı). Farklı iki zaman diliminde, 72 saat içinde oluşmuş aynı yönlü iki formasyonun kutuları kesişirse bölge kurulur.
 2. Fiyat 48 saat içinde bölgeye döner (short: aşağıdan bölgenin alt kenarına).
 3. Aralık seviyesi: dokunuştan önceki 24 saatin en düşük iğnesi (short). 15m'de bu seviyenin altında kapanış = tetik (önce bölgenin üstünde kapanış olursa iptal).
 4. Kırılan seviyeye pullback'te limit emir (6 saat içinde dolmalı, 1R kaçarsa iptal). Stop bölgenin üstü. TP 1/2/3R, TP1'de stop girişe.

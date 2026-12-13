@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-13d · Mehmet modeli (likidite + 5m doji şartı, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-13e · Mehmet modeli (likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -372,7 +372,9 @@ class Cfg:
             # formasyon zaman dilimleri: 30 dk'dan haftalığa kadar hepsi (her çift birbiriyle çakışabilir).
             # Geri test TP 1/2/3R (ilk 100 / yeni 100 coin): 30m..1d SHORT +0.13/+0.13R, LONG +0.03/+0.01R;
             # sadece 30m/45m/1h SHORT +0.11/+0.12R. 1w test edilmedi (kullanıcı isteğiyle eklendi).
-            self.mus_tfs = csv("MUSTAFA_TFS", "30m,45m,1h,2h,4h,6h,12h,1d,1w")
+            # 2026-12-13: 45m çıkarıldı (son sistem: ChoCh kutuda + likidite + 5m doji ile 21 işlem +0.05R, 2/7 çeyrek;
+            # kazanan geri test 45m'siz yapıldı: 106 işlem +0.83R). 15m kutu -> 5m ChoCh de denendi: 32 işlem -0.19R.
+            self.mus_tfs = csv("MUSTAFA_TFS", "30m,1h,2h,4h,6h,12h,1d,1w")
             self.notify_plan = os.getenv("NOTIFY_PLAN", "0") == "1"
             # hacim şartı: kırılım (tetik) mumunun hacmi son 96 confirme mumunun ortalamasının en az bu katı.
             # Geri test (gerçek zamanlı sayım): hacimsiz kırılımlar (<1x) en kötü grup (-0.03R); >=1.5x biraz daha iyi
@@ -1925,7 +1927,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261214"
+AYAR_GOC = "20261215"
 _GOC_NOTU: list = []
 
 
@@ -1946,7 +1948,8 @@ def ayar_goc() -> None:
                ("20261212", "MUSTAFA_GIRIS", ("kenar", "ic2"), "ic", None),
                # 2026-12-13c bosyapi'yi bos'a, 13b/13c panel varsayılanı uç hacmini 1.0'a çevirmişti: geri al
                ("20261214", "MUSTAFA_BIAS", ("bos",), "bosyapi", ("20261213",)),
-               ("20261214", "MUSTAFA_UC_HACIM", ("1.0", "1"), "0", ("20261212", "20261213"))]
+               ("20261214", "MUSTAFA_UC_HACIM", ("1.0", "1"), "0", ("20261212", "20261213")),
+               ("20261215", "MUSTAFA_TFS", ("30m,45m,1h,2h,4h,6h,12h,1d,1w",), "30m,1h,2h,4h,6h,12h,1d,1w", None)]
     satirlar = yol.read_text(encoding="utf-8").splitlines()
     for surum, ad, eskiler, yeni, kaynak in adimlar:
         if once >= surum or (kaynak and once not in kaynak):
