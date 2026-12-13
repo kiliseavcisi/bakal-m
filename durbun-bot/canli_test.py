@@ -1088,11 +1088,11 @@ class Live:
                 if tf == "45m":  # Binance'te 45 dk yok: 15 dk mumlardan üretilir (gün başına hizalı)
                     step = 2_700_000
                     if m15 is None:
-                        m15 = data.fetch("binance", symbol, "15m", limit=500)
+                        m15 = data.fetch_artimli(symbol, "15m", 500)
                     hc = topla(m15, step)
                 else:
                     step = data.INTERVAL_MS[tf]
-                    hc = data.fetch("binance", symbol, tf, limit=max(30, min(250, 120 * 3_600_000 // step + 8)))
+                    hc = data.fetch_artimli(symbol, tf, max(30, min(250, 120 * 3_600_000 // step + 8)))
                 for i in range(3, len(hc)):
                     w = hc[i - 3:i + 1]
                     for ad, sig in (("durbun", detect(w, strict_wicks=self.cfg.strict)), ("nal", detect_nal(w, tanim=self.cfg.nal_tanim))):
@@ -1196,11 +1196,11 @@ class Live:
     def _bias(self, symbol: str):
         """Coinin bias'ı (yol): (yön +1/-1/0, kaynak "bos"/"yapi"). Veri alınamazsa None."""
         try:
-            g = data.fetch("binance", symbol, "1d", limit=150)
+            g = data.fetch_artimli(symbol, "1d", 150)
             b = bosaltilmis_bolge(g, self.cfg.mus_bos_k, self.cfg.mus_bos_gun)
             if b or self.cfg.mus_bias == "bos":
                 return b, "bos"
-            return yapi_yonu(data.fetch("binance", symbol, "4h", limit=300), 3), "yapi"
+            return yapi_yonu(data.fetch_artimli(symbol, "4h", 300), 3), "yapi"
         except Exception as ex:  # noqa: BLE001
             log.debug("%s bias alınamadı: %s", symbol, ex)
             return None
@@ -1209,7 +1209,7 @@ class Live:
         """Tetik mumu dahil son 97 adet 15m mumun (24 saat) taker alış-satış farkı / hacim, işlem yönünde (+ = lehte).
         Veri yoksa None."""
         try:
-            ms = [c for c in data.fetch("binance", symbol, "15m", limit=120) if c.time <= tt][-97:]
+            ms = [c for c in data.fetch_artimli(symbol, "15m", 120) if c.time <= tt][-97:]
         except Exception as ex:  # noqa: BLE001
             log.debug("%s denge verisi alınamadı: %s", symbol, ex)
             return None
@@ -1472,7 +1472,7 @@ class Live:
         if eski and eski[0] == kova:
             return eski[1]
         try:
-            m = data.fetch("binance", symbol, ltf, limit=300 if ltf == "1m" else 1000)
+            m = data.fetch_artimli(symbol, ltf, 300 if ltf == "1m" else 1000)
         except Exception as e:
             log.debug("%s %s alınamadı: %s", symbol, ltf, e)
             return eski[1] if eski else None

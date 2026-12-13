@@ -120,6 +120,22 @@ def anahtar_maske(mod: str) -> str:
 
 
 # ---------------------------------------------------------------- Binance vadeli REST
+def _ip_kalan() -> float:
+    try:
+        import data
+        return data.yasak_kalan()
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def _ip_bekle(sn: float, neden: str) -> None:
+    try:
+        import data
+        data.ip_bekle(sn, neden, yasak=True)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 class BorsaHata(Exception):
     def __init__(self, code, msg):
         super().__init__(f"{code}: {msg}")
@@ -151,6 +167,9 @@ class Borsa:
         p = {k: v for k, v in p.items() if v is not None}
         if time.time() < self.bekle:
             raise BorsaHata(-1003, f"istek sınırı: {int(self.bekle - time.time())} sn bekleniyor")
+        ortak = _ip_kalan()  # veri istekleri aynı IP'den: veri tarafı hız sınırına takıldıysa cüzdan da bekler
+        if ortak > 0:
+            raise BorsaHata(-1003, f"istek sınırı (veri): {int(ortak)} sn bekleniyor")
         for deneme in range(2):
             q = dict(p)
             if imzali:
@@ -167,6 +186,7 @@ class Borsa:
                 except ValueError:
                     sn = 0
                 self.bekle = time.time() + (sn or (300 if r.status_code == 418 else 60))
+                _ip_bekle(self.bekle - time.time(), f"cüzdan HTTP {r.status_code}")  # veri istekleri de dursun
                 raise BorsaHata(-1003, f"istek sınırı aşıldı (HTTP {r.status_code}), bekleniyor")
             try:
                 j = r.json()

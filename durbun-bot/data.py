@@ -34,22 +34,96 @@ _KILIT = threading.Lock()
 _FREN = [0.0]  # bu zamana kadar yeni istek gönderme (Binance ağırlık sınırına yaklaşınca)
 
 
+class HizSiniri(RuntimeError):
+    """Binance hız sınırı / IP yasağı süresince istek gönderilmiyor (yasak uzamasın diye)."""
+
+
+_YASAK = [0.0]  # 429/418 alındı: bu zamana kadar cüzdan dahil bu IP'den hiç istek yok
+
+
+def ip_bekle(sn: float, neden: str = "", yasak: bool = False) -> None:
+    """Aynı IP'den (veri + cüzdan) sn saniye hiç istek gönderme. 429'dan sonra istek atmaya devam eden IP'ye
+    Binance 418 (IP yasağı) verir ve her ihlalde yasağı uzatır (2 dk -> 3 gün); bu yüzden tüm iş parçacıkları durur."""
+    import logging
+    with _KILIT:
+        once = _FREN[0]
+        _FREN[0] = max(_FREN[0], time.time() + sn)
+        if yasak:
+            _YASAK[0] = max(_YASAK[0], time.time() + sn)
+        yeni = _FREN[0] > once + 1
+    if yeni and neden:
+        logging.getLogger("data").warning("Binance hız sınırı (%s): %d sn hiç istek gönderilmeyecek", neden, int(sn))
+
+
+def yasak_kalan() -> float:
+    """429/418 sonrası bekleme (cüzdan da uyar); normal dakikalık yavaşlama buna dahil değil."""
+    with _KILIT:
+        return max(0.0, _YASAK[0] - time.time())
+
+
+def ip_kalan() -> float:
+    """Hız sınırı beklemesinin kalan süresi (sn); 0 = istek gönderilebilir."""
+    with _KILIT:
+        return max(0.0, _FREN[0] - time.time())
+
+
+_GECMIS: list = []  # (zaman, ağırlık): son 60 sn'de gönderilen isteklerin tahmini ağırlığı
+
+
+def _agirlik(url: str, params: dict | None) -> int:
+    """Binance istek ağırlığı (vadeli tablosu; spot klines 2, yine de vadeli gibi sayılır = güvenli taraf)."""
+    if "klines" in url:
+        n = int((params or {}).get("limit", 500))
+        return 1 if n < 100 else 2 if n < 500 else 5 if n <= 1000 else 10
+    if "ticker/24hr" in url:
+        return 1 if params and params.get("symbol") else 40
+    if "exchangeInfo" in url:
+        return 10 if "api/v3" in url else 1
+    return 2
+
+
+def _butce(w: int) -> None:
+    """Botun kendi dakikalık ağırlık bütçesi (BINANCE_AGIRLIK_DK, varsayılan 1200 = vadeli sınırının yarısı):
+    Binance'in başlığına güvenmeden, paralel istekler sınırı aşmadan önce beklenir."""
+    sinir = int(os.getenv("BINANCE_AGIRLIK_DK", "1200"))
+    while True:
+        with _KILIT:
+            t = time.time()
+            while _GECMIS and _GECMIS[0][0] < t - 60:
+                _GECMIS.pop(0)
+            top = sum(x[1] for x in _GECMIS)
+            if top + w <= sinir or not _GECMIS:
+                _GECMIS.append((t, w))
+                return
+            bekle = _GECMIS[0][0] + 60.05 - t
+        time.sleep(max(0.05, bekle))
+
+
 def _get(url: str, params: dict | None = None, timeout: int = 15):
     """İstek + Binance hız sınırı: kullanılan dakikalık ağırlık (X-MBX-USED-WEIGHT-1M) sınıra yaklaşınca
-    bir sonraki dakikaya kadar beklenir; 429/418 gelirse Retry-After kadar beklenip tekrar denenir."""
+    bir sonraki dakikaya kadar beklenir. 429/418 gelirse Retry-After süresince HİÇBİR iş parçacığı istek atmaz
+    (yasak uzamasın); bekleme 90 sn'den uzunsa beklenmez, HizSiniri hatası verilir (o tur atlanır)."""
     for deneme in range(3):
-        with _KILIT:
-            bekle = _FREN[0] - time.time()
+        bekle = ip_kalan()
+        if bekle > 90:
+            raise HizSiniri(f"Binance hız sınırı: {int(bekle)} sn daha istek gönderilmiyor")
         if bekle > 0:
             time.sleep(bekle)
+        _butce(_agirlik(url, params))
         r = requests.get(url, params=params, timeout=timeout)
         kullanilan = int(r.headers.get("X-MBX-USED-WEIGHT-1M", "0") or 0)
-        sinir = 1800 if "fapi" in url else 4500  # vadeli 2400/dk, spot 6000/dk (pay bırakıldı)
+        sinir = 1500 if "fapi" in url else 4000  # vadeli 2400/dk, spot 6000/dk (paralel istekler için geniş pay)
         if kullanilan >= sinir:
-            with _KILIT:
-                _FREN[0] = max(_FREN[0], time.time() + (61 - time.time() % 60))
-        if r.status_code in (429, 418) and deneme < 2:
-            time.sleep(min(60, int(r.headers.get("Retry-After", "5") or 5)))
+            ip_bekle(61 - time.time() % 60)
+        if r.status_code in (429, 418):
+            try:
+                sn = float(r.headers.get("Retry-After") or 0)
+            except ValueError:
+                sn = 0
+            sn = sn or (300 if r.status_code == 418 else 60)
+            ip_bekle(sn, f"HTTP {r.status_code}" + (" IP yasağı" if r.status_code == 418 else ""), yasak=True)
+            if sn > 90 or deneme == 2:
+                raise HizSiniri(f"Binance HTTP {r.status_code}: {int(sn)} sn bekleniyor")
             continue
         r.raise_for_status()
         return r.json()
@@ -200,6 +274,36 @@ def fetch_yahoo(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
         for ts, row in df.tail(limit).iterrows()
     ]
     return _only_closed(candles, interval)
+
+
+_MUM_OB: dict = {}
+_MUM_KILIT = threading.Lock()
+
+
+def fetch_artimli(symbol: str, interval: str, limit: int) -> List[Candle]:
+    """Kapanmış son `limit` mum, hafızadan: aynı mum aralığında tekrar istek yok; yeni mum kapandıysa sadece son
+    99 mum (ağırlık 1) çekilip eklenir; boşluk / eksik varsa tam çekilir. Taramada 200 coin x 8 zaman dilimi
+    ve kurulum takibinde 1000 mumluk istekler her 15 dk'da baştan çekiliyordu (dakikalık sınıra yaklaşıyordu)."""
+    step = INTERVAL_MS[interval]
+    k = (symbol.upper(), interval)
+    kova = _now_ms() // step
+    with _MUM_KILIT:
+        eski = _MUM_OB.get(k)                     # (mum aralığı, mumlar, kaç mum tutuluyor)
+    if eski and limit <= eski[2] and eski[1]:
+        if eski[0] == kova:
+            return eski[1][-limit:]
+        if (_now_ms() - eski[1][-1].time) // step < 95:
+            yeni = fetch_binance(symbol, interval, 99)
+            if yeni and yeni[0].time <= eski[1][-1].time + step:
+                m = ([c for c in eski[1] if c.time < yeni[0].time] + yeni)[-eski[2]:]
+                with _MUM_KILIT:
+                    _MUM_OB[k] = (kova, m, eski[2])
+                return m[-limit:]
+    adet = min(1000, max(limit, eski[2] if eski else 0))
+    m = fetch_binance(symbol, interval, adet)
+    with _MUM_KILIT:
+        _MUM_OB[k] = (kova, m, adet)
+    return m[-limit:]
 
 
 def fetch(source: str, symbol: str, interval: str, limit: int = 20) -> List[Candle]:
