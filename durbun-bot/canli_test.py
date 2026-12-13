@@ -41,7 +41,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUT
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-13b · Mehmet modeli (likidite + 5m doji + uç mum hacmi şartı, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-13c · Mehmet modeli (bias sadece günlük boşaltılmış bölge, likidite + 5m doji + uç mum hacmi şartı, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -137,7 +137,9 @@ class Cfg:
         # bos: sadece boşaltılmış bölge yönündeki işlemler (az ama güçlü). yapi: sadece 4h yapı. ema: eski 4h EMA50.
         # Geri test (80 coin, 2025-26, dürbün + doji + hacim + denge): ema 622 işlem +0.175R (yeni 40 coin +0.109R),
         # bosyapi 673 işlem +0.244R (yeni 40 coin +0.189R), bos 306 işlem +0.385R (yeni 40 coin +0.322R).
-        self.mus_bias = os.getenv("MUSTAFA_BIAS", "bosyapi").strip().lower()
+        # 2026-12-13: varsayılan "bos" (az ama sağlam işlem): sadece günlük boşaltılmış bölge yönünde. Geri test (tüm şartlarla):
+        # bosyapi 106 işlem +0.83R stop %38; bos 31 işlem +1.23R stop %26 (yeni 40 coin +1.10R).
+        self.mus_bias = os.getenv("MUSTAFA_BIAS", "bos").strip().lower()
         self.mus_bos_k = float(os.getenv("MUSTAFA_BOS_K", "1.25"))
         self.mus_bos_gun = int(float(os.getenv("MUSTAFA_BOS_GUN", "60")))
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
@@ -1915,7 +1917,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261212"
+AYAR_GOC = "20261213"
 _GOC_NOTU: list = []
 
 
@@ -1925,7 +1927,7 @@ def ayar_goc() -> None:
     yol = HERE / ".env"
     if not yol.exists() or os.getenv("AYAR_GOC", "") >= AYAR_GOC:
         return
-    eski = {"MUSTAFA_GIRIS": (("kenar", "ic2"), "ic"), "MUSTAFA_CIKIS": (("mustafa",), "iz"),
+    eski = {"MUSTAFA_GIRIS": (("kenar", "ic2"), "ic"), "MUSTAFA_BIAS": (("bosyapi",), "bos"), "MUSTAFA_CIKIS": (("mustafa",), "iz"),
             "MUSTAFA_TREND": (("1", "ikisi"), "serbest"), "MUSTAFA_FORMASYON": (("durbun,nal",), "durbun"),
             "SCAN_NOTIFY": (("1",), "hata")}
     satirlar = yol.read_text(encoding="utf-8").splitlines()

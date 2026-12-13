@@ -424,7 +424,7 @@ Eski 40 coin +0.37 / +0.07, yeni 40 coin +0.14 / +0.10. En çok 30m (+0.59) ve 1
 `MUSTAFA_NAL_SEVIYE=isaret` (varsayılan, mesajda gösterilir), `sart` (yoksa emir verilmez; toplam R 104 → 74), `0` kapalı.
 4 mumluk at nalı formasyon kutusu tanımları (KutuBot, TradingView, kenarlar uzun) hiçbir zaman diliminde artı vermedi.
 
-**Bias / yol (2026-12-12b):** `MUSTAFA_BIAS=bosyapi` (varsayılan). İşlem coinin büyük zaman dilimindeki yolunda olmalı:
+**Bias / yol:** `MUSTAFA_BIAS=bos` (2026-12-13'ten beri varsayılan: sadece günlük boşaltılmış bölge yönünde, tüm şartlarla 31 işlem +1.23R, stop %26; önceki varsayılan `bosyapi` 106 işlem +0.83R). İşlem coinin büyük zaman dilimindeki yolunda olmalı:
 1. *Günlük boşaltılmış bölge:* gövdesi 14 günlük ortalama mum boyunun 1.25 katından büyük günlük mumun çıktığı bölge
    (önceki günün iğneden iğneye aralığı + güçlü mumun açılışı). Fiyat 60 gün içinde bu bölgeye dönerse bias o hareketin
    yönüdür: aşağı boşaltılan bölgeye yükselen fiyat → short, yukarı boşaltılan bölgeye düşen fiyat → long.

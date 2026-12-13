@@ -7,11 +7,12 @@ bölgede likidite → küçük zaman diliminde kırılım (ChoCh) → Fibonacci 
 Aşağıda short anlatılıyor; long için her şeyin tersi.
 
 ## 1. Yol (bias): coin nereye gitmek istiyor?
-`MUSTAFA_BIAS=bosyapi` (varsayılan)
+`MUSTAFA_BIAS=bos` (varsayılan, 2026-12-13: az ama sağlam işlem)
 - **Günlük boşaltılmış bölge:** gövdesi önceki 14 günün ortalama mum boyunun 1,25 katından büyük günlük mum güçlü
   bir harekettir. Hareketin çıktığı bölge = önceki günün iğneden iğneye aralığı + güçlü mumun açılışı. Fiyat 60 gün
   içinde bu bölgeye geri dönerse yol o hareketin yönüdür (aşağı boşaltılan bölgeye yükselen fiyat → short).
-- Bölge yoksa **4h piyasa yapısı:** son kapanışla kırılan pivot (3+3 mum) dip ise yol aşağı.
+- Fiyat böyle bir bölgede değilse işlem yok. (`bosyapi`: bölge yoksa 4h piyasa yapısı, kırılan son pivot 3+3 mum;
+  tüm şartlarla bosyapi 106 işlem +0,83R stop %38, bos 31 işlem +1,23R stop %26, yeni 40 coin +1,10R.)
 - İşlem yolun yönünde değilse açılmaz. BTC işlemi engellemez; BTC ters trenddeyse (4h EMA200) mesajda uyarı,
   cüzdanda yarım risk (`CUZDAN_BTC_TERS_RISK=0.5`).
 
