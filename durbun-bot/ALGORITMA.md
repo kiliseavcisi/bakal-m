@@ -1,0 +1,62 @@
+# Mehmet modeli (MODEL=mustafa) — Algoritma ve Hata Kataloğu
+
+Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tutar.
+
+## 1. Amaç ve ölçüt
+- Az ama sağlam işlem: ort. R ≥ +0.5, stop oranı ≤ %40, toplam R ≥ 78 (2 yıl, 80 coin geri test).
+- Şu anki geri test: 106 işlem, +0.83R, stop %38, 88R, 8/8 çeyrek artı.
+
+## 2. Algoritma
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| 1 | Coin listesi + mumları çek (artımlı önbellek) | Binance klines | Kapanmış mumlar | Veri yok → o coin bu tur atlanır |
+| 2 | Yön (bias = bosyapi) | 1d/4h | long / short / yok | Yok → işlem yok |
+| 3 | Dürbün kutusu ara (30m…1w, taze) | HTF mumlar | Kutu (üst/alt) | Kutu yok → bekle |
+| 4 | Likidite: bölgede ≥2 taze eşit tepe/dip | 5m…1d | sayı | Veri yok veya <2 → emir yok |
+| 5 | 5m taze doji şartı | 5m | var/yok | Veri yok veya yok → emir yok |
+| 6 | ChoCh kutunun İÇİNDE (LTF eşlemesi) | LTF mumlar | kırılım | Kutu dışı kırılım → geçersiz |
+| 7 | Hacim ≥1.5×, denge > 0 | 15m | geçti/kaldı | Kaldı → emir yok |
+| 8 | Giriş fib 0.618 limit, stop uç ±%0.1 (min %1, max %12) | ChoCh bacağı | emir planı | Stop sınır dışı → emir yok |
+| 9 | Emir + stop borsaya (cüzdan açıksa) | plan | emir id'leri | Stop konamazsa → uyarı + tekrar, pozisyon korumasız kalmaz |
+| 10 | İz süren R-basamak stop, 10 gün | fiyat | çıkış | Stop taşınamazsa → uyarı + tekrar |
+| 11 | Kayıt + Telegram mesajı | sonuç | csv/json, mesaj | Telegram yok → kayıt yine yazılır |
+
+BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
+
+## 3. Hata kataloğu
+Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
+
+| # | Kategori | Hata | Önlem | Test | Durum |
+|---|---|---|---|---|---|
+| 1 | Veri | Kapanmamış mumla karar (geleceği görme) | Sadece kapanmış mum | test_structure::test_no_lookahead | ✅ |
+| 2 | Veri | Filtre verisi gelmedi, filtre atlanıp emir açıldı | fail-closed: None → emir yok | (canlı kod yolu) | ⚠️ |
+| 3 | Limit | Ağırlık sınırı aşımı (2400/dk) | Bütçe 1200/dk + başlık eşiği | test_hiz_siniri::test_agirlik_butcesi | ✅ |
+| 4 | Limit | 429 sonrası ısrar → 418 IP ban | Ortak yasak süresi, tüm istekler durur | test_418…, test_429… | ✅ |
+| 5 | Limit | Her taramada tüm mumları baştan çekmek | Artımlı önbellek | test_mum_onbellegi_artimli | ✅ |
+| 6 | Zaman | Saat farkı (-1021) | Sunucu saatine eşitle, 1 tekrar | (cüzdan kodu) | ⚠️ |
+| 7 | Ayar | Ayar göçü her sürümde tekrar çalışır | Sürümlü, tek seferlik adımlar | test_ayar_goc (4 test) | ✅ |
+| 8 | Ayar | Güncellemede `.env` / `canli_*` üstüne yazılır | README uyarısı | — | ⚠️ kullanıcıya bağlı |
+| 9 | Emir | Emir zaman aşımı ama borsada açılmış | clientOrderId ile sorgula, takibe al | test_emir_zaman_asimi_* | ✅ |
+| 10 | Emir | Çift stop / stop hiç yok | Sorgula, yoksa koy | test_stop_zaman_asimi…, test_elle_silinen_stop… | ✅ |
+| 11 | Emir | Kısmi dolumda korumasız pozisyon | Kısmi dolumda stop konur | test_kismi_dolumda_stop_konur | ✅ |
+| 12 | Emir | Aynı coinde ikinci emir, günlük zarar aşımı | Engelle | test_ayni_coin_ikinci_emir_yok… | ✅ |
+| 13 | Emir | Hassasiyet / min tutar | Borsa bilgisine göre yuvarla, küçükse atla | test_kucuk_bakiye_atlanir | ✅ |
+| 14 | Emir | Aşırı kaldıraç | Üst sınıra düşür | test_kaldirac_cok_yuksekse… | ✅ |
+| 15 | Güvenlik | Çekim izni açık anahtar | Bağlantı testinde uyarı | (baglanti_testi) | ⚠️ |
+| 16 | Güvenlik | Anahtar dosyada açık metin | DPAPI şifreleme | test_anahtar_kaydet_oku | ✅ |
+| 17 | Güvenlik | Token/sohbet repoya sızması | Commit yok kuralı (repo public) | — | ⚠️ kural |
+| 18 | Yeniden başlatma | Botun bilmediği pozisyon | Açılışta bildir, dokunma | test_acilista_yabanci_pozisyon… | ✅ |
+| 19 | Eşzamanlılık | İki pencere aynı Telegram'ı dinler | Kilit dosyası | — | ⚠️ |
+| 20 | Acil | Her şeyi hemen kapatma | /acil, /devam | test_acil_durdurma… | ✅ |
+| 21 | Mod | Gerçek mod yanlışlıkla açık | Onaysız kapalı | test_gercek_mod_onaysiz_kapali | ✅ |
+| 22 | Test↔canlı | Kayma, komisyon, dolmayan limit | Demo mod ile ölçülecek | canli_islemler csv analizi | ❌ canlı veri bekleniyor |
+| 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
+
+## 4. Güvenli taraf kuralları
+- Veri yok / eksik → o coinde emir yok.
+- Şüpheli emir durumu → önce borsaya sor, sonra karar ver; körlemesine tekrar emir yok.
+- IP yasağı → tüm Binance istekleri durur, süre bitince devam.
+- Stop konamıyorsa → sahibe uyarı + tekrar deneme.
+
+## 5. Test
+`python -m pytest -q tests` (56 test).
