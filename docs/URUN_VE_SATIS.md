@@ -7,7 +7,8 @@ Ana belgeler: `ALGORITMA_VE_YOL_HARITASI.md`, `TEKNOLOJI_VE_DOGRULUK.md`. Araşt
 - **Amaç:** muhasebecinin elle yaptığı işi (fotoğraf bak → yaz → kontrol et → ATK'ya gir) otomatikleştirmek ve süresini ölçülebilir kısaltmak.
 - **Başarı tanımı:** muhasebeci aynı sayıda müşteriye daha az saatte hizmet verir; hata ve ceza riski azalır; müşteri fatura teslimini geciktirmez.
 
-## 2. En önemli stratejik karar (sizin onayınız gerekli)
+## 2. En önemli stratejik karar — **KARAR: Yol B (komple paket)**
+> Kullanıcı kararı: mevcut programın yetki sorunları nedeniyle tam paket. Bu bölümdeki Yol A önerisi geçersiz; fazlar TEMEL_MIMARI K0–K9 sırasındadır. Aşağıdaki tablo karar gerekçesi için saklandı.
 Muhasebecilerin zaten bir programı var ve veri geçişi en büyük engel. İki yol:
 
 | Yol | İçerik | Artı | Eksi |

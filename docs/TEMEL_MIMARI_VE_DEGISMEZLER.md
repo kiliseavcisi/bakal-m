@@ -1,4 +1,4 @@
-# Temel Mimari, Değişmezler (Invariants) ve Hata Önleme Sistemi (v0.2, kod YOK)
+# Temel Mimari, Değişmezler (Invariants) ve Hata Önleme Sistemi (v0.3, kod YOK)
 
 Amaç: "hata payı sıfır" hedefini **süreç + mimari + otomatik denetimle** karşılamak. Gerçekçi not: sıfır hata iddia edilemez; **mümkün olan, hatanın (a) imkânsız kılınması, (b) yayılmadan yakalanması, (c) geri alınabilir olması, (d) asla sessiz kalmamasıdır.** Bu belge o dört katmanı tanımlar. **Bağlayıcılık:** çelişki halinde bu belge diğerlerini geçersiz kılar (bkz. §20 karar indeksi). v0.2: bağımsız denetçi ajanın 25 bulgusu işlendi (§15–§20). Tüm kod bu belgeye uyar; sapma gerekiyorsa önce bu belge ve testler güncellenir.
 
@@ -201,5 +201,10 @@ Açık, kod öncesi **kapanması şart**: (1) yuvarlama/hesap kuralları mali m�
 ## 20. Alfa asgari değişmezleri ve karar indeksi (denetim #6, #7, #15)
 **Alfa'da zorunlu değişmezler:** I6 (kiracı izolasyonu), I7 (sert engel), I8 (belge değişmezliği), I9 (AI=öneri), I12 (denetim izi), I14 (sır yok), I16 (kişisel veri ayrımı), + yükleme sanitasyonu (§18). Defter/beyan yok → I1, I4, I5, I10, I11 sonraki katta, **ama şema bunlara hazır tasarlanır**.
 **Alfa şartları:** gerçek veri yalnız imzalı sözleşme + yazılı izinle; pilot başlangıcı yıl sınırında tarih/dönem testleri yeşil olduktan sonra; paralel çalışma.
-**Yol A (kama) etkisi:** onaylı fatura dış programa aktarılırsa **çift doğruluk kaynağı** riski → aktarım partisi (batch id) + içerik hash'i + idempotent yeniden aktarım + dış programda değişiklik bildirimi akışı; Yol A'da KDV defteri/beyan kaynağı **açıkça tek sistem** (kama için: bizim onaylı verimiz, fark raporlu) — **kullanıcı kararı bekliyor**.
-**Karar indeksi (bağlayıcı):** (D1) çelişki halinde bu belge geçerli; (D2) teknoloji: TypeScript ana, OCR/AI servisi ayrı Python (çelişki değil, sınırlı istisna); önceki "Flutter/KMP" ifadeleri **geçersiz**; (D3) faz sırası: bu belgenin K0–K9'u bağlayıcı, Yol A/B kararı onaylanana kadar K sırası dondurulmaz; (D4) mobil=sadece yükle/al, hesap yok.
+**KARAR (kullanıcı): Yol B — komple paket.** Gerekçe: muhasebecinin mevcut programındaki yetki/erişim sorunları dış programa bağımlılığı riskli kılıyor. Sonuçlar:
+- Doğruluk kaynağı tek: **bizim defterimiz** (çift kaynak riski ortadan kalkar). Dış programa aktarım zorunlu değil, yalnız isteğe bağlı CSV.
+- **Açılış verisi:** eski programdan veri alma yetkisi olmayabilir → açılış bakiyeleri **mizan/cari listesi dosyasından veya elle giriş** ile (onaylı, denetim izli, dry-run + geri alma); aktarım yetkisi gerektiren yola bağımlı kalınmaz.
+- Defter, KDV, beyan, mizan, bilanço K6'da **çekirdek** olur; müşteri başına geçiş dönemi (yıl ortası açılış) altın vaka olarak eklenir.
+- Süre: tam paket uzun; **yılbaşı yalnız iç pilot (yakalama modülü)**, ardından K-katlar sırayla. Kapsam küçülür, kat atlanmaz.
+- Risk: geniş yüzey → her K-katı bağımsız yayın kapısı; pilot büro ilk aylarda eski programla paralel kalır (geçiş, ancak mutabakat tutunca).
+**Karar indeksi (bağlayıcı):** (D1) çelişki halinde bu belge geçerli; (D2) teknoloji: TypeScript ana, OCR/AI servisi ayrı Python (çelişki değil, sınırlı istisna); önceki "Flutter/KMP" ifadeleri **geçersiz**; (D3) faz sırası: bu belgenin K0–K9'u bağlayıcı; **Yol B seçildi** (defter K6 çekirdek); (D4) mobil=sadece yükle/al, hesap yok.
