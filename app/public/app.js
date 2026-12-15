@@ -167,9 +167,10 @@ async function reviewDoc(c, d, detail) {
   addLine();
   const fmtSel = h('select', {}, h('option', { value: 'eu' }, '1.234,56 (Avrupa)'), h('option', { value: 'us' }, '1,234.56 (ABD)'), h('option', { value: 'auto' }, 'Otomatik (belirsizse hata)'));
   const exp = h('select', {}, h('option', { value: '5010' }, '5010 Mal alımı'), h('option', { value: '5020', selected: true }, '5020 Genel giderler'), h('option', { value: '5030' }, '5030 Kira/işletme'));
+  const vatSel = h('select', {}, h('option', { value: 'suspect' }, 'Şüpheli (indirime alınmaz) — varsayılan'), h('option', { value: 'deductible' }, 'İndirilebilir (muhasebeci kararı)'));
   const ack = h('input', { type: 'checkbox' }); const out = h('div');
   const payload = () => ({ documentId: d.id, supplierName: f.name.value, supplierTaxId: f.tax.value, invoiceNo: f.no.value, date: f.date.value, moneyFormat: fmtSel.value,
-    lines: lines.map((l) => ({ description: l.description.value, net: l.net.value, vatPercent: Number(l.pct.value) })), vat: f.vat.value, total: f.total.value, expenseAccountCode: exp.value, acknowledgePossibleDuplicate: ack.checked });
+    lines: lines.map((l) => ({ description: l.description.value, net: l.net.value, vatPercent: Number(l.pct.value) })), vat: f.vat.value, total: f.total.value, expenseAccountCode: exp.value, vatTreatment: vatSel.value, acknowledgePossibleDuplicate: ack.checked });
   const showIssues = (issues) => issues.forEach((i) => out.append(msg(i.level === 'error' ? 'err' : 'warn', i.message)));
   const check = async () => { clear(out); try { const r = await call('POST', `/api/companies/${c.id}/invoices/check`, payload()); if (!r.issues.length) out.append(msg('ok', 'Kontroller geçti.')); showIssues(r.issues); } catch (e) { out.append(errBox(e)); } };
   const approve = async () => { clear(out); try { const r = await call('POST', `/api/companies/${c.id}/invoices`, payload()); clear(detail); detail.append(msg('ok', `Onaylandı: fatura #${r.invoiceId}, fiş no ${r.entryNo}.`)); setTimeout(render, 1200); }
@@ -181,8 +182,8 @@ async function reviewDoc(c, d, detail) {
       h('div', { class: 'row' }, h('button', { class: 'sec', onclick: runOcr }, 'OCR çalıştır')), ocrOut,
       mk('name', 'Satıcı ünvanı'), mk('tax', 'Satıcı vergi/NUI no'), mk('no', 'Fatura no'), mk('date', 'Fatura tarihi (YYYY-AA-GG)', { placeholder: '2026-12-01' }),
       h('label', {}, 'Sayı biçimi'), fmtSel, h('h3', {}, 'Kalemler'), h('table', {}, lineBox), h('button', { class: 'sec', onclick: addLine }, '+ Kalem'),
-      mk('vat', 'Faturadaki toplam KDV'), mk('total', 'Faturadaki genel toplam'), h('label', {}, 'Gider hesabı'), exp,
-      h('label', {}, ack, ' Numarasız fatura / olası mükerrer olduğunu biliyorum'),
+      mk('vat', 'Faturadaki toplam KDV'), mk('total', 'Faturadaki genel toplam'), h('label', {}, 'Gider hesabı'), exp, h('label', {}, 'KDV indirimi'), vatSel,
+      h('label', {}, ack, ' Numarasız / benzer fatura: olası mükerrer olduğunu biliyorum, farklı bir fatura'),
       h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'sec', onclick: check }, 'Kontrol et'), h('button', { onclick: approve }, 'Onayla ve deftere işle')), out,
       h('h3', {}, 'Reddet / yeniden iste'), h('div', { class: 'row' }, reason, h('button', { class: 'sec', onclick: rej(true) }, 'Yeniden çekilsin'), h('button', { class: 'danger', onclick: rej(false) }, 'Reddet'))))));
 }
@@ -200,8 +201,8 @@ async function ledgerView(body) {
         h('tr', {}, h('th', { colspan: 2 }, 'TOPLAM'), h('th', { class: 'num' }, fmt(tb.totalDebit)), h('th', { class: 'num' }, fmt(tb.totalCredit)), h('th', { class: 'num' }, tb.balanced ? '✔ dengeli' : '✖ DENGESİZ'))))));
   const per = h('input', { value: new Date().toISOString().slice(0, 7), size: 8 }); const vb = h('div');
   const loadVat = async () => { clear(vb); try { const r = await call('GET', `/api/companies/${c.id}/reports/vat-book?period=${encodeURIComponent(per.value)}`);
-    vb.append(h('table', {}, h('thead', {}, h('tr', {}, ['Tarih', 'Satıcı', 'Fatura no', 'Matrah 8', 'Matrah 18', 'KDV (faturada)', 'Toplam'].map((x) => h('th', {}, x)))),
-      h('tbody', {}, r.rows.map((x) => h('tr', {}, h('td', {}, x.date), h('td', {}, x.supplier), h('td', {}, x.invoiceNo), h('td', { class: 'num' }, fmt(x.base8)), h('td', { class: 'num' }, fmt(x.base18)), h('td', { class: 'num' }, fmt(x.statedVat)), h('td', { class: 'num' }, fmt(x.total)))))),
+    vb.append(h('table', {}, h('thead', {}, h('tr', {}, ['Tarih', 'Satıcı', 'Fatura no', 'Matrah 8', 'Matrah 18', 'KDV (faturada)', 'KDV durumu', 'Toplam'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, r.rows.map((x) => h('tr', {}, h('td', {}, x.date), h('td', {}, x.supplier), h('td', {}, x.invoiceNo), h('td', { class: 'num' }, fmt(x.base8)), h('td', { class: 'num' }, fmt(x.base18)), h('td', { class: 'num' }, fmt(x.statedVat)), h('td', {}, x.treatment === 'deductible' ? 'indirilebilir' : 'şüpheli'), h('td', { class: 'num' }, fmt(x.total)))))),
       h('button', { class: 'sec', onclick: () => download(call, `/api/companies/${c.id}/reports/vat-book.csv?period=${encodeURIComponent(per.value)}`, `kdv-alis-${per.value}.csv`) }, 'CSV indir')); } catch (e) { vb.append(errBox(e)); } };
   body.append(h('div', { class: 'card' }, h('h2', {}, 'KDV alış defteri'), h('div', { class: 'row' }, per, h('button', { onclick: loadVat }, 'Getir')), vb));
   const lockP = h('input', { value: new Date().toISOString().slice(0, 7), size: 8 }); const lo = h('div');

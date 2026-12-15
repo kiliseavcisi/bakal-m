@@ -47,6 +47,18 @@ Başarısızlık: motor yok/çöktü/zaman aşımı/boş metin/PDF → "elle gir
 | PDF | `pdftoppm` ile yalnız 1. sayfa → PNG → OCR; araç yoksa `OCR_UNAVAILABLE` (çok sayfalı PDF = V2) | elle (araç ortamda) |
 | OCR sonucuna körü körüne güven | Yalnız öneri; onay formu aynı kontrollerden geçer | e2e |
 
+## 3C. Fatura onayı eklemeleri (V1.2; liste incelemesi K1/K2)
+**J. KDV indirilebilirliği:** girdi `vatTreatment` ∈ {`suspect` (varsayılan), `deductible`}. Alan eksik/geçersizse `suspect`. `deductible` → KDV Dr 1810 (indirilebilir); `suspect` → KDV Dr 1820 (şüpheli havuz, indirime alınmaz). Fiş her iki durumda dengeli. KDV defteri iki toplamı ayrı gösterir. Karar fatura kaydında saklanır (değişmez); sonradan değişim = ters kayıt + yeni fatura (V2 arayüzü). Başarısızlık: geçersiz değer → 422, kayıt yok. Hesap 1820 eski planlarda yoksa onay sırasında aynı transaction içinde açılır.
+**K. İçerik mükerrer (numaralı fatura):** sert anahtar (satıcı+no) çarpmazsa, aynı firmada aynı satıcı+tarih+toplam kayıt var mı bakılır → `SIMILAR_INVOICE`: bilinçli onay (`acknowledgePossibleDuplicate`) yoksa **hata**, varsa uyarı + gerekçe damgası. Amaç: OCR numarayı yanlış okuyunca sert anahtarın atlanması.
+| Hata | Önlem | Test |
+|---|---|---|
+| Şüpheli KDV yanlışlıkla indirime girer | Varsayılan `suspect`; indirim yalnız açık seçimle | varsayılan → 1820; açık seçim → 1810 |
+| Geçersiz `vatTreatment` | Whitelist, aksi `suspect` | hatalı değer testi |
+| Plan'da 1820 yok | Onayda `INSERT OR IGNORE` (tx içinde) | eski plan testi |
+| OCR numara hatası → mükerrer kaçar | SIMILAR_INVOICE onay şartı | numara farklı, aynı tutar/tarih/satıcı |
+| Farklı gerçek fatura (aynı gün aynı tutar) | Engel değil, bilinçli onayla geçer | onayla kayıt |
+| KDV defteri indirilebilir/şüpheli karışır | Ayrı toplam sütunları | rapor testi |
+
 ## 4. Sayısal kurallar
 - Para = **tamsayı cent** (`Number.isSafeInteger`), float yasak. Ayrıştırma: `auto` biçimde belirsizlik (`1,234`) **reddedilir**; kullanıcı `eu` (1.234,56) veya `us` (1,234.56) seçer. Negatif yalnız mizan **net** modunda.
 - KDV: oran tablosu (tarih aralıklı; **[DOĞRULA]**: 0/8/18 yer tutucu). Hesap: satır net × oran, **yarı-yukarı yuvarlama, satır düzeyinde** (kural ülke paketi sürümüyle değişebilir; K0'da uzmanla sabitlenir). **Faturada yazan KDV esastır**; fark toleransı = kalem sayısı cent.

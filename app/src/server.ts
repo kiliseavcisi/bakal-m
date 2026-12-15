@@ -88,6 +88,7 @@ function parseInvoiceBody(b: Record<string, unknown>): InvoiceInput {
     statedTotalCents: cents(b.total, fmt, 'toplam'),
     expenseAccountCode: str(b, 'expenseAccountCode', 20) || undefined,
     acknowledgePossibleDuplicate: b.acknowledgePossibleDuplicate === true,
+    vatTreatment: typeof b.vatTreatment === 'string' ? b.vatTreatment : 'suspect',
   };
 }
 

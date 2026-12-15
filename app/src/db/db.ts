@@ -11,6 +11,12 @@ export function openDb(path: string): DB {
   db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
   db.exec(SCHEMA);
+  // Eski demo veritabanları için küçük geçiş: vat_treatment yoksa ekle (eski kayıtlar 'deductible' sayılırdı; güvenli taraf 'suspect' ama
+  // eski fişler 1810'a yazılmıştı, tutarlılık için eskiler 'deductible' işaretlenir).
+  const cols = db.prepare("SELECT name FROM pragma_table_info('invoices')").all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === 'vat_treatment')) {
+    db.exec("ALTER TABLE invoices ADD COLUMN vat_treatment TEXT NOT NULL DEFAULT 'deductible' CHECK (vat_treatment IN ('suspect','deductible'))");
+  }
   return db;
 }
 

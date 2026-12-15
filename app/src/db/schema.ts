@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   invoice_no TEXT NOT NULL, invoice_no_norm TEXT NOT NULL, invoice_date TEXT NOT NULL, period TEXT NOT NULL,
   net_cents INTEGER NOT NULL, vat_cents INTEGER NOT NULL, total_cents INTEGER NOT NULL,
   expense_account_id INTEGER NOT NULL REFERENCES accounts(id), override_reason TEXT NOT NULL DEFAULT '',
+  vat_treatment TEXT NOT NULL DEFAULT 'suspect' CHECK (vat_treatment IN ('suspect','deductible')),
   rules_version TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL
 );
 -- I7: sert engel (firma, satıcı anahtarı, normalize fatura no); numarasız fatura bu indekse girmez (uyarı yolu).

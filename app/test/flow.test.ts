@@ -9,7 +9,7 @@ import { previewOpening, applyOpening } from '../src/services/opening.ts';
 import { approveInvoice, checkInvoice } from '../src/services/invoices.ts';
 import type { InvoiceInput } from '../src/services/invoices.ts';
 import { uploadDocument, listDocuments, readDocumentFile, rejectDocument, currentStatus } from '../src/services/documents.ts';
-import { trialBalance, reconcileLedger } from '../src/services/ledger.ts';
+import { trialBalance, reconcileLedger, accountByCode } from '../src/services/ledger.ts';
 import { vatPurchaseBook, vatBookCsv } from '../src/services/reports.ts';
 import { verifyAuditChain } from '../src/services/audit.ts';
 import { createInvite, redeemInvite, authenticate, login, revokeInvite, revokeDevice, MAX_FAILS } from '../src/services/auth.ts';
@@ -143,12 +143,13 @@ test('fatura onayı: fiş+fatura atomik; mükerrer engeli (yazım farkları dahi
   const tb = trialBalance(c.db, co);
   assert.equal(tb.balanced, true);
   assert.equal(tb.rows.find((x) => x.code === '2010')?.credit, 11800);
-  assert.equal(tb.rows.find((x) => x.code === '1810')?.debit, 1800);
+  assert.equal(tb.rows.find((x) => x.code === '1820')?.debit, 1800); // varsayılan: şüpheli havuz
+  assert.equal(tb.rows.find((x) => x.code === '1810')?.debit ?? 0, 0);
   for (const dupNo of ['F-0012', 'f0012', ' F 0012 ', 'F/0012']) {
     assert.throws(() => approveInvoice(c.db, c.userId, co, inv({ invoiceNo: dupNo, supplierName: 'UNË GIDA LTD' })), (e: unknown) => e instanceof AppError && /Mükerrer/.test(e.message));
   }
   // başarısız denemeler fiş numarası tüketmedi
-  assert.equal(approveInvoice(c.db, c.userId, co, inv({ invoiceNo: 'F-0013' })).entryNo, 2);
+  assert.equal(approveInvoice(c.db, c.userId, co, inv({ invoiceNo: 'F-0013', date: '2026-12-02' })).entryNo, 2);
   // aynı numara başka satıcıda serbest
   assert.equal(approveInvoice(c.db, c.userId, co, inv({ supplierTaxId: '810111222', supplierName: 'Başka', invoiceNo: 'F-0012' })).entryNo, 3);
   // aynı fatura başka firmada serbest (tenant)
@@ -317,4 +318,44 @@ test('rapor: KDV alış defteri ve CSV enjeksiyon koruması', () => {
   const csvOut = vatBookCsv(c.db, a, '2026-12');
   assert.ok(csvOut.includes("\"'=HYPERLINK"));
   assert.equal(vatPurchaseBook(c.db, a, '2026-11').rows.length, 0);
+});
+
+test('KDV indirilebilirliği: varsayılan şüpheli; açık seçimle 1810; geçersiz değer şüpheli', () => {
+  const c = setup();
+  const co = mkCompany(c, 'A');
+  approveInvoice(c.db, c.userId, co, inv({ invoiceNo: 'A1', vatTreatment: 'deductible' }));
+  approveInvoice(c.db, c.userId, co, inv({ invoiceNo: 'A2', date: '2026-12-02', vatTreatment: 'HEPSİ' }));
+  approveInvoice(c.db, c.userId, co, inv({ invoiceNo: 'A3', date: '2026-12-03' }));
+  const tb = trialBalance(c.db, co);
+  assert.equal(tb.balanced, true);
+  assert.equal(tb.rows.find((x) => x.code === '1810')?.debit, 1800);
+  assert.equal(tb.rows.find((x) => x.code === '1820')?.debit, 3600);
+  const book = vatPurchaseBook(c.db, co, '2026-12');
+  assert.equal(book.totals.deductibleVat, 1800);
+  assert.equal(book.totals.suspectVat, 3600);
+  assert.ok(vatBookCsv(c.db, co, '2026-12').includes('şüpheli'));
+});
+
+test('KDV: 1820 hesabı eski planda yoksa onayda açılır', () => {
+  const c = setup();
+  const co = mkCompany(c, 'A');
+  c.db.prepare('DELETE FROM accounts WHERE company_id = ? AND code = ?').run(co, '1820'); // eski plan simülasyonu
+  assert.equal(accountByCode(c.db, co, '1820'), undefined);
+  approveInvoice(c.db, c.userId, co, inv({ invoiceNo: 'E1' }));
+  assert.equal(accountByCode(c.db, co, '1820')?.type, 'asset');
+  assert.equal(trialBalance(c.db, co).balanced, true);
+});
+
+test('içerik mükerrer: numara farklı, satıcı+tarih+toplam aynı → onay şart; onayla geçer', () => {
+  const c = setup();
+  const co = mkCompany(c, 'A');
+  approveInvoice(c.db, c.userId, co, inv({ invoiceNo: 'F-0012' }));
+  const wrong = inv({ invoiceNo: 'F-0O12x' }); // OCR numarayı yanlış okudu
+  const chk = checkInvoice(c.db, co, wrong);
+  assert.ok(chk.issues.some((x) => x.code === 'SIMILAR_INVOICE' && x.level === 'error'));
+  assert.throws(() => approveInvoice(c.db, c.userId, co, wrong), (e: unknown) => e instanceof AppError && /Benzer/.test(e.message));
+  const ok = approveInvoice(c.db, c.userId, co, { ...wrong, acknowledgePossibleDuplicate: true });
+  assert.ok(ok.invoiceId > 0);
+  // farklı tutar → uyarı yok
+  assert.equal(checkInvoice(c.db, co, inv({ invoiceNo: 'Z9', statedTotalCents: 11800, date: '2026-12-05' })).issues.some((x) => x.code === 'SIMILAR_INVOICE'), false);
 });

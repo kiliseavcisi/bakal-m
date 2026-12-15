@@ -39,3 +39,12 @@ Alan doğruluğu (tarih/no/NUI/tutar) · KDV farkı hedefi 0,00 € · "emin ama
 2. [K] İçerik mükerrer yumuşak uyarısı (numaralı faturada da).
 3. Ç1–Ç4 kararlarının kullanıcıdan alınması, docs'a işlenmesi.
 4. K0: 2 büro görüşmesi (Ek A), 3–5 anonim gerçek fatura → OCR doğruluk ölçümü.
+
+## 7. Karar kaydı ("Senin haritanla devam", 15 Aralık 2026)
+Kullanıcı, önerilen yol haritasıyla devam etmeyi seçti. Buna göre:
+- **Ç1:** V1 kapsamı = alış faturası + açılış mizanı + alış/KDV defteri. Satış/POS/bordro/banka K4+.
+- **Ç2:** V1'de devlete gönderim yok; hazır beyan verisi + elle yükleme. Otomatik gönderim ancak ATK erişimi doğrulanınca.
+- **Ç3:** Onay + deftere işleme tek atomik işlem (değişmedi).
+- **Ç4:** Saklama süresi doğrulanana kadar hiçbir kayıt silinmez.
+- **Uygulandı (Demo V1.2):** §3 madde 1 (KDV indirilebilirliği: varsayılan şüpheli → 1820; açık seçimle 1810; KDV defteri ayrı toplam) ve madde 2 (numaralı faturada içerik mükerrer: `SIMILAR_INVOICE`, bilinçli onay şartı). Spec §3C, testler: 53 geçti.
+- **Sıradaki:** K0 (2 büro görüşmesi, anonim gerçek fatura ile OCR ölçümü), ardından §3 madde 4–11.
