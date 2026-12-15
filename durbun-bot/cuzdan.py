@@ -366,6 +366,7 @@ class Uygulayici:
         self.iz = cik in ("iz", "kademe")
         # kademe: iz süren stopa ek olarak 1R/2R'de 1/3'er kâr alma emri (kâğıt botun kar_r'si ile aynı)
         self.kar_r = tuple(float(x) for x in os.getenv("KAR_R", "1,2").split(",")) if cik == "kademe" else ()
+        self.son_r = float(os.getenv("SON_R", "5")) if cik == "kademe" else 0.0   # genel hedef: kalanın tamamı
         self.b = borsa
         self.hazir = False
         self.son_deneme = 0.0
@@ -691,17 +692,20 @@ class Uygulayici:
                 k["kar_bekleyen"] = []
                 return "adet 1/3'lere bölünemeyecek kadar küçük: TP emri yok, tamamı kayan stopla"
             k["kar_parca"] = _yaz(parca)
-            k["kar_bekleyen"] = list(range(len(self.kar_r)))
+            k["kar_son"] = _yaz(adet - len(self.kar_r) * parca)   # genel hedefte kapanacak kalan
+            k["kar_bekleyen"] = list(range(len(self.kar_r) + (1 if self.son_r else 0)))
             k["kar_deneme"] = 0
         risk = abs(k["giris"] - k["stop"])
         h = hashlib.md5(key.encode()).hexdigest()[:16]
         kalan = []
+        seviyeler = self.kar_r + ((self.son_r,) if self.son_r else ())
         for i in k.get("kar_bekleyen", []):
-            r = self.kar_r[i]
+            r = seviyeler[i]
+            miktar = k["kar_parca"] if i < len(self.kar_r) else k.get("kar_son", k["kar_parca"])
             fiyat = k["giris"] + (1 if up else -1) * r * risk
             cid = f"mk{i}{k.get('kar_deneme', 0)}_{h}"
             try:
-                self.b.limit(sym, "SELL" if up else "BUY", _ondalik(k["kar_parca"]), self.b.fiyat_yuvarla(sym, fiyat),
+                self.b.limit(sym, "SELL" if up else "BUY", _ondalik(miktar), self.b.fiyat_yuvarla(sym, fiyat),
                              cid, reduce=True)
             except Exception as e:  # noqa: BLE001
                 log.warning("Cüzdan kâr emri hatası %s %gR: %s", sym, r, e)
@@ -714,10 +718,10 @@ class Uygulayici:
         k["kar_bekleyen"] = kalan
         k["kar_deneme"] = k.get("kar_deneme", 0) + 1
         if kalan:
-            self._sahip(f"⚠️ {sym} {', '.join(f'{self.kar_r[i]:g}R' for i in kalan)} kâr alma emri konamadı, "
+            self._sahip(f"⚠️ {sym} {', '.join(f'{seviyeler[i]:g}R' for i in kalan)} kâr alma emri konamadı, "
                         f"sonraki turda tekrar denenecek (pozisyon stopla korunuyor)")
-        return (f"TP {' / '.join(self.b.fiyat_yuvarla(sym, k['giris'] + (1 if up else -1) * r * risk) for r in self.kar_r)}"
-                f" ({k['kar_parca']} adet her biri), kalan kayan stopla")
+        return (f"TP {' / '.join(self.b.fiyat_yuvarla(sym, k['giris'] + (1 if up else -1) * r * risk) for r in seviyeler)}"
+                f" (1/3'er), stop her +1R'de kayar")
 
     def tick(self, setups: dict) -> None:
         if self.acil_durum():

@@ -403,8 +403,9 @@ def test_kademe_1r_2r_kar_emirleri_ve_kayan_stop():
     b.doldur(1)
     u.tick(setups)
     tps = sorted((e["fiyat"], e["adet"], e["side"]) for e in b.emirler.values() if e["reduce"])
-    assert [t[0] for t in tps] == [1960.0, 1980.0]               # 2R ve 1R
-    assert all(t[1] == Decimal("0.166") and t[2] == "BUY" for t in tps)
+    assert [t[0] for t in tps] == [1900.0, 1960.0, 1980.0]       # genel hedef 5R, 2R, 1R
+    assert [t[1] for t in tps] == [Decimal("0.168"), Decimal("0.166"), Decimal("0.166")]   # toplam 0.5
+    assert all(t[2] == "BUY" for t in tps)
     acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
     assert len(acik) == 1 and acik[0]["tetik"] == 2020.0
     setups["k1"]["setup"]["extra"]["trail"] = 0.0   # 1R görüldü: borsadaki stop girişe
@@ -425,11 +426,11 @@ def test_kademe_tp_konamazsa_tekrar(monkeypatch):
     monkeypatch.setattr(b, "limit", lambda *a, **k: (_ for _ in ()).throw(cuzdan.BorsaHata(-1001, "bağlantı")))
     u.tick(setups)
     k = st["borsa"]["k1"]
-    assert k["kar_bekleyen"] == [0, 1] and any("kâr alma emri konamadı" in m for m in tg.sahip)
+    assert k["kar_bekleyen"] == [0, 1, 2] and any("kâr alma emri konamadı" in m for m in tg.sahip)
     assert [a for a in b.algolar.values() if a["durum"] == "NEW"]   # stop yine de konmuş
     monkeypatch.setattr(b, "limit", asil)
     u.tick(setups)
-    assert k["kar_bekleyen"] == [] and len([e for e in b.emirler.values() if e["reduce"]]) == 2
+    assert k["kar_bekleyen"] == [] and len([e for e in b.emirler.values() if e["reduce"]]) == 3
 
 
 def test_kademe_kucuk_adet_tp_yok():

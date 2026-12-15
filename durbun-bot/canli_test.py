@@ -333,6 +333,9 @@ class Cfg:
                 self.p.exit, self.p.ilk_tp = "yarim", 1.0
                 self.p.kar_r = tuple(float(x) for x in os.getenv("KAR_R", "1,2").split(","))
                 self.p.ilk_oran = 1.0 / (len(self.p.kar_r) + 1)
+                # genel hedef: kalan 1/3 burada kapanır (kayan stop o zamana kadar korur). Geri test: 5R 52R / +0.49R,
+                # hedefsiz 50R; 4R-7R arası aynı bölge. Yapısal hedefler (karşı kutu) çoğunlukla 2R'den yakın kalıyor.
+                self.p.son_r = float(os.getenv("SON_R", "5"))
             self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
             self.p.kalite = False
             self.p.denge = -1.0
@@ -745,8 +748,9 @@ def _mus_tps(s: Setup, cfg: "Cfg", giris: float) -> str:
         o = f"%{100 * cfg.p.ilk_oran:.0f}"
         return ("".join(f"TP {k} 🟢 {px(giris + d * r * risk)}$ ({r:g}R): {o} kapat"
                         + (", stopu girişe çek" if k == 1 else "") + "\n" for k, r in enumerate(cfg.p.kar_r, 1))
-                + f"Kalan {o}: hedefsiz, stop her +1R'de 1R kayar (2R'de +1R, 3R'de +2R...). "
-                  f"En fazla {cfg.kutu_gun:g} gün.\n")
+                + (f"Genel hedef 🏁 {px(giris + d * cfg.p.son_r * risk)}$ ({cfg.p.son_r:g}R): kalan {o} kapat. " if cfg.p.son_r
+                   else f"Kalan {o}: hedefsiz. ")
+                + f"O zamana kadar stop her +1R'de 1R kayar (2R'de +1R, 3R'de +2R...). En fazla {cfg.kutu_gun:g} gün.\n")
     if cfg.p.exit == "yarim":
         return (f"Hedef yok, iz süren stop: 1R ({px(giris + d * risk)}$) gelince stop girişe, sonra her +1R'de "
                 f"stop 1R kayar (2R'de +1R, 3R'de +2R...). En fazla {cfg.kutu_gun:g} gün.\n")

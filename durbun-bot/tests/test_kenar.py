@@ -119,3 +119,11 @@ def test_iz_modu_eski_davranis_ayni():
     p.kar_r, p.ilk_oran = (), 0.0   # MUSTAFA_CIKIS=iz: kısmi kâr yok
     manage_yarim(s, mumlar(_KADEME_YOL), p)
     assert s.stage == "TP1" and abs(s.r - 2.0) < 1e-9
+
+
+def test_kademe_genel_hedefte_kalan_kapanir():
+    from strategy import HEDEF, manage_yarim
+    s, p = _kademe_poz()
+    p.son_r = 3.0
+    manage_yarim(s, mumlar(_KADEME_YOL), p)   # 3. mum 3R'yi görür: kalan 1/3 hedefte kapanır
+    assert s.stage == HEDEF and abs(s.r - (1 + 2 + 3) / 3) < 1e-9

@@ -57,6 +57,7 @@ class Params:
     ilk_tp: float = 0.5    # exit="yarim": ilk kâr alma seviyesi (R)
     ilk_oran: float = 0.5  # exit="yarim": ilk TP'de kapanan oran; sonra stop girişe, kalan kaydırmalı
     kar_r: tuple = ()      # exit="yarim": kâr alma seviyeleri (R); her birinde ilk_oran kapanır. Boşsa (ilk_tp,)
+    son_r: float = 0.0     # exit="yarim": genel hedef (R); gelince kalan pozisyon kapanır (0 = hedef yok, sadece kayan stop)
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     kalite: bool = False  # T+B+P+H: coin trendi + BTC aynı yönde + ılımlı geri çekilme + hacim ≥ ortalama
     min_stop: float = 0.0  # >0 (Mehmet modeli): stop girişe bundan yakınsa kurulum atlanmaz, stop bu mesafeye genişletilir
@@ -813,6 +814,9 @@ def manage_yarim(s: Setup, candles: Sequence[Candle], p: Params) -> list:
             n += 1
             trail = max(trail, 0.0)
             olaylar.append(n)
+        if p.son_r and n == len(hs) and gecti(c, p.son_r):   # genel hedef: kalanın tamamı kapanır
+            _close_r(s, HEDEF, lvl(p.son_r), c.time, kar + (1 - n * p.ilk_oran) * p.son_r, p)
+            break
         while gecti(c, best + 1):
             best += 1
             trail = max(trail, best - 1.0)
