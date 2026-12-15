@@ -61,6 +61,21 @@ Girdi: büronun müşteri listesi (Excel/CSV): ünvan, NUI/vergi no, KDV durumu,
 7. **Geri alma** (parti kimliğiyle toplu geri). 8. **Davet kodu üretimi** (müşteri başına, toplu, tek kullanımlık).
 Aktarım hata kataloğu: karakter kodlaması (ş/ë/ç/Kiril), Excel'de baştaki sıfır kaybı ve bilimsel gösterim (NUI), tarih biçimi, birleşik hücre, çok sayfa, ondalık ayraç, aynı dosya iki kez, binlerce satır (bellek), kısmi başarısızlık, yanlış büro/firma altına aktarma (hedef kiracı onay ekranı). Her biri için örnek dosya testi yazılır.
 
+
+## 3A. Eski programdan veri alma yöntemleri (araştırma: hangi program bilinmiyor)
+Kosova muhasebecilerinin yaygın programını **araştırmada bulamadım** (pazar payı verisi yok); program adı ve dışa aktarım yetenekleri **muhasebecilerden öğrenilecek (F0)**. Yöntemler güvenilirlik sırasıyla:
+| # | Yöntem | Güvenilirlik | Not |
+|---|---|---|---|
+| 1 | **Dışa aktarılan Excel/CSV raporlar** (mizan, cari listesi, kebir/yevmiye, stok listesi) | Yüksek, çoğu programda var | Evrensel yol; sütun eşleme + dry-run (§3) |
+| 2 | Programın yapılandırılmış dışa aktarımı (XML/TXT/özel biçim) | Yüksek, program bağımlı | Program öğrenilince biçim bağlayıcısı |
+| 3 | Veritabanı yedeği/ODBC doğrudan okuma | Orta; yetki, lisans ve şema belgesi gerekir | Satıcı izni olmadan yapılmaz; bozulma riski |
+| 4 | Programın API'si | Çoğu yerel programda yok olabilir | Var mı: F0'da sor |
+| 5 | **PDF/foto rapor + OCR** (mizan, kebir) | Düşük | Son çare; her satır insan onayı |
+| 6 | Elle giriş (açılış bakiyeleri) | Kesin ama yavaş | Dry-run + denetim izi |
+**Aktarım doğrulaması (zorunlu):** içeri alınan mizan **Σborç=Σalacak**; eski programın mizan toplamı ile bizim açılış toplamı **birebir eşleşmeli** (eşleşmezse aktarım onaylanmaz); cari bakiyeleri toplamı = ilgili hesap bakiyesi; hesap planı eşleme tablosu (eski kod → bizim kod) kullanıcı onaylı; tarih kesim noktası (açılış tarihi) açık seçilir.
+**Yetki sorunu varsa:** (1) ve (6) yeterli (rapor almak için ek yetki gerekmez). Programın dışa aktarımı kapalıysa muhasebeciden **mizan/kebir PDF'i veya basılı raporu** istenir (5).
+**F0 görevi:** her pilot büro için: program adı/sürümü, hangi raporları Excel'e aktarabiliyor, örnek dosya (anonim), hesap planı.
+
 ## 4. Görselden tabloya hattı (OCR hariç) — teknoloji
 Seçim ilkesi: tek dil (TypeScript), minimum altyapı (yılbaşı hedefi), OCR **arayüz arkasında değiştirilebilir**.
 | Parça | Seçim | Not |
