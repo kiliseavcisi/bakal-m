@@ -67,7 +67,9 @@ export function uploadDocument(db: DB, dataDir: string, companyId: number, sessi
       return { documentId: id, duplicate: false };
     });
   } catch (e) {
-    rmSync(abs, { force: true }); // yetim dosya bırakma
+    // Yetim dosya temizliği: YALNIZ bu hash için hiç kayıt yoksa. Kayıt varsa (eşzamanlı aynı yükleme) dosya delil olduğundan ASLA silinmez.
+    const owned = db.prepare('SELECT 1 FROM documents WHERE company_id = ? AND sha256 = ?').get(companyId, sha);
+    if (!owned) rmSync(abs, { force: true });
     if (e instanceof Error && /UNIQUE/.test(e.message)) {
       const again = db.prepare('SELECT id FROM documents WHERE company_id = ? AND sha256 = ?').get(companyId, sha) as { id: number } | undefined;
       if (again) return { documentId: again.id, duplicate: true }; // eşzamanlı yükleme

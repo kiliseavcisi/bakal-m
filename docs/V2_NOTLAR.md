@@ -54,6 +54,9 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 - [O] ZIP64 (>4 GB), imzalı paket (paket hash'inin zaman damgalı/dijital imzası), PDF'e arama damgası, müşteri/denetçi için süreli salt-okunur paylaşım bağlantısı, belge sürümleri (yeniden çekilen fotoğraf), toplu hash tarama işi (gece), ibraz erişim izinleri (rol bazlı).
 - [O] Birden çok belgeli fatura (ek sayfalar), elle girilmiş faturaya sonradan belge ekleme (ek belge olayı), arşiv aramasında tam metin (OCR metni) ve sayfalama arayüzü.
 
+## 7D. Saklama / silme (KARAR: şimdilik HİÇ silinmez)
+- [K] V2'de netleştirilecek: yasal saklama süreleri (defter/belge/KDV; 5-6-10 çelişkisi), süre sonu imha prosedürü, kişisel veri silme talebi ↔ yasal saklama çatışması, kripto-silme (I16), yedeklerde silme, yasal bekletme (legal hold). Bunlar kapanana kadar `test/retention.test.ts` kilidi kalır; politika motoru eklenirken test bilinçli olarak güncellenir.
+
 ## 8. Açık sorular (kullanıcıdan)
 1. Pilot muhasebecinin program adı + örnek dışa aktarım.
 2. Gerçek fatura örnekleri (kişisel veri silinmiş).
