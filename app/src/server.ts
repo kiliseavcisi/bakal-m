@@ -369,9 +369,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const secret = loadSecret(dataDir);
   const nUsers = (db.prepare('SELECT COUNT(*) n FROM users').get() as { n: number }).n;
   if (nUsers === 0) {
+    // Canlı/barındırılan ortamda (NODE_ENV=production) parola ZORUNLU ortam değişkeni; rastgele parola günlüğe yazılmaz.
+    if (process.env.NODE_ENV === 'production' && !process.env.DEMO_PASSWORD) {
+      console.error('DEMO_PASSWORD ortam değişkeni zorunlu (production). Başlatılmadı.');
+      process.exit(1);
+    }
     const pw = process.env.DEMO_PASSWORD ?? randomBytes(9).toString('base64url');
     createUser(db, 'muhasebeci@demo.local', 'Demo Muhasebeci', pw);
-    console.log(`\n[ilk kurulum] Büro kullanıcısı: muhasebeci@demo.local  parola: ${pw}\n(Bu parola yalnız bir kez gösterilir.)\n`);
+    if (!process.env.DEMO_PASSWORD) console.log(`\n[ilk kurulum] Büro kullanıcısı: muhasebeci@demo.local  parola: ${pw}\n(Bu parola yalnız bir kez gösterilir.)\n`);
+    else console.log('\n[ilk kurulum] Büro kullanıcısı: muhasebeci@demo.local (parola DEMO_PASSWORD ortam değişkeninden)\n');
   }
   const app = createApp(db, { dataDir, secret });
   const port = Number(process.env.PORT ?? 3000);

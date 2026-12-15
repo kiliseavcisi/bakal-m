@@ -1,0 +1,17 @@
+# Render.com: "New → Blueprint" ile bu depoyu seçin. DEMO_PASSWORD'ü panelden girin (repoda parola yok).
+services:
+  - type: web
+    name: muhasebe-demo
+    runtime: docker
+    rootDir: app
+    plan: starter        # kalıcı disk için ücretli plan gerekir; ücretsiz planda disk yok → yeniden başlatmada veri silinir
+    healthCheckPath: /
+    envVars:
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: DATA_DIR
+        value: /data
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1

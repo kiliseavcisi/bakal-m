@@ -85,6 +85,17 @@ Açık tema (gün boyu masa başı kullanım), lacivert başlık + yeşil vurgu,
 | Görüntüleme/ihraç izsiz kalır | Denetim zincirine yazılır | denetim testi |
 | Geçersiz ZIP | CRC32 + merkezi dizin; testte `unzip -t`/okuyucu ile doğrulama | zip doğrulama testi |
 
+## 3F. Dağıtım (V1.5)
+**Algoritma:** depo → `docker build` (Node 22 + tesseract + poppler, `npm ci --omit=dev`) → konteyner `HOST=0.0.0.0 PORT DATA_DIR=/data` → ilk açılışta kullanıcı `DEMO_PASSWORD` ile oluşur → `/` 200 → giriş. Başarısızlık: `NODE_ENV=production` ve parola yoksa süreç **başlamaz** (güvenli taraf).
+| Hata | Önlem | Test |
+|---|---|---|
+| Parola günlüğe sızar | Ortam değişkeninden gelen parola yazdırılmaz; rastgele parola yalnız production dışında | elle (günlük kontrolü) |
+| Production'da zayıf/boş parola | Zorunlu env; createUser uzunluk kuralı | başlatma denemesi |
+| Disk kalıcı değil → veri kaybı | Birim (/data) belgelenir; ücretsiz planda uyarı | belge |
+| devDependency gerekir | Üretim kopyasında `npm ci --omit=dev` ile başlatma doğrulandı | elle (yapıldı: `/`,`/m`,giriş 200) |
+| Netlify seçimi | Uygun değil (kalıcı disk/Tesseract/uzun süreç); README'de açık | belge |
+| İmaj derlenemiyor (bu ortamda docker yok) | Üretim kopyası simülasyonu; ilk gerçek derleme barındırıcıda | **doğrulanmadı: docker build** |
+
 ## 4. Sayısal kurallar
 - Para = **tamsayı cent** (`Number.isSafeInteger`), float yasak. Ayrıştırma: `auto` biçimde belirsizlik (`1,234`) **reddedilir**; kullanıcı `eu` (1.234,56) veya `us` (1,234.56) seçer. Negatif yalnız mizan **net** modunda.
 - KDV: oran tablosu (tarih aralıklı; **[DOĞRULA]**: 0/8/18 yer tutucu). Hesap: satır net × oran, **yarı-yukarı yuvarlama, satır düzeyinde** (kural ülke paketi sürümüyle değişebilir; K0'da uzmanla sabitlenir). **Faturada yazan KDV esastır**; fark toleransı = kalem sayısı cent.
