@@ -29,6 +29,24 @@ Amaç: ana mimarinin (TEMEL_MIMARI_VE_DEGISMEZLER) **çalışan, test edilmiş d
 **G. Davet kodu:** üret (CSPRNG, 10 karakter Crockford base32, yalnız hash saklanır, 7 gün) → müşteri girer → oran sınırı (IP+kod öneki başına 5 başarısız/15 dk, ardından kilit) → başarıda **cihaz oturumu** (rastgele 256 bit, hash'li saklanır, 30 gün) ve kod `KULLANILDI`. Yeni cihaz için yeni davet. İptal edilebilir.
 **H. Hash zinciri:** olay = {firma, sıra, tür, yük(JSON kanonik), önceki hash}; hash = SHA-256. Doğrulama sıra boyunca; kopukluk = alarm.
 
+## 3B. OCR (eklendi: Demo V1.1) — Tesseract, yerel
+**Karar:** Azure uç noktası (502) kullanılamıyor → `TesseractExtractor` (yerel, ücretsiz, veri dışarı çıkmaz). `Extractor` arayüzü aynı; V2'de Azure/LLM eklenir, çift motorla çapraz kontrol.
+**I. Çıkarım (muhasebeci "OCR çalıştır" der):** belge (firma kontrolü, hash doğrulamalı okuma) → görüntü ise geçici dosya (0600, ayrı dizin) → `tesseract -l eng+sqi+tur --psm 6 tsv` (execFile, kabuk yok, 45 sn zaman aşımı, aynı anda 1 iş) → kelime+güven → satırlara birleştir → alan ayrıştırıcı (fatura no, tarih, NUI/NIPT, ara toplam, KDV, genel toplam, satıcı = ilk anlamlı satır) → her alan {değer, güven, kaynak satır} → `extractions` tablosuna (değişmez; aynı motor+sürüm tekrar çalışırsa kayıtlı sonuç döner) → arayüz formu **öneri olarak** doldurur, insan onayı şart (I9).
+Başarısızlık: motor yok/çöktü/zaman aşımı/boş metin/PDF → "elle giriş" (belge durumu değişmez, hata yutulmaz, kullanıcıya nedeni gösterilir). Alan bulunamazsa boş bırakılır (tahmin uydurulmaz).
+**Güvenlik ağı:** Σ tutarlılık (ara+KDV=toplam) sağlanırsa güven artar, sağlanmazsa alan "şüpheli" işaretlenir; tutarlar ayrıca `parseMoney` katı kuralından geçer (belirsiz → boş + uyarı). Önerilen değer hiçbir zaman otomatik onaylanmaz.
+| Hata | Önlem | Test |
+|---|---|---|
+| Tesseract kurulu değil / çöker / takılır | `ENOENT`/zaman aşımı → `OCR_UNAVAILABLE`, elle giriş sürer | sahte komut yolu testi |
+| Okuma hatası (0↔O, 1↔l, , ↔ .) | Rakam alanlarında karakter düzeltme + katı para ayrıştırma + toplam çapraz kontrol | ayrıştırıcı birim testleri |
+| Yanlış alan (tarih = fatura no) | Anahtar kelime + biçim doğrulama; geçersiz tarih reddi | ayrıştırıcı testleri |
+| Düşük kalite/boş görüntü | Boş metin → "okunamadı, daha net foto iste" | boş görüntü testi |
+| Komut enjeksiyonu / yol | `execFile` argüman dizisi, yol bizim ürettiğimiz | kod incelemesi + test |
+| CPU/DoS (çok çalıştırma) | Tek seferde 1 iş (kuyruk), zaman aşımı, yalnız oturum açmış muhasebeci | eşzamanlılık testi |
+| Çapraz firma | `company_id` kontrolü | tenant testi |
+| Geçici dosya sızıntısı | `finally` ile silme, 0600 | test: dizin boş |
+| PDF | `pdftoppm` ile yalnız 1. sayfa → PNG → OCR; araç yoksa `OCR_UNAVAILABLE` (çok sayfalı PDF = V2) | elle (araç ortamda) |
+| OCR sonucuna körü körüne güven | Yalnız öneri; onay formu aynı kontrollerden geçer | e2e |
+
 ## 4. Sayısal kurallar
 - Para = **tamsayı cent** (`Number.isSafeInteger`), float yasak. Ayrıştırma: `auto` biçimde belirsizlik (`1,234`) **reddedilir**; kullanıcı `eu` (1.234,56) veya `us` (1,234.56) seçer. Negatif yalnız mizan **net** modunda.
 - KDV: oran tablosu (tarih aralıklı; **[DOĞRULA]**: 0/8/18 yer tutucu). Hesap: satır net × oran, **yarı-yukarı yuvarlama, satır düzeyinde** (kural ülke paketi sürümüyle değişebilir; K0'da uzmanla sabitlenir). **Faturada yazan KDV esastır**; fark toleransı = kalem sayısı cent.
@@ -57,4 +75,4 @@ Amaç: ana mimarinin (TEMEL_MIMARI_VE_DEGISMEZLER) **çalışan, test edilmiş d
 | Sırların kodda olması | `.env`, repoda yok; `.gitignore` | Secret taraması (grep) |
 
 ## 6. Demo'da kapsam dışı (V2_NOTLAR'a işlenir)
-Gerçek OCR doğruluğu ölçümü, çift motor, mobil yerel uygulama/çevrimdışı kuyruk, PostgreSQL+RLS, şifreli depo, push bildirim, ATK dosya/gönderim, KDV beyanı, ters kayıt arayüzü, kur/yabancı para, kısmi indirim/özel KDV, bordro, banka mutabakatı, çok dilli arayüz (sq/sr), MFA, yedek/DR, saklama politikası motoru, crypto-shredding (I16).
+OCR doğruluk ölçümü, çift motor/Azure/LLM, PDF OCR, mobil yerel uygulama/çevrimdışı kuyruk, PostgreSQL+RLS, şifreli depo, push bildirim, ATK dosya/gönderim, KDV beyanı, ters kayıt arayüzü, kur/yabancı para, kısmi indirim/özel KDV, bordro, banka mutabakatı, çok dilli arayüz (sq/sr), MFA, yedek/DR, saklama politikası motoru, crypto-shredding (I16).

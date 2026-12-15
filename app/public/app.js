@@ -145,6 +145,22 @@ async function reviewDoc(c, d, detail) {
     clear(viewer); viewer.append(d.mime === 'application/pdf' ? h('iframe', { src: url, sandbox: '' }) : h('img', { src: url, alt: 'belge' }));
   } catch (e) { clear(viewer); viewer.append(errBox(e)); }
   const f = {}; const mk = (k, label, attrs = {}) => { f[k] = h('input', attrs); return h('div', {}, h('label', {}, label), f[k]); };
+  const ocrOut = h('div');
+  const runOcr = async () => {
+    clear(ocrOut); ocrOut.append(h('span', { class: 'small' }, 'Okunuyor…'));
+    try {
+      const r = await call('POST', `/api/companies/${c.id}/documents/${d.id}/extract`, {});
+      clear(ocrOut);
+      const F = r.fields; const set = (inp, v) => { if (v !== undefined && !inp.value) inp.value = v; };
+      set(f.name, F.supplierName?.value); set(f.tax, F.supplierTaxId?.value); set(f.no, F.invoiceNo?.value); set(f.date, F.date?.value);
+      set(f.vat, F.vat?.value); set(f.total, F.total?.value);
+      if (F.net && !lines[0].net.value) { lines[0].net.value = F.net.value; if (!lines[0].description.value) lines[0].description.value = 'OCR'; }
+      fmtSel.value = 'eu';
+      const keys = Object.keys(F); const shaky = keys.filter((k) => F[k].suspicious || F[k].confidence < 0.6);
+      ocrOut.append(msg(shaky.length ? 'warn' : 'ok', `${r.engine}: ${keys.length} alan önerildi${r.cached ? ' (kayıtlı)' : ''}.` + (shaky.length ? ' Düşük güvenli/şüpheli: ' + shaky.join(', ') : '') + ' Hepsini belgeyle karşılaştırın.'));
+      ocrOut.append(h('table', {}, h('tbody', {}, keys.map((k) => h('tr', {}, h('td', {}, k), h('td', {}, F[k].value), h('td', { class: 'num' }, Math.round(F[k].confidence * 100) + '%'), h('td', { class: 'small' }, F[k].suspicious ? 'şüpheli' : F[k].derived ? 'hesaplandı' : ''))))));
+    } catch (e) { clear(ocrOut); ocrOut.append(errBox(e)); }
+  };
   const lineBox = h('tbody'); const lines = [];
   const addLine = () => { const r = { description: h('input', { placeholder: 'Açıklama' }), net: h('input', { placeholder: 'Net', size: 10 }), pct: h('select', {}, [18, 8, 0].map((p) => h('option', { value: p }, '%' + p))) };
     lines.push(r); lineBox.append(h('tr', {}, h('td', {}, r.description), h('td', {}, r.net), h('td', {}, r.pct))); };
@@ -161,7 +177,8 @@ async function reviewDoc(c, d, detail) {
   const reason = h('input', { placeholder: 'Gerekçe (müşteriye gösterilir)', size: 30 });
   const rej = (re) => async () => { clear(out); try { await call('POST', `/api/companies/${c.id}/documents/${d.id}/reject`, { reason: reason.value, reupload: re }); render(); } catch (e) { out.append(errBox(e)); } };
   detail.append(h('div', { class: 'card' }, h('h2', {}, `Belge #${d.id} incelemesi`), h('div', { class: 'grid2' }, viewer,
-    h('div', {}, h('p', { class: 'small' }, 'Çıkarım motoru yok (V1): faturadaki değerleri yazın. Satıcının faturadaki KDV tutarı esastır.'),
+    h('div', {}, h('p', { class: 'small' }, 'OCR yalnız ÖNERİ üretir: değerleri belgeyle karşılaştırıp düzeltin. Satıcının faturadaki KDV tutarı esastır.'),
+      h('div', { class: 'row' }, h('button', { class: 'sec', onclick: runOcr }, 'OCR çalıştır')), ocrOut,
       mk('name', 'Satıcı ünvanı'), mk('tax', 'Satıcı vergi/NUI no'), mk('no', 'Fatura no'), mk('date', 'Fatura tarihi (YYYY-AA-GG)', { placeholder: '2026-12-01' }),
       h('label', {}, 'Sayı biçimi'), fmtSel, h('h3', {}, 'Kalemler'), h('table', {}, lineBox), h('button', { class: 'sec', onclick: addLine }, '+ Kalem'),
       mk('vat', 'Faturadaki toplam KDV'), mk('total', 'Faturadaki genel toplam'), h('label', {}, 'Gider hesabı'), exp,

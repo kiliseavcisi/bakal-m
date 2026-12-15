@@ -3,6 +3,9 @@ export interface ExtractedField {
   value: string;
   confidence: number; // 0..1
   box?: [number, number, number, number]; // kaynak bölge (yoksa alan güvenilmez sayılır)
+  source?: string; // alanın okunduğu satır (insan doğrulaması için)
+  suspicious?: boolean; // çapraz kontrol tutmadı
+  derived?: boolean; // okunmadı, hesaplandı
 }
 export interface Extraction {
   engine: string;

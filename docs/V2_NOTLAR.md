@@ -13,7 +13,7 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 - [D] Çok ofisli kiracılık (multi-tenancy).
 
 ## 2. OCR / belge
-- [K] Gerçek OCR/ayıklama: `Extractor` arayüzü hazır, yalnız `NoopExtractor` var. Azure uç noktası 502 verdi → yeniden test. Çift motor + LLM çapraz kontrol, alan güven puanı.
+- [K] OCR V1.1'de VAR (yerel Tesseract, eng+sqi+tur, kural tabanlı alan ayrıştırma; yalnız öneri). Eksik: gerçek fatura örnekleriyle doğruluk ölçümü (alan bazlı hedef), Azure (uç nokta 502 verdi) / LLM ile çift motor çapraz kontrol, kalem satırı çıkarımı (şimdi yalnız toplamlar), çok oranlı KDV, çok sayfalı PDF, görüntü ön işleme (eğiklik/kontrast), sunucuda Tesseract kurulumu (Docker), ë/ç gibi karakter hataları için sözlük, kutu koordinatları (alan↔görüntü vurgusu).
 - [O] Fiş QR kodu okuma; HEIC desteği; fotoğraf kalite uyarısı (bulanık/eğik/kırpık).
 - [O] Belge dönüşünde olası mükerrer (numarasız fatura) için daha akıllı eşleme.
 

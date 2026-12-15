@@ -14,7 +14,9 @@ import { COMPANY_FIELDS, TB_FIELDS, autoMap, validateMapping } from './import/ma
 import { readTable } from './import/table.ts';
 import type { Table } from './import/table.ts';
 import { applyOpening, previewOpening } from './services/opening.ts';
-import { listDocuments, readDocumentFile, rejectDocument, uploadDocument, MAX_UPLOAD_BYTES } from './services/documents.ts';
+import { TesseractExtractor } from './ocr/tesseract.ts';
+import type { Extractor } from './ocr/index.ts';
+import { extractDocument, listDocuments, readDocumentFile, rejectDocument, uploadDocument, MAX_UPLOAD_BYTES } from './services/documents.ts';
 import { approveInvoice, checkInvoice } from './services/invoices.ts';
 import type { InvoiceInput } from './services/invoices.ts';
 import { listEntries, reconcileLedger, setPeriodLock, trialBalance } from './services/ledger.ts';
@@ -39,6 +41,7 @@ const STATIC: Record<string, { file: string; type: string }> = {
 
 export interface AppConfig {
   dataDir: string;
+  extractor?: Extractor; // yoksa Tesseract
   secret: Buffer;
 }
 
@@ -230,6 +233,10 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('GET', '/api/companies/:id/documents/:id2/file', 'user', ({ res, params }) => {
     const f = readDocumentFile(db, cfg.dataDir, pathId(params[0]), pathId(params[1]));
     sendBuffer(res, 200, f.data, { 'Content-Type': f.mime, 'Content-Disposition': 'inline; filename="belge"', 'Content-Security-Policy': "sandbox; default-src 'none'" });
+  });
+  const extractor: Extractor = cfg.extractor ?? new TesseractExtractor();
+  add('POST', '/api/companies/:id/documents/:id2/extract', 'user', async ({ res, params }) => {
+    send(res, 200, await extractDocument(db, cfg.dataDir, pathId(params[0]), pathId(params[1]), extractor));
   });
   add('POST', '/api/companies/:id/documents/:id2/reject', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 4096);

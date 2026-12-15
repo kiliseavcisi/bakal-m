@@ -4,6 +4,7 @@ import { join, resolve, sep } from 'node:path';
 import type { DB } from '../db/db.ts';
 import { AppError, nowIso, tx } from '../db/db.ts';
 import { appendAudit } from './audit.ts';
+import type { Extraction, Extractor } from '../ocr/index.ts';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export type DocStatus = 'YUKLENDI' | 'INCELEMEDE' | 'ONAYLANDI' | 'REDDEDILDI' | 'YENIDEN_ISTENDI';
@@ -110,4 +111,22 @@ export function rejectDocument(db: DB, userId: number, companyId: number, docume
     addEvent(db, documentId, reupload ? 'YENIDEN_ISTENDI' : 'REDDEDILDI', `user:${userId}`, reason);
     appendAudit(db, companyId, reupload ? 'DOCUMENT_REUPLOAD_REQUESTED' : 'DOCUMENT_REJECTED', { by: userId, documentId, reason: reason.slice(0, 300) });
   });
+}
+
+/** I. OCR çıkarımı: yalnız ÖNERİ üretir; belge/kayıt durumunu değiştirmez. Sonuç değişmez saklanır (motor+sürüm başına bir kez). */
+export async function extractDocument(db: DB, dataDir: string, companyId: number, documentId: number, ex: Extractor): Promise<{ cached: boolean; engine: string; version: string; fields: Extraction['fields'] }> {
+  const d = db.prepare('SELECT id FROM documents WHERE id = ? AND company_id = ?').get(documentId, companyId);
+  if (!d) throw new AppError(404, 'NOT_FOUND', 'Belge bulunamadı');
+  {
+    const prev = db.prepare('SELECT engine, engine_version AS version, fields_json AS fj FROM extractions WHERE document_id = ? AND engine = ? ORDER BY id DESC LIMIT 1').get(documentId, ex.name) as { engine: string; version: string; fj: string } | undefined;
+    if (prev) return { cached: true, engine: prev.engine, version: prev.version, fields: JSON.parse(prev.fj) as Extraction['fields'] };
+  }
+  const { data, mime } = readDocumentFile(db, dataDir, companyId, documentId);
+  const res = await ex.extract(data, mime);
+  if (!res) throw new AppError(503, 'OCR_UNAVAILABLE', 'Çıkarım motoru yok; elle giriş yapın');
+  tx(db, () => {
+    db.prepare('INSERT OR IGNORE INTO extractions (document_id, engine, engine_version, fields_json, created_at) VALUES (?,?,?,?,?)').run(documentId, res.engine, res.version, JSON.stringify(res.fields), nowIso());
+    appendAudit(db, companyId, 'DOCUMENT_EXTRACTED', { documentId, engine: res.engine, version: res.version });
+  });
+  return { cached: false, engine: res.engine, version: res.version, fields: res.fields };
 }
