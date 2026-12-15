@@ -64,6 +64,11 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at TEXT NOT NULL, expires_at TEXT NOT NULL, revoked_at TEXT,
   CHECK ((kind='user' AND user_id IS NOT NULL) OR (kind='device' AND company_id IS NOT NULL))
 );
+CREATE TABLE IF NOT EXISTS customer_logins (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id),
+  username TEXT NOT NULL UNIQUE, pw_salt TEXT NOT NULL, pw_hash TEXT NOT NULL,
+  created_by INTEGER NOT NULL, created_at TEXT NOT NULL, disabled_at TEXT
+);
 CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY, bucket TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_attempts ON login_attempts(bucket, at);
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeServerUrl } from '../src/core/url.ts';
-import { normalizeInviteCode, isValidInviteFormat, formatInviteInput } from '../src/core/invite.ts';
+import { normalizeInviteCode, isValidInviteFormat, formatInviteInput, isValidPasswordFormat, formatPasswordInput, isValidUsername, normalizePassword } from '../src/core/invite.ts';
 import { backoffMs, MAX_MS } from '../src/core/backoff.ts';
 import { createApi, ApiError } from '../src/core/api.ts';
 import type { FetchLike, Uploader } from '../src/core/api.ts';
@@ -87,4 +87,25 @@ test('api.uploadDocument: 201 → sonuç; duplicate; 415 hata; ağ kopması → 
   await assert.rejects(() => mkApi(f, async () => { throw new Error('kopt'); }).uploadDocument('x', null), (e: ApiError) => e.status === 0);
   await assert.rejects(() => mkApi(f, up(201, 'html')).uploadDocument('x', null), (e: ApiError) => e.code === 'BAD_RESPONSE');
   await assert.rejects(() => mkApi(f, up(201, '{}'), null).uploadDocument('x', null), (e: ApiError) => e.code === 'NO_TOKEN');
+});
+
+test('parola/kullanıcı adı biçimi', () => {
+  assert.equal(isValidPasswordFormat('abcd-efgh-jkmn'), true);
+  assert.equal(isValidPasswordFormat('ABCD EFGH JKMN'), true);
+  assert.equal(isValidPasswordFormat('ABCD-EFGH-JKM'), false);
+  assert.equal(isValidPasswordFormat('ABCD-EFGH-JKMU'), false);
+  assert.equal(normalizePassword('oi1l-abcd-efgh'), '0111ABCDEFGH');
+  assert.equal(formatPasswordInput('abcdefghjkmn99'), 'ABCD-EFGH-JKMN');
+  assert.equal(formatPasswordInput('abcdef'), 'ABCD-EF');
+  assert.equal(isValidUsername(' Pellumbi.Mutfak '), true);
+  for (const b of ['ab', 'a b', 'ç.user', '', 'x'.repeat(31)]) assert.equal(isValidUsername(b), false, b);
+});
+
+test('api.login: gövde ve jetonsuz çağrı; yanlış parola 401 mesajı', async () => {
+  let b = ''; let h: Record<string, string> = {};
+  const a = mkApi(async (_u, init) => { b = init.body ?? ''; h = init.headers; return res(200, { token: 'T' }); }, undefined, null);
+  assert.deepEqual(await a.login('pellumbi', 'ABCDEFGHJKMN', 'Telefon'), { token: 'T' });
+  assert.deepEqual(JSON.parse(b), { username: 'pellumbi', password: 'ABCDEFGHJKMN', label: 'Telefon' });
+  assert.equal(h.Authorization, undefined);
+  await assert.rejects(() => mkApi(async () => res(401, { error: { code: 'BAD_CREDENTIALS', message: 'Kullanıcı adı veya parola hatalı' } }), undefined, null).login('x', 'y', 'T'), (e: ApiError) => e.status === 401 && /hatalı/.test(e.message));
 });

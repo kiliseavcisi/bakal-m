@@ -26,7 +26,7 @@ cd app && npm install
 DEMO_PASSWORD='bir-parola-12+' npm start      # http://127.0.0.1:3000
 ```
 - Büro paneli: `/` (e-posta `muhasebeci@demo.local`, parola = DEMO_PASSWORD)
-- Müşteri telefon ekranı: `/m` (panelde "Davet kodu üret" → telefonda kodu girin)
+- Müşteri telefon ekranı: `/m` (panelde "Hesap oluştur" → telefon uygulamasında kullanıcı adı + parola)
 - OCR için sistemde `tesseract` (eng, sqi, tur) ve PDF için `pdftoppm` gerekir; yoksa OCR "elle giriş"e düşer, geri kalan çalışır.
 - Örnek dosyalar: `samples/musteriler.csv`, `samples/mizan.csv`, `samples/fatura-ornek.png`, `samples/fatura-ornek-bulanik.jpg`
 
@@ -38,7 +38,7 @@ DEMO_PASSWORD='bir-parola-12+' npm start      # http://127.0.0.1:3000
 1. **Dardania Market faturası** (ilk satır; `fatura-ornek-2.jpg`): İncele → **OCR çalıştır** → alanları belgeyle karşılaştır → KDV durumu "İndirilebilir" → Onayla.
 2. **Pëllumbi Food faturasının bulanık fotoğrafı:** İncele → OCR → Kontrol et → **"Mükerrer fatura" engeli** çıkar (aynı fatura zaten onaylı) → Reddet göster.
 3. Defter & raporlar: mizan dengeli, bütünlük kontrolü, KDV defteri (dönem 2026-12). 4. Arşiv (ibraz): belgeyi aç → ZIP.
-5. Telefon: Müşteriler → Davet kodu üret → `/m` → yeni fotoğraf yükle (`fatura-ornek.png` zaten yüklü olduğundan "daha önce yüklenmiş" mesajını gösterir; başka bir fotoğraf deneyin).
+5. Telefon: Müşteriler → Hesap oluştur (web deneme için davet kodu API'si de duruyor) → `/m` → yeni fotoğraf yükle (`fatura-ornek.png` zaten yüklü olduğundan "daha önce yüklenmiş" mesajını gösterir; başka bir fotoğraf deneyin).
 
 **Sıfırdan (tohumsuz):**
 1. `/` giriş → Müşteriler → `musteriler.csv` yükle → önizle → içe aktar.

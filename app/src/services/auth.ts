@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { DB } from '../db/db.ts';
 import { AppError, nowIso, tx } from '../db/db.ts';
 import { appendAudit } from './audit.ts';
@@ -174,4 +174,92 @@ export function revokeDevice(db: DB, userId: number, sessionId: number): void {
     db.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL').run(nowIso(), sessionId);
     appendAudit(db, s.company_id, 'DEVICE_REVOKED', { by: userId, sessionId });
   });
+}
+
+// ---- Müşteri hesabı: kullanıcı adı + parola ----
+const USERNAME_RE = /^[a-z0-9._-]{3,30}$/;
+export const PASSWORD_LEN = 12;
+
+export function generatePassword(): string {
+  let p = '';
+  for (let i = 0; i < PASSWORD_LEN; i++) p += ALPHABET[randomInt(ALPHABET.length)];
+  return p;
+}
+/** Giriş toleransı: büyük/küçük, tire/boşluk, O→0 I/L→1 (sunucu ve telefon aynı kuralı uygular). */
+const normPassword = (s: string): string => normalizeInviteCode(s);
+export const formatPassword = (p: string): string => `${p.slice(0, 4)}-${p.slice(4, 8)}-${p.slice(8)}`;
+
+export function createCustomerLogin(db: DB, userId: number, companyId: number, rawUsername: string): { id: number; username: string; password: string } {
+  const username = rawUsername.trim().toLowerCase();
+  if (!USERNAME_RE.test(username)) throw new AppError(400, 'BAD_USERNAME', 'Kullanıcı adı 3–30 karakter olmalı (a-z, 0-9, nokta, alt çizgi, tire)');
+  const password = generatePassword();
+  const { salt, hash } = hashPassword(password);
+  let id = 0;
+  tx(db, () => {
+    const co = db.prepare('SELECT id FROM companies WHERE id = ? AND deleted_at IS NULL').get(companyId);
+    if (!co) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
+    if (db.prepare('SELECT 1 FROM customer_logins WHERE username = ?').get(username)) throw new AppError(409, 'USERNAME_TAKEN', 'Bu kullanıcı adı kullanılıyor');
+    id = Number(db.prepare('INSERT INTO customer_logins (company_id, username, pw_salt, pw_hash, created_by, created_at) VALUES (?,?,?,?,?,?)').run(companyId, username, salt, hash, userId, nowIso()).lastInsertRowid);
+    appendAudit(db, companyId, 'CUSTOMER_LOGIN_CREATED', { loginId: id, username, by: userId });
+  });
+  return { id, username, password: formatPassword(password) };
+}
+
+function loginRow(db: DB, id: number): { id: number; company_id: number; username: string } {
+  const r = db.prepare('SELECT id, company_id, username FROM customer_logins WHERE id = ?').get(id) as { id: number; company_id: number; username: string } | undefined;
+  if (!r) throw new AppError(404, 'NOT_FOUND', 'Hesap bulunamadı');
+  return r;
+}
+function revokeLoginSessions(db: DB, loginId: number): void {
+  db.prepare('UPDATE sessions SET revoked_at = ? WHERE login_id = ? AND revoked_at IS NULL').run(nowIso(), loginId);
+}
+
+export function resetCustomerPassword(db: DB, userId: number, loginId: number): { password: string } {
+  const password = generatePassword();
+  const { salt, hash } = hashPassword(password);
+  tx(db, () => {
+    const r = loginRow(db, loginId);
+    db.prepare('UPDATE customer_logins SET pw_salt = ?, pw_hash = ? WHERE id = ?').run(salt, hash, loginId);
+    revokeLoginSessions(db, loginId);
+    appendAudit(db, r.company_id, 'CUSTOMER_PASSWORD_RESET', { loginId, by: userId });
+  });
+  return { password: formatPassword(password) };
+}
+
+export function setCustomerLoginDisabled(db: DB, userId: number, loginId: number, disabled: boolean): void {
+  tx(db, () => {
+    const r = loginRow(db, loginId);
+    db.prepare('UPDATE customer_logins SET disabled_at = ? WHERE id = ?').run(disabled ? nowIso() : null, loginId);
+    if (disabled) revokeLoginSessions(db, loginId);
+    appendAudit(db, r.company_id, disabled ? 'CUSTOMER_LOGIN_DISABLED' : 'CUSTOMER_LOGIN_ENABLED', { loginId, by: userId });
+  });
+}
+
+export function listCustomerLogins(db: DB, companyId: number): unknown[] {
+  return db.prepare('SELECT id, username, created_at AS createdAt, disabled_at AS disabledAt FROM customer_logins WHERE company_id = ? ORDER BY id DESC LIMIT 100').all(companyId);
+}
+
+export function deviceLogin(db: DB, rawUsername: string, rawPassword: string, label: string, ip: string): { token: string; companyId: number } {
+  const username = rawUsername.trim().toLowerCase().slice(0, 60);
+  const buckets = [`dlogin:ip:${ip}`, `dlogin:user:${username}`];
+  for (const b of buckets) if (countFails(db, b, FAIL_WINDOW_MS) >= MAX_FAILS) throw new AppError(429, 'LOCKED', 'Çok fazla başarısız deneme; sonra tekrar deneyin');
+  if (countFails(db, 'global:dlogin', GLOBAL_WINDOW_MS) >= GLOBAL_MAX_FAILS) throw new AppError(429, 'LOCKED', 'Sistem geçici olarak kilitli');
+  const u = db.prepare('SELECT l.id, l.company_id, l.pw_salt, l.pw_hash, l.disabled_at, c.deleted_at AS cdel FROM customer_logins l JOIN companies c ON c.id = l.company_id WHERE l.username = ?').get(username) as
+    | { id: number; company_id: number; pw_salt: string; pw_hash: string; disabled_at: string | null; cdel: string | null }
+    | undefined;
+  const calc = hashPassword(normPassword(rawPassword), u?.pw_salt ?? '00'.repeat(16)).hash;
+  const good = u !== undefined && timingSafeEqual(Buffer.from(calc, 'hex'), Buffer.from(u.pw_hash, 'hex')) && !u.disabled_at && !u.cdel;
+  if (!good || !u) {
+    for (const b of buckets) recordFail(db, b);
+    recordFail(db, 'global:dlogin');
+    throw new AppError(401, 'BAD_CREDENTIALS', 'Kullanıcı adı veya parola hatalı');
+  }
+  const token = newToken();
+  tx(db, () => {
+    db.prepare('INSERT INTO sessions (token_hash, kind, company_id, login_id, label, created_at, expires_at) VALUES (?,?,?,?,?,?,?)').run(
+      sha256(token), 'device', u.company_id, u.id, label.slice(0, 80), nowIso(), iso(Date.now() + SESSION_TTL_MS),
+    );
+    appendAudit(db, u.company_id, 'DEVICE_BOUND', { loginId: u.id, label: label.slice(0, 80) });
+  });
+  return { token, companyId: u.company_id };
 }

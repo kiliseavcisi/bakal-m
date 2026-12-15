@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb, AppError } from './db/db.ts';
 import type { DB } from './db/db.ts';
 import { HTML_CSP, bearer, int, pathId, readBody, readJson, send, sendBuffer, sendError, str } from './http.ts';
-import { authenticate, createInvite, createUser, login, logout, redeemInvite, requireDevice, requireUser, revokeDevice, revokeInvite } from './services/auth.ts';
+import { authenticate, createCustomerLogin, deviceLogin, listCustomerLogins, resetCustomerPassword, setCustomerLoginDisabled, createInvite, createUser, login, logout, redeemInvite, requireDevice, requireUser, revokeDevice, revokeInvite } from './services/auth.ts';
 import type { Actor } from './services/auth.ts';
 import { applyCompanyImport, createCompany, listCompanies, previewCompanyImport, undoCompanyBatch } from './services/companies.ts';
 import { COMPANY_FIELDS, TB_FIELDS, autoMap, validateMapping } from './import/mapping.ts';
@@ -136,6 +136,22 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     const b = await readJson(req, 4096);
     const r = redeemInvite(db, cfg.secret, str(b, 'code', 40, true), str(b, 'label', 80) || 'Telefon', ip);
     send(res, 200, { token: r.token });
+  });
+  add('POST', '/api/device/login', 'none', async ({ req, res, ip }) => {
+    const b = await readJson(req, 4096);
+    const r = deviceLogin(db, str(b, 'username', 60, true), str(b, 'password', 80, true), str(b, 'label', 80) || 'Telefon', ip);
+    send(res, 200, { token: r.token });
+  });
+  add('POST', '/api/companies/:id/customer-logins', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 4096);
+    send(res, 201, createCustomerLogin(db, uid(actor), pathId(params[0]), str(b, 'username', 60, true)));
+  });
+  add('GET', '/api/companies/:id/customer-logins', 'user', ({ res, params }) => send(res, 200, { logins: listCustomerLogins(db, pathId(params[0])) }));
+  add('POST', '/api/customer-logins/:id/reset', 'user', ({ res, actor, params }) => send(res, 200, resetCustomerPassword(db, uid(actor), pathId(params[0]))));
+  add('POST', '/api/customer-logins/:id/disable', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 1024);
+    setCustomerLoginDisabled(db, uid(actor), pathId(params[0]), b.disabled !== false);
+    send(res, 200, { ok: true });
   });
   add('GET', '/api/me', 'user', ({ res }) => send(res, 200, { kind: 'user', rulesVersion: RULES_VERSION }));
   add('GET', '/api/m/me', 'device', ({ res, actor }) => {

@@ -115,14 +115,17 @@ function mappingForm(r, run) {
 }
 
 async function invitesCard() {
-  const c = company(); const box = h('div', { class: 'card' }, h('h2', {}, 'Müşteri uygulaması davet kodu'));
+  const c = company(); const box = h('div', { class: 'card' }, h('h2', {}, 'Müşteri telefon hesabı (kullanıcı adı + parola)'));
   if (!c) { box.append(h('p', { class: 'mut' }, 'Önce firma seçin.')); return box; }
-  const out = h('div'); const label = h('input', { placeholder: 'Cihaz/kişi etiketi (ör. Mutfak telefonu)' });
+  const out = h('div'); const uname = h('input', { placeholder: 'Kullanıcı adı (ör. pellumbi.mutfak)', 'aria-label': 'Kullanıcı adı' });
   const info = await call('GET', `/api/companies/${c.id}/invites`);
-  box.append(h('p', {}, 'Firma: ', h('b', {}, c.name), ' — kod tek kullanımlık ve 7 gün geçerlidir; müşteri /m adresinden girer.'),
-    h('div', { class: 'row' }, label, h('button', { onclick: async () => { clear(out); try { const r = await call('POST', `/api/companies/${c.id}/invites`, { label: label.value }); out.append(h('div', { class: 'code' }, r.code), h('p', { class: 'small' }, 'Bu kod bir daha gösterilmez. Süre sonu: ' + r.expiresAt)); } catch (e) { out.append(errBox(e)); } } }, 'Davet kodu üret')), out,
-    h('h3', {}, 'Davetler'), h('table', {}, h('tbody', {}, info.invites.map((i) => h('tr', {}, h('td', {}, '#' + i.id), h('td', {}, i.label), h('td', {}, i.usedAt ? 'kullanıldı' : i.revokedAt ? 'iptal' : 'bekliyor'),
-      h('td', {}, !i.usedAt && !i.revokedAt ? h('button', { class: 'sec', onclick: async () => { await call('POST', `/api/invites/${i.id}/revoke`); render(); } }, 'İptal') : ''))))),
+  const lg = await call('GET', `/api/companies/${c.id}/customer-logins`);
+  const showPw = (name, pw) => { clear(out); out.append(h('p', {}, 'Kullanıcı adı: ', h('b', {}, name)), h('div', { class: 'code' }, pw), h('p', { class: 'small' }, 'Parola bir daha gösterilmez. Müşteriye iletin; kaybederse "Parola sıfırla" ile yenisini üretin.')); };
+  box.append(h('p', {}, 'Firma: ', h('b', {}, c.name), ' — müşteri bu bilgilerle telefon uygulamasına girer ve fatura fotoğrafı yükler.'),
+    h('div', { class: 'row' }, uname, h('button', { onclick: async () => { try { const r = await call('POST', `/api/companies/${c.id}/customer-logins`, { username: uname.value }); showPw(r.username, r.password); } catch (e) { clear(out); out.append(errBox(e)); } } }, 'Hesap oluştur')), out,
+    h('h3', {}, 'Hesaplar'), h('table', {}, h('tbody', {}, lg.logins.map((l) => h('tr', {}, h('td', {}, l.username), h('td', {}, l.disabledAt ? 'pasif' : 'etkin'),
+      h('td', {}, h('button', { class: 'sec', onclick: async () => { try { const r = await call('POST', `/api/customer-logins/${l.id}/reset`, {}); showPw(l.username, r.password); } catch (e) { clear(out); out.append(errBox(e)); } } }, 'Parola sıfırla'),
+        h('button', { class: 'sec', onclick: async () => { await call('POST', `/api/customer-logins/${l.id}/disable`, { disabled: !l.disabledAt }); render(); } }, l.disabledAt ? 'Etkinleştir' : 'Pasifleştir')))))),
     h('h3', {}, 'Bağlı cihazlar'), h('table', {}, h('tbody', {}, info.devices.map((d) => h('tr', {}, h('td', {}, '#' + d.id), h('td', {}, d.label), h('td', {}, d.revokedAt ? 'iptal' : 'etkin'),
       h('td', {}, !d.revokedAt ? h('button', { class: 'sec', onclick: async () => { await call('POST', `/api/devices/${d.id}/revoke`); render(); } }, 'Oturumu kapat') : ''))))));
   return box;

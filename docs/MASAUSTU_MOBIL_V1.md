@@ -58,3 +58,28 @@ Düzeltme: asıl istek **iki ayrı uygulama**: (1) **Masaüstü** — muhasebeci
 
 ## 4. Kapsam dışı (V2 notlarına)
 Mağaza yayını (App Store/Play), push bildirim, mobilde belge kırpma/kalite uyarısı, masaüstü otomatik güncelleme/imzalama/yükleyici (electron-builder), sunucunun yalnız telefon yollarını LAN'a açması, mobilde sq/sr dili, biyometrik kilit.
+
+---
+
+## 2E. Müşteri girişi: kullanıcı adı + parola (davet kodunun yerine) — karar 2026-12-15
+
+Gerekçe: tek kullanımlık kod telefon değişince/çıkış yapınca işe yaramaz, muhasebeciye her seferinde iş çıkarır. Muhasebeci müşteriye **kullanıcı adı + parola** verir; telefon bunlarla girer. (Davet kodu API'si geriye uyum için sunucuda kalır, uygulamalarda kullanılmaz.)
+
+**E1 Hesap oluştur (masaüstü).** Girdi: firma, kullanıcı adı. Kontrol: 3–30 karakter, `a-z 0-9 . _ -`, küçük harfe çevrilir, tüm sistemde benzersiz, firma etkin. Parola sunucuda CSPRNG ile 12 karakter (karışmayan alfabe: O/0, I/L/1 yok), scrypt ile saklanır; **düz parola yalnız bu yanıtta bir kez** gösterilir, loga/audit'e yazılmaz. Hata: 400/409, hiçbir kayıt yazılmaz.
+**E2 Giriş (telefon).** `POST /api/device/login {username,password,label}`. Deneme sınırı: IP başına ve kullanıcı adı başına 5 hata/15 dk, genel 50 hata/saat → 429 (kilit). Bilinmeyen kullanıcıda da aynı maliyetli hash hesaplanır. Başarı → cihaz oturumu (30 gün), audit `DEVICE_BOUND`. Başarısızlıkta tek genel mesaj: "Kullanıcı adı veya parola hatalı" (hangisinin yanlış olduğu, hesabın pasif olduğu söylenmez).
+**E3 Parola sıfırla.** Yeni parola üretilir (bir kez gösterilir), o hesabın tüm cihaz oturumları iptal edilir, audit `CUSTOMER_PASSWORD_RESET`.
+**E4 Pasifleştir/etkinleştir.** `disabled_at`; oturumlar iptal. Hesap **silinmez** (saklama kararı).
+**Telefon:** kullanıcı adı + parola formu; parola girişi büyük/küçük, tire, boşluk, O/0 I/L/1 karışıklığına toleranslı (sunucu da aynı normalleştirmeyi yapar). Giriş parolası cihazda saklanmaz, yalnız oturum anahtarı SecureStore'da.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Parola tahmini / kaba kuvvet | IP + kullanıcı + genel sınır, 429 | 6. denemede kilit |
+| Kullanıcı varlığı sızması | tek genel mesaj, sahte hash | bilinmeyen = yanlış parola mesajı |
+| Aynı kullanıcı adı | UNIQUE + 409 | ikinci oluşturma reddedilir |
+| Parola loga/DB'ye düz yazılması | yalnız hash; audit'te yok | DB ve audit taranır |
+| Pasif hesap/silinmiş firma girişi | genel hata | giriş reddedilir |
+| Sıfırlamadan sonra eski telefon | oturumlar iptal | eski jeton 401 |
+| Yetkisiz hesap yönetimi | yalnız büro kullanıcısı | cihaz jetonu 403 |
+| Karışan karakter (O/0) | alfabe + normalleştirme | O→0 girişi çalışır |
+| Yanlış firmaya hesap | firma kimliği yoldan, oturum firmaya bağlı | cihaz yalnız kendi firmasını görür (mevcut test) |
+| Telefon kaybı | muhasebeci "oturumları kapat"/sıfırla | eski oturum 401 |

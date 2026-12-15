@@ -75,7 +75,7 @@ function showPhoneInfo() {
   const r = dialog.showMessageBoxSync(win, {
     type: 'info', title: 'Telefon bağlantısı', buttons: ['Tamam', 'İlk adresi kopyala'], defaultId: 0,
     message: 'Mobil uygulamada "Sunucu adresi" olarak şunu girin:',
-    detail: `${lines}\n\nTelefon bu bilgisayarla AYNI Wi-Fi ağında olmalı. Bağlanamazsa Windows/macOS güvenlik duvarında bu uygulamaya izin verin.\nDavet kodu: panelde Müşteriler → "Davet kodu üret".`,
+    detail: `${lines}\n\nTelefon bu bilgisayarla AYNI Wi-Fi ağında olmalı. Bağlanamazsa Windows/macOS güvenlik duvarında bu uygulamaya izin verin.\nMüşteri hesabı: panelde Müşteriler → "Hesap oluştur" (kullanıcı adı + parola).`,
   });
   if (r === 1 && addrs[0]) clipboard.writeText(`http://${addrs[0].address}:${port}`);
 }

@@ -17,6 +17,8 @@ export function openDb(path: string): DB {
   if (!cols.some((c) => c.name === 'vat_treatment')) {
     db.exec("ALTER TABLE invoices ADD COLUMN vat_treatment TEXT NOT NULL DEFAULT 'deductible' CHECK (vat_treatment IN ('suspect','deductible'))");
   }
+  const scols = db.prepare("SELECT name FROM pragma_table_info('sessions')").all() as Array<{ name: string }>;
+  if (!scols.some((c) => c.name === 'login_id')) db.exec('ALTER TABLE sessions ADD COLUMN login_id INTEGER');
   return db;
 }
 

@@ -157,3 +157,52 @@ test('sağlık yoklaması kimliksiz çalışır ve veri sızdırmaz', async () =
   assert.equal(r.status, 200);
   assert.deepEqual(r.json, { ok: true, app: 'muhasebe' });
 });
+
+test('müşteri hesabı: oluştur → telefonla giriş → sıfırla → pasifleştir; kilit ve sızıntı yok', async () => {
+  ut = (await req('POST', '/api/login', undefined, { email: 'x@test.example', password: 'parola-123456' })).json.token;
+  const cr = await req('POST', `/api/companies/${companyA}/customer-logins`, ut, { username: ' Pellumbi.Mutfak ' });
+  assert.equal(cr.status, 201, JSON.stringify(cr.json));
+  assert.equal(cr.json.username, 'pellumbi.mutfak');
+  const pw = cr.json.password as string;
+  assert.match(pw, /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
+  // geçersiz / yinelenen ad
+  assert.equal((await req('POST', `/api/companies/${companyA}/customer-logins`, ut, { username: 'a b' })).status, 400);
+  assert.equal((await req('POST', `/api/companies/${companyA}/customer-logins`, ut, { username: 'PELLUMBI.mutfak' })).status, 409);
+  const dtOther = (await req('POST', '/api/device/login', undefined, { username: 'pellumbi.mutfak', password: pw })).json.token as string;
+  // yetki: cihaz hesap yönetemez, kimliksiz giriş listeleyemez
+  assert.equal((await req('POST', `/api/companies/${companyA}/customer-logins`, dtOther, { username: 'hack.user' })).status, 403);
+  assert.equal((await req('GET', `/api/companies/${companyA}/customer-logins`)).status, 401);
+  // giriş: küçük harf + boşluk + tire toleransı
+  const ok = await req('POST', '/api/device/login', undefined, { username: 'PELLUMBI.mutfak', password: pw.toLowerCase().replace(/-/g, ' '), label: 'Tel' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.json));
+  const t1 = ok.json.token as string;
+  assert.equal((await req('GET', '/api/m/me', t1)).json.companyName, 'Restoran Alfa');
+  // listede parola/hash yok
+  const lst = await req('GET', `/api/companies/${companyA}/customer-logins`, ut);
+  assert.equal(lst.status, 200);
+  assert.ok(!JSON.stringify(lst.json).includes('pw_'));
+  const loginId = (lst.json.logins as Array<{ id: number }>)[0]!.id;
+  // sıfırla → eski oturum ölür, eski parola geçmez, yeni geçer
+  const rs = await req('POST', `/api/customer-logins/${loginId}/reset`, ut, {});
+  assert.equal(rs.status, 200);
+  assert.equal((await req('GET', '/api/m/me', t1)).status, 401);
+  assert.equal((await req('POST', '/api/device/login', undefined, { username: 'pellumbi.mutfak', password: pw })).status, 401);
+  const ok2 = await req('POST', '/api/device/login', undefined, { username: 'pellumbi.mutfak', password: rs.json.password });
+  assert.equal(ok2.status, 200);
+  // pasifleştir → oturum ölür, giriş genel hata
+  assert.equal((await req('POST', `/api/customer-logins/${loginId}/disable`, ut, { disabled: true })).status, 200);
+  assert.equal((await req('GET', '/api/m/me', ok2.json.token)).status, 401);
+  const dis = await req('POST', '/api/device/login', undefined, { username: 'pellumbi.mutfak', password: rs.json.password });
+  assert.equal(dis.status, 401);
+  assert.equal(dis.json.error.message, 'Kullanıcı adı veya parola hatalı');
+  // bilinmeyen kullanıcı ile aynı mesaj
+  const unk = await req('POST', '/api/device/login', undefined, { username: 'yok.kimse', password: 'ABCD-EFGH-JKMN' });
+  assert.equal(unk.json.error.message, dis.json.error.message);
+  // kaba kuvvet: kilit
+  let last = 0;
+  for (let i = 0; i < 6; i++) last = (await req('POST', '/api/device/login', undefined, { username: 'brute.force', password: 'x' + i })).status;
+  assert.equal(last, 429);
+  // düz parola DB ve audit'te yok
+  const dump = JSON.stringify(db.prepare('SELECT payload FROM audit_events').all()) + JSON.stringify(db.prepare('SELECT * FROM customer_logins').all());
+  assert.ok(!dump.includes(pw.replace(/-/g, '')) && !dump.includes(rs.json.password.replace(/-/g, '')));
+});

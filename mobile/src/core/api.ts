@@ -80,6 +80,7 @@ export function createApi(baseUrl: string, deps: ApiDeps) {
       }
     },
     redeem: (code: string, label: string) => call<{ token: string }>('POST', '/api/device/redeem', { code, label }, false),
+    login: (username: string, password: string, label: string) => call<{ token: string }>('POST', '/api/device/login', { username, password, label }, false),
     me: () => call<{ companyName: string }>('GET', '/api/m/me'),
     requests: async (): Promise<RequestItem[]> => (await call<{ requests: RequestItem[] }>('GET', '/api/m/requests')).requests,
     documents: async (): Promise<DocItem[]> => (await call<{ documents: DocItem[] }>('GET', '/api/m/documents')).documents,
