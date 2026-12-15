@@ -1,180 +1,181 @@
-# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.1, kod YOK)
+# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.2, kod YOK)
 
-Kapsam: Mobil (foto→OCR→fatura kaydı) + Masaüstü (tam muhasebe) + Devlet sistemi (GİB) aktarımı. Hedef ülke: Türkiye.
-İlke: **Şüphede dur, yazma, kullanıcıya sor.** Hiçbir otomatik adım sessizce yanlış veri üretmez, hiçbir beyan onaysız gönderilmez.
+Hedef ülke: **Kosova** (idare: ATK/TAK — Kosova Vergi İdaresi). Para birimi: EUR.
+Kapsam: Mobil (foto→OCR→fatura kaydı) + Masaüstü (tam muhasebe) + ATK'ya aktarım.
+İlke: **Şüphede dur, yazma, kullanıcıya sor.** Hiçbir otomatik adım sessizce yanlış veri üretmez; beyan onaysız gönderilmez.
 
-## 0. Önce verilecek kararlar (açık sorular)
+> v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
+> **[DOĞRULA]** etiketi = kaynaklarda çelişki var veya bulunamadı; kod yazılmadan önce ATK/mali müşavirden teyit şart.
+
+## 0. Kosova'ya özgü olgular (araştırma, 15.12.2026)
+| Konu | Bulgu | Durum |
+|---|---|---|
+| KDV beyanı | Aylık; beyan+ödeme ertesi ayın **20'si**; ATK'nın **EDI** e-sistemi üzerinden | Kaynaklar tutarlı (PwC, Grant Thornton) |
+| KDV oranları | %18 standart, %8 indirimli, %0 | Yaygın kaynak; yürürlük tarihli tablo tutulacak **[DOĞRULA]** |
+| Elektronik alım/satım defteri | ATK, KDV alış/satış defterlerinin elektronik beyanına dair açıklama yaptı (Mart 2026) | **[DOĞRULA]** — formatı ve zorunluluğu belirler, F4'ün çekirdeği olabilir |
+| Fiskal fiş | İdari Talimat MF 01/2026: fiskal cihazlar/sistemler/**SEF (Elektronik Fiskal Yazılım)**; yazılım ATK sertifikalı olmalı, fişleri ATK'ya gerçek zamanlı bildirir | Satış modülü için kritik **[DOĞRULA]** |
+| B2B fatura | Tüketiciye fiskal fiş, işletmeye **vergi faturası**; zorunlu B2B e-fatura ağı bulunamadı | **[DOĞRULA]** |
+| Entegrasyon | Herkese açık "e-Tax API" belgesi bulunamadı; bilinen kanal EDI. Kaynak: ATK yeni EDI sürümü (Tem 2026) fiskalizasyon talep servisi eklemiş (ikincil kaynak) | **[DOĞRULA]** — ATK teknik birimiyle yazışma |
+| Kimlikler | İşletme: NUI; vergi numarası; KDV no. Kaynaklar çelişkili | Kontrol-basamağı algoritması uydurulmayacak; format/ATK doğrulaması **[DOĞRULA]** |
+| Muhasebe standardı | KSRF/SKK (IFRS tabanlı) varsayımı | **[DOĞRULA]** |
+| Diller | Arnavutça (öncelik), Sırpça, İngilizce (+Türkçe) | OCR ve arayüz çok dilli |
+
+Kaynaklar: ATK İdari Talimat MF 01/2026, fiscal-requirements.com/Kosova, PwC Kosova vergi özeti, Grant Thornton Kosova dolaylı vergi rehberi, vatupdate.com (Mart 2026).
+
+## 1. Açık kararlar
 | # | Karar | Öneri |
 |---|---|---|
-| K1 | Devlet entegrasyonu nasıl? GİB'in doğrudan API'si yok; seçenekler: (a) özel entegratör API'si (Foriba/Logo/Paraşüt/Uyumsoft vb.), (b) kendimiz özel entegratör oluruz (lisans+denetim, ağır), (c) portal otomasyonu (captcha/e-Devlet/ToS riski, kırılgan) | **(a)** + yedek: GİB'in kabul ettiği dosya formatını (UBL-TR XML, beyanname dosyası) üretip kullanıcı yükler. (c) yapılmaz. |
-| K2 | OCR | Bulutta ücretli OCR/LLM (Azure Document Intelligence benzeri) + cihazda ön işleme. Yedek: cihaz-içi OCR. |
-| K3 | Çevrimdışı-öncelikli mi? | Evet: telefon ve masaüstü yerel DB, senkron kuyruğu. |
-| K4 | Teknoloji | Mobil+masaüstü ortak çekirdek (ör. Flutter veya Kotlin Multiplatform/TS+Tauri), sunucu: PostgreSQL + nesne depolama. Karar MVP öncesi. |
-| K5 | Çok kullanıcı/çok firma, mali müşavir erişimi | Evet, rol bazlı. |
-| K6 | Hukuk | KVKK, VUK saklama (5/10 yıl), e-belge mevzuatı, mali müşavir sorumluluğu. Hukuki danışman şart. |
+| K1 | ATK entegrasyonu: (a) resmî EDI/ATK servisi (erişim izni gerekir), (b) ATK'nın kabul ettiği dosya formatını üretip kullanıcı yükler, (c) portal otomasyonu | **(b) ile başla, (a) için ATK'ya başvur.** (c) yapılmaz (ban/hukuk riski). |
+| K2 | Satış/fiskal fiş | MVP'de **yok**; satış faturası dışında fiskal fiş için ATK-sertifikalı SEF ile entegrasyon veya sertifikasyon (F5) |
+| K3 | OCR | Bulut OCR/LLM + cihaz ön işleme; Arnavutça/Sırpça (Latin+Kiril) karakter testi şart |
+| K4 | Çevrimdışı-öncelikli | Evet (yerel DB + senkron kuyruğu) |
+| K5 | Teknoloji | Ortak çekirdek (örn. Flutter veya KMP/TS+Tauri), sunucu PostgreSQL + nesne depolama; F0'da karar |
+| K6 | Çok firma + mali müşavir rolü | Evet |
+| K7 | Hukuk | Kosova veri koruma kanunu, belge saklama süreleri, e-belge hükümleri; yerel hukuk/muhasebe danışmanı **[DOĞRULA]** |
 
-## 1. Mimari (üst düzey)
+## 2. Mimari
 ```
-[Mobil] --foto--> [Yerel kuyruk] --HTTPS--> [Sunucu: API + Kuyruk + OCR iş akışı + DB + Belge deposu]
+[Mobil] --foto--> [Yerel kuyruk] --HTTPS--> [Sunucu: API + Kuyruk + OCR akışı + DB + Belge deposu]
                                                 |-> [Masaüstü: yerel DB + senkron]
-                                                |-> [Entegratör/GİB bağlayıcıları (izole modül)]
+                                                |-> [ATK bağlayıcısı (izole modül, tek yer)]
 ```
-Tek doğruluk kaynağı: sunucu DB. İstemciler yerel kopya + değişiklik günlüğü (event log) ile çalışır.
+Doğruluk kaynağı: sunucu DB. İstemciler yerel kopya + olay günlüğü ile çalışır. Ülke kuralları (oran, hesap planı, form şemaları) **yapılandırma paketi** olarak ayrılır; kod ülkeden bağımsız kalır.
 
-## 2. Algoritmalar (her adım: Girdi → Çıktı → Başarısızlıkta)
+## 3. Algoritmalar (Girdi → Çıktı → Başarısızlıkta)
 
 ### A. Fatura yakalama ve OCR (mobil)
-1. **Fotoğraf çek** — G: kamera, izin. Ç: ham görüntü. Hata: izin yok → ayara yönlendir, kayıt yaratma.
-2. **Kalite kontrol** (bulanık, karanlık, kırpık, çok küçük) — G: görüntü. Ç: skor. Hata: eşik altı → "tekrar çek" (kaydetme).
-3. **Ön işleme** (kenar bulma, perspektif düzeltme, döndürme, sıkıştırma) — Ç: temiz görüntü + orijinal. Hata: işlenemezse orijinali kullan, uyarı bayrağı.
-4. **Yerel kaydet + hash (SHA-256)** — Ç: belge kaydı `durum=YEREL`. Hata: disk dolu → kullanıcıya bildir, çekimi reddet (veri kaybı yok).
-5. **Mükerrer kontrol (hash + yaklaşık benzerlik)** — Ç: aynı hash varsa uyar. Hata: kontrol yapılamazsa devam et, sunucuda tekrar kontrol.
-6. **Yükleme kuyruğu** (idempotency anahtarı = belge kimliği) — G: görüntü. Ç: `durum=YUKLENDI`. Hata: ağ yok → kuyrukta bekle, üstel geri çekilmeyle tekrar; belge asla silinmez.
-7. **OCR / alan çıkarımı** (sunucu) — Ç: alan→değer + **alan başına güven skoru**. Hata: servis hatası/limit → `OCR_BEKLIYOR`, sonra tekrar; kalıcı hata → elle giriş formu.
-8. **Doğrulama kuralları** (bkz. B). Ç: `GECERLI | UYARILI | HATALI`.
-9. **Kullanıcı onayı** — Düşük güvenli/uyarılı alanlar vurgulanır; onaysız fatura deftere **işlenmez**. Hata: terk edilirse `TASLAK` kalır.
-10. **Belge saklama** — Orijinal görüntü değişmez (WORM mantığı), şifreli, sürümlü.
+1. **Foto çek** — G: kamera/izin. Ç: ham görüntü. Hata: izin yok → ayara yönlendir, kayıt açma.
+2. **Kalite kontrol** (bulanık, karanlık, kırpık) — Ç: skor. Hata: eşik altı → "tekrar çek".
+3. **Ön işleme** (kenar, perspektif, döndürme, sıkıştırma) — Ç: temiz + orijinal. Hata: işlenemezse orijinali kullan, uyarı bayrağı.
+4. **Yerel kaydet + SHA-256** — Ç: `durum=YEREL`. Hata: disk dolu → çekimi reddet, bildir.
+5. **Mükerrer kontrol** (hash + benzerlik) — Hata: yapılamazsa devam, sunucuda tekrar.
+6. **Yükleme kuyruğu** (idempotency anahtarı = belge kimliği) — Ç: `YUKLENDI`. Hata: ağ yok → kuyrukta bekle, üstel geri çekilme; belge silinmez.
+7. **OCR / alan çıkarımı** (sunucu; dil algılama sq/sr/en) — Ç: alan→değer + **alan başı güven**. Hata: servis/limit → `OCR_BEKLIYOR`, tekrar; kalıcı hata → elle giriş.
+8. **Doğrulama** (bkz. B) → `GECERLI | UYARILI | HATALI`.
+9. **Kullanıcı onayı** — onaysız fatura deftere **işlenmez**; terk → `TASLAK`.
+10. **Belge saklama** — orijinal değişmez, şifreli, sürümlü.
 
-### B. Fatura doğrulama ve alan eşleme
-Alanlar: satıcı unvanı, VKN/TCKN, fatura no, tarih, kalemler, KDV oranı/tutarı, matrah, toplam, para birimi, ödeme şekli, ETTN (e-fatura ise).
-1. VKN (10 hane) / TCKN (11 hane) algoritma kontrolü. Hata → `HATALI`.
-2. Tarih: geçerli, gelecekte değil, dönem kilitli değil. 
-3. Aritmetik: Σkalem + KDV = toplam (kuruş toleransı, tamsayı kuruş). Uyuşmazlık → `UYARILI`, sessiz düzeltme **yok**.
-4. KDV oranı ∈ {0,1,8,10,20…yürürlükteki tablo, tarihe bağlı}. Bilinmeyen → uyarı.
-5. Cari eşleme: VKN ile bul; yoksa yeni cari **önerisi** (onaya bağlı).
-6. Hesap/gider kategorisi önerisi (kural + geçmiş); her zaman değiştirilebilir, öneri ≠ karar.
-7. Mükerrer: (VKN + fatura no + tarih + toplam) benzersiz anahtarı.
+### B. Doğrulama ve alan eşleme
+Alanlar: satıcı unvanı, NUI/vergi/KDV no, fatura no, tarih, kalemler, KDV oranı/tutarı, matrah, toplam, ödeme şekli, (varsa) fiskal fiş/QR bilgisi.
+1. Kimlik no: biçim (uzunluk/karakter) kontrolü; resmî doğrulama kanalı belli olunca eklenir **[DOĞRULA]**. Hata → `UYARILI`.
+2. Tarih geçerli, gelecekte değil, dönem kilitli değil.
+3. Aritmetik: Σkalem + KDV = toplam (tamsayı cent). Uyuşmazlık → `UYARILI`; sessiz düzeltme yok.
+4. KDV oranı yürürlük tablosunda (tarihli). Bilinmeyen → uyarı.
+5. Cari eşleme: no ile bul; yoksa yeni cari **önerisi**.
+6. Hesap/kategori önerisi; her zaman değiştirilebilir.
+7. Mükerrer: (satıcı no + fatura no + tarih + toplam) benzersiz.
+8. KDV indirilebilirlik bayrağı (geçerli vergi faturası mı, işletme amaçlı mı) — belirsizse "indirilemez" varsay, kullanıcıya sor.
 
-### C. Senkronizasyon (mobil ↔ sunucu ↔ masaüstü)
-1. Her değişiklik = olay (kimlik, cihaz, saat, sürüm). 2. Gönder/çek, sürüm vektörü ile. 3. Çakışmada: aynı alanda → **kullanıcıya çakışma ekranı** (son yazan kazanır YOK finansal alanlarda). 4. Başarısızlık: olay kuyrukta kalır, tekrar idempotent. Ç: iki taraf aynı duruma yakınsar.
+### C. Senkron
+Olay (kimlik, cihaz, sürüm) → gönder/çek → çakışmada finansal alanlarda **kullanıcı ekranı** (son yazan kazanır yok) → hata: kuyrukta kal, idempotent tekrar.
 
 ### D. Muhasebe çekirdeği
-- Çift taraflı kayıt zorunlu: Σborç = Σalacak değilse kayıt **reddedilir**.
-- Tek Düzen Hesap Planı; fiş numarası kesintisiz ve sıralı; **silme yok, ters kayıt var**; dönem kapatma.
-- Modüller: cari, stok, kasa/banka (ekstre içe aktarma + eşleştirme), fatura (alış/satış), çek/senet, personel/bordro (sonraki faz), duran varlık/amortisman, KDV hesabı, mizan, bilanço, gelir tablosu.
-- Para: **tamsayı kuruş** (ondalık/float yok), kur tablosu (TCMB) tarihli.
+- Çift taraflı; Σborç=Σalacak değilse **reddet**. Silme yok, ters kayıt var. Kesintisiz fiş no. Dönem kapama.
+- Hesap planı: Kosova'da geçerli plan/standart yapılandırma paketi olarak **[DOĞRULA]**.
+- Modüller: cari, stok, kasa/banka (ekstre içe aktarma), alış/satış faturası, KDV defterleri ve beyan taslağı, mizan, bilanço, gelir tablosu; sonra bordro (pension/gelir vergisi oranları paketle **[DOĞRULA]**), duran varlık.
+- Para: **tamsayı cent**, EUR ana para; yabancı para varsa tarihli kur tablosu (kaynak seçilecek).
 
-### E. Devlet (GİB) aktarımı
-1. **Veri hazırlama**: onaylı kayıtlardan beyan/e-belge taslağı üret. Hata: eksik alan → listele, gönderme.
-2. **Ön doğrulama** (şema XSD, iş kuralları). Hata → gönderilmez.
-3. **Mali müşavir/mükellef onayı** (ekranda özet, fark raporu). Onaysız gönderim yok.
-4. **Gönderim** (entegratör API'si; kimlik bilgisi kasada). Anahtar: idempotency kimliği. Hata: zaman aşımı → sonuç **bilinmiyor** durumu; körlemesine tekrar yok, önce durum sorgula.
-5. **Sonuç/alındı bilgisi** sakla (ETTN, referans no, zaman damgası, yanıt XML).
-6. Red/hata → kayıt `GONDERILEMEDI`, neden gösterilir, düzeltme sonrası yeni sürüm.
-7. Gönderilmiş kayıt değiştirilemez; düzeltme = iptal/düzeltme belgesi.
+### E. ATK aktarımı
+1. **Hazırlama**: onaylı kayıtlardan KDV beyanı + elektronik alış/satış defteri taslağı. Eksik alan → listele, gönderme.
+2. **Ön doğrulama**: ATK şeması/format kuralları (belge elde edilince) **[DOĞRULA]**. Hata → gönderilmez.
+3. **Onay**: mükellef/mali müşavir özet + fark raporu; onaysız gönderim yok.
+4. **Gönderim** (F4a: dosya üret → kullanıcı yükler; F4b: yetkilendirilmişse EDI bağlayıcısı). Kimlik bilgileri kasada. Zaman aşımı → "bilinmiyor", önce durum sorgula, körlemesine tekrar yok.
+5. **Alındı** (referans, zaman damgası, yanıt) saklanır.
+6. Red → `GONDERILEMEDI` + neden; düzeltme yeni sürüm. Gönderilmiş kayıt değişmez; düzeltme = düzeltme beyanı.
+7. **Beyan takvimi**: ayın 20'si, hafta sonu/resmî tatil kuralı yapılandırmada, hatırlatma 7/3/1 gün.
 
-## 3. Hata kataloğu (önlem + test)
+## 4. Hata kataloğu (önlem + test)
 
-### 3.1 Veri
+### 4.1 Veri
 | Hata | Önlem | Test |
 |---|---|---|
-| OCR yanlış okur (0/O, 1/7, virgül/nokta) | Alan güven skoru, aritmetik çapraz kontrol, zorunlu kullanıcı onayı | Bilinen 200 fatura veri seti, alan doğruluğu eşiği; kasıtlı bozuk görüntüler |
-| Eksik/bozuk görüntü, PDF/XML karışık gelir | Format denetimi, e-fatura XML varsa OCR yerine XML ayrıştır | Her format için örnek |
-| Mükerrer fatura | Hash + iş anahtarı | Aynı fotoyu iki kez / iki cihazdan yükle |
-| Yanlış cari/kategori eşleşmesi | Öneri, otomatik kayıt yok, düşük güvende sor | Benzer unvanlı iki cari |
-| Veri bozulması/kayıp | Şifreli yedek, bütünlük hash'i, geri yükleme tatbikatı | Yedekten geri dönüş testi |
-| Kişisel veri sızıntısı (KVKK) | Şifreleme (saklarken+iletirken), loglarda maskeleme, rol yetkisi | Log taraması testi, yetkisiz erişim denemesi |
+| OCR yanlış okur (0/O, 1/7, ë/e, ç/c, ş/š, Kiril) | Alan güveni, aritmetik çapraz kontrol, zorunlu onay, dil-bazlı model | Sq/Sr Latin+Kiril altın veri seti |
+| Bozuk görüntü, PDF/foto karışık | Format denetimi | Her format örneği |
+| Mükerrer fatura | Hash + iş anahtarı | Aynı foto iki kez / iki cihaz |
+| Yanlış cari/kategori | Öneri, otomatik kayıt yok | Benzer unvanlı iki cari |
+| Veri bozulması/kayıp | Şifreli yedek, bütünlük hash, geri yükleme tatbikatı | Yedekten geri dönüş |
+| Kişisel veri sızıntısı | Şifreleme, log maskeleme, rol yetkisi | Log taraması, yetkisiz erişim |
+| Yanlış KDV indirimi (geçersiz fatura) | Bayrak + belirsizse indirilemez | Fişli/faturasız ayrımı |
 
-### 3.2 Ağ
-| Hata | Önlem | Test |
-|---|---|---|
-| Bağlantı yok/kopar | Çevrimdışı kuyruk, kısmi yükleme devam, idempotent istek | Uçak modu, yükleme ortasında kes |
-| Zaman aşımı sonucu belirsiz | Gönderimde önce durum sorgula, tekrar etme | Sahte sunucu: yanıtı geciktir |
-| Entegratör/GİB servisi kapalı | Dayanıklı kuyruk, "beklemede" durumu, kullanıcıya bilgi | Servis kapalı simülasyonu |
+### 4.2 Ağ
+| Bağlantı yok/kopar | Çevrimdışı kuyruk, devam eden yükleme, idempotent | Uçak modu, ortada kes |
+| Belirsiz zaman aşımı | Önce durum sorgula | Geciken sahte sunucu |
+| ATK/EDI kapalı (20'sine yakın yoğunluk) | Dayanıklı kuyruk, erken gönderim uyarısı, "beklemede" | Servis-kapalı simülasyonu |
 
-### 3.3 Limit / ban
-| Hata | Önlem | Test |
-|---|---|---|
-| OCR/API kota aşımı, 429 | Hız sınırlayıcı, üstel geri çekilme + jitter, kuyruk, kota panosu/alarm | 429 simülasyonu |
-| Entegratör/GİB'den engellenme | Resmî API dışına çıkma yok (scraping yok), makul istek hızı | Hız limiti birim testi |
-| Maliyet patlaması | Aylık bütçe tavanı, aşınca durdur-bildir | Tavan aşım testi |
-| Mağaza (App Store/Play) ret | Politika kontrol listesi, gizlilik metinleri | Yayın öncesi liste |
+### 4.3 Limit / ban
+| OCR kota/429 | Hız sınırlayıcı, üstel geri çekilme + jitter, kota panosu | 429 simülasyonu |
+| ATK engelleme | Yalnız resmî kanal, scraping yok, makul hız | Hız limiti testi |
+| Maliyet patlaması | Aylık bütçe tavanı | Tavan aşımı |
+| Mağaza ret | Politika/gizlilik listesi | Yayın öncesi liste |
 
-### 3.4 Saat / zaman
-| Hata | Önlem | Test |
-|---|---|---|
-| Cihaz saati yanlış | Zaman damgası sunucudan, cihaz saati yalnız bilgi; büyük sapmada uyar | Saati 1 gün/1 yıl kaydır |
-| Saat dilimi/yaz saati | Hep UTC sakla, Europe/Istanbul göster | DST sınır testleri |
-| Dönem/ay sonu sınırı, kapalı dönem | Dönem kilidi sunucuda zorunlu | Kapalı döneme kayıt dene |
-| Beyan son tarihi kaçar | Takvim + hatırlatma + bayram/tatil kuralı | Tarih tablosu testi |
+### 4.4 Saat
+| Cihaz saati yanlış | Zaman damgası sunucudan; sapmada uyar | Saat kaydır |
+| Saat dilimi/DST | UTC sakla, Europe/Belgrade (Kosova) göster | DST sınırları |
+| Kapalı dönem | Dönem kilidi sunucuda | Kapalı döneme yaz |
+| 20'sini kaçırma | Takvim + tatil kuralı + hatırlatma | Tarih tablosu testi |
 
-### 3.5 Ayar / yapılandırma
-| Hata | Önlem | Test |
-|---|---|---|
-| Yanlış KDV/vergi tablosu | Tarihli, sürümlü oran tablosu, merkezi güncelleme | Geçmiş tarihli fatura |
-| Hesap planı/firma ayarı eksik | İlk kurulum sihirbazı, eksikse işlem engeli | Boş firma ile akış |
-| Test/canlı ortam karışması | Ortam adı ekranda, ayrı anahtar ve hesaplar, canlı gönderimde ek onay | Yapılandırma doğrulama testi |
-| Bozuk ayar dosyası | Şema doğrulama, açılışta güvenli varsayılan, başlamayı reddet | Bozuk dosya |
+### 4.5 Ayar
+| Yanlış KDV/oran tablosu | Tarihli, sürümlü paket | Geçmiş tarihli fatura |
+| Eksik firma/hesap planı | Kurulum sihirbazı, eksikse engel | Boş firma |
+| Test/canlı karışması | Ortam etiketi, ayrı anahtar, canlıda ek onay | Yapılandırma doğrulama |
+| Bozuk ayar dosyası | Şema doğrulama, güvenli varsayılan | Bozuk dosya |
+| Yanlış ülke paketi | Firma ülkesi kilitli, paket sürümü kayıtlı | Paket değiştirme denemesi |
 
-### 3.6 Sırlar
-| Hata | Önlem | Test |
-|---|---|---|
-| Entegratör/mali mühür anahtarı sızar | Sunucu kasası (secret manager), cihazda keystore/Keychain, repoda **asla** | Gizli tarayıcı (secret scan) CI'da |
-| Kullanıcı şifresi/oturum çalınması | Parola hash (argon2), MFA, kısa ömürlü token, cihaz iptali | Token süresi/iptal testi |
-| Loglarda sır | Maskeleme filtresi | Log çıktı taraması |
-| Anahtar döndürme | Rotasyon prosedürü, çift anahtar geçişi | Rotasyon tatbikatı |
+### 4.6 Sırlar
+| ATK/EDI kimlik bilgisi sızar | Secret manager, cihazda keystore; repoda asla | CI'da secret scan |
+| Parola/oturum çalınması | argon2, MFA, kısa token, cihaz iptali | Token iptal testi |
+| Loglarda sır | Maskeleme | Log taraması |
+| Anahtar rotasyonu | Çift anahtar geçişi | Tatbikat |
 
-### 3.7 Yeniden başlatma / çökme
-| Hata | Önlem | Test |
-|---|---|---|
-| Uygulama yükleme/kayıt sırasında kapanır | Yerel DB işlemleri atomik, kuyruk kalıcı, açılışta kurtarma | İşlem ortasında kill |
-| Fiş yarım yazılır | Veritabanı transaction, borç=alacak kontrolü transaction içinde | Zorla kes |
-| Sunucu yeniden başlar | Durumsuz API, kuyruk kalıcı, işler idempotent | Rastgele restart (chaos) |
-| Senkron yarım kalır | Olay günlüğü, kaldığı yerden devam | Ortada kes |
+### 4.7 Yeniden başlatma
+| Yükleme/kayıt ortasında kapanma | Atomik yerel DB, kalıcı kuyruk, açılışta kurtarma | İşlem ortasında kill |
+| Yarım fiş | Transaction + borç=alacak transaction içinde | Zorla kes |
+| Sunucu restart | Durumsuz API, idempotent işler | Chaos restart |
+| Yarım senkron | Olay günlüğü, devam | Ortada kes |
 
-### 3.8 Eşzamanlılık
-| Hata | Önlem | Test |
-|---|---|---|
-| İki kişi aynı kaydı düzenler | Sürüm numarası (iyimser kilit), çakışma ekranı | Paralel düzenleme |
-| Mobil+masaüstü aynı faturayı ekler | İş anahtarı benzersiz kısıt | Eşzamanlı yükleme |
-| Fiş numarası çakışması | Sunucuda atomik numaratör | 100 paralel fiş |
-| Çift gönderim (GİB) | Idempotency anahtarı + durum makinesi | Çift tıklama / tekrar istek |
+### 4.8 Eşzamanlılık
+| İki kişi aynı kaydı düzenler | İyimser kilit, çakışma ekranı | Paralel düzenleme |
+| Mobil+masaüstü aynı faturayı ekler | Benzersiz iş anahtarı | Eşzamanlı yükleme |
+| Fiş no çakışması | Atomik numaratör | 100 paralel fiş |
+| Çift gönderim | Idempotency + durum makinesi | Çift tıklama |
 
-### 3.9 Sayısal
-| Hata | Önlem | Test |
-|---|---|---|
-| Kuruş yuvarlama farkı | Tamsayı kuruş, tek yuvarlama kuralı (satır/toplam, belgeli) | Özellik tabanlı (property) testler |
-| Ondalık ayraç (1.234,56 vs 1,234.56) | Yerel ayarlı ayrıştırıcı + belirsizse sor | Karışık biçim örnekleri |
-| Döviz kuru/çevrim farkı | Tarihli kur, kur farkı hesabı | Çok para birimli senaryo |
-| Taşma/negatif/sıfır | Sınır doğrulaması | Sınır değer testleri |
+### 4.9 Sayısal
+| Cent yuvarlama farkı | Tamsayı cent, tek belgeli yuvarlama kuralı | Property testleri |
+| Ondalık ayraç (1.234,56 / 1,234.56) | Yerel ayarlı ayrıştırıcı, belirsizse sor | Karışık biçimler |
+| Yabancı para farkı | Tarihli kur, kur farkı | Çok para birimi |
+| Taşma/negatif/sıfır | Sınır doğrulama | Sınır değer |
 
-### 3.10 Test–canlı farkı
-| Hata | Önlem | Test |
-|---|---|---|
-| Test verisi gerçek GİB'de | Test ortamı ayrı, canlıda "ONAYLIYORUM" adımı | Ortam bayrağı testi |
-| Gerçek faturalar test setinden farklı | Gerçek (anonimleştirilmiş) örnekle düzenli ölçüm, farklı düzen/yazı tipi çeşitliliği | Aylık doğruluk raporu |
-| Entegratör test API'si ≠ canlı davranış | Sözleşme (contract) testleri, ilk canlı gönderim kullanıcı gözetiminde | Pilot müşteri |
-| Gölge mod | Yeni sürüm önce "göndermeden hesapla", çıktı karşılaştır | Gölge çalışma raporu |
+### 4.10 Test–canlı farkı
+| Test verisi canlı ATK'ya gider | Ayrı ortam, canlıda "ONAYLIYORUM" | Ortam bayrağı testi |
+| Gerçek faturalar test setinden farklı | Gerçek anonim örnekle aylık ölçüm | Doğruluk raporu |
+| ATK test ≠ canlı | Sözleşme testleri, ilk canlı gönderim gözetimli | Pilot müşteri |
+| Yeni sürüm riski | Gölge mod: gönderme, hesapla-karşılaştır | Gölge rapor |
+| ATK format/talimat değişir (ör. MF 01/2026 gibi) | Mevzuat izleme görevi, paket sürümleme | Değişiklik tatbikatı |
 
-### 3.11 Kullanıcı hatası
-| Hata | Önlem | Test |
-|---|---|---|
-| Yanlış fatura/yanlış firma seçimi | Aktif firma her ekranda görünür, gönderim öncesi özet | Kullanılabilirlik testi |
-| Yanlışlıkla silme | Silme yok; iptal/ters kayıt, geri alma penceresi | Silme denemesi |
-| Onaysız veri ile beyan | Beyan öncesi kontrol listesi (açık taslak, uyarılı fatura sayısı) | Açık uyarıyla gönderim engeli |
-| Yetkisiz işlem | Rol/yetki matrisi, denetim izi (kim-ne-ne zaman) | Yetki matrisi testi |
-| Mali müşavirsiz sorumluluk | Metinlerde "karar kullanıcıdadır", sürüm/kural kaynakları gösterilir | Hukuk incelemesi |
+### 4.11 Kullanıcı hatası
+| Yanlış firma/fatura | Aktif firma her ekranda, gönderim öncesi özet | Kullanılabilirlik testi |
+| Yanlışlıkla silme | Silme yok, ters kayıt | Silme denemesi |
+| Onaysız veriyle beyan | Kontrol listesi (açık taslak/uyarılı fatura sayısı) | Uyarıyla gönderim engeli |
+| Yetkisiz işlem | Rol matrisi, denetim izi | Yetki testi |
+| Sorumluluk | "Karar kullanıcıdadır", kural kaynakları görünür | Hukuk incelemesi |
 
-## 4. Kalite ve test stratejisi
-- Birim + özellik tabanlı (para/yuvarlama) + sözleşme (entegratör) + uçtan uca (foto→kayıt→beyan taslağı) + kaos (ağ/restart) + güvenlik taraması.
-- OCR için sabit **altın veri seti**; her model/sürüm değişiminde regresyon raporu; eşik altına düşerse yayın durur.
-- Her değişiklikte bu belge ve ilgili testler birlikte güncellenir (PR kontrol listesi).
+## 5. Test stratejisi
+Birim + property (para) + sözleşme (ATK/EDI) + uçtan uca (foto→kayıt→beyan taslağı) + kaos + güvenlik taraması. OCR için sabit altın veri seti; eşik altı regresyonda yayın durur. Her değişiklikte bu belge ve testler birlikte güncellenir.
 
-## 5. Yol haritası
+## 6. Yol haritası
 | Faz | İçerik | Çıkış ölçütü |
 |---|---|---|
-| **F0 (2–3 hf)** Keşif | K1–K6 kararları, mevzuat/entegratör seçimi, 50–200 gerçek fatura örneği, bu belgenin onayı | Onaylı kararlar + veri seti |
-| **F1 (6–8 hf)** MVP-1: Yakalama | Mobil foto, kalite kontrol, yükleme kuyruğu, OCR, doğrulama, onay ekranı, belge deposu, giriş/yetki | Altın sette alan doğruluğu hedefi (ör. ≥%95 kritik alanda) |
-| **F2 (8–10 hf)** MVP-2: Masaüstü + çekirdek | Senkron, cari, hesap planı, fişler, alış/satış faturası, KDV hesabı, mizan | Borç=alacak %100, senkron çakışma testleri geçer |
-| **F3 (8 hf)** Banka/kasa, stok, raporlar | Ekstre içe aktarma + eşleştirme, bilanço, gelir tablosu, dönem kapama | Pilot mali müşavir mizan mutabakatı |
-| **F4 (8–12 hf)** Devlet entegrasyonu | Entegratör bağlayıcısı, e-Fatura/e-Arşiv gelen-giden, KDV beyanı **taslak üretimi**, onay+gönderim, durum takibi | Test ortamında uçtan uca; pilot canlı gözetimli |
-| **F5** Genişleme | Bordro/SGK, Muhtasar, e-Defter, çek/senet, duran varlık, çoklu kullanıcı/müşavir portalı | Pilot geri bildirimi |
-| **F6** Sertleştirme | Güvenlik testi, yedek/DR tatbikatı, KVKK, mağaza yayını | Denetim raporu |
+| **F0 (3–4 hf)** Keşif | **ATK teknik/EDI görüşmesi**, alış/satış defteri formatı, MF 01/2026 okuması, mali müşavir ile hesap planı, K1–K7, 50–200 gerçek fatura | [DOĞRULA] maddeleri kapalı |
+| **F1 (6–8 hf)** Yakalama | Mobil foto, kalite, kuyruk, OCR (sq/sr/en), doğrulama, onay, belge deposu, giriş/yetki | Kritik alan doğruluğu hedefi (≈%95) |
+| **F2 (8–10 hf)** Masaüstü + çekirdek | Senkron, cari, fişler, alış faturası, KDV defterleri, mizan | Borç=alacak %100, çakışma testleri |
+| **F3 (8 hf)** Banka/stok/raporlar | Ekstre eşleştirme, bilanço, gelir tablosu, dönem kapama | Pilot mizan mutabakatı |
+| **F4a (4–6 hf)** ATK dosya çıktısı | KDV beyan + elektronik defter dosyası, beyan takvimi | Mali müşavir kabulü |
+| **F4b (8 hf)** ATK doğrudan aktarım | EDI bağlayıcısı (erişim alınırsa), durum takibi | Test ortamı uçtan uca; gözetimli pilot |
+| **F5** Satış/fiskal, bordro | SEF entegrasyonu/sertifikasyon, bordro, duran varlık | Pilot geri bildirimi |
+| **F6** Sertleştirme | Güvenlik testi, DR, veri koruma, mağaza yayını | Denetim raporu |
 
-Her fazın sonunda: hata kataloğu gözden geçirilir, yeni riskler eklenir.
-
-## 6. En büyük riskler (sıralı)
-1. GİB entegrasyon yolu (K1) — tüm F4'ü belirler, erken netleşmeli.
-2. Hukuki sorumluluk ve mevzuat değişkenliği (oranlar, formlar).
-3. OCR doğruluğu ve kullanıcı güveni.
-4. Kapsamın büyüklüğü — "tüm muhasebe" tek seferde yapılmaz; fazlama şart.
+## 7. Başlıca riskler
+1. ATK'nın aktarım kanalı ve erişim izni (F4b'yi belirler) — F0'da netleşmeli.
+2. Sık mevzuat değişimi (2025–2026'da fiskal sistem talimatları yenilendi).
+3. OCR doğruluğu: Arnavutça/Sırpça karakter ve Kiril.
+4. Kapsam büyüklüğü — fazlama şart; küçük pazar, çok dil.
