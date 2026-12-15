@@ -44,6 +44,12 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 - [D] Mobil başlık/“Çıkış” düğmesi kozmetik (`.small-btn` düzeltildi, yeniden ekran görüntüsü alınmadı).
 - [O] `invoices/check` KDV hesabını arayüze döndürsün.
 
+## 7B. Kullanıcı listesinden (docs/LISTE_INCELEMESI_YIGIT_2026-12-14.md)
+- [K] KDV indirilebilirliği: varsayılan "şüpheli havuz"; muhasebeci seçince indirilebilir (demo şimdi hepsini indirilebilir yazıyor).
+- [K] Numaralı faturada da içerik mükerrer uyarısı (satıcı+tarih+toplam) — OCR numarayı yanlış okursa sert anahtar atlanır.
+- [O] Belge türü sınıflandırma, kalite eşiği, çok sayfalı/çoklu fatura, para birimi alanı, elle makbuz akışı ve anomali uyarıları, kalıcı OCR kuyruğu ("OCR bekliyor"), kota/429 testi, eşzamanlı düzenleme sürüm no, idempotency anahtarı, dönem kapanış raporu/20'si uyarısı, gün ışığı saati testleri.
+- [K] Backtest (alan doğruluğu, KDV farkı, "emin ama yanlış"), K0 görüşme formu, anonim veri şablonu, hukuk kontrol listesi.
+
 ## 8. Açık sorular (kullanıcıdan)
 1. Pilot muhasebecinin program adı + örnek dışa aktarım.
 2. Gerçek fatura örnekleri (kişisel veri silinmiş).
