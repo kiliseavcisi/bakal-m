@@ -1,10 +1,10 @@
-# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.2, kod YOK)
+# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.3, kod YOK)
 
 Hedef ülke: **Kosova** (idare: ATK/TAK — Kosova Vergi İdaresi). Para birimi: EUR.
 Kapsam: Mobil (foto→OCR→fatura kaydı) + Masaüstü (tam muhasebe) + ATK'ya aktarım.
 İlke: **Şüphede dur, yazma, kullanıcıya sor.** Hiçbir otomatik adım sessizce yanlış veri üretmez; beyan onaysız gönderilmez.
 
-> v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
+> v0.3: ürün modeli netleşti (§0A), satış tarafı + yapay zekâ katmanı + yeni sorunlar eklendi (§3F, §3G, §4.12–4.14). v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
 > **[DOĞRULA]** etiketi = kaynaklarda çelişki var veya bulunamadı; kod yazılmadan önce ATK/mali müşavirden teyit şart.
 
 ## 0. Kosova'ya özgü olgular (araştırma, 15.12.2026)
@@ -22,11 +22,27 @@ Kapsam: Mobil (foto→OCR→fatura kaydı) + Masaüstü (tam muhasebe) + ATK'ya 
 
 Kaynaklar: ATK İdari Talimat MF 01/2026, fiscal-requirements.com/Kosova, PwC Kosova vergi özeti, Grant Thornton Kosova dolaylı vergi rehberi, vatupdate.com (Mart 2026).
 
+## 0A. Ürün modeli (kullanıcıyla netleşti)
+**Aktörler**
+- **Müşteri (işletme, örn. restoran):** telefon uygulamasıyla fatura/fiş fotoğrafı yükler. Sisteme **muhasebeciden aldığı kullanıcı kodu** ile bağlanır; muhasebe bilgisi girmez.
+- **Muhasebeci / büro (asıl alıcı):** masaüstü uygulamayı kullanır; birden çok müşteriyi yönetir, kontrol eder, deftere işler, ATK'ya gönderir.
+- **Sistem (sunucu):** OCR + yapay zekâ ön işleme, kontrol, eşleme, senkron.
+
+**Akış:** Müşteri foto → OCR/AI çıkarım → **muhasebeci inceleme kutusu** (onay/düzelt/reddet) → defter kaydı → KDV defterleri/beyan taslağı → muhasebeci onayı → ATK. Satış verisi POS'tan ayrı akıştan gelir (§3F).
+
+**Kritik kural:** AI öneri üretir, **karar muhasebecidedir**; ATK'ya gidecek hiçbir şey insan onayı olmadan çıkmaz.
+
+**Kullanıcı kodu modeli:** kod = müşteri firmasına bağlı, tek kullanımlık eşleştirme (davet) kodu → cihaz bağlama → iptal edilebilir oturum. Kalıcı paylaşılan şifre olarak kullanılmaz (bkz. §4.14).
+
+**Satış tarafı (araştırma):** Kosova'da satış kaydı fiskal cihaz/POS ile yapılır; iki onaylı kategori var: bağımsız fiskal yazar kasa ve fiskal yazıcılı elektronik POS. Cihaz günlük özet bildirir. Yeni **SEF** (sertifikalı yazılım) her fişi gerçek zamanlı ATK'ya bildirir; başvurular 2026'da açıldı, ilk sertifika Temmuz 2026 (ikincil kaynak) **[DOĞRULA]**. Satışı **biz fiskalize etmiyoruz**; restoranın mevcut POS'undan veri alırız (dışa aktarım dosyası → sonra API). Hangi POS'lar yaygın, ATK sertifika sicili: F0 araştırması.
+**Alış/satış defteri:** KDV mükellefi aylık, KDV'siz (mükellef olmayan) üç aylık, EDI'den, **işlem satırı seviyesinde** beyan [DOĞRULA: kapsam ve dosya şeması]. Bu, fatura verisinin **satır düzeyinde eksiksiz** olmasını zorunlu kılar.
+**B2B e-fatura:** zorunlu ağ yok; elektronik fatura, alıcı kabul ederse ve gelişmiş e-imza/EDI ile geçerli (KDV Kanunu md. 50) [DOĞRULA]. Kâğıt/foto fatura hâlâ ana girdi.
+
 ## 1. Açık kararlar
 | # | Karar | Öneri |
 |---|---|---|
 | K1 | ATK entegrasyonu: (a) resmî EDI/ATK servisi (erişim izni gerekir), (b) ATK'nın kabul ettiği dosya formatını üretip kullanıcı yükler, (c) portal otomasyonu | **(b) ile başla, (a) için ATK'ya başvur.** (c) yapılmaz (ban/hukuk riski). |
-| K2 | Satış/fiskal fiş | MVP'de **yok**; satış faturası dışında fiskal fiş için ATK-sertifikalı SEF ile entegrasyon veya sertifikasyon (F5) |
+| K2 | Satış tarafı | Fiskal fiş **kesmeyiz**; POS verisini içe alırız (dosya→API). Kendi satış faturası modülü F5; SEF sertifikasyonu yalnız iş modeli isterse |
 | K3 | OCR | Bulut OCR/LLM + cihaz ön işleme; Arnavutça/Sırpça (Latin+Kiril) karakter testi şart |
 | K4 | Çevrimdışı-öncelikli | Evet (yerel DB + senkron kuyruğu) |
 | K5 | Teknoloji | Ortak çekirdek (örn. Flutter veya KMP/TS+Tauri), sunucu PostgreSQL + nesne depolama; F0'da karar |
@@ -83,6 +99,21 @@ Olay (kimlik, cihaz, sürüm) → gönder/çek → çakışmada finansal alanlar
 5. **Alındı** (referans, zaman damgası, yanıt) saklanır.
 6. Red → `GONDERILEMEDI` + neden; düzeltme yeni sürüm. Gönderilmiş kayıt değişmez; düzeltme = düzeltme beyanı.
 7. **Beyan takvimi**: ayın 20'si, hafta sonu/resmî tatil kuralı yapılandırmada, hatırlatma 7/3/1 gün.
+
+### F. Satış verisi içe alma (POS → muhasebe)
+1. **Kaynak seç** (POS dışa aktarım dosyası / API / günlük Z-raporu). Hata: format tanınmazsa reddet, örnek göster.
+2. **Ayrıştır + doğrula** (tarih, KDV oranı kırılımı, toplam, iptal/iade). Hata: eksik gün/boşluk → "veri boşluğu" uyarısı (sessiz geçilmez).
+3. **Mutabakat**: POS toplamı ↔ banka/kasa tahsilatı ↔ KDV matrahı. Fark → muhasebeciye iş kalemi.
+4. **Kayıt taslağı** (günlük satış fişi, KDV ayrımı, ödeme türü kırılımı: nakit/kart). Onaylı değilse deftere gitmez.
+5. **Mükerrer**: aynı Z-raporu/gün ikinci kez → engel. 6. Satış defteri satırları ATK formatına eşlenir.
+
+### G. Yapay zekâ / ML katmanı
+Görevler: (1) alan çıkarımı, (2) hesap/kategori önerisi, (3) KDV indirilebilirlik önerisi, (4) anomali/hata uyarısı (mükerrer, aykırı tutar, eksik fatura, tutarsız KDV), (5) beyan öncesi kontrol listesi.
+1. **Girdi**: belge + müşteri geçmişi. **Çıktı**: öneri + güven + **gerekçe/kaynak alan**. Hata: model/servis yoksa kural tabanlı yedek veya elle akış.
+2. **Eşikler**: yüksek güven + düşük tutar → "hızlı onay" listesi; diğerleri tam inceleme. **Hiçbir güven seviyesinde otomatik gönderim yok.**
+3. **Geri bildirim döngüsü**: muhasebeci düzeltmesi etiketli veri olur; müşteri bazlı öğrenme **izole** (bir müşterinin verisi diğerine sızmaz).
+4. **Sürümleme**: model/prompt sürümü her kayıtta saklanır; sürüm değişince altın veri setinde regresyon, düşüş varsa yayın durur.
+5. **Maliyet/limit/gizlilik**: istek başı ve aylık tavan; yurt dışına veri gönderimi ve saklama politikası belgelenir (müşteri onayı) [DOĞRULA: veri koruma].
 
 ## 4. Hata kataloğu (önlem + test)
 
@@ -159,23 +190,59 @@ Olay (kimlik, cihaz, sürüm) → gönder/çek → çakışmada finansal alanlar
 | Yetkisiz işlem | Rol matrisi, denetim izi | Yetki testi |
 | Sorumluluk | "Karar kullanıcıdadır", kural kaynakları görünür | Hukuk incelemesi |
 
+### 4.12 Yapay zekâ / ML
+| Hata | Önlem | Test |
+|---|---|---|
+| Halüsinasyon (olmayan alan/tutar uydurma) | Çıktı yalnız görüntüdeki metne dayanmalı; her alan kaynak bölgeye bağlı; bağlanamayan alan boş | Boş/bozuk görüntü → boş çıktı |
+| Aşırı güven | Kalibrasyon ölçümü, eşik ayarı, kritik alanlar (tutar, KDV, no) her zaman gösterilir | Güven-doğruluk grafiği |
+| Prompt enjeksiyonu (faturada gizli talimat metni) | Belge içeriği **veri** sayılır, talimat değil; araç yetkisi sıfır; çıktı şema ile kısıtlı | Zararlı metinli sahte fatura |
+| Model sapması / sağlayıcı değişimi | Sürüm sabitleme, altın set regresyonu, geri dönüş | Sürüm değişimi testi |
+| Müşteriler arası veri sızıntısı | Müşteri bazlı izolasyon, paylaşımlı eğitimde anonimleştirme/onay | Çapraz müşteri sorgu testi |
+| Otomasyon körlüğü (muhasebeci körlemesine onaylar) | Rastgele örnekleme denetimi, "neden önerildi" gösterimi, toplu onay sınırı | Denetim örnek raporu |
+| Maliyet/kota | Tavan, kuyruk, ucuz yedek yol | 429 / tavan testi |
+
+### 4.13 Satış (POS) ve mutabakat
+| Hata | Önlem | Test |
+|---|---|---|
+| POS formatı değişir/çeşitlidir | Bağlayıcı başına şema doğrulama, sürümleme | Her POS örneği |
+| Eksik gün / Z-raporu yok | Boşluk dedektörü, uyarı | Bir gün sil |
+| POS ↔ banka farkı | Mutabakat iş kalemi | Kasıtlı fark |
+| İade/iptal yanlış işlenir | İşaretli satır, ters kayıt | İade senaryosu |
+| Nakit satış gizleme şüphesi | Muhasebeci panosunda aykırı oran uyarısı (karar yine insanda) | Aykırı veri seti |
+
+### 4.14 Çok kiracı, kullanıcı kodu, süreç
+| Hata | Önlem | Test |
+|---|---|---|
+| Kod paylaşılır/tahmin edilir | Tek kullanımlık, süreli, yüksek entropili davet kodu; cihaz bağlama; muhasebeci iptal edebilir; deneme sınırı | Brute-force, süre aşımı |
+| Müşteri başka firmanın verisini görür | Satır-düzeyi kiracı izolasyonu (her sorguda firma kimliği) | Çapraz kiracı sızıntı testi |
+| Müşteri yanlış belge yükler / kişisel belge | Tür seçimi, "bu fatura değil" bayrağı, muhasebeci reddi | Fatura-dışı foto |
+| Müşteri yükler, muhasebeci görmez (kutu şişer) | Durum görünürlüğü, SLA/hatırlatma, öncelik | Yoğun yükleme |
+| Müşteri belge eksik bırakır (fatura yok) | Banka hareketiyle "faturasız ödeme" listesi, müşteriye hatırlatma | Hareket var / fatura yok |
+| Muhasebeci–müşteri sorumluluk karışıklığı | Rol matrisi, denetim izi, her kayıtta "kim yükledi / kim onayladı" | Yetki testi |
+| Büro değişimi / müşteri ayrılması | Veri dışa aktarma, erişim devri, saklama | Devir senaryosu |
+| Müşteri fotoğrafı yetersiz, tekrar iletişim | Uygulamada anlık kalite uyarısı (A.2) | Kötü ışık testi |
+
 ## 5. Test stratejisi
 Birim + property (para) + sözleşme (ATK/EDI) + uçtan uca (foto→kayıt→beyan taslağı) + kaos + güvenlik taraması. OCR için sabit altın veri seti; eşik altı regresyonda yayın durur. Her değişiklikte bu belge ve testler birlikte güncellenir.
 
 ## 6. Yol haritası
 | Faz | İçerik | Çıkış ölçütü |
 |---|---|---|
-| **F0 (3–4 hf)** Keşif | **ATK teknik/EDI görüşmesi**, alış/satış defteri formatı, MF 01/2026 okuması, mali müşavir ile hesap planı, K1–K7, 50–200 gerçek fatura | [DOĞRULA] maddeleri kapalı |
-| **F1 (6–8 hf)** Yakalama | Mobil foto, kalite, kuyruk, OCR (sq/sr/en), doğrulama, onay, belge deposu, giriş/yetki | Kritik alan doğruluğu hedefi (≈%95) |
-| **F2 (8–10 hf)** Masaüstü + çekirdek | Senkron, cari, fişler, alış faturası, KDV defterleri, mizan | Borç=alacak %100, çakışma testleri |
-| **F3 (8 hf)** Banka/stok/raporlar | Ekstre eşleştirme, bilanço, gelir tablosu, dönem kapama | Pilot mizan mutabakatı |
-| **F4a (4–6 hf)** ATK dosya çıktısı | KDV beyan + elektronik defter dosyası, beyan takvimi | Mali müşavir kabulü |
-| **F4b (8 hf)** ATK doğrudan aktarım | EDI bağlayıcısı (erişim alınırsa), durum takibi | Test ortamı uçtan uca; gözetimli pilot |
-| **F5** Satış/fiskal, bordro | SEF entegrasyonu/sertifikasyon, bordro, duran varlık | Pilot geri bildirimi |
+| **F0 (4 hf)** Keşif | 3–5 muhasebe bürosu + 5 restoranla görüşme (mevcut süreç, hangi program, hangi POS); ATK/EDI görüşmesi; alış/satış defteri formatı; MF 01/2026; K1–K7; 50–200 gerçek fatura; **[DOĞRULA] kapatma** | Süreç haritası + onaylı kararlar + veri seti |
+| **F1 (6–8 hf)** Yakalama | Mobil: davet kodu, foto, kalite, kuyruk, durum takibi. Sunucu: OCR (sq/sr/en), doğrulama. Masaüstü: **inceleme kutusu** | Kritik alan doğruluğu hedefi (≈%95), uçtan uca foto→inceleme |
+| **F2 (8–10 hf)** Çekirdek muhasebe | Çok müşterili büro paneli, senkron, cari, fişler, alış faturası, KDV defterleri, mizan | Borç=alacak %100, kiracı izolasyon testleri |
+| **F3 (6–8 hf)** Satış ve banka | POS içe alma (öncelikli 1–2 POS), banka ekstresi, mutabakat, faturasız ödeme listesi | Pilot restoranda satış/KDV mutabakatı |
+| **F4a (4–6 hf)** AI katmanı | Hesap/KDV önerisi, anomali uyarıları, geri bildirim döngüsü, beyan öncesi kontrol | Önerilerde kabul oranı + hata yakalama ölçümü |
+| **F4b (4–6 hf)** ATK dosya çıktısı | KDV beyanı + alış/satış defteri dosyası, takvim/hatırlatma | Muhasebeci kabulü |
+| **F4c (8 hf)** ATK doğrudan | EDI bağlayıcısı (erişim alınırsa), durum takibi | Gözetimli pilot |
+| **F5** Genişleme | Bilanço/gelir tablosu, bordro, duran varlık, stok, satış faturası, (isteğe bağlı) SEF | Pilot geri bildirimi |
 | **F6** Sertleştirme | Güvenlik testi, DR, veri koruma, mağaza yayını | Denetim raporu |
 
+**Pilot stratejisi:** 1 muhasebe bürosu + onun 3–5 müşterisiyle; ilk aylar **paralel çalışma** (eski elle süreç sürer, çıktılar karşılaştırılır), sonra geçiş.
+
 ## 7. Başlıca riskler
-1. ATK'nın aktarım kanalı ve erişim izni (F4b'yi belirler) — F0'da netleşmeli.
-2. Sık mevzuat değişimi (2025–2026'da fiskal sistem talimatları yenilendi).
-3. OCR doğruluğu: Arnavutça/Sırpça karakter ve Kiril.
-4. Kapsam büyüklüğü — fazlama şart; küçük pazar, çok dil.
+1. Muhasebecinin benimsemesi: güven + iş akışına uyum. Eski programdan veri geçişi/uyum.
+2. ATK'nın aktarım kanalı ve erişim izni (F4b'yi belirler) — F0'da netleşmeli.
+3. Sık mevzuat değişimi (2025–2026'da fiskal sistem talimatları yenilendi).
+4. OCR/AI doğruluğu ve aşırı güven: Arnavutça/Sırpça karakter ve Kiril.
+5. Kapsam büyüklüğü — fazlama şart; küçük pazar, çok dil.
