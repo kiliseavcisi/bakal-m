@@ -1,9 +1,11 @@
-import { h, clear, api } from '/dom.js';
+import { h, clear, api, icon, autoLabels } from '/dom.js';
 const store = { get: () => localStorage.getItem('dtk'), set: (v) => v ? localStorage.setItem('dtk', v) : localStorage.removeItem('dtk') };
 const call = api(store.get);
 const root = document.getElementById('app');
 const outBtn = document.getElementById('out');
-const msg = (k, t) => h('div', { class: 'msg ' + k }, t);
+const msg = (k, t) => h('div', { class: 'msg ' + k, role: k === 'err' ? 'alert' : 'status' }, t);
+document.getElementById('who').append(icon('logo', 'logo'));
+autoLabels(root);
 const LABEL = { YUKLENDI: 'Yüklendi', INCELEMEDE: 'İnceleniyor', ONAYLANDI: 'Onaylandı ✔', REDDEDILDI: 'Reddedildi', YENIDEN_ISTENDI: 'Yeniden çekin' };
 const CLS = { INCELEMEDE: 'warn', ONAYLANDI: 'ok', REDDEDILDI: 'err', YENIDEN_ISTENDI: 'err', YUKLENDI: 'warn' };
 
@@ -17,7 +19,7 @@ async function start() {
 
 function loginView() {
   clear(root);
-  const code = h('input', { placeholder: 'XXXXX-XXXXX', autocapitalize: 'characters', autocomplete: 'off', style: 'font-size:22px;letter-spacing:2px;width:100%;text-align:center' });
+  const code = h('input', { placeholder: 'XXXXX-XXXXX', 'aria-label': 'Davet kodu', inputmode: 'text', autocapitalize: 'characters', autocomplete: 'off', style: 'font-size:22px;letter-spacing:2px;width:100%;text-align:center' });
   const out = h('div');
   root.append(h('div', { class: 'card' }, h('h2', {}, 'Muhasebecinizin verdiği kodu girin'), code,
     h('div', { style: 'margin-top:12px' }, h('button', { onclick: async () => { clear(out); try { const r = await call('POST', '/api/device/redeem', { code: code.value, label: navigator.userAgent.slice(0, 60) }); store.set(r.token); start(); } catch (e) { out.append(msg('err', e.message)); } } }, 'Bağlan')), out));
@@ -46,11 +48,11 @@ async function mainView(name) {
       const open = r.requests.filter((x) => x.status !== 'closed');
       reqBox.append(h('div', { class: 'card' }, h('h2', {}, 'Muhasebecinizin istedikleri'), open.length ? open.map((x) => h('div', { style: 'margin-bottom:10px' }, h('b', {}, x.title), x.dueDate ? h('span', { class: 'small' }, ' · son tarih ' + x.dueDate) : '', h('div', { class: 'small' }, x.detail),
         x.status === 'open' ? h('button', { class: 'sec', onclick: () => { reqId = x.id; file.click(); } }, 'Bu talep için belge yükle') : h('span', { class: 'pill ok' }, 'yanıtlandı'))) : h('p', { class: 'mut' }, 'Açık talep yok.')));
-      listBox.append(h('div', { class: 'card' }, h('h2', {}, 'Yüklediklerim'), d.documents.length ? d.documents.map((x) => h('div', { style: 'padding:6px 0;border-bottom:1px solid #eee' }, '#' + x.id + ' · ' + x.createdAt.slice(0, 16).replace('T', ' ') + ' ',
+      listBox.append(h('div', { class: 'card' }, h('h2', {}, 'Yüklediklerim'), d.documents.length ? d.documents.map((x) => h('div', { class: 'docrow' }, '#' + x.id + ' · ' + x.createdAt.slice(0, 16).replace('T', ' ') + ' ',
         h('span', { class: 'pill ' + (CLS[x.status] || '') }, LABEL[x.status] || x.status), x.detail ? h('div', { class: 'small' }, x.detail) : '')) : h('p', { class: 'mut' }, 'Henüz belge yok.')));
     } catch (e) { clear(listBox); listBox.append(msg('err', e.message)); }
   };
-  root.append(h('p', { class: 'mut' }, name), h('button', { class: 'bigbtn', onclick: () => { reqId = null; file.click(); } }, '📷 Fatura fotoğrafı çek / seç'), file, out,
+  root.append(h('p', { class: 'mut' }, name), h('button', { class: 'bigbtn', onclick: () => { reqId = null; file.click(); } }, icon('camera'), 'Fatura fotoğrafı çek / seç'), file, out,
     h('p', { class: 'small' }, 'İpucu: faturayı düz bir yüzeye koyun, ışığa dönün, tüm kenarlar görünsün, yazılar net olsun.'), reqBox, listBox);
   load();
 }

@@ -59,6 +59,14 @@ Başarısızlık: motor yok/çöktü/zaman aşımı/boş metin/PDF → "elle gir
 | Farklı gerçek fatura (aynı gün aynı tutar) | Engel değil, bilinçli onayla geçer | onayla kayıt |
 | KDV defteri indirilebilir/şüpheli karışır | Ayrı toplam sütunları | rapor testi |
 
+## 3D. Arayüz ilkeleri (V1.3, ui-ux-pro-max)
+Açık tema (gün boyu masa başı kullanım), lacivert başlık + yeşil vurgu, yoğun/tabular tablolar (sayılar sağa, `tabular-nums`), durum rozetleri (renk + nokta + metin; yalnız renge güvenilmez), görünür klavye odağı (WCAG 2.4.7), "içeriğe geç" bağlantısı, hata `role=alert`, etiket↔alan otomatik bağlama (`autoLabels`; yedek: placeholder=aria-label), dokunma hedefi ≥44 px (telefon 48–64), SVG ikon (emoji yok), `prefers-reduced-motion`, güvenli alan (`safe-area`). CSP korunur: inline stil/innerHTML yok, sistem yazı tipi (harici font yok → veri sızıntısı ve CSP yok).
+| Hata | Önlem | Test |
+|---|---|---|
+| Arayüz CSP ihlali | Stil yalnız CSS dosyası / CSSOM | tarayıcı konsol hatası = 0 |
+| Etiketsiz alan | autoLabels + aria-label | otomatik kontrol (etiketsiz alan 0) |
+| Geniş tablo taşar | `.tablewrap` kaydırma | görsel kontrol |
+
 ## 4. Sayısal kurallar
 - Para = **tamsayı cent** (`Number.isSafeInteger`), float yasak. Ayrıştırma: `auto` biçimde belirsizlik (`1,234`) **reddedilir**; kullanıcı `eu` (1.234,56) veya `us` (1,234.56) seçer. Negatif yalnız mizan **net** modunda.
 - KDV: oran tablosu (tarih aralıklı; **[DOĞRULA]**: 0/8/18 yer tutucu). Hesap: satır net × oran, **yarı-yukarı yuvarlama, satır düzeyinde** (kural ülke paketi sürümüyle değişebilir; K0'da uzmanla sabitlenir). **Faturada yazan KDV esastır**; fark toleransı = kalem sayısı cent.

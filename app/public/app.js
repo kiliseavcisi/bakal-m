@@ -1,4 +1,4 @@
-import { h, clear, fmt, api, fileToBase64, download } from '/dom.js';
+import { h, clear, fmt, api, fileToBase64, download, icon, autoLabels } from '/dom.js';
 
 const store = { get: () => sessionStorage.getItem('tk'), set: (v) => v ? sessionStorage.setItem('tk', v) : sessionStorage.removeItem('tk') };
 const call = api(store.get);
@@ -6,7 +6,9 @@ const root = document.getElementById('app');
 const outBtn = document.getElementById('out');
 const state = { companies: [], companyId: null, tab: 'musteri' };
 
-function msg(kind, text) { return h('div', { class: 'msg ' + kind }, text); }
+function msg(kind, text) { return h('div', { class: 'msg ' + kind, role: kind === 'err' ? 'alert' : 'status' }, text); }
+document.getElementById('who').append(icon('logo', 'logo'));
+autoLabels(root);
 function errBox(e) { return msg('err', e.message || String(e)); }
 function company() { return state.companies.find((c) => c.id === state.companyId) || null; }
 
@@ -49,7 +51,7 @@ function render() {
   const tabs = [['musteri', 'Müşteriler'], ['belge', 'Gelen belgeler'], ['defter', 'Defter & raporlar'], ['talep', 'Talepler']];
   root.append(
     h('div', { class: 'row', style: 'margin-bottom:10px' }, h('div', {}, h('label', {}, 'Aktif firma (tüm işlemler bu firmaya yapılır)'), sel)),
-    h('div', { class: 'tabs' }, tabs.map(([k, t]) => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; render(); } }, t))));
+    h('nav', { class: 'tabs', 'aria-label': 'Bölümler' }, tabs.map(([k, t]) => h('button', { class: state.tab === k ? 'on' : '', 'aria-current': state.tab === k ? 'page' : false, onclick: () => { state.tab = k; render(); } }, t))));
   const body = h('div'); root.append(body);
   const views = { musteri: customersView, belge: docsView, defter: ledgerView, talep: requestsView };
   views[state.tab](body).catch((e) => body.append(errBox(e)));
@@ -162,7 +164,7 @@ async function reviewDoc(c, d, detail) {
     } catch (e) { clear(ocrOut); ocrOut.append(errBox(e)); }
   };
   const lineBox = h('tbody'); const lines = [];
-  const addLine = () => { const r = { description: h('input', { placeholder: 'Açıklama' }), net: h('input', { placeholder: 'Net', size: 10 }), pct: h('select', {}, [18, 8, 0].map((p) => h('option', { value: p }, '%' + p))) };
+  const addLine = () => { const r = { description: h('input', { placeholder: 'Açıklama' }), net: h('input', { placeholder: 'Net', size: 10 }), pct: h('select', { 'aria-label': 'KDV oranı' }, [18, 8, 0].map((p) => h('option', { value: p }, '%' + p))) };
     lines.push(r); lineBox.append(h('tr', {}, h('td', {}, r.description), h('td', {}, r.net), h('td', {}, r.pct))); };
   addLine();
   const fmtSel = h('select', {}, h('option', { value: 'eu' }, '1.234,56 (Avrupa)'), h('option', { value: 'us' }, '1,234.56 (ABD)'), h('option', { value: 'auto' }, 'Otomatik (belirsizse hata)'));
@@ -199,13 +201,13 @@ async function ledgerView(body) {
     h('table', {}, h('thead', {}, h('tr', {}, ['Hesap', 'Ad', 'Borç', 'Alacak', 'Bakiye'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
       h('tbody', {}, tb.rows.map((r) => h('tr', {}, h('td', {}, r.code), h('td', {}, r.name), h('td', { class: 'num' }, fmt(r.debit)), h('td', { class: 'num' }, fmt(r.credit)), h('td', { class: 'num' }, fmt(r.balance)))),
         h('tr', {}, h('th', { colspan: 2 }, 'TOPLAM'), h('th', { class: 'num' }, fmt(tb.totalDebit)), h('th', { class: 'num' }, fmt(tb.totalCredit)), h('th', { class: 'num' }, tb.balanced ? '✔ dengeli' : '✖ DENGESİZ'))))));
-  const per = h('input', { value: new Date().toISOString().slice(0, 7), size: 8 }); const vb = h('div');
+  const per = h('input', { value: new Date().toISOString().slice(0, 7), size: 8, 'aria-label': 'KDV dönemi (YYYY-AA)' }); const vb = h('div');
   const loadVat = async () => { clear(vb); try { const r = await call('GET', `/api/companies/${c.id}/reports/vat-book?period=${encodeURIComponent(per.value)}`);
     vb.append(h('table', {}, h('thead', {}, h('tr', {}, ['Tarih', 'Satıcı', 'Fatura no', 'Matrah 8', 'Matrah 18', 'KDV (faturada)', 'KDV durumu', 'Toplam'].map((x) => h('th', {}, x)))),
       h('tbody', {}, r.rows.map((x) => h('tr', {}, h('td', {}, x.date), h('td', {}, x.supplier), h('td', {}, x.invoiceNo), h('td', { class: 'num' }, fmt(x.base8)), h('td', { class: 'num' }, fmt(x.base18)), h('td', { class: 'num' }, fmt(x.statedVat)), h('td', {}, x.treatment === 'deductible' ? 'indirilebilir' : 'şüpheli'), h('td', { class: 'num' }, fmt(x.total)))))),
       h('button', { class: 'sec', onclick: () => download(call, `/api/companies/${c.id}/reports/vat-book.csv?period=${encodeURIComponent(per.value)}`, `kdv-alis-${per.value}.csv`) }, 'CSV indir')); } catch (e) { vb.append(errBox(e)); } };
   body.append(h('div', { class: 'card' }, h('h2', {}, 'KDV alış defteri'), h('div', { class: 'row' }, per, h('button', { onclick: loadVat }, 'Getir')), vb));
-  const lockP = h('input', { value: new Date().toISOString().slice(0, 7), size: 8 }); const lo = h('div');
+  const lockP = h('input', { value: new Date().toISOString().slice(0, 7), size: 8, 'aria-label': 'Kilitlenecek dönem (YYYY-AA)' }); const lo = h('div');
   const setLock = (v) => async () => { clear(lo); try { await call('POST', `/api/companies/${c.id}/periods`, { period: lockP.value, locked: v }); lo.append(msg('ok', 'Tamam')); } catch (e) { lo.append(errBox(e)); } };
   body.append(h('div', { class: 'card' }, h('h2', {}, 'Dönem kilidi'), h('div', { class: 'row' }, lockP, h('button', { onclick: setLock(true) }, 'Kilitle'), h('button', { class: 'sec', onclick: setLock(false) }, 'Kilidi aç')), lo));
   body.append(h('div', { class: 'card' }, h('h2', {}, 'Son fişler'), entries.entries.length ? entries.entries.map((e) => h('div', { style: 'margin-bottom:8px' },
