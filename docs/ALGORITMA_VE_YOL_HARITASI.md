@@ -1,10 +1,10 @@
-# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.6, kod YOK)
+# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.7, kod YOK)
 
 Hedef ülke: **Kosova** (idare: ATK/TAK — Kosova Vergi İdaresi). Para birimi: EUR.
 Kapsam: Mobil (foto→OCR→fatura kaydı) + Masaüstü (tam muhasebe) + ATK'ya aktarım.
 İlke: **Şüphede dur, yazma, kullanıcıya sor.** Hiçbir otomatik adım sessizce yanlış veri üretmez; beyan onaysız gönderilmez.
 
-> v0.6: yasal saklama (doğrulanmamış), müşteri içe aktarma, yılbaşı alfa kapsamı `YASAL_SAKLAMA_VE_YILBASI_MVP.md`'de. v0.5: alıcı = muhasebeci; konumlandırma, satış, fiyat, pilot, ticari riskler `URUN_VE_SATIS.md`'de; faz sırası değişikliği önerisi orada (onay bekliyor). v0.4: teknoloji seçimi, foto doğruluğu ve mükerrer algoritması ayrı belgede: `TEKNOLOJI_VE_DOGRULUK.md` (F0 kıyas testleri oraya bağlı). v0.3: ürün modeli netleşti (§0A), satış tarafı + yapay zekâ katmanı + yeni sorunlar eklendi (§3F, §3G, §4.12–4.14). v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
+> v0.7: vizyon teyidi — mobil artık **iki yönlü kanal** (§0B). v0.6: yasal saklama (doğrulanmamış), müşteri içe aktarma, yılbaşı alfa kapsamı `YASAL_SAKLAMA_VE_YILBASI_MVP.md`'de. v0.5: alıcı = muhasebeci; konumlandırma, satış, fiyat, pilot, ticari riskler `URUN_VE_SATIS.md`'de; faz sırası değişikliği önerisi orada (onay bekliyor). v0.4: teknoloji seçimi, foto doğruluğu ve mükerrer algoritması ayrı belgede: `TEKNOLOJI_VE_DOGRULUK.md` (F0 kıyas testleri oraya bağlı). v0.3: ürün modeli netleşti (§0A), satış tarafı + yapay zekâ katmanı + yeni sorunlar eklendi (§3F, §3G, §4.12–4.14). v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
 > **[DOĞRULA]** etiketi = kaynaklarda çelişki var veya bulunamadı; kod yazılmadan önce ATK/mali müşavirden teyit şart.
 
 ## 0. Kosova'ya özgü olgular (araştırma, 15.12.2026)
@@ -37,6 +37,17 @@ Kaynaklar: ATK İdari Talimat MF 01/2026, fiscal-requirements.com/Kosova, PwC Ko
 **Satış tarafı (araştırma):** Kosova'da satış kaydı fiskal cihaz/POS ile yapılır; iki onaylı kategori var: bağımsız fiskal yazar kasa ve fiskal yazıcılı elektronik POS. Cihaz günlük özet bildirir. Yeni **SEF** (sertifikalı yazılım) her fişi gerçek zamanlı ATK'ya bildirir; başvurular 2026'da açıldı, ilk sertifika Temmuz 2026 (ikincil kaynak) **[DOĞRULA]**. Satışı **biz fiskalize etmiyoruz**; restoranın mevcut POS'undan veri alırız (dışa aktarım dosyası → sonra API). Hangi POS'lar yaygın, ATK sertifika sicili: F0 araştırması.
 **Alış/satış defteri:** KDV mükellefi aylık, KDV'siz (mükellef olmayan) üç aylık, EDI'den, **işlem satırı seviyesinde** beyan [DOĞRULA: kapsam ve dosya şeması]. Bu, fatura verisinin **satır düzeyinde eksiksiz** olmasını zorunlu kılar.
 **B2B e-fatura:** zorunlu ağ yok; elektronik fatura, alıcı kabul ederse ve gelişmiş e-imza/EDI ile geçerli (KDV Kanunu md. 50) [DOĞRULA]. Kâğıt/foto fatura hâlâ ana girdi.
+
+## 0B. Vizyon teyidi: iş bölümü mobil ↔ masaüstü (kullanıcıyla netleşti)
+**Akış:** Muhasebeci restoranla anlaşır → sistemde firmayı açar → **davet kodu** verir → müşteri kodla mobil uygulamaya girer.
+| Mobil (müşteri) | Masaüstü (muhasebeci) |
+|---|---|
+| **Gönder:** alış faturaları/fişler (foto, PDF), ekstre, sözleşme vb. | **Hesapla:** tüm muhasebe ve mevzuat hesapları (KDV, defterler, vergiler, bordro, mizan, bilanço), onay |
+| **Al:** muhasebecinin **belge talepleri** ("Kasım ekstresi eksik", "şu faturanın aslı"), duyurular, hatırlatmalar, (yetkiye bağlı) özet bilgi: beyan durumu, ödenecek vergi ve tarihi | **İste:** belge talebi aç, müşteriye mesaj/hatırlatma, takip panosu |
+| **Gör:** yüklediği belgelerin durumu (alındı/okunamadı/onaylandı/eksik) | **Gönder:** onayla → ATK'ya otomatik aktarım (alındı sakla) |
+**Kural:** mobil yalnız **kendi firmasının** verisini görür; muhasebecinin paylaşımı **yetki ve belge bazlı**, hassas rakam (kâr, maaş) varsayılan kapalı. Hesaplama mobilde **yapılmaz** (tek doğruluk kaynağı masaüstü/sunucu çekirdeği).
+**Yeni modül "Talep ve Mesaj":** talep (tür, firma, dönem, son tarih, durum) → müşteriye bildirim → müşteri belge yükler/yanıtlar → talep kapanır; zamanında gelmezse otomatik hatırlatma. Hata: bildirim gitmezse uygulama içi kutu + durum "iletilmedi"; müşteri yanlış belge yüklerse muhasebeci "uygun değil" ile yeniden ister.
+**Talep/mesaj hata kataloğu:** yanlış firmaya talep (aktif firma onayı), talebin kapanmaması (zaman aşımı + yükselme), mesajda hassas veri sızması (şablon + yetki), bildirim izni kapalı (uygulama içi yedek), müşteri uygulamayı silmiş/cihaz değiştirmiş (davet kodu yeniden bağlama), mesaj geçmişinin saklama/silme politikası (bkz. saklama belgesi).
 
 ## 1. Açık kararlar
 | # | Karar | Öneri |

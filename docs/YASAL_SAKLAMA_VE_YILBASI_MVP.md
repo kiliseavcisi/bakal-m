@@ -9,10 +9,11 @@ Bunun dışındaki her şey (ücretli satış, ATK entegrasyonu, defter) yılba�
 ### Yılbaşı alfa kapsamı (öneri)
 | Dahil | Dahil değil (sonra) |
 |---|---|
-| Müşteri uygulaması: davet kodu, foto çekim + kalite rehberi, yükleme kuyruğu, durum | ATK gönderimi/dosya çıktısı |
+| Müşteri uygulaması: davet kodu, foto çekim + kalite rehberi, yükleme kuyruğu, durum | ATK gönderimi/dosya çıktısı; mobilde beyan/vergi özeti paylaşımı; mesajlaşma; push zinciri ayrıntıları |
 | Sunucu: kayıt, belge deposu (şifreli, değişmez orijinal), OCR çağrısı (tek motor), doğrulama kuralları | Çift motor/LLM çapraz doğrulama |
 | Muhasebeci inceleme tablosu (masaüstü/web): görüntü + alanlar + onay/düzelt/reddet | Defter, bilanço, bordro |
 | Mükerrer L1 (dosya hash) + L3 (iş anahtarı, DB benzersiz kısıt) | L2/L4–L7 |
+| **Basit belge talebi** (muhasebeci talep açar → müşteri mobilde görür, belge yükler, durum) — ana belge §0B |
 | Mevcut müşteri listesi **içe aktarma** (CSV/Excel) | Eski programdan tam veri geçişi |
 | Saklama politikası **alanları** ve silme kilidi (silme yok) | Otomatik imha, e-imzalı defter |
 | Dışa aktarım: onaylı faturalar CSV/Excel (muhasebecinin programına elle yükleme) | Doğrudan program entegrasyonu |
