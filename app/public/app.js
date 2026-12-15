@@ -41,7 +41,8 @@ function loginView() {
 
 async function loadCompanies() {
   state.companies = (await call('GET', '/api/companies')).companies;
-  if (!company()) state.companyId = state.companies[0]?.id ?? null;
+  // Varsayılan aktif firma: en eski kayıtlı (tohum verisinde sunum firması); seçim sonradan listeden değişir
+  if (!company()) state.companyId = state.companies.length ? Math.min(...state.companies.map((c) => c.id)) : null;
 }
 
 function render() {

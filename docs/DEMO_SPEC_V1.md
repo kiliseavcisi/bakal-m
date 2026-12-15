@@ -96,6 +96,17 @@ Açık tema (gün boyu masa başı kullanım), lacivert başlık + yeşil vurgu,
 | Netlify seçimi | Uygun değil (kalıcı disk/Tesseract/uzun süreç); README'de açık | belge |
 | İmaj derlenemiyor (bu ortamda docker yok) | Üretim kopyası simülasyonu; ilk gerçek derleme barındırıcıda | **doğrulanmadı: docker build** |
 
+## 3G. Tohum veri (V1.6)
+**Algoritma:** `DEMO_SEED=1` ve **ilk kurulum** (kullanıcı yeni oluşturuldu) → firma yoksa: (1) `musteriler.csv` içe aktar → (2) Pëllumbi için `mizan.csv` açılış → (3) davet+cihaz oturumu → (4) `fatura-ornek.png` yükle ve onayla → (5) `fatura-ornek-2.jpg` (yeni fatura) ve `fatura-ornek-bulanik.jpg` (ilk faturanın bulanık kopyası → mükerrer engeli) yükle, **onaylama** (canlı OCR için) → (6) oturumu iptal et → (7) bir belge talebi. Her adım ayrı try/catch; hata uyarıya yazılır, kalan adımlar sürer; tamamen başarısızsa sunucu yine başlar (boş demo).
+| Hata | Önlem | Test |
+|---|---|---|
+| Her açılışta tekrar yüklenir / gerçek veri ezilir | Yalnız ilk kurulumda; firma varsa atlanır | idempotent testi |
+| Tohum cihaz oturumu açık kalır (gizli kimlik) | Yüklemeden sonra iptal | açık oturum = 0 testi |
+| Sistem saati 12.12.2026'dan önce | Fatura tarihi bugüne çekilir (gelecek tarih engeli) | elle |
+| Örnek dosya yok/bozuk | server.ts yakalar, uyarı, boş demo | hata fırlatma testi |
+| Tohum defteri dengesiz | Normal servisler (açılış Σborç=Σalacak, fiş dengesi) | mizan dengeli + reconcile testi |
+| Gerçek veri sanılır | Tüm veri sahte; başlıkta "DEMO — gerçek veri girmeyin" | görsel |
+
 ## 4. Sayısal kurallar
 - Para = **tamsayı cent** (`Number.isSafeInteger`), float yasak. Ayrıştırma: `auto` biçimde belirsizlik (`1,234`) **reddedilir**; kullanıcı `eu` (1.234,56) veya `us` (1,234.56) seçer. Negatif yalnız mizan **net** modunda.
 - KDV: oran tablosu (tarih aralıklı; **[DOĞRULA]**: 0/8/18 yer tutucu). Hesap: satır net × oran, **yarı-yukarı yuvarlama, satır düzeyinde** (kural ülke paketi sürümüyle değişebilir; K0'da uzmanla sabitlenir). **Faturada yazan KDV esastır**; fark toleransı = kalem sayısı cent.

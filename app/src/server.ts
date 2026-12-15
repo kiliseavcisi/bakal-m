@@ -16,6 +16,7 @@ import type { Table } from './import/table.ts';
 import { applyOpening, previewOpening } from './services/opening.ts';
 import { TesseractExtractor } from './ocr/tesseract.ts';
 import type { Extractor } from './ocr/index.ts';
+import { seedDemo } from './seed.ts';
 import { buildPresentationPackage, openInvoiceDocument, searchInvoices } from './services/archive.ts';
 import { extractDocument, listDocuments, readDocumentFile, rejectDocument, uploadDocument, MAX_UPLOAD_BYTES } from './services/documents.ts';
 import { approveInvoice, checkInvoice } from './services/invoices.ts';
@@ -378,6 +379,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     createUser(db, 'muhasebeci@demo.local', 'Demo Muhasebeci', pw);
     if (!process.env.DEMO_PASSWORD) console.log(`\n[ilk kurulum] Büro kullanıcısı: muhasebeci@demo.local  parola: ${pw}\n(Bu parola yalnız bir kez gösterilir.)\n`);
     else console.log('\n[ilk kurulum] Büro kullanıcısı: muhasebeci@demo.local (parola DEMO_PASSWORD ortam değişkeninden)\n');
+    if (process.env.DEMO_SEED === '1') {
+      const uid0 = (db.prepare('SELECT id FROM users ORDER BY id LIMIT 1').get() as { id: number }).id;
+      try {
+        const r = await seedDemo(db, dataDir, secret, uid0, join(here, '..', 'samples'));
+        console.log('[tohum veri]', JSON.stringify(r));
+      } catch (e) {
+        console.error('[tohum veri] başarısız (sunucu yine de başlar):', (e as Error).message); // güvenli taraf: boş demo
+      }
+    }
   }
   const app = createApp(db, { dataDir, secret });
   const port = Number(process.env.PORT ?? 3000);

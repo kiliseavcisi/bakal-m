@@ -13,7 +13,17 @@ DEMO_PASSWORD='bir-parola-12+' npm start      # http://127.0.0.1:3000
 - OCR için sistemde `tesseract` (eng, sqi, tur) ve PDF için `pdftoppm` gerekir; yoksa OCR "elle giriş"e düşer, geri kalan çalışır.
 - Örnek dosyalar: `samples/musteriler.csv`, `samples/mizan.csv`, `samples/fatura-ornek.png`, `samples/fatura-ornek-bulanik.jpg`
 
+## Sunum tohum verisi (`DEMO_SEED=1`)
+İlk kurulumda (boş veritabanı) otomatik yüklenir; sonraki açılışlarda dokunmaz. Tamamı sahte: 3 firma (`musteriler.csv`), **Restoran Pëllumbi** için açılış mizanı, 1 onaylı fatura (belgesiyle, arşivde görünür), 2 **bekleyen** belge (canlı OCR + mükerrer engeli gösterimi için), 1 açık belge talebi. Sıfırlamak için `DATA_DIR`'i silin. Yerelde: `DEMO_SEED=1 DEMO_PASSWORD=... npm start`.
+
 ## Sunuma hazır akış (5 dk)
+**Tohumla (firma otomatik: Restoran Pëllumbi):** Gelen belgeler'de 2 bekleyen belge var.
+1. **Dardania Market faturası** (ilk satır; `fatura-ornek-2.jpg`): İncele → **OCR çalıştır** → alanları belgeyle karşılaştır → KDV durumu "İndirilebilir" → Onayla.
+2. **Pëllumbi Food faturasının bulanık fotoğrafı:** İncele → OCR → Kontrol et → **"Mükerrer fatura" engeli** çıkar (aynı fatura zaten onaylı) → Reddet göster.
+3. Defter & raporlar: mizan dengeli, bütünlük kontrolü, KDV defteri (dönem 2026-12). 4. Arşiv (ibraz): belgeyi aç → ZIP.
+5. Telefon: Müşteriler → Davet kodu üret → `/m` → yeni fotoğraf yükle (`fatura-ornek.png` zaten yüklü olduğundan "daha önce yüklenmiş" mesajını gösterir; başka bir fotoğraf deneyin).
+
+**Sıfırdan (tohumsuz):**
 1. `/` giriş → Müşteriler → `musteriler.csv` yükle → önizle → içe aktar.
 2. "Davet kodu üret" → telefonda `/m` → kodu gir → `fatura-ornek.png` yükle.
 3. Gelen belgeler → İncele → **OCR çalıştır** → alanları kontrol et → KDV durumunu seç → Onayla.

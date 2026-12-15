@@ -9,6 +9,8 @@ services:
     envVars:
       - key: DEMO_PASSWORD
         sync: false
+      - key: DEMO_SEED
+        value: "1"     # ilk açılışta sunum verisi
       - key: DATA_DIR
         value: /data
     disk:
