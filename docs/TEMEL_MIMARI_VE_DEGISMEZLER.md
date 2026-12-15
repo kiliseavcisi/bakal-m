@@ -1,6 +1,6 @@
-# Temel Mimari, Değişmezler (Invariants) ve Hata Önleme Sistemi (v0.1, kod YOK)
+# Temel Mimari, Değişmezler (Invariants) ve Hata Önleme Sistemi (v0.2, kod YOK)
 
-Amaç: "hata payı sıfır" hedefini **süreç + mimari + otomatik denetimle** karşılamak. Gerçekçi not: sıfır hata iddia edilemez; **mümkün olan, hatanın (a) imkânsız kılınması, (b) yayılmadan yakalanması, (c) geri alınabilir olması, (d) asla sessiz kalmamasıdır.** Bu belge o dört katmanı tanımlar. Tüm kod bu belgeye uyar; sapma gerekiyorsa önce bu belge ve testler güncellenir.
+Amaç: "hata payı sıfır" hedefini **süreç + mimari + otomatik denetimle** karşılamak. Gerçekçi not: sıfır hata iddia edilemez; **mümkün olan, hatanın (a) imkânsız kılınması, (b) yayılmadan yakalanması, (c) geri alınabilir olması, (d) asla sessiz kalmamasıdır.** Bu belge o dört katmanı tanımlar. **Bağlayıcılık:** çelişki halinde bu belge diğerlerini geçersiz kılar (bkz. §20 karar indeksi). v0.2: bağımsız denetçi ajanın 25 bulgusu işlendi (§15–§20). Tüm kod bu belgeye uyar; sapma gerekiyorsa önce bu belge ve testler güncellenir.
 
 İlgili belgeler: ana plan, `TEKNOLOJI_VE_DOGRULUK.md`, `URUN_VE_SATIS.md`, `YASAL_SAKLAMA_VE_YILBASI_MVP.md`.
 
@@ -27,11 +27,11 @@ Amaç: "hata payı sıfır" hedefini **süreç + mimari + otomatik denetimle** k
 |---|---|---|---|
 | I1 | Her yevmiye fişinde Σborç = Σalacak (cent) | DB kısıt/tetikleyici + servis; fiş tek transaction | Property test + gece mutabakat işi |
 | I2 | Para tamsayı cent; float yasak | Tip sistemi, lint kuralı, DB `bigint`/`numeric` | Statik analiz + yuvarlama testleri |
-| I3 | Onaylı/işlenmiş kayıt değişmez; düzeltme ters kayıtla | DB: UPDATE/DELETE yetkisi yok, yalnız INSERT | Yetki testi, doğrudan SQL denemesi |
+| I3 | Finansal çekirdek (fiş, satır, denetim olayı) append-only; düzeltme ters kayıtla. İş akışı durumları ayrı **durum-olayı tablosundan türetilir** (yalnız INSERT) — bkz. §15 | DB: finansal tablolarda UPDATE/DELETE yetkisi yok | Yetki testi, doğrudan SQL denemesi |
 | I4 | Kilitli dönemde yeni kayıt yok | DB + servis kontrolü | Kilitli döneme yazma testi |
-| I5 | Fiş numarası kesintisiz, tekrarsız, firma+dönem başına | Atomik numaratör (kilit/sıra), boşluk dedektörü | 100 paralel yazma testi |
+| I5 | Fiş numarası kesintisiz, tekrarsız, firma+dönem başına; **yalnız KAYITLI aşamasında atanır** (taslakta yok) | Sayaç tablosu + satır kilidi (`FOR UPDATE`), DB sequence **kullanılmaz** (rollback boşluk bırakır) | 100 paralel yazma testi |
 | I6 | Her satır/belge tek bir firmaya aittir; çapraz firma erişimi imkânsız | Satır-düzeyi güvenlik (RLS) + her sorguda firma kimliği | Çapraz kiracı sızıntı testleri (otomatik, her PR) |
-| I7 | Mükerrer fatura engellenir: (firma, satıcı no, normalize fatura no, tarih, toplam) benzersiz | DB benzersiz indeks | 50 paralel yükleme testi |
+| I7 | **Sert engel:** (firma, satıcı, normalize fatura no) benzersiz, **kısmi indeks (iptal/mükerrer durumu hariç), NULL'lar eşit sayılır (`NULLS NOT DISTINCT` veya sentinel)**; **uyarı:** + tarih + toplam benzerliği | DB benzersiz indeks + servis | 50 paralel yükleme testi |
 | I8 | Orijinal belge değişmez; hash saklanır; silme yok (saklama süresi dolmadan) | Nesne deposu sürümleme/WORM, hash doğrulama işi | Hash tutarsızlık testi |
 | I9 | AI çıktısı yalnız "öneri" statüsündedir; deftere yalnız insan onayıyla geçer | Durum makinesi (yetkisiz geçiş yok) | Geçiş matrisi testi |
 | I10 | ATK'ya yalnız "onaylanmış beyan sürümü" gider; gönderilen sürüm değişmez | Beyan sürümleme + imza/hash | Gönderim sonrası değiştirme denemesi |
@@ -122,7 +122,7 @@ Her geçiş: yetki kontrolü + denetim olayı + (varsa) önkoşul doğrulaması.
 | 9 | Kapalı döneme/yanlış döneme kayıt | 3 | 3 | 2 | Dönem kilidi, tarih doğrulama | Düşük |
 | 10 | Fiş numarası boşluğu/tekrarı | 3 | 2 | 2 | Atomik numaratör + dedektör | Düşük |
 | 11 | Yetkisiz erişim/hesap ele geçirme | 5 | 2 | 3 | MFA, oturum yönetimi, denetim izi | Orta |
-| 12 | Davet kodu çalınır | 3 | 3 | 3 | Tek kullanım, süre, iptal, cihaz bağlama | Düşük |
+| 12 | Davet kodu/hesap ele geçirilir, sahte fatura yüklenir (KDV indirimi riski) | 4 | 3 | 3 | Tek kullanım, süre, iptal, cihaz bağlama | Düşük |
 | 13 | AI maliyet/limit patlaması | 3 | 3 | 2 | Tavan, kota panosu, kuyruk | Düşük |
 | 14 | Test verisi canlıya gider / canlı veri teste | 5 | 2 | 3 | Ortam ayrımı, etiket, ek onay | Düşük |
 | 15 | Yarım senkron/çakışma | 3 | 3 | 3 | Olay günlüğü + çakışma ekranı | Düşük |
@@ -151,3 +151,55 @@ Her geçiş: yetki kontrolü + denetim olayı + (varsa) önkoşul doğrulaması.
 ## 14. Karar kayıtları (ADR) ve açık maddeler
 Her önemli karar (dil, DB, sync yöntemi, OCR motoru, ATK kanalı) kısa bir kayıtla belgelenir: bağlam, seçenekler, karar, sonuçlar, geri dönüş maliyeti.
 Açık, kod öncesi **kapanması şart**: (1) yuvarlama/hesap kuralları mali müşavirle; (2) ATK kanalı/şema; (3) yasal saklama teyidi; (4) veri konumu ve işleme sözleşmesi; (5) hesap planı; (6) OCR motoru kıyası.
+
+## 15. Veri bütünlüğü ile veri koruma çatışması ve durum saklama (denetim #1, #2)
+- **Append-only kapsamı:** yalnız finansal çekirdek (fiş, satır, denetim olayı, gönderilmiş beyan sürümü). İş akışı durumları (belge, talep, davet) `durum_olayi` tablosuna **yalnız INSERT**; güncel durum o tablodan türetilir.
+- **Kişisel veri ayrımı (crypto-shredding):** defter/denetim kaydı **kişisel veri içermez**, yalnız takma referans tutar. Kişi adı, bordro, iletişim ve belge görüntüsündeki kişisel alanlar ayrı depoda, **kayıt/firma başına anahtarla şifreli**. Silme talebi = ilgili anahtarın imhası; hash zinciri bozulmaz. Saklama yükümlülüğü ile silme hakkı çakışırsa **hukuki karar kaydı zorunlu**.
+- **Hash zinciri firma başına** kurulur (paralel yazmada genel darboğaz yok).
+- **Yönetici/migration erişimi:** çift onay, işlem kaydı, zincir doğrulaması her migration sonrası; yedekten geri yükleme zincir testinden geçer.
+- Yeni değişmez **I16:** denetim ve finansal kayıtlar kişisel veri içermez; kişisel veri yalnız şifreli ayrı depoda.
+
+## 16. Dönem, düzeltme ve özel durum kuralları (denetim #3, #5, #16, #17, #19, #22)
+**Dönem ve düzeltme**
+1. **Beyan dönemi ≠ kayıt dönemi.** Fatura tarihi vergi noktasını belirler; geç gelen fatura için hangi dönemde indirileceği kural + onaylı uzman kararıyla (K0), aşağıdaki altın vakalarla.
+2. Gönderilmiş/kilitli dönem düzeltmesi **yalnız düzeltme beyanıyla**; ters kayıt "düzeltme dönemine" yazılır.
+3. Dönem yeniden açma: yetkili + ikinci onay + denetim olayı; **etkilenen türev raporlar (KDV defteri, mizan, beyan) otomatik yeniden üretilir ve fark raporu çıkar**; fiş numaraları değişmez (yalnız yeni fişler eklenir).
+4. KDV indirim hakkı zaman sınırı olabilir **[DOĞRULA]**.
+5. Altın vakalar: geç fatura, iade/kredi notu, düzeltme beyanı, dönem yeniden açma, yıl sonu geçişi.
+**Takvim tarihi ve zaman damgası ayrı:** fatura/işlem/dönem tarihleri `date` (saat dilimsiz); zaman damgası yalnız olay için (UTC). Dönem ataması yalnız takvim tarihinden. Yıl sınırı ve DST test seti. Resmî tatil tablosu sürümlü.
+**KDV tedavisi kalem düzeyinde:** her kalemde `kdv_tedavisi` (indirilebilir %, neden kodu, beyan satırı kodu). Kapsanacaklar: kısmi/oransal indirim, kısıtlı giderler (ağırlama/araç vb. **[DOĞRULA]**), yurt dışı alımda ters yük/ithalat, KDV'siz mükelleften alış, karışık oranlı fatura, fişle indirilemeyen KDV. Belirsiz → "indirilemez + sor". Her kod için uzman altın vakası.
+**Satıcı rakamı esastır:** indirilen KDV = faturada yazan tutar; biz hesaplamıyoruz, **doğruluyoruz** (tolerans ±N cent, aşarsa uyarı). Satır/toplam yuvarlama kuralı K0'da kararlaştırılıp ülke paketine yazılır.
+**Belge–fatura ilişkisi:** `Belge ↔ Fatura` çoktan çoğa (bir foto çok fatura, bir fatura çok sayfa); `Fatura.ilişkili_fatura_id` (iade/kredi notu/avans/nihai). Ödeme/tahsilat eşleme modeli (kısmi, çoklu, cari kapama) **K6'dan önce** tasarlanır.
+**Yabancı para:** K0 kararı: kapsam **dışı** (varsayılan) → yabancı para faturası `ELLE_INCELEME` etiketli, otomatik kayıt yok; kapsam içi olursa kur tablosu sürümü + tarih kuralı + kur farkı muhasebesi.
+
+## 17. ATK kanal durum makineleri (denetim #4, #10)
+**Kanal-1 (dosya üret, kullanıcı yükler — başlangıç):** `DOSYA_URETILDI → MUHASEBECI_YUKLEDI → {ALINDI_BELGESI_YUKLENDI | RED_GIRILDI}`. **Alındı belgesi yüklenmeden dönem "gönderildi" sayılmaz ve kilitlenmez.** Gönderim sonucunu ürün göremez; I11 bu kanalda **yalnız bizim tarafımızdan** sağlanır (aynı sürüm ikinci dosya olarak "yeniden üretildi" işaretlenir, çift yükleme uyarısı).
+**Kanal-2 (doğrudan, §8 protokolü):** yalnız ATK'dan **yazılı** idempotency/durum sorgusu desteği doğrulanırsa; K0 çıkış kapısı: "ATK yazılı yanıtı".
+**İdempotency anahtarı** = (firma, beyan, sürüm, deneme no); RED/geçici hata sonrası yeniden deneme yeni deneme no ile, içerik değişmeden. EDI kimlik bilgisini büro adına saklamak mükellef yetkilendirmesi gerektirir **[DOĞRULA: hukuk]**.
+**Dış çağrı tutarlılığı:** DB ile nesne deposu tek transaction değil → yükleme önce depo sonra DB (yetim nesne temizleyici + gece depo↔DB mutabakat işi); OCR sonucu `(belge_id, motor_sürümü)` benzersiz (çift çıkarım/ücret engeli); istemci UUID'si firma kapsamında benzersiz.
+
+## 18. Kimlik, çok kiracılık, çevrimdışı (denetim #8, #11, #12, #23, #24)
+**Müşteri kullanıcısı ≠ firma:** firma başına çok kullanıcı (sahip, çalışan); her kullanıcıya ayrı davet; kod telefon/OTP veya bağlantı+kısa kod ile eşlenir; **yeni cihaz bağlama muhasebeci onayı ister**; uzaktan oturum iptali + cihazdaki yerel kuyruğun silinmesi.
+**Maker-checker:** girer ≠ onaylar; stajyerin onay yetkisi yok/sınırlı; belirli tutar üstü ve **beyan öncesi ikinci onay**; toplu onayda tutar+adet tavanı ve zorunlu rastgele örnek.
+**RLS ayrıntıları:** anahtar = büro + firma (iki katman, rol×firma); kiracı bağlamı **transaction-yerel** (`SET LOCAL`), bağlantı havuzunda sızıntı testi; işçi/kuyruk/OCR rolleri **RLS'ye tabi**, BYPASSRLS yok; satıcı/cari ana verisi **kiracıya özel**, paylaşımlı model kullanılmaz; nesne deposunda kısa ömürlü, firma kapsamlı imzalı URL; tek kiracı yedek geri yükleme tatbikatı.
+**Çevrimdışı sınırı:** çevrimdışı yazma yalnız **belge yükleme (taslak, append)**. Fiş numarası, dönem kilidi, onay ve hesap **yalnız çevrimiçi sunucuda**. Masaüstü yerel DB yalnız **okuma önbelleği** (çakışma ekranı azalır).
+**Yükleme sanitasyonu:** içerik tipi doğrulama, boyut/sayfa sınırı, zararlı yazılım taraması, EXIF/GPS ayrı hassas sınıfta (orijinal korunur, EXIF erişimi kısıtlı), yükleme hız sınırı; zararlı PDF prompt-enjeksiyon testine dahil.
+
+## 19. Doğrulama sınırları ve yasal çerçeve (denetim #6, #13, #14, #18, #20, #25)
+**Kanıtlanamayanlar ve telafisi**
+| Test edemediğimiz | Telafi |
+|---|---|
+| Gerçek ATK davranışı (sahte sunucu bizim varsayımımız) | İlk gerçek gönderimler gözetimli; ATK yazılı yanıtı; yavaş açılış |
+| Mevzuat doğruluğu tek uzmana bağlı | **İki bağımsız uzman** onayı (KDV ve yuvarlama için asgari) |
+| OCR gerçek dağılımı | Alfa'da tüm alanlar insan onayı; hedefler "ölçüm", garanti değil |
+| İnsan körlüğü | Zorunlu örneklem denetimi, ikinci onay |
+| Gölge mod ↔ canlı veri | Canlı veri yalnız aynı kiracı/yetki sınırında, test ortamına kopyalanmaz, çıktı kiracı içinde kalır |
+**OCR istatistiği:** hedefler **kilitli test kümesi** (ayardan ayrı) üzerinde güven aralığıyla raporlanır; "≤%0,5 yanlış-yüksek-güven" için hatasız ≈600 yüksek-güven alan gerekir (≈3/n kuralı); belge türü başına ayrı hedef; kanıt gelene kadar kritik alanlar daima insan onaylı.
+**Alt işleyen/yasal:** bulut OCR/LLM sağlayıcısı = alt işleyen kaydı, sözleşmede **saklamama/eğitimde kullanmama**, veri konumu kilidi; gerçek veri yalnız **imzalı veri işleme sözleşmesi + pilot büronun yazılı izni** ile; bordro ayrı veri sınıfı ve erişim politikası. Mevzuat dayanakları tek **mevzuat dayanak listesi**nde (madde, tarih, doğrulama durumu). Terim: "mali müşavir" = **Kosova'da lisanslı muhasebe uzmanı/sertifikalı muhasebeci** (rol ve lisans gereği **[DOĞRULA]**).
+**RPO/RTO iki kademeli:** pilot hedefi RPO ≤1 saat / RTO ≤1 gün; üretim hedefi RPO ≤15 dk / RTO ≤4 saat. DB + nesne deposu **birlikte** geri yükleme tatbikatı alfa çıkış kapısı. Her ayın 15–20'si arası **değişiklik dondurma** penceresi (beyan haftası).
+
+## 20. Alfa asgari değişmezleri ve karar indeksi (denetim #6, #7, #15)
+**Alfa'da zorunlu değişmezler:** I6 (kiracı izolasyonu), I7 (sert engel), I8 (belge değişmezliği), I9 (AI=öneri), I12 (denetim izi), I14 (sır yok), I16 (kişisel veri ayrımı), + yükleme sanitasyonu (§18). Defter/beyan yok → I1, I4, I5, I10, I11 sonraki katta, **ama şema bunlara hazır tasarlanır**.
+**Alfa şartları:** gerçek veri yalnız imzalı sözleşme + yazılı izinle; pilot başlangıcı yıl sınırında tarih/dönem testleri yeşil olduktan sonra; paralel çalışma.
+**Yol A (kama) etkisi:** onaylı fatura dış programa aktarılırsa **çift doğruluk kaynağı** riski → aktarım partisi (batch id) + içerik hash'i + idempotent yeniden aktarım + dış programda değişiklik bildirimi akışı; Yol A'da KDV defteri/beyan kaynağı **açıkça tek sistem** (kama için: bizim onaylı verimiz, fark raporlu) — **kullanıcı kararı bekliyor**.
+**Karar indeksi (bağlayıcı):** (D1) çelişki halinde bu belge geçerli; (D2) teknoloji: TypeScript ana, OCR/AI servisi ayrı Python (çelişki değil, sınırlı istisna); önceki "Flutter/KMP" ifadeleri **geçersiz**; (D3) faz sırası: bu belgenin K0–K9'u bağlayıcı, Yol A/B kararı onaylanana kadar K sırası dondurulmaz; (D4) mobil=sadece yükle/al, hesap yok.
