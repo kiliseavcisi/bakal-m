@@ -3,7 +3,22 @@
 **Dil/teknoloji:** TypeScript (strict) · Node.js 22 (derleme yok, `.ts` doğrudan çalışır) · SQLite (`node:sqlite`) · Tesseract OCR (yerel) · saf HTML/CSS/JS arayüz (çerçeve yok). Testler: `node --test` (62 test).
 **Konum:** bu klasör (`app/`). Belgeler: `../docs/`.
 
-## Yerelde çalıştırma
+## En kısa yol (Windows / macOS / Linux)
+```
+git clone https://github.com/kiliseavcisi/bakal-m
+cd bakal-m
+git checkout claude/hopeful-maxwell-cut78t
+cd app
+npm install
+npm run demo
+```
+Tarayıcıda `http://127.0.0.1:3000/` — giriş `muhasebeci@demo.local`, parola ekranda yazar (varsayılan `demo-parola-2026`). Sunum verisi otomatik yüklenir.
+- **Gereken tek şey Node.js 22.18+** (https://nodejs.org). OCR için Tesseract ayrıca gerekir; **yoksa program yine çalışır**, OCR "elle giriş"e düşer.
+- **Windows'ta OCR:** `winget install UB-Mannheim.TesseractOCR` (kurulum sırasında Albanian ve Turkish dillerini işaretleyin), PDF için poppler isteğe bağlı. Terminali yeniden açın (PATH).
+- Depo özelse `git clone` GitHub girişi ister.
+- Hata alırsanız tam hata metnini paylaşın.
+
+## Yerelde çalıştırma (ayrıntı)
 Tek komutla kurulum ve doğrulama: `bash kur.sh` (Node sürümü, Tesseract eng/sqi/tur, pdftoppm, npm bağımlılıkları, testler).
 
 ```
