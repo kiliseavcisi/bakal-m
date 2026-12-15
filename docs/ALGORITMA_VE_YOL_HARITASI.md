@@ -1,10 +1,10 @@
-# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.3, kod YOK)
+# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.4, kod YOK)
 
 Hedef ülke: **Kosova** (idare: ATK/TAK — Kosova Vergi İdaresi). Para birimi: EUR.
 Kapsam: Mobil (foto→OCR→fatura kaydı) + Masaüstü (tam muhasebe) + ATK'ya aktarım.
 İlke: **Şüphede dur, yazma, kullanıcıya sor.** Hiçbir otomatik adım sessizce yanlış veri üretmez; beyan onaysız gönderilmez.
 
-> v0.3: ürün modeli netleşti (§0A), satış tarafı + yapay zekâ katmanı + yeni sorunlar eklendi (§3F, §3G, §4.12–4.14). v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
+> v0.4: teknoloji seçimi, foto doğruluğu ve mükerrer algoritması ayrı belgede: `TEKNOLOJI_VE_DOGRULUK.md` (F0 kıyas testleri oraya bağlı). v0.3: ürün modeli netleşti (§0A), satış tarafı + yapay zekâ katmanı + yeni sorunlar eklendi (§3F, §3G, §4.12–4.14). v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
 > **[DOĞRULA]** etiketi = kaynaklarda çelişki var veya bulunamadı; kod yazılmadan önce ATK/mali müşavirden teyit şart.
 
 ## 0. Kosova'ya özgü olgular (araştırma, 15.12.2026)
@@ -228,7 +228,7 @@ Birim + property (para) + sözleşme (ATK/EDI) + uçtan uca (foto→kayıt→bey
 ## 6. Yol haritası
 | Faz | İçerik | Çıkış ölçütü |
 |---|---|---|
-| **F0 (4 hf)** Keşif | 3–5 muhasebe bürosu + 5 restoranla görüşme (mevcut süreç, hangi program, hangi POS); ATK/EDI görüşmesi; alış/satış defteri formatı; MF 01/2026; K1–K7; 50–200 gerçek fatura; **[DOĞRULA] kapatma** | Süreç haritası + onaylı kararlar + veri seti |
+| **F0 (4–5 hf)** Keşif | **Kıyas testleri (OCR bake-off, mobil tarayıcı, masaüstü+senkron, ortak çekirdek denemesi, QR/fiskal fiş örnekleri; bkz. TEKNOLOJI_VE_DOGRULUK.md)**; 3–5 muhasebe bürosu + 5 restoranla görüşme (mevcut süreç, hangi program, hangi POS); ATK/EDI görüşmesi; alış/satış defteri formatı; MF 01/2026; K1–K7; 50–200 gerçek fatura; **[DOĞRULA] kapatma** | Süreç haritası + onaylı kararlar + veri seti |
 | **F1 (6–8 hf)** Yakalama | Mobil: davet kodu, foto, kalite, kuyruk, durum takibi. Sunucu: OCR (sq/sr/en), doğrulama. Masaüstü: **inceleme kutusu** | Kritik alan doğruluğu hedefi (≈%95), uçtan uca foto→inceleme |
 | **F2 (8–10 hf)** Çekirdek muhasebe | Çok müşterili büro paneli, senkron, cari, fişler, alış faturası, KDV defterleri, mizan | Borç=alacak %100, kiracı izolasyon testleri |
 | **F3 (6–8 hf)** Satış ve banka | POS içe alma (öncelikli 1–2 POS), banka ekstresi, mutabakat, faturasız ödeme listesi | Pilot restoranda satış/KDV mutabakatı |
