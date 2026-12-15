@@ -402,9 +402,12 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
             return s
         if (c.high >= seviye + risk) if up else (c.low <= seviye - risk):
             s.stage = GERI_TEST_YOK
+            s.extra["iptal_neden"] = "kacti"   # dolmadan fiyat 1R kaçtı
             return s
     if len(m) > j + test_mum:
         s.stage = GERI_TEST_YOK
+        s.extra["iptal_neden"] = "sure"        # test_mum içinde limite gelmedi
+        s.extra["test_mum"] = test_mum
     return s
 
 
@@ -433,9 +436,12 @@ def _geri_test(s: Setup, m: Sequence[Candle], p: Params, j: int, seviye: float, 
             return s
         if (c.high >= seviye + risk) if up else (c.low <= seviye - risk):
             s.stage = GERI_TEST_YOK
+            s.extra["iptal_neden"] = "kacti"   # dolmadan fiyat 1R kaçtı
             return s
     if len(m) > j + test_mum:
         s.stage = GERI_TEST_YOK
+        s.extra["iptal_neden"] = "sure"        # test_mum içinde limite gelmedi
+        s.extra["test_mum"] = test_mum
     return s
 
 

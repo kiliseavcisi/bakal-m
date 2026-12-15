@@ -35,7 +35,7 @@ from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
 from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
-from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
+from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
                       new_setup, risk_pct)
@@ -668,9 +668,21 @@ IPTAL_NEDEN = {
 }
 
 
+def iptal_nedeni(s: Setup) -> str:
+    """İptal nedenini somut yaz: süre mi doldu, fiyat mı kaçtı (eski kayıtlarda neden yoksa genel cümle)."""
+    n = (s.extra or {}).get("iptal_neden")
+    if s.stage == GERI_TEST_YOK and n == "kacti":
+        return ("fiyat limite gelmeden lehimize 1R gitti (geç girip kötü fiyattan almamak için emir silinir)"
+                + (f" · limit {px(s.H)}$" if s.H else ""))
+    if s.stage == GERI_TEST_YOK and n == "sure":
+        return (f"limit fiyatı {s.extra.get('test_mum', 24)} mum içinde gelmedi (süre doldu)"
+                + (f" · limit {px(s.H)}$" if s.H else ""))
+    return IPTAL_NEDEN.get(s.stage, s.stage)
+
+
 def msg_cancel(rec: dict, s: Setup) -> str:
     return (f"❎ <b>#{rec['symbol']}.P {'long' if s.up else 'short'} limit emri SİL</b>\n"
-            f"Dolmadı: {IPTAL_NEDEN.get(s.stage, s.stage)}. ({label(rec)})")
+            f"Dolmadı: {iptal_nedeni(s)}. ({label(rec)})")
 
 
 def msg_choch(rec: dict, s: Setup, cfg: Cfg) -> str:

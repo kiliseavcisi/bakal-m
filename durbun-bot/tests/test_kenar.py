@@ -52,3 +52,15 @@ def test_ic_kirilim_kutu_icinde():
     s = cakisma_entry(short_kurulum(), m, Params(), giris="ic")
     assert s.stage == GERI_TEST_BEKLENIYOR and s.extra["tetik"] == 8 * M
     assert s.H == 100.3 and abs(s.stop - 101.5 * 1.001) < 1e-9
+
+
+def test_iptal_nedeni_kacti_ve_sure_ayri():
+    import canli_test as C
+    from strategy import GERI_TEST_YOK, Setup
+    s = Setup.__new__(Setup)
+    s.stage, s.H, s.extra = GERI_TEST_YOK, 0.0421, {"iptal_neden": "kacti"}
+    assert "1R" in C.iptal_nedeni(s) and "0.0421" in C.iptal_nedeni(s)
+    s.extra = {"iptal_neden": "sure", "test_mum": 24}
+    assert "24 mum" in C.iptal_nedeni(s)
+    s.extra = {}
+    assert C.iptal_nedeni(s) == C.IPTAL_NEDEN[GERI_TEST_YOK]
