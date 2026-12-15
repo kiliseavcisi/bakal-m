@@ -1,0 +1,63 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET } = require('../src/lib.cjs');
+
+test('parola: uzunluk, alfabe, benzersizlik; kısa parola reddedilir', () => {
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    const p = genPassword();
+    assert.equal(p.length, 14);
+    assert.ok([...p].every((c) => PASSWORD_ALPHABET.includes(c)));
+    seen.add(p);
+  }
+  assert.equal(seen.size, 200);
+  assert.throws(() => genPassword(8), /12/);
+});
+
+test('boş port: geçerli ve kullanılabilir', async () => {
+  const p = await freePort();
+  assert.ok(Number.isInteger(p) && p > 1023 && p < 65536);
+});
+
+test('sağlık yoklaması: gecikmeli hazır olunca true', async () => {
+  let n = 0;
+  const fetchFn = async () => {
+    n++;
+    if (n < 4) throw new Error('ECONNREFUSED');
+    return { ok: true, json: async () => ({ ok: true, app: 'muhasebe' }) };
+  };
+  assert.equal(await waitForHealth('http://x', { fetchFn, sleepFn: async () => {}, timeoutMs: 5000 }), true);
+  assert.equal(n, 4);
+});
+
+test('sağlık yoklaması: süre dolar → false; yanlış uygulama yanıtı → false; süreç öldüyse hemen false', async () => {
+  const never = async () => { throw new Error('x'); };
+  assert.equal(await waitForHealth('http://x', { fetchFn: never, sleepFn: async () => {}, timeoutMs: 1000, intervalMs: 250 }), false);
+  const other = async () => ({ ok: true, json: async () => ({ ok: true, app: 'baska' }) });
+  assert.equal(await waitForHealth('http://x', { fetchFn: other, sleepFn: async () => {}, timeoutMs: 500 }), false);
+  let calls = 0;
+  const f = async () => { calls++; throw new Error('x'); };
+  assert.equal(await waitForHealth('http://x', { fetchFn: f, sleepFn: async () => {}, isAlive: () => false }), false);
+  assert.equal(calls, 0);
+});
+
+test('LAN adresleri: yalnız özel ağ IPv4, loopback/IPv6/genel hariç', () => {
+  const r = lanAddresses({
+    lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }],
+    eth0: [{ family: 'IPv4', address: '192.168.1.20', internal: false }, { family: 'IPv6', address: 'fe80::1', internal: false }],
+    wifi: [{ family: 4, address: '10.0.0.7', internal: false }, { family: 'IPv4', address: '172.20.1.2', internal: false }, { family: 'IPv4', address: '172.32.0.1', internal: false }],
+    pub: [{ family: 'IPv4', address: '8.8.8.8', internal: false }],
+  });
+  assert.deepEqual(r.map((x) => x.address), ['192.168.1.20', '10.0.0.7', '172.20.1.2']);
+  assert.deepEqual(lanAddresses(undefined), []);
+});
+
+test('gezinme güvenliği: aynı kök ve harici bağlantı kuralları', () => {
+  assert.equal(isSameOrigin('http://127.0.0.1:3000/x', 'http://127.0.0.1:3000'), true);
+  assert.equal(isSameOrigin('http://127.0.0.1:3001/', 'http://127.0.0.1:3000'), false);
+  assert.equal(isSameOrigin('http://evil.example/', 'http://127.0.0.1:3000'), false);
+  assert.equal(isSameOrigin('not a url', 'http://127.0.0.1:3000'), false);
+  assert.equal(isSafeExternal('https://example.com'), true);
+  for (const bad of ['file:///etc/passwd', 'javascript:alert(1)', 'smb://x', 'data:text/html,x', '']) assert.equal(isSafeExternal(bad), false);
+});
