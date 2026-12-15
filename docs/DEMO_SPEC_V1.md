@@ -67,6 +67,24 @@ Açık tema (gün boyu masa başı kullanım), lacivert başlık + yeşil vurgu,
 | Etiketsiz alan | autoLabels + aria-label | otomatik kontrol (etiketsiz alan 0) |
 | Geniş tablo taşar | `.tablewrap` kaydırma | görsel kontrol |
 
+## 3E. Belge arşivi ve ibraz (V1.4)
+**Amaç:** Onaylanan her faturanın orijinal belgesi değişmez saklanır; vergi idaresi/müşteri/denetçi istediğinde faturalar aranıp **orijinal dosya** ve **ibraz paketi** olarak sunulur.
+**L. Arşiv araması:** girdi (firma, tarih aralığı, serbest metin [satıcı/no/NUI], tutar aralığı, sayfa) → onaylı faturalar + belge bilgisi (var/yok, tür, SHA-256) → liste. Başarısızlık: geçersiz tarih/aralık → 400; sonuç yok → boş liste (hata değil). Sınır: ≤200 satır/sayfa.
+**M. Fatura belgesini açma:** (firma, fatura) → belge kaydı → dosya okunur → **SHA-256 yeniden hesaplanıp kayıtla karşılaştırılır** → gönderilir + denetim kaydı `DOCUMENT_VIEWED` (kim, ne zaman). Belge yoksa (elle girilmiş) 404 "belge eklenmemiş"; hash uyuşmazsa 500 `INTEGRITY` (bozuk dosya asla ibraz edilmez, alarm).
+**N. İbraz paketi (ZIP):** (firma, dönem/tarih aralığı) → her fatura için orijinal dosya okunur+hash doğrulanır → `belgeler/<tarih>_<satıcı>_<no>_<belgeId>.<uzantı>` + `index.csv` (fatura, tutar, KDV, belge no, SHA-256, durum) + `MANIFEST.sha256` + varsa `EKSIK.txt` → ZIP (sıkıştırmasız, bağımlılıksız yazıcı, CRC32) → denetim kaydı `PACKAGE_EXPORTED` (sayılar, aralık). Başarısızlık: bir belge yok/bozuk → pakete **konmaz**, `index.csv` ve `EKSIK.txt`'de açıkça "EKSİK/BOZUK" yazar, yanıt başlığı `X-Package-Complete: false`; sessizce eksik paket verilmez. Hiç fatura yoksa 404.
+**Saklama:** belge ve fatura kayıtları silinemez (tetikleyici); saklama süresi doğrulanana kadar silme politikası yok (Ç4).
+| Hata | Önlem | Test |
+|---|---|---|
+| Başka firmanın faturası/belgesi görülür | Her sorguda `company_id` | tenant testi |
+| Bozuk/değiştirilmiş dosya ibraz edilir | Okumada hash doğrulama; pakette dışlama + EKSIK raporu | dosyayı bozma testi |
+| Dosya diskten kaybolmuş | 404/EKSİK işareti, paket eksik bayrağı | dosya silme testi |
+| Elle girilmiş (belgesiz) fatura | "belge yok" açıkça; pakette satır var, dosya yok | belgesiz fatura testi |
+| Dosya adında zararlı karakter / yol geçişi | Ad ASCII'ye indirgenir, yol bileşeni yok; zip-slip imkânsız | zararlı ünvan testi |
+| CSV formül enjeksiyonu (`=cmd`) | `csvCell` | index.csv testi |
+| Büyük paket belleği şişirir | Üst sınır (≤500 fatura, ≤200 MB), aşarsa 413 "aralığı daralt" | sınır testi |
+| Görüntüleme/ihraç izsiz kalır | Denetim zincirine yazılır | denetim testi |
+| Geçersiz ZIP | CRC32 + merkezi dizin; testte `unzip -t`/okuyucu ile doğrulama | zip doğrulama testi |
+
 ## 4. Sayısal kurallar
 - Para = **tamsayı cent** (`Number.isSafeInteger`), float yasak. Ayrıştırma: `auto` biçimde belirsizlik (`1,234`) **reddedilir**; kullanıcı `eu` (1.234,56) veya `us` (1,234.56) seçer. Negatif yalnız mizan **net** modunda.
 - KDV: oran tablosu (tarih aralıklı; **[DOĞRULA]**: 0/8/18 yer tutucu). Hesap: satır net × oran, **yarı-yukarı yuvarlama, satır düzeyinde** (kural ülke paketi sürümüyle değişebilir; K0'da uzmanla sabitlenir). **Faturada yazan KDV esastır**; fark toleransı = kalem sayısı cent.

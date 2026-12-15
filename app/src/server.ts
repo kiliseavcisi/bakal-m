@@ -16,6 +16,7 @@ import type { Table } from './import/table.ts';
 import { applyOpening, previewOpening } from './services/opening.ts';
 import { TesseractExtractor } from './ocr/tesseract.ts';
 import type { Extractor } from './ocr/index.ts';
+import { buildPresentationPackage, openInvoiceDocument, searchInvoices } from './services/archive.ts';
 import { extractDocument, listDocuments, readDocumentFile, rejectDocument, uploadDocument, MAX_UPLOAD_BYTES } from './services/documents.ts';
 import { approveInvoice, checkInvoice } from './services/invoices.ts';
 import type { InvoiceInput } from './services/invoices.ts';
@@ -266,6 +267,28 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('GET', '/api/companies/:id/reports/vat-book', 'user', ({ res, params, url }) => send(res, 200, vatPurchaseBook(db, pathId(params[0]), periodParam(url))));
   add('GET', '/api/companies/:id/reports/vat-book.csv', 'user', ({ res, params, url }) =>
     sendBuffer(res, 200, vatBookCsv(db, pathId(params[0]), periodParam(url)), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="kdv-alis-defteri.csv"' }));
+  // ---- Arşiv / ibraz ----
+  const optCents = (v: string | null, label: string): number | undefined => {
+    if (v === null || v.trim() === '') return undefined;
+    const r = parseMoney(v, 'eu');
+    if (!r.ok) throw new AppError(400, 'BAD_AMOUNT', `${label}: geçersiz tutar`);
+    return r.cents;
+  };
+  add('GET', '/api/companies/:id/archive', 'user', ({ res, params, url }) => {
+    const g = (k: string): string | undefined => url.searchParams.get(k) ?? undefined;
+    send(res, 200, searchInvoices(db, pathId(params[0]), {
+      from: g('from'), to: g('to'), q: g('q'), minCents: optCents(url.searchParams.get('min'), 'En az'), maxCents: optCents(url.searchParams.get('max'), 'En çok'),
+      limit: url.searchParams.has('limit') ? Number(g('limit')) : undefined, offset: url.searchParams.has('offset') ? Number(g('offset')) : undefined,
+    }));
+  });
+  add('GET', '/api/companies/:id/invoices/:id2/document', 'user', ({ res, actor, params }) => {
+    const f = openInvoiceDocument(db, cfg.dataDir, uid(actor), pathId(params[0]), pathId(params[1]));
+    sendBuffer(res, 200, f.data, { 'Content-Type': f.mime, 'Content-Disposition': 'inline; filename="fatura-belgesi"', 'Content-Security-Policy': "sandbox; default-src 'none'" });
+  });
+  add('GET', '/api/companies/:id/archive/package', 'user', ({ res, actor, params, url }) => {
+    const r = buildPresentationPackage(db, cfg.dataDir, uid(actor), pathId(params[0]), { from: url.searchParams.get('from') ?? undefined, to: url.searchParams.get('to') ?? undefined });
+    sendBuffer(res, 200, r.zip, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="ibraz-paketi.zip"', 'X-Package-Complete': String(r.complete), 'X-Package-Problems': String(r.problems.length), 'Access-Control-Expose-Headers': 'X-Package-Complete, X-Package-Problems' });
+  });
   add('GET', '/api/companies/:id/integrity', 'user', ({ res, params }) => {
     const id = pathId(params[0]);
     send(res, 200, { ledger: reconcileLedger(db, id), audit: verifyAuditChain(db, id) });

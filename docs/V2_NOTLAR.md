@@ -49,6 +49,11 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 - [O] Belge türü sınıflandırma, kalite eşiği, çok sayfalı/çoklu fatura, para birimi alanı, elle makbuz akışı ve anomali uyarıları, kalıcı OCR kuyruğu ("OCR bekliyor"), kota/429 testi, eşzamanlı düzenleme sürüm no, idempotency anahtarı, dönem kapanış raporu/20'si uyarısı, gün ışığı saati testleri.
 - [K] Backtest (alan doğruluğu, KDV farkı, "emin ama yanlış"), K0 görüşme formu, anonim veri şablonu, hukuk kontrol listesi.
 
+## 7C. Arşiv / ibraz (V1.4 yapıldı: arama, hash doğrulamalı belge açma, ZIP ibraz paketi, denetim kaydı)
+- [K] Şifreli depo + saklama süresi doğrulanınca politika motoru; yasal bekletme (legal hold); yedekten geri yükleme sonrası hash taraması.
+- [O] ZIP64 (>4 GB), imzalı paket (paket hash'inin zaman damgalı/dijital imzası), PDF'e arama damgası, müşteri/denetçi için süreli salt-okunur paylaşım bağlantısı, belge sürümleri (yeniden çekilen fotoğraf), toplu hash tarama işi (gece), ibraz erişim izinleri (rol bazlı).
+- [O] Birden çok belgeli fatura (ek sayfalar), elle girilmiş faturaya sonradan belge ekleme (ek belge olayı), arşiv aramasında tam metin (OCR metni) ve sayfalama arayüzü.
+
 ## 8. Açık sorular (kullanıcıdan)
 1. Pilot muhasebecinin program adı + örnek dışa aktarım.
 2. Gerçek fatura örnekleri (kişisel veri silinmiş).

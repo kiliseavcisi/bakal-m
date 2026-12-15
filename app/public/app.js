@@ -48,12 +48,12 @@ function render() {
   clear(root);
   const sel = h('select', { onchange: (e) => { state.companyId = Number(e.target.value); render(); } },
     state.companies.length ? state.companies.map((c) => h('option', { value: c.id, selected: c.id === state.companyId }, c.name)) : h('option', {}, '(firma yok)'));
-  const tabs = [['musteri', 'Müşteriler'], ['belge', 'Gelen belgeler'], ['defter', 'Defter & raporlar'], ['talep', 'Talepler']];
+  const tabs = [['musteri', 'Müşteriler'], ['belge', 'Gelen belgeler'], ['defter', 'Defter & raporlar'], ['arsiv', 'Arşiv (ibraz)'], ['talep', 'Talepler']];
   root.append(
     h('div', { class: 'row', style: 'margin-bottom:10px' }, h('div', {}, h('label', {}, 'Aktif firma (tüm işlemler bu firmaya yapılır)'), sel)),
     h('nav', { class: 'tabs', 'aria-label': 'Bölümler' }, tabs.map(([k, t]) => h('button', { class: state.tab === k ? 'on' : '', 'aria-current': state.tab === k ? 'page' : false, onclick: () => { state.tab = k; render(); } }, t))));
   const body = h('div'); root.append(body);
-  const views = { musteri: customersView, belge: docsView, defter: ledgerView, talep: requestsView };
+  const views = { musteri: customersView, belge: docsView, defter: ledgerView, arsiv: archiveView, talep: requestsView };
   views[state.tab](body).catch((e) => body.append(errBox(e)));
 }
 
@@ -188,6 +188,49 @@ async function reviewDoc(c, d, detail) {
       h('label', {}, ack, ' Numarasız / benzer fatura: olası mükerrer olduğunu biliyorum, farklı bir fatura'),
       h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'sec', onclick: check }, 'Kontrol et'), h('button', { onclick: approve }, 'Onayla ve deftere işle')), out,
       h('h3', {}, 'Reddet / yeniden iste'), h('div', { class: 'row' }, reason, h('button', { class: 'sec', onclick: rej(true) }, 'Yeniden çekilsin'), h('button', { class: 'danger', onclick: rej(false) }, 'Reddet'))))));
+}
+
+// ---------- Arşiv / ibraz ----------
+async function archiveView(body) {
+  const c = company(); if (!c) return body.append(msg('warn', 'Firma seçin'));
+  const today = new Date().toISOString().slice(0, 10);
+  const from = h('input', { type: 'date', value: today.slice(0, 4) + '-01-01' }); const to = h('input', { type: 'date', value: today });
+  const q = h('input', { placeholder: 'Satıcı, fatura no veya NUI', size: 28 }); const min = h('input', { placeholder: '0,00', size: 8 }); const max = h('input', { placeholder: '0,00', size: 8 });
+  const res = h('div'); const viewer = h('div'); const out = h('div');
+  const params = () => new URLSearchParams({ from: from.value, to: to.value, q: q.value, min: min.value, max: max.value }).toString();
+  const open = async (r) => {
+    clear(viewer);
+    try {
+      const resp = await call('GET', `/api/companies/${c.id}/invoices/${r.invoiceId}/document`); const blob = await resp.blob(); const url = URL.createObjectURL(blob);
+      viewer.append(h('div', { class: 'card' }, h('h2', {}, `Fatura #${r.invoiceId} — orijinal belge`), h('p', { class: 'small' }, 'SHA-256 doğrulandı: ' + r.sha256),
+        h('div', { class: 'viewer' }, blob.type === 'application/pdf' ? h('iframe', { src: url, sandbox: '' }) : h('img', { src: url, alt: 'fatura belgesi' })),
+        h('div', { class: 'row' }, h('a', { class: 'btn', href: url, download: `fatura-${r.invoiceId}`, role: 'button' }, 'Orijinali indir'))));
+      viewer.scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { viewer.append(errBox(e)); }
+  };
+  const search = async () => {
+    clear(res); clear(out);
+    try {
+      const r = await call('GET', `/api/companies/${c.id}/archive?${params()}`);
+      res.append(h('p', { class: 'small' }, `${r.total} fatura bulundu` + (r.total > r.rows.length ? ` (ilk ${r.rows.length} gösteriliyor)` : '')),
+        r.rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Tarih', 'Satıcı', 'Fatura no', 'Toplam', 'KDV', 'Fiş', 'Belge', ''].map((x, i) => h('th', { class: i === 3 || i === 4 ? 'num' : '' }, x)))),
+          h('tbody', {}, r.rows.map((x) => h('tr', {}, h('td', {}, x.date), h('td', {}, x.supplier), h('td', {}, x.invoiceNo || '—'), h('td', { class: 'num' }, fmt(x.totalCents)), h('td', { class: 'num' }, fmt(x.vatCents)), h('td', {}, '#' + x.entryNo),
+            h('td', {}, x.documentId ? h('span', { class: 'pill ok' }, x.mime.split('/')[1]) : h('span', { class: 'pill warn' }, 'belge yok')),
+            h('td', {}, x.documentId ? h('button', { class: 'sec', onclick: () => open(x) }, 'Belgeyi aç') : ''))))) : h('p', { class: 'mut' }, 'Sonuç yok.'));
+    } catch (e) { out.append(errBox(e)); }
+  };
+  const pack = async () => {
+    clear(out);
+    try {
+      const resp = await call('GET', `/api/companies/${c.id}/archive/package?from=${from.value}&to=${to.value}`); const blob = await resp.blob();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ibraz-${from.value}_${to.value}.zip`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      out.append(resp.headers.get('X-Package-Complete') === 'true' ? msg('ok', 'İbraz paketi indirildi (tam).') : msg('warn', `Paket EKSİK: ${resp.headers.get('X-Package-Problems')} faturanın belgesi pakete konamadı. Ayrıntı: pakette EKSIK.txt ve index.csv.`));
+    } catch (e) { out.append(errBox(e)); }
+  };
+  body.append(h('div', { class: 'card' }, h('h2', {}, `Fatura arşivi — ${c.name}`), h('p', { class: 'small' }, 'Onaylanan her faturanın orijinal belgesi değişmez saklanır. Vergi idaresi veya müşteri istediğinde buradan aranır, açılır ve paket olarak verilir.'),
+    h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Başlangıç'), from), h('div', {}, h('label', {}, 'Bitiş'), to), h('div', {}, h('label', {}, 'Ara'), q), h('div', {}, h('label', {}, 'En az €'), min), h('div', {}, h('label', {}, 'En çok €'), max),
+      h('button', { onclick: search }, 'Ara'), h('button', { class: 'sec', onclick: pack }, 'İbraz paketi indir (ZIP)')), out), res, viewer);
+  search();
 }
 
 // ---------- Defter ----------

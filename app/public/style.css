@@ -73,3 +73,4 @@ tfoot td,tr.total td{font-weight:700;background:#eef1f6}
 .docrow:last-child{border-bottom:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:640px){main{padding:12px 10px 40px}.tabs button{padding:10px 12px}}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
