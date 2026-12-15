@@ -64,3 +64,58 @@ def test_iptal_nedeni_kacti_ve_sure_ayri():
     assert "24 mum" in C.iptal_nedeni(s)
     s.extra = {}
     assert C.iptal_nedeni(s) == C.IPTAL_NEDEN[GERI_TEST_YOK]
+
+
+# ---- kademeli kâr (MUSTAFA_CIKIS=kademe): 1R ve 2R'de 1/3 kâr, kalan kayan stop ----
+def _kademe_poz():
+    from strategy import Setup as S_
+    s = S_(direction="UP", htf_step=0, start=0, invalid=99.0)
+    s.stage, s.entry, s.stop, s.entry_time = POZISYONDA, 100.0, 99.0, 0
+    p = Params()
+    p.exit, p.ilk_tp, p.kar_r, p.ilk_oran, p.fee = "yarim", 1.0, (1.0, 2.0), 1 / 3, 0.0
+    return s, p
+
+
+_KADEME_YOL = [(100, 101.1, 99.5, 101), (101, 102.2, 100.6, 102), (102, 103.1, 102.1, 103), (103, 103.2, 101.9, 102)]
+
+
+def test_kademe_1r_2r_kar_kalan_kayan_stop():
+    from strategy import manage_yarim
+    s, p = _kademe_poz()
+    olay = manage_yarim(s, mumlar(_KADEME_YOL), p)
+    assert olay == [1, 2]
+    # 1/3 x 1R + 1/3 x 2R + kalan 1/3, 3R görülünce +2R'ye çekilen stoptan
+    assert s.stage == "TP2" and abs(s.r - (1 + 2 + 2) / 3) < 1e-9
+
+
+def test_kademe_ayni_mum_stop_once():
+    from strategy import STOP, manage_yarim
+    s, p = _kademe_poz()
+    assert manage_yarim(s, mumlar([(100, 101.2, 98.9, 99)]), p) == []
+    assert s.stage == STOP and abs(s.r + 1) < 1e-9 and s.extra["kn"] == 0
+
+
+def test_kademe_parca_parca_ayni_sonuc():
+    from strategy import manage_yarim
+    s, p = _kademe_poz()
+    for c in mumlar(_KADEME_YOL):   # canlıda mumlar tek tek gelir, durum s.extra'dan devam eder
+        manage_yarim(s, [c], p)
+    s2, _ = _kademe_poz()
+    manage_yarim(s2, mumlar(_KADEME_YOL), p)
+    assert s.stage == s2.stage and abs(s.r - s2.r) < 1e-9
+
+
+def test_kademe_sure_kismi_kar_sayilir():
+    from strategy import SURE, kalan_kapat, manage_yarim
+    s, p = _kademe_poz()
+    manage_yarim(s, mumlar([(100, 101.1, 99.5, 100.5)]), p)   # 1R görüldü: 1/3 kâr, stop girişe
+    kalan_kapat(s, SURE, 100.5, 10 * M, p)
+    assert s.stage == SURE and abs(s.r - (1 / 3 + 2 / 3 * 0.5)) < 1e-9
+
+
+def test_iz_modu_eski_davranis_ayni():
+    from strategy import manage_yarim
+    s, p = _kademe_poz()
+    p.kar_r, p.ilk_oran = (), 0.0   # MUSTAFA_CIKIS=iz: kısmi kâr yok
+    manage_yarim(s, mumlar(_KADEME_YOL), p)
+    assert s.stage == "TP1" and abs(s.r - 2.0) < 1e-9

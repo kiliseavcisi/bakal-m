@@ -56,6 +56,7 @@ class Params:
     hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
     ilk_tp: float = 0.5    # exit="yarim": ilk kâr alma seviyesi (R)
     ilk_oran: float = 0.5  # exit="yarim": ilk TP'de kapanan oran; sonra stop girişe, kalan kaydırmalı
+    kar_r: tuple = ()      # exit="yarim": kâr alma seviyeleri (R); her birinde ilk_oran kapanır. Boşsa (ilk_tp,)
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     kalite: bool = False  # T+B+P+H: coin trendi + BTC aynı yönde + ılımlı geri çekilme + hacim ≥ ortalama
     min_stop: float = 0.0  # >0 (Mehmet modeli): stop girişe bundan yakınsa kurulum atlanmaz, stop bu mesafeye genişletilir
@@ -788,31 +789,43 @@ def manage_kademeli(s: Setup, candles: Sequence[Candle], p: Params) -> list:
 
 
 def manage_yarim(s: Setup, candles: Sequence[Candle], p: Params) -> list:
-    """Erken kâr + trend taşıma: ilk_tp R'de pozisyonun ilk_oran'ı kapanır ve stop girişe çekilir;
-    kalan kısım kaydırmalı stopla (her +1R'de stop 1R) taşınır. Aynı mumda stop önce sayılır.
-    "Başarılı" = ilk TP görüldü (grubun tanımı). Yeni olayları döndürür ("TP1")."""
+    """Kademeli kâr + kayan stop: p.kar_r (boşsa (ilk_tp,)) seviyelerinin her birinde pozisyonun ilk_oran'ı
+    kapanır; ilk seviyede stop girişe çekilir. Bütün pozisyonda R-basamak kayan stop sürer (+1R'de giriş,
+    her +1R'de 1R). Aynı mumda stop önce sayılır. Durum s.extra'da (kn, kar, best, trail): canlıda mumlar
+    parça parça gelse de kaldığı yerden devam eder. Bu çağrıda yeni ulaşılan seviye numaralarını döndürür."""
     risk = abs(s.entry - s.stop)
     lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
+    gecti = lambda c, r: (c.high >= lvl(r)) if s.up else (c.low <= lvl(r))
+    hs = list(p.kar_r) or [p.ilk_tp]
     ex = s.extra
-    done, kar, best = ex.get("tp1", False), ex.get("kar", 0.0), ex.get("best", 0)
-    trail = ex.get("trail", -1.0)
+    n = int(ex.get("kn", 1 if ex.get("tp1") else 0))   # eski durum dosyası: tp1=True -> 1 seviye alınmış
+    kar, best, trail = ex.get("kar", 0.0), ex.get("best", 0), ex.get("trail", -1.0)
     olaylar = []
     for c in candles:
         if s.stage != POZISYONDA:
             break
         if (c.low <= lvl(trail)) if s.up else (c.high >= lvl(trail)):
-            total = kar + (1 - p.ilk_oran if done else 1.0) * trail
-            _close_r(s, "TP1" if done else STOP, lvl(trail), c.time, total, p)
+            total = kar + (1 - n * p.ilk_oran) * trail
+            _close_r(s, f"TP{n}" if n else STOP, lvl(trail), c.time, total, p)
             break
-        if not done and ((c.high >= lvl(p.ilk_tp)) if s.up else (c.low <= lvl(p.ilk_tp))):
-            done, kar = True, p.ilk_oran * p.ilk_tp
+        while n < len(hs) and gecti(c, hs[n]):
+            kar += p.ilk_oran * hs[n]
+            n += 1
             trail = max(trail, 0.0)
-            olaylar.append(1)
-        while (c.high >= lvl(best + 1)) if s.up else (c.low <= lvl(best + 1)):
+            olaylar.append(n)
+        while gecti(c, best + 1):
             best += 1
             trail = max(trail, best - 1.0)
-    ex.update(tp1=done, kar=kar, best=best, trail=trail)
+    ex.update(kn=n, tp1=n > 0, kar=kar, best=best, trail=trail)
     return olaylar
+
+
+def kalan_kapat(s: Setup, result: str, price: float, t: int, p: Params) -> None:
+    """Süre doldu vb.: pozisyonun kalan kısmını price'tan kapat; manage_yarim'in aldığı kısmi kârlar sayılır."""
+    risk = abs(s.entry - s.stop)
+    move = ((price - s.entry) if s.up else (s.entry - price)) / risk
+    n = int(s.extra.get("kn", 0))
+    _close_r(s, result, price, t, s.extra.get("kar", 0.0) + (1 - n * p.ilk_oran) * move, p)
 
 
 def manage_hedefler(s: Setup, candles: Sequence[Candle], p: Params) -> list:

@@ -21,7 +21,7 @@ def _calistir(tmp_path, monkeypatch, icerik, once=None):
 
 def test_eski_env_yeni_varsayilana(tmp_path, monkeypatch):
     s = _calistir(tmp_path, monkeypatch, "MUSTAFA_GIRIS=kenar\nMUSTAFA_CIKIS=mustafa\nMUSTAFA_BIAS=bos\n")
-    assert s["MUSTAFA_GIRIS"] == "ic" and s["MUSTAFA_CIKIS"] == "iz"
+    assert s["MUSTAFA_GIRIS"] == "ic" and s["MUSTAFA_CIKIS"] == "kademe"
     assert s["MUSTAFA_BIAS"] == "bos"            # 13c'den gelmeyen bilinçli 'bos' seçimine dokunulmaz
     assert s["AYAR_GOC"] == ct.AYAR_GOC
 

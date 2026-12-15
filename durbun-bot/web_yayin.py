@@ -49,12 +49,14 @@ def anlik(st: dict, surum: str = "", hedefler=(1, 2, 3)) -> dict:
         stop = _f(s.get("stop"))
         risk = abs(giris - stop)
         trail = (s.get("extra") or {}).get("trail")
-        iz = os.getenv("MUSTAFA_CIKIS", "iz").strip().lower() == "iz"
+        cik = os.getenv("MUSTAFA_CIKIS", "kademe").strip().lower()
+        iz = cik in ("iz", "kademe")
         if iz and trail is not None and trail >= 0:   # iz süren stop: güncel stop seviyesi
             stop = giris + (1 if up else -1) * trail * risk
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if up else "SHORT", "durum": ASAMA[s["stage"]],
                      "giris": giris, "stop": stop,
-                     "tp": [] if iz else [giris + (1 if up else -1) * k * risk for k in hedefler],
+                     "tp": [giris + (1 if up else -1) * k * risk for k in (1, 2)] if cik == "kademe" else
+                     [] if iz else [giris + (1 if up else -1) * k * risk for k in hedefler],
                      "kurulum": rec.get("tfler") or rec.get("htf") or "", "ml": rec.get("ml"),
                      "hacim": rec.get("hacim"), "iz": iz, "trail": trail,
                      "fib": (s.get("extra") or {}).get("fib"),

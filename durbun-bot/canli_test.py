@@ -37,7 +37,7 @@ from filters import cmf, volume_ratio
 from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
-                      manage_position, manage_trail, manage_yarim, market_entry, advance_test_entry,
+                      manage_position, manage_trail, manage_yarim, kalan_kapat, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
@@ -316,7 +316,10 @@ class Cfg:
             # (1R'de giriş, 2R'de +1R, 3R'de +2R...), en fazla MUSTAFA_GUN (10) gün. Mustafa kazananları 5-10R'ye
             # taşıyor; geri test (100 coin 2020-26, BTC+coin trendi): tek kutu -0.005 -> +0.040R, çakışma +0.014 ->
             # +0.087R, 7 yılın hepsinde daha iyi. mustafa = TP 1/2/3R üçte bir (eski).
-            self.mus_cikis = os.getenv("MUSTAFA_CIKIS", "iz").lower()
+            # kademe (2026-12-15 varsayılan, kullanıcı seçimi): 1R'de 1/3 kâr al + stop girişe, 2R'de 1/3 kâr al,
+            # kalan 1/3 kayan stopla. Geri test (106 işlem): +0.47R, 50R, işlemlerin %62'si kârla kapanır, 8/8 çeyrek
+            # artı. Yalnız kayan stop (iz): +0.83R, 88R ama %45 kârlı. Ayrıntı: ALGORITMA.md
+            self.mus_cikis = os.getenv("MUSTAFA_CIKIS", "kademe").lower()
             # geri test aynı coinde üst üste sinyallere izin veriyordu; tek işlem sınırı sinyallerin ~%58'ini
             # atlatıyordu (atlananlar ortalamada daha iyiydi). Mustafa modelinde coin başına 3, toplam 60.
             self.coin_max = int(os.getenv("COIN_MAX", "3"))
@@ -326,6 +329,10 @@ class Cfg:
             self.p.tp_r = max(self.p.hedefler)
             if self.mus_cikis == "iz":
                 self.p.exit, self.p.ilk_tp, self.p.ilk_oran = "yarim", 1.0, 0.0
+            elif self.mus_cikis == "kademe":
+                self.p.exit, self.p.ilk_tp = "yarim", 1.0
+                self.p.kar_r = tuple(float(x) for x in os.getenv("KAR_R", "1,2").split(","))
+                self.p.ilk_oran = 1.0 / (len(self.p.kar_r) + 1)
             self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
             self.p.kalite = False
             self.p.denge = -1.0
@@ -734,6 +741,12 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
 def _mus_tps(s: Setup, cfg: "Cfg", giris: float) -> str:
     risk = abs(giris - s.stop)
     d = 1 if s.up else -1
+    if cfg.p.exit == "yarim" and cfg.p.kar_r and cfg.p.ilk_oran > 0:
+        o = f"%{100 * cfg.p.ilk_oran:.0f}"
+        return ("".join(f"TP {k} 🟢 {px(giris + d * r * risk)}$ ({r:g}R): {o} kapat"
+                        + (", stopu girişe çek" if k == 1 else "") + "\n" for k, r in enumerate(cfg.p.kar_r, 1))
+                + f"Kalan {o}: hedefsiz, stop her +1R'de 1R kayar (2R'de +1R, 3R'de +2R...). "
+                  f"En fazla {cfg.kutu_gun:g} gün.\n")
     if cfg.p.exit == "yarim":
         return (f"Hedef yok, iz süren stop: 1R ({px(giris + d * risk)}$) gelince stop girişe, sonra her +1R'de "
                 f"stop 1R kayar (2R'de +1R, 3R'de +2R...). En fazla {cfg.kutu_gun:g} gün.\n")
@@ -931,6 +944,17 @@ def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
             + (" · son 1/4 koşucu olarak taşınıyor (her +1R'de stop 1R kayar)" if k == 4 and cfg.p.kosu else ""))
 
 
+def msg_kar(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
+    """Kademeli kâr: k. seviye görüldü, pozisyonun bir kısmı kapandı."""
+    set_tick(rec['symbol'])
+    r = cfg.p.kar_r[k - 1] if k <= len(cfg.p.kar_r) else cfg.p.ilk_tp
+    kalan = max(0.0, 1 - k * cfg.p.ilk_oran)
+    return (f"💰 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ {r:g}R "
+            f"({px(tp_price(s, r))}$) · %{100 * cfg.p.ilk_oran:.0f} kâr alındı"
+            + (" · stop girişe çekildi" if k == 1 else "")
+            + f" · kalan %{100 * kalan:.0f} kayan stopla taşınıyor")
+
+
 def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
     set_tick(rec['symbol'])
     icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU",
@@ -941,7 +965,8 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
                 else f"✅ {s.stage} görüldü, kalanı girişte kapandı" if s.stage in ("TP2", "TP3")
                 else "➖ TP1 görüldü, kalanı stop oldu")
     elif cfg.model == "mustafa" and cfg.p.exit == "yarim" and s.stage.startswith("TP"):
-        icon = "✅ İZ SÜREN STOP" if s.r > 0.05 else "➖ GİRİŞTE KAPANDI"
+        icon = ("✅ İZ SÜREN STOP" if s.r > 0.05 else "➖ GİRİŞTE KAPANDI") + \
+               (f" ({s.stage}: kısmi kâr alındı)" if cfg.p.ilk_oran > 0 else "")
     elif cfg.p.exit in ("mustafa", "boyhedef") and s.stage.startswith("TP"):
         k = int(s.stage[2:] or 0)
         icon = (f"✅ {s.stage} — tamamı kapandı" if k >= (2 if cfg.p.exit == "boyhedef" else len(cfg.p.hedefler))
@@ -1783,6 +1808,9 @@ class Live:
                 once = s.extra.get("best", 0)
                 olay = manage_yarim(s, new, p)
                 if cfg.model == "mustafa":
+                    for k in olay:
+                        if p.ilk_oran > 0:
+                            self.tg.send(msg_kar(rec, s, k, cfg))   # kısmi kâr alındı
                     if s.stage == POZISYONDA and s.extra.get("best", 0) > once:
                         self.tg.send(msg_tp(rec, s, 1, cfg))   # yeni +nR: stop kaydırma bildirimi
                 else:
@@ -1797,7 +1825,10 @@ class Live:
             if new:
                 rec["last"] = new[-1].time
             if s.stage == POZISYONDA and now_ms() - s.entry_time > p.max_hold_bars * ltf_ms and m:
-                close_trade(s, SURE, m[-1].close, m[-1].time, p)
+                if p.exit == "yarim":
+                    kalan_kapat(s, SURE, m[-1].close, m[-1].time, p)   # alınan kısmi kârlar da sayılır
+                else:
+                    close_trade(s, SURE, m[-1].close, m[-1].time, p)
 
         if s.stage in (HEDEF, STOP, SURE, "KAYDIRMA") or s.stage.startswith("TP"):
             rec["key"] = key
@@ -1953,7 +1984,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261215"
+AYAR_GOC = "20261215b"
 _GOC_NOTU: list = []
 
 
@@ -1975,7 +2006,9 @@ def ayar_goc() -> None:
                # 2026-12-13c bosyapi'yi bos'a, 13b/13c panel varsayılanı uç hacmini 1.0'a çevirmişti: geri al
                ("20261214", "MUSTAFA_BIAS", ("bos",), "bosyapi", ("20261213",)),
                ("20261214", "MUSTAFA_UC_HACIM", ("1.0", "1"), "0", ("20261212", "20261213")),
-               ("20261215", "MUSTAFA_TFS", ("30m,45m,1h,2h,4h,6h,12h,1d,1w",), "30m,1h,2h,4h,6h,12h,1d,1w", None)]
+               ("20261215", "MUSTAFA_TFS", ("30m,45m,1h,2h,4h,6h,12h,1d,1w",), "30m,1h,2h,4h,6h,12h,1d,1w", None),
+               # 2026-12-15b: çıkış kademeli kâr (1R ve 2R'de 1/3 kâr al, kalan kayan stop); eski varsayılan iz
+               ("20261215b", "MUSTAFA_CIKIS", ("iz",), "kademe", None)]
     satirlar = yol.read_text(encoding="utf-8").splitlines()
     for surum, ad, eskiler, yeni, kaynak in adimlar:
         if once >= surum or (kaynak and once not in kaynak):

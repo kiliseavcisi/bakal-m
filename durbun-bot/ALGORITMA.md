@@ -4,7 +4,8 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
 
 ## 1. Amaç ve ölçüt
 - Az ama sağlam işlem: ort. R ≥ +0.5, stop oranı ≤ %40, toplam R ≥ 78 (2 yıl, 80 coin geri test).
-- Şu anki geri test: 106 işlem, +0.83R, stop %38, 88R, 8/8 çeyrek artı.
+- Şu anki geri test (2026-12-15, kademeli kâr): 106 işlem, +0.47R, 50R, işlemlerin %62'si kârla kapanır, 8/8 çeyrek artı
+  (IS +0.39 / OOS +0.58). Aynı işlemler yalnız kayan stopla: +0.83R, 88R, %45 kârlı. Kullanıcı kâr almayı seçti.
 
 ## 2. Algoritma
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
@@ -18,7 +19,7 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
 | 7 | Hacim ≥1.5×, denge > 0 | 15m | geçti/kaldı | Kaldı → emir yok |
 | 8 | Giriş fib 0.618 limit, stop uç ±%0.1 (min %1, max %12) | ChoCh bacağı | emir planı | Stop sınır dışı → emir yok |
 | 9 | Emir + stop borsaya (cüzdan açıksa) | plan | emir id'leri | Stop konamazsa → uyarı + tekrar, pozisyon korumasız kalmaz |
-| 10 | İz süren R-basamak stop, 10 gün | fiyat | çıkış | Stop taşınamazsa → uyarı + tekrar |
+| 10 | Kademeli kâr + kayan stop, 10 gün: 1R'de 1/3 kapat (stop girişe), 2R'de 1/3 kapat, kalan 1/3 her +1R'de 1R kayan stopla | fiyat | kısmi çıkışlar + son çıkış | TP emri konamazsa → sahibe uyarı, sonraki turda tekrar; pozisyon kayan stopla korunur. Stop taşınamazsa → eski stop geri, uyarı |
 | 11 | Kayıt + Telegram mesajı | sonuç | csv/json, mesaj | Telegram yok → kayıt yine yazılır |
 
 BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
@@ -52,6 +53,12 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 22 | Test↔canlı | Kayma, komisyon, dolmayan limit | Demo mod ile ölçülecek | canli_islemler csv analizi | ❌ canlı veri bekleniyor |
 | 24 | Dosya | Windows'ta durum dosyası kilitli (panel okuyor / antivirüs / OneDrive) → `PermissionError [WinError 5]`, tur yarıda kalır | `guvenli_dosya.atomik_yaz`: sürece özel tmp, fsync, ~3 sn artan beklemeyle tekrar; olmazsa tur çökmez, durum bellekte kalır, sonraki turda yazılır; 3 tur üst üste olmazsa sahibe uyarı | test_guvenli_dosya (4 test) | ✅ |
 | 25 | Eşzamanlılık | Aynı klasörde iki bot aynı durum dosyasına yazar (son yazan kazanır) | Geçici dosyalar artık çakışmaz; tek kopya kilidi yok | — | ❌ eksik |
+| 26 | Çıkış | Aynı mumda hem kâr seviyesi hem stop | Stop önce sayılır (kötümser) | test_kenar::test_kademe_ayni_mum_stop_once | ✅ |
+| 27 | Çıkış | 10 gün dolunca kısmi kârlar unutulup R yanlış yazılır | `kalan_kapat`: alınan kâr + kalan oran × hareket | test_kenar::test_kademe_sure_kismi_kar_sayilir | ✅ |
+| 28 | Yeniden başlatma | Kısmi kâr durumu kaybolur, TP iki kez sayılır | Durum `s.extra` (kn, kar, best, trail) içinde, mum mum devam | test_kenar::test_kademe_parca_parca_ayni_sonuc | ✅ |
+| 29 | Emir | Borsada 1R/2R TP emri konamadı (ağ, hassasiyet) | Uyarı + her turda tekrar (en çok 5); pozisyon closePosition stopuyla korunur | test_cuzdan::test_kademe_tp_konamazsa_tekrar, test_kademe_1r_2r_kar_emirleri_ve_kayan_stop | ✅ |
+| 30 | Emir | Adet 3'e bölünemeyecek kadar küçük | TP emri konmaz, tamamı kayan stopla; sahibe bilgi | test_cuzdan::test_kademe_kucuk_adet_tp_yok | ✅ |
+| 31 | Test↔canlı | Kâğıt 1R'yi saydı ama borsadaki limit dolmadı (iğne değip döndü) | Kâğıt sonucu ile borsa farkı Demo'da ölçülecek | — | ⚠️ |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları
@@ -61,4 +68,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (60 test).
+`python -m pytest -q tests` (69 test).

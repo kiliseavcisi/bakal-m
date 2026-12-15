@@ -321,7 +321,7 @@ def arayuz() -> None:
         ("MUSTAFA_GIRIS", "Giriş (ic = ChoCh kutunun içinde / ic2 = kutuya iten swing kırılımı, kutu dışı da olur / kenar / aralik)", "", ["ic", "ic2", "kenar", "aralik"]),
         ("MUSTAFA_TEK", "Tek formasyon kutusu da alınsın (1) / sadece çakışma (0)", "", ["1", "0"]),
         ("MUSTAFA_TREND", "Trend şartı: serbest (sadece coin trendi, BTC ters ise uyarı) / ikisi (BTC+coin) / coin (BTC tersse güçlü denge şart) / 0 (yok)", "", ["serbest", "ikisi", "coin", "0"]),
-        ("MUSTAFA_CIKIS", "Çıkış: iz (iz süren stop, hedef yok) / mustafa (TP 1/2/3R)", "", ["iz", "mustafa"]),
+        ("MUSTAFA_CIKIS", "Çıkış: kademe (1R ve 2R'de 1/3 kâr al, kalan kayan stop) / iz (sadece kayan stop) / mustafa (TP 1/2/3R)", "", ["kademe", "iz", "mustafa"]),
         ("MUSTAFA_FIB", "Fibonacci girişi: kırılımdan sonra limit onay hareketinin bu geri çekilmesinde (0.618 perfect entry / 0.5 / 0 = kırılan seviye)", "", ["0.618", "0.5", "0"]),
         ("MUSTAFA_BIAS", "Bias (yol): bosyapi = günlük boşaltılmış bölge, yoksa 4h piyasa yapısı / bos = sadece boşaltılmış bölge yönü (az ama güçlü) / yapi = 4h yapı / ema = eski 4h EMA50", "", ["bosyapi", "bos", "yapi", "ema"]),
         ("MUSTAFA_NAL_SEVIYE", "At nalı seviyesi (renkleri değişen 4 mumun üst üste binen gövdeleri): isaret = mesajda göster / sart = yoksa emir verme / 0 = kapalı", "", ["isaret", "sart", "0"]),
@@ -343,7 +343,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "bosyapi", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "iz", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "bosyapi", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     alan_w: dict[str, ttk.Widget] = {}
     alan_sira: dict[str, int] = {}
@@ -610,9 +610,12 @@ def arayuz() -> None:
         cz.configure(state="normal")
         cz.delete("1.0", "end")
         cz.insert("end", "Nasıl çalışır\n", "b")
-        iz = env_oku().get("MUSTAFA_CIKIS", "iz").strip().lower() == "iz"
+        cik = env_oku().get("MUSTAFA_CIKIS", "kademe").strip().lower()
+        iz = cik == "iz"
         cz.insert("end", "Bot 📝 limit emir verdiğinde aynı emir Binance vadeli hesabına da gönderilir. Emir dolunca "
-                         + ("sadece stop konur (hedef yok): fiyat 1R gidince stop girişe, sonra her +1R'de stop 1R "
+                         + ("stop + 1R ve 2R'de 1/3'er kâr alma (TP) emri konur; 1R'de stop girişe çekilir, kalan 1/3 "
+                            "için stop her +1R'de 1R kaydırılır; bot borsadaki stopu da taşır. " if cik == "kademe" else
+                            "sadece stop konur (hedef yok): fiyat 1R gidince stop girişe, sonra her +1R'de stop 1R "
                             "kaydırılır; bot borsadaki stopu da taşır. " if iz else
                             "stop ve TP1/TP2/TP3 (1/3'er) konur, TP1 dolunca stop girişe çekilir. ")
                          + "Bot emri silerse borsadaki emir de silinir. Hesap mesajları sadece sana gider, abonelere "
