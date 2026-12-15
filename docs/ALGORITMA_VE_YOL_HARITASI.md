@@ -1,10 +1,10 @@
-# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.5, kod YOK)
+# Muhasebe Platformu — Algoritma, Hata Kataloğu, Yol Haritası (v0.6, kod YOK)
 
 Hedef ülke: **Kosova** (idare: ATK/TAK — Kosova Vergi İdaresi). Para birimi: EUR.
 Kapsam: Mobil (foto→OCR→fatura kaydı) + Masaüstü (tam muhasebe) + ATK'ya aktarım.
 İlke: **Şüphede dur, yazma, kullanıcıya sor.** Hiçbir otomatik adım sessizce yanlış veri üretmez; beyan onaysız gönderilmez.
 
-> v0.5: alıcı = muhasebeci; konumlandırma, satış, fiyat, pilot, ticari riskler `URUN_VE_SATIS.md`'de; faz sırası değişikliği önerisi orada (onay bekliyor). v0.4: teknoloji seçimi, foto doğruluğu ve mükerrer algoritması ayrı belgede: `TEKNOLOJI_VE_DOGRULUK.md` (F0 kıyas testleri oraya bağlı). v0.3: ürün modeli netleşti (§0A), satış tarafı + yapay zekâ katmanı + yeni sorunlar eklendi (§3F, §3G, §4.12–4.14). v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
+> v0.6: yasal saklama (doğrulanmamış), müşteri içe aktarma, yılbaşı alfa kapsamı `YASAL_SAKLAMA_VE_YILBASI_MVP.md`'de. v0.5: alıcı = muhasebeci; konumlandırma, satış, fiyat, pilot, ticari riskler `URUN_VE_SATIS.md`'de; faz sırası değişikliği önerisi orada (onay bekliyor). v0.4: teknoloji seçimi, foto doğruluğu ve mükerrer algoritması ayrı belgede: `TEKNOLOJI_VE_DOGRULUK.md` (F0 kıyas testleri oraya bağlı). v0.3: ürün modeli netleşti (§0A), satış tarafı + yapay zekâ katmanı + yeni sorunlar eklendi (§3F, §3G, §4.12–4.14). v0.2 değişikliği: Türkiye varsayımları (GİB, e-Fatura, TCKN, TCMB, Tek Düzen Hesap Planı) kaldırıldı, Kosova'ya uyarlandı.
 > **[DOĞRULA]** etiketi = kaynaklarda çelişki var veya bulunamadı; kod yazılmadan önce ATK/mali müşavirden teyit şart.
 
 ## 0. Kosova'ya özgü olgular (araştırma, 15.12.2026)
