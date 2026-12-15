@@ -1,0 +1,113 @@
+import { createHash } from 'node:crypto';
+import { mkdirSync, renameSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
+import type { DB } from '../db/db.ts';
+import { AppError, nowIso, tx } from '../db/db.ts';
+import { appendAudit } from './audit.ts';
+
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export type DocStatus = 'YUKLENDI' | 'INCELEMEDE' | 'ONAYLANDI' | 'REDDEDILDI' | 'YENIDEN_ISTENDI';
+
+export function sniffMime(b: Buffer): { mime: string; ext: string } | null {
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: 'image/jpeg', ext: 'jpg' };
+  if (b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { mime: 'image/png', ext: 'png' };
+  if (b.length >= 5 && b.subarray(0, 5).toString('latin1') === '%PDF-') return { mime: 'application/pdf', ext: 'pdf' };
+  return null;
+}
+
+export function currentStatus(db: DB, documentId: number): DocStatus | undefined {
+  const r = db.prepare('SELECT status FROM document_events WHERE document_id = ? ORDER BY id DESC LIMIT 1').get(documentId) as { status: DocStatus } | undefined;
+  return r?.status;
+}
+
+export function addEvent(db: DB, documentId: number, status: DocStatus, actor: string, detail = ''): void {
+  db.prepare('INSERT INTO document_events (document_id, status, actor, detail, created_at) VALUES (?,?,?,?,?)').run(documentId, status, actor, detail.slice(0, 300), nowIso());
+}
+
+export interface UploadResult {
+  documentId: number;
+  duplicate: boolean;
+}
+
+export function uploadDocument(db: DB, dataDir: string, companyId: number, sessionId: number, body: Buffer, requestId: number | null): UploadResult {
+  if (body.length === 0) throw new AppError(400, 'EMPTY', 'Dosya boş');
+  if (body.length > MAX_UPLOAD_BYTES) throw new AppError(413, 'TOO_BIG', 'Dosya 10 MB sınırını aşıyor');
+  const kind = sniffMime(body);
+  if (!kind) throw new AppError(415, 'BAD_TYPE', 'Yalnız JPEG, PNG veya PDF kabul edilir');
+  const sha = createHash('sha256').update(body).digest('hex');
+
+  const dup = db.prepare('SELECT id FROM documents WHERE company_id = ? AND sha256 = ?').get(companyId, sha) as { id: number } | undefined;
+  if (dup) return { documentId: dup.id, duplicate: true }; // L1 mükerrer: yeni kayıt yok
+
+  if (requestId !== null) {
+    const rq = db.prepare('SELECT status FROM doc_requests WHERE id = ? AND company_id = ?').get(requestId, companyId) as { status: string } | undefined;
+    if (!rq) throw new AppError(404, 'NOT_FOUND', 'Talep bulunamadı');
+    if (rq.status === 'closed') throw new AppError(409, 'REQUEST_CLOSED', 'Talep kapalı');
+  }
+
+  const rel = join(String(companyId), `${sha}.${kind.ext}`);
+  const root = resolve(dataDir, 'docs');
+  const abs = resolve(root, rel);
+  if (!abs.startsWith(root + sep)) throw new AppError(400, 'BAD_PATH', 'Geçersiz yol');
+  mkdirSync(resolve(root, String(companyId)), { recursive: true });
+  const tmp = `${abs}.tmp-${process.pid}`;
+  writeFileSync(tmp, body, { mode: 0o600 });
+  renameSync(tmp, abs);
+  try {
+    return tx(db, () => {
+      const r = db.prepare('INSERT INTO documents (company_id, session_id, request_id, sha256, mime, size, storage_path, created_at) VALUES (?,?,?,?,?,?,?,?)').run(
+        companyId, sessionId, requestId, sha, kind.mime, body.length, rel, nowIso(),
+      );
+      const id = Number(r.lastInsertRowid);
+      addEvent(db, id, 'YUKLENDI', `device:${sessionId}`);
+      addEvent(db, id, 'INCELEMEDE', 'system', 'Çıkarım motoru yok: elle giriş');
+      if (requestId !== null) db.prepare("UPDATE doc_requests SET status = 'answered' WHERE id = ? AND status = 'open'").run(requestId);
+      appendAudit(db, companyId, 'DOCUMENT_UPLOADED', { documentId: id, sha256: sha, size: body.length, requestId });
+      return { documentId: id, duplicate: false };
+    });
+  } catch (e) {
+    rmSync(abs, { force: true }); // yetim dosya bırakma
+    if (e instanceof Error && /UNIQUE/.test(e.message)) {
+      const again = db.prepare('SELECT id FROM documents WHERE company_id = ? AND sha256 = ?').get(companyId, sha) as { id: number } | undefined;
+      if (again) return { documentId: again.id, duplicate: true }; // eşzamanlı yükleme
+    }
+    throw e;
+  }
+}
+
+export function listDocuments(db: DB, companyId: number, status?: string): Array<Record<string, unknown>> {
+  const rows = db.prepare(
+    `SELECT d.id, d.mime, d.size, d.created_at AS createdAt, d.request_id AS requestId,
+       (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) AS status,
+       (SELECT detail FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) AS detail,
+       (SELECT id FROM invoices i WHERE i.document_id = d.id) AS invoiceId
+     FROM documents d WHERE d.company_id = ? ORDER BY d.id DESC LIMIT 500`,
+  ).all(companyId) as Array<Record<string, unknown>>;
+  return status ? rows.filter((r) => r.status === status) : rows;
+}
+
+export function readDocumentFile(db: DB, dataDir: string, companyId: number, documentId: number): { data: Buffer; mime: string } {
+  const d = db.prepare('SELECT storage_path, mime FROM documents WHERE id = ? AND company_id = ?').get(documentId, companyId) as { storage_path: string; mime: string } | undefined;
+  if (!d) throw new AppError(404, 'NOT_FOUND', 'Belge bulunamadı');
+  const root = resolve(dataDir, 'docs');
+  const abs = resolve(root, d.storage_path);
+  if (!abs.startsWith(root + sep) || !existsSync(abs)) throw new AppError(404, 'NOT_FOUND', 'Dosya bulunamadı');
+  const data = readFileSync(abs);
+  // Bütünlük: depolanan dosyanın hash'i kayıtla eşleşmeli (I8)
+  const sha = createHash('sha256').update(data).digest('hex');
+  const rec = db.prepare('SELECT sha256 FROM documents WHERE id = ?').get(documentId) as { sha256: string };
+  if (sha !== rec.sha256) throw new AppError(500, 'INTEGRITY', 'Belge bütünlük hatası (hash uyuşmuyor)');
+  return { data, mime: d.mime };
+}
+
+export function rejectDocument(db: DB, userId: number, companyId: number, documentId: number, reason: string, reupload: boolean): void {
+  tx(db, () => {
+    const d = db.prepare('SELECT id FROM documents WHERE id = ? AND company_id = ?').get(documentId, companyId);
+    if (!d) throw new AppError(404, 'NOT_FOUND', 'Belge bulunamadı');
+    const st = currentStatus(db, documentId);
+    if (st !== 'INCELEMEDE') throw new AppError(409, 'BAD_STATE', `Belge bu durumda reddedilemez (${st})`);
+    if (reason.trim().length < 3) throw new AppError(400, 'REASON_REQUIRED', 'Gerekçe gerekli');
+    addEvent(db, documentId, reupload ? 'YENIDEN_ISTENDI' : 'REDDEDILDI', `user:${userId}`, reason);
+    appendAudit(db, companyId, reupload ? 'DOCUMENT_REUPLOAD_REQUESTED' : 'DOCUMENT_REJECTED', { by: userId, documentId, reason: reason.slice(0, 300) });
+  });
+}

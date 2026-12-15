@@ -1,0 +1,60 @@
+# Demo V1 — Teknik Şartname (kod bu belgeye göre yazılır)
+
+Amaç: ana mimarinin (TEMEL_MIMARI_VE_DEGISMEZLER) **çalışan, test edilmiş dikey dilimi.** Üretim değil; eksikler `V2_NOTLAR.md`'de. Demo'da **gerçek müşteri verisi kullanılmaz.**
+
+## 1. Dil/teknoloji kararı (ADR-001)
+- **TypeScript (strict)**, Node 22 (yerel tip soyma, derleme adımı yok), `tsc --noEmit` ile tip denetimi.
+- **Neden:** tek dil (mobil web + masaüstü/web + sunucu), ortak çekirdek (para/KDV/defter) üç yerde aynı kod; üretimde React Native/Tauri/Node'a taşınır. Para hesapları Python/JS fark etmeksizin tamsayı cent ile yapılır.
+- **Demo'da bilinçli sadeleştirme:** SQLite (`node:sqlite`) — üretimde PostgreSQL+RLS (V2); Node `http` (bağımlılık azaltma) — üretimde Fastify; web arayüz (mobil=duyarlı web) — üretimde React Native/Tauri.
+- **Bağımlılıklar (asgari):** `exceljs` (xlsx okuma), `csv-parse` (csv). Dev: `typescript`.
+
+## 2. Kapsam (V1)
+1. Büro kullanıcısı (parola+oturum) ve müşteri kullanıcısı (**davet kodu**: tek kullanım, süreli, deneme sınırı).
+2. **Firma (müşteri) içe aktarma:** CSV/XLSX → başlık eşleme → doğrulama → **kuru çalıştırma** → atomik uygulama → toplu geri alma.
+3. **Açılış mizanı içe aktarma:** CSV/XLSX → doğrulama (Σborç=Σalacak, kontrol toplamı) → tek açılış fişi (atomik).
+4. **Belge yükleme (müşteri, telefon):** SHA-256, L1 mükerrer, değişmez orijinal, durum olayları.
+5. **Çıkarım:** takılabilir arayüz; `none` (elle giriş) ve `azure` (varsa); çıktı = öneri.
+6. **İnceleme/onay (muhasebeci):** alan formu, aritmetik+KDV doğrulama, **I7 mükerrer** (sert engel), onay → fatura + dengeli yevmiye fişi.
+7. **Defter:** hesap planı (yer tutucu), append-only fiş/satır, fiş no (kesintisiz), dönem kilidi, **mizan** ve **KDV alış defteri** raporları, CSV dışa aktarım, ters kayıt çekirdeği.
+8. **Belge talebi (basit):** muhasebeci açar → müşteri görür → belge yükler → durum.
+9. **Denetim izi:** firma başına hash zinciri + doğrulama.
+
+## 3. Algoritmalar (girdi → çıktı → başarısızlık)
+**A. Tablo okuma (CSV/XLSX):** dosya (≤5 MB, ≤20.000 satır) → satır nesneleri + başlıklar. Hata: boyut/biçim/boş/şifreli dosya → reddet, kayıt yok. CSV: BOM sil, ayraç (`,` `;` `\t`) tespit, tırnak. XLSX: ilk sayfa, formül hücresi → hesaplanmış değer yoksa hata, bilimsel gösterim/baştaki sıfır kaybı için metin biçimi korunur (hücre metin ise olduğu gibi).
+**B. Başlık eşleme:** başlık normalize (küçük harf, aksan/boşluk/nokta temizle) → eş anlamlı sözlük (tr/sq/en). Zorunlu alan eşleşmezse **ilerleme**; belirsiz (iki sütun aynı alana) → reddet, kullanıcı elle eşler.
+**C. Firma içe aktarma:** satır doğrula (ünvan boş değil; kimlik no biçimi: 6–15 alfasayısal; tekrar: dosya içi ve veritabanı, normalize ünvan+no) → **dry-run raporu** (yeni/atlanacak/hatalı) → kullanıcı onayı → tek transaction (hata = tamamı geri) → parti kimliği → geri alma (parti içi firmalar hareketsizse; hareket varsa reddet).
+**D. Mizan içe aktarma:** satır: hesap kodu, ad, borç, alacak (veya net bakiye + yön). Para ayrıştırma katı (§4). Kurallar: her satırda borç/alacak ikisi birden >0 değil (uyarı → net'e çevir istenir), negatif yok, hesap kodu biçimi, tekrar kodu birleştirilmez (hata). **Σborç = Σalacak değilse tamamı reddedilir**; kullanıcı kontrol toplamı verdiyse eşleşmeli. Başarıda: eksik hesaplar "içe aktarılan" olarak açılır, **tek açılış fişi** (tarih = kesim tarihi, dönem açık olmalı). Hata: kısmi yazma yok.
+**E. Belge yükleme:** ham gövde (jpeg/png/pdf, ≤10 MB, sihirli bayt doğrulama) → SHA-256 → aynı firmada aynı hash varsa **engelle + mevcut belgeye bağla** → diske şifresiz demo depolama (V2: şifreli nesne deposu) → `documents` (değişmez) + `document_events(YUKLENDI)`. Hata: disk/DB hatası → dosya silinir, kayıt yok, kullanıcıya yeniden dene.
+**F. Onay (fatura+fiş):** girdi: satıcı, satıcı no, fatura no, tarih, kalemler(net, oran), KDV(beyan), toplam, gider hesabı. Sıra: (1) belge firmaya ait ve INCELEMEDE; (2) tarih geçerli ve dönem açık; (3) oran tablosu; (4) Σnet+KDV=toplam (cent) ve hesaplanan KDV ile beyan farkı ≤ tolerans, aksi onay engellenir veya "gerekçeli geçiş"; (5) **I7 anahtar** mevcutsa engelle; (6) **tek transaction**: fatura + dengeli fiş (Dr gider, Dr KDV indirilebilir, Cr satıcılar) + fiş no + denetim olayı + belge durum olayı. Hata: herhangi biri → tamamı geri.
+**G. Davet kodu:** üret (CSPRNG, 10 karakter Crockford base32, yalnız hash saklanır, 7 gün) → müşteri girer → oran sınırı (IP+kod öneki başına 5 başarısız/15 dk, ardından kilit) → başarıda **cihaz oturumu** (rastgele 256 bit, hash'li saklanır, 30 gün) ve kod `KULLANILDI`. Yeni cihaz için yeni davet. İptal edilebilir.
+**H. Hash zinciri:** olay = {firma, sıra, tür, yük(JSON kanonik), önceki hash}; hash = SHA-256. Doğrulama sıra boyunca; kopukluk = alarm.
+
+## 4. Sayısal kurallar
+- Para = **tamsayı cent** (`Number.isSafeInteger`), float yasak. Ayrıştırma: `auto` biçimde belirsizlik (`1,234`) **reddedilir**; kullanıcı `eu` (1.234,56) veya `us` (1,234.56) seçer. Negatif yalnız mizan **net** modunda.
+- KDV: oran tablosu (tarih aralıklı; **[DOĞRULA]**: 0/8/18 yer tutucu). Hesap: satır net × oran, **yarı-yukarı yuvarlama, satır düzeyinde** (kural ülke paketi sürümüyle değişebilir; K0'da uzmanla sabitlenir). **Faturada yazan KDV esastır**; fark toleransı = kalem sayısı cent.
+- Tarih: `YYYY-MM-DD` takvim tarihi (saat dilimi yok). Dönem = `YYYY-MM`.
+- Fatura no normalizasyonu: büyük harf, alfasayısal dışı sil, tamamen rakamsa baştaki sıfırlar sil.
+
+## 5. Hata kataloğu (demo kapsamı) ve test eşlemesi
+| Hata | Önlem | Test |
+|---|---|---|
+| Para ayrıştırma belirsiz/yanlış (1.234,56 / 1,234.56 / 1,234) | Katı ayrıştırıcı, belirsizse hata | `money.test` tablo + rastgele gidiş-dönüş |
+| Float yuvarlama | Tamsayı cent, güvenli tamsayı denetimi | Rastgele KDV testi: Σ kalem = toplam |
+| Dengesiz fiş | Servis + DB tetikleyici (satır toplamı) | `ledger.test` rastgele; doğrudan SQL denemesi |
+| Kayıt değiştirme/silme | SQLite tetikleyicileri (fiş, satır, denetim) | UPDATE/DELETE → hata |
+| Kilitli döneme yazma | Dönem kilidi kontrolü | `ledger.test` |
+| Fiş no boşluğu/tekrarı | Sayaç tablosu, transaction içinde atama | Hata→geri alma testi: numara tüketilmez |
+| Mükerrer fatura | Sert anahtar benzersiz indeks (kısmi), servis kontrolü | Aynı fatura iki kez / farklı yazım / numarasız |
+| Mükerrer dosya | SHA-256 | Aynı dosya iki kez |
+| Çapraz firma erişimi | Her sorguda `company_id`; servis imzası firma ister | Tenant sızıntı testleri |
+| Davet kodu kaba kuvvet/yeniden kullanım | Hash saklama, oran sınırı, tek kullanım, süre | `auth.test` |
+| Zararlı/yanlış dosya | Boyut, sihirli bayt, içerik tipi | Upload testleri |
+| İçe aktarma bozuk veri (Kiril/ë, baştaki sıfır, BOM, `;`) | Kodlama/ayraç tespiti, metin hücre | `import.test` örnek dosyalar |
+| Yarım içe aktarma | Tek transaction, dry-run | Ortada hata → hiçbir şey yazılmaz |
+| Hash zinciri bozulması | Doğrulama fonksiyonu | Zinciri elle bozma testi |
+| XSS / enjeksiyon | Parametreli SQL; arayüzde `textContent`; CSP | Güvenlik testi: `<script>` ünvan |
+| Büyük girdi/DoS | Gövde sınırı, satır sınırı, zaman aşımı | Sınır testleri |
+| Sırların kodda olması | `.env`, repoda yok; `.gitignore` | Secret taraması (grep) |
+
+## 6. Demo'da kapsam dışı (V2_NOTLAR'a işlenir)
+Gerçek OCR doğruluğu ölçümü, çift motor, mobil yerel uygulama/çevrimdışı kuyruk, PostgreSQL+RLS, şifreli depo, push bildirim, ATK dosya/gönderim, KDV beyanı, ters kayıt arayüzü, kur/yabancı para, kısmi indirim/özel KDV, bordro, banka mutabakatı, çok dilli arayüz (sq/sr), MFA, yedek/DR, saklama politikası motoru, crypto-shredding (I16).

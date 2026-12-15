@@ -1,0 +1,51 @@
+# V2 NOTLARI — Demo V1'de eksik kalanlar
+
+Durum: Demo V1 (app/) çalışır; 40 test geçer. Aşağıdakiler bilinçli olarak V1 dışında bırakıldı.
+Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
+
+## 1. Güvenlik / altyapı
+- [K] PostgreSQL + RLS (SET LOCAL, BYPASSRLS yok); demo SQLite (`node:sqlite`) tek-dosya.
+- [K] HTTPS + ters proxy; istemci IP güveni (X-Forwarded-For) ve genel API rate-limit (şimdi yalnız login/davet).
+- [K] Şifreli nesne depolama (belge dosyaları), anahtar yönetimi, yedek + felaket kurtarma, geri yükleme testi.
+- [K] MFA (muhasebeci hesabı), parola sıfırlama, oturum yönetimi ekranı.
+- [O] Fastify'a geçiş; sürüm kilitleme; bağımlılık denetimi. `exceljs` geçişli bağımlılıkları (glob/fstream/uuid) eski → değiştir veya izole işlem.
+- [O] Kripto-silme (I16) ve saklama-süresi motoru.
+- [D] Çok ofisli kiracılık (multi-tenancy).
+
+## 2. OCR / belge
+- [K] Gerçek OCR/ayıklama: `Extractor` arayüzü hazır, yalnız `NoopExtractor` var. Azure uç noktası 502 verdi → yeniden test. Çift motor + LLM çapraz kontrol, alan güven puanı.
+- [O] Fiş QR kodu okuma; HEIC desteği; fotoğraf kalite uyarısı (bulanık/eğik/kırpık).
+- [O] Belge dönüşünde olası mükerrer (numarasız fatura) için daha akıllı eşleme.
+
+## 3. Mobil
+- [K] Yerel uygulama (React Native/Expo), çevrimdışı kuyruk, push bildirimi, cihaz bağlama.
+- [O] sq/sr/tr/en dil seçenekleri (i18n).
+
+## 4. Muhasebe kuralları
+- [K] KDV oranları ve hesap planı YER TUTUCU → uzman/mevzuat doğrulaması şart ([DOĞRULA] maddeleri docs'ta).
+- [K] Alacak dekontu/iade, avans, kısmi ödeme, döviz, kalem-düzeyi `kdv_tedavisi` (muaf/ters yük/indirilemez).
+- [K] Saklama süreleri doğrulanmadı (5/6/10 çelişkisi) → hukuk doğrulaması.
+- [O] Fatura iptali ↔ benzersiz anahtar yeniden kullanımı kuralı.
+- [O] İçe aktarılan `unclassified` hesapların sınıflandırma ekranı; açılış mizanı yalnız ilk fişten önce (şimdi uyarı+blok).
+- [O] Ters kayıt (reversal) arayüzü (servis var, UI yok).
+- [O] Banka mutabakatı, bordro, sabit kıymet, dönem kapanışı.
+
+## 5. Devlet (ATK/TAK) entegrasyonu
+- [K] Genel API bulunamadı (EDI). Dosya/aktarım protokolü, kanal-1 durum makinesi, muhasebeci onayı sonrası gönderim, hata/yeniden gönderim.
+- [K] Aylık KDV beyanı (20'si) üretimi.
+- [O] MF 01/2026 mali yazılım (SEF) durumu belirsiz → doğrula.
+
+## 6. İçe aktarma
+- [O] CSV kodlama seçimi kullanıcıya (şimdi: UTF-8 yoksa windows-1250 uyarısı).
+- [O] Eski programın gerçek örnek çıktısı → eşleme şablonları (pilot muhasebeci programının adı bekleniyor).
+- [D] Çoklu sayfa XLSX.
+
+## 7. UI
+- [D] Mobil başlık/“Çıkış” düğmesi kozmetik (`.small-btn` düzeltildi, yeniden ekran görüntüsü alınmadı).
+- [O] `invoices/check` KDV hesabını arayüze döndürsün.
+
+## 8. Açık sorular (kullanıcıdan)
+1. Pilot muhasebecinin program adı + örnek dışa aktarım.
+2. Gerçek fatura örnekleri (kişisel veri silinmiş).
+3. Alfa kapsamı onayı (yıl sonu).
+4. Hukuki doğrulama sorumlusu.
