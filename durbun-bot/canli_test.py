@@ -31,6 +31,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import data
+from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
 from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
@@ -453,6 +454,7 @@ class Cfg:
 
 # ---------------------------------------------------------------- durum
 def load_state() -> dict:
+    eski_tmp_temizle(STATE_FILE.parent, STATE_FILE.name)
     try:
         st = json.loads(STATE_FILE.read_text())
     except (FileNotFoundError, json.JSONDecodeError):
@@ -467,15 +469,20 @@ def load_state() -> dict:
     return st
 
 
-def save_state(st: dict) -> None:
+def save_state(st: dict) -> bool:
+    """Durumu atomik yaz. Windows'ta dosya kilitliyse (panel/antivirüs) tekrar dener; olmazsa False döner,
+    tur çökmez, bir sonraki turda yeniden yazılır (durum bellekte kalır)."""
     st["used_choch"] = st["used_choch"][-5000:]
     old = now_ms() - 30 * 86_400_000
     st["seen"] = {k: v for k, v in st["seen"].items() if v > old}
     if "mus_kullanilan" in st:
         st["mus_kullanilan"] = {k: v for k, v in st["mus_kullanilan"].items() if v > old}
-    tmp = STATE_FILE.with_suffix(".tmp")  # yarım yazılmış dosya kalmasın (elektrik/çökme)
-    tmp.write_text(json.dumps(st, indent=1))
-    os.replace(tmp, STATE_FILE)
+    try:
+        atomik_yaz(STATE_FILE, json.dumps(st, indent=1))
+        return True
+    except OSError as e:
+        log.warning("Durum dosyası yazılamadı (%s); sonraki turda tekrar denenecek", e)
+        return False
 
 
 class _Sessiz:
@@ -1856,7 +1863,14 @@ class Live:
         if self.cfg.model == "mustafa":
             self.ders_isle()
         self.gunluk_ozet()
-        save_state(self.st)
+        if save_state(self.st):
+            self._kayit_hata = 0
+        else:
+            self._kayit_hata = getattr(self, "_kayit_hata", 0) + 1
+            if self._kayit_hata == 3:   # tek sefer uyar; düzelince sayaç sıfırlanır
+                self.tg.send_sahip("⚠️ Durum dosyası 3 turdur yazılamıyor (dosya kilitli). Bot çalışmaya devam ediyor. "
+                                   "Aynı klasörde iki bot açık mı, ya da klasör OneDrive/antivirüs taramasında mı? "
+                                   "Botu kapatmadan önce bu düzelmeli, yoksa son durum kaybolur.")
         if getattr(self, "web", None):
             self.web.gonder(self.st, SURUM)
 

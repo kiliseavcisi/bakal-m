@@ -19,6 +19,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from guvenli_dosya import atomik_yaz
+
 DONMUS = getattr(sys, "frozen", False)  # exe olarak mı çalışıyor
 BASE = Path(sys.executable).parent if DONMUS else Path(__file__).parent
 os.environ.setdefault("DURBUN_DIR", str(BASE))
@@ -85,9 +87,7 @@ def env_yaz(degerler: dict[str, str]) -> None:
         if "=" in s and not s.lstrip().startswith("#") and k in kalan:
             satirlar[i] = f"{k}={kalan.pop(k)}"
     satirlar += [f"{k}={v}" for k, v in kalan.items()]
-    tmp = yol.with_suffix(".tmp")
-    tmp.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
-    os.replace(tmp, yol)
+    atomik_yaz(yol, "\n".join(satirlar) + "\n")
     os.environ.update(degerler)
 
 

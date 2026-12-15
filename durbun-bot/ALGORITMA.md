@@ -50,6 +50,8 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 20 | Acil | Her şeyi hemen kapatma | /acil, /devam | test_acil_durdurma… | ✅ |
 | 21 | Mod | Gerçek mod yanlışlıkla açık | Onaysız kapalı | test_gercek_mod_onaysiz_kapali | ✅ |
 | 22 | Test↔canlı | Kayma, komisyon, dolmayan limit | Demo mod ile ölçülecek | canli_islemler csv analizi | ❌ canlı veri bekleniyor |
+| 24 | Dosya | Windows'ta durum dosyası kilitli (panel okuyor / antivirüs / OneDrive) → `PermissionError [WinError 5]`, tur yarıda kalır | `guvenli_dosya.atomik_yaz`: sürece özel tmp, fsync, ~3 sn artan beklemeyle tekrar; olmazsa tur çökmez, durum bellekte kalır, sonraki turda yazılır; 3 tur üst üste olmazsa sahibe uyarı | test_guvenli_dosya (4 test) | ✅ |
+| 25 | Eşzamanlılık | Aynı klasörde iki bot aynı durum dosyasına yazar (son yazan kazanır) | Geçici dosyalar artık çakışmaz; tek kopya kilidi yok | — | ❌ eksik |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları
@@ -59,4 +61,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (56 test).
+`python -m pytest -q tests` (60 test).

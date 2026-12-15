@@ -20,6 +20,7 @@ from pathlib import Path
 import requests
 
 import data
+from guvenli_dosya import atomik_yaz
 from pattern import Signal, detect
 
 log = logging.getLogger("durbun")
@@ -67,9 +68,7 @@ def aboneler() -> list[dict]:
 
 
 def _abone_kaydet(liste: list[dict]) -> None:
-    tmp = ABONE_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, ABONE_FILE)
+    atomik_yaz(ABONE_FILE, json.dumps(liste, ensure_ascii=False, indent=1))
 
 
 class Telegram:
