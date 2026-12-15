@@ -4,6 +4,8 @@
 **Konum:** bu klasör (`app/`). Belgeler: `../docs/`.
 
 ## Yerelde çalıştırma
+Tek komutla kurulum ve doğrulama: `bash kur.sh` (Node sürümü, Tesseract eng/sqi/tur, pdftoppm, npm bağımlılıkları, testler).
+
 ```
 cd app && npm install
 DEMO_PASSWORD='bir-parola-12+' npm start      # http://127.0.0.1:3000
