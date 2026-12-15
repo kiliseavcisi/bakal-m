@@ -62,3 +62,8 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 2. Gerçek fatura örnekleri (kişisel veri silinmiş).
 3. Alfa kapsamı onayı (yıl sonu).
 4. Hukuki doğrulama sorumlusu.
+
+## 8. Masaüstü + mobil (V1 sonrası açık işler)
+- Mobil: gerçek cihazda test; mağaza sürümü için HTTPS zorunlu (şu an yerel ağda HTTP); push bildirimi; HEIC dönüştürme; PDF yükleme.
+- Masaüstü: kurulum paketi (installer) ve imzalama; sunucu LAN'a yalnız telefon rotalarıyla sınırlanmalı (şu an 0.0.0.0'da tüm API açık, girişle korunur).
+- Mobil kuyruk: yüklenen yerel kopya "Çıkar" ile silinir (sunucu kaydına dokunmaz); saklama kararı netleşince gözden geçirilecek.

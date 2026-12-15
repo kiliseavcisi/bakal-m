@@ -151,3 +151,9 @@ test('çıkış oturumu kapatır; cihaz iptali anında etkili', async () => {
   assert.equal((await req('POST', '/api/logout', ut)).status, 200);
   assert.equal((await req('GET', '/api/companies', ut)).status, 401);
 });
+
+test('sağlık yoklaması kimliksiz çalışır ve veri sızdırmaz', async () => {
+  const r = await req('GET', '/api/health');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ok: true, app: 'muhasebe' });
+});

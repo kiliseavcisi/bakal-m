@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Muhasebe Fatura",
+    "slug": "muhasebe-fatura",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.example.muhasebefatura", "infoPlist": { "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true } } },
+    "android": { "package": "com.example.muhasebefatura", "usesCleartextTraffic": true },
+    "plugins": [
+      ["expo-image-picker", { "cameraPermission": "Fatura fotoğrafı çekmek için kamera gerekir.", "photosPermission": "Galeriden fatura seçmek için fotoğraflara erişim gerekir." }],
+      "expo-secure-store"
+    ]
+  }
+}

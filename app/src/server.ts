@@ -118,6 +118,8 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   };
   const uid = (a: Actor): number => requireUser(a).userId;
 
+  // Kimliksiz sağlık yoklaması: masaüstü açılışı ve mobil "adres doğru mu" kontrolü. Hiçbir veri sızdırmaz.
+  add('GET', '/api/health', 'none', ({ res }) => send(res, 200, { ok: true, app: 'muhasebe' }));
   add('POST', '/api/login', 'none', async ({ req, res, ip }) => {
     const b = await readJson(req, 4096);
     send(res, 200, login(db, str(b, 'email', 200, true), str(b, 'password', 200, true), ip));

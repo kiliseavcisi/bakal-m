@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeServerUrl } from '../src/core/url.ts';
+import { normalizeInviteCode, isValidInviteFormat, formatInviteInput } from '../src/core/invite.ts';
+import { backoffMs, MAX_MS } from '../src/core/backoff.ts';
+import { createApi, ApiError } from '../src/core/api.ts';
+import type { FetchLike, Uploader } from '../src/core/api.ts';
+
+test('sunucu adresi normalleştirme: tablo', () => {
+  const ok: Array<[string, string]> = [
+    ['192.168.1.5:3000', 'http://192.168.1.5:3000'],
+    ['  http://192.168.1.5:3000/ ', 'http://192.168.1.5:3000'],
+    ['HTTPS://Demo.Example.com', 'https://demo.example.com'],
+    ['muhasebe.local:8080', 'http://muhasebe.local:8080'],
+    ['localhost:3000', 'http://localhost:3000'],
+    ['10.0.0.7', 'http://10.0.0.7'],
+  ];
+  for (const [i, o] of ok) assert.equal(normalizeServerUrl(i), o, i);
+  const bad = ['', '   ', 'ftp://x.com', 'http://user:pw@x.com', 'http://x.com/yol', 'http://x.com?a=1', 'http://x.com#a', 'x y', 'http://', 'http://:3000', '999.1.1.1:3000', 'http://x.com:0', 'http://x.com:70000', 'javascript:alert(1)', 'http://-bad-.com', 'a'.repeat(300)];
+  for (const b of bad) assert.equal(normalizeServerUrl(b), null, b);
+});
+
+test('davet kodu: normalleştirme ve biçim', () => {
+  assert.equal(normalizeInviteCode('abcde-fghjk'), 'ABCDEFGHJK');
+  assert.equal(normalizeInviteCode('o1il-0 0000'), '011100000'); // O→0, I/L→1
+  assert.equal(isValidInviteFormat('ABCDE-FGHJK'), true);
+  assert.equal(isValidInviteFormat('ABCDE-FGHJ'), false);
+  assert.equal(isValidInviteFormat('ABCDE-FGHJU'), false); // U Crockford'da yok
+  assert.equal(formatInviteInput('abcdefghjk12'), 'ABCDE-FGHJK');
+  assert.equal(formatInviteInput('abc'), 'ABC');
+});
+
+test('geri çekilme: artar, tavanı aşmaz, sapma sınırlı', () => {
+  assert.ok(backoffMs(1, () => 0.5) === 5000);
+  assert.ok(backoffMs(2, () => 0.5) === 10000);
+  assert.ok(backoffMs(3, () => 0.5) === 20000);
+  for (let n = 1; n < 30; n++) for (const r of [0, 0.5, 0.999]) assert.ok(backoffMs(n, () => r) <= MAX_MS);
+  assert.ok(backoffMs(20, () => 0.99) <= MAX_MS);
+  assert.ok(backoffMs(0, () => 0.5) === 5000); // geçersiz giriş güvenli
+});
+
+function mkApi(fetchFn: FetchLike, uploader: Uploader = async () => ({ status: 201, body: '{"documentId":1,"duplicate":false}' }), token: string | null = 'tok') {
+  return createApi('http://srv', { fetchFn, uploader, getToken: () => token, timeoutMs: 50, uploadTimeoutMs: 100 });
+}
+const res = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+
+test('api.health: yalnız muhasebe sunucusu true; ağ hatası/başka uygulama false', async () => {
+  assert.equal(await mkApi(async () => res(200, { ok: true, app: 'muhasebe' })).health(), true);
+  assert.equal(await mkApi(async () => res(200, { ok: true, app: 'baska' })).health(), false);
+  assert.equal(await mkApi(async () => res(200, '<html>')).health(), false);
+  assert.equal(await mkApi(async () => { throw new Error('x'); }).health(), false);
+  assert.equal(await mkApi(async () => res(500, {})).health(), false);
+});
+
+test('api: jeton başlığı, hata eşleme, zaman aşımı, jetonsuz çağrı', async () => {
+  let seen: Record<string, string> = {};
+  const a = mkApi(async (_u, init) => { seen = init.headers; return res(200, { companyName: 'X' }); });
+  assert.deepEqual(await a.me(), { companyName: 'X' });
+  assert.equal(seen.Authorization, 'Bearer tok');
+  await assert.rejects(() => mkApi(async () => res(401, { error: { code: 'UNAUTHENTICATED', message: 'Oturum geçersiz' } })).me(), (e: ApiError) => e.status === 401 && e.code === 'UNAUTHENTICATED');
+  await assert.rejects(() => mkApi(async () => res(502, 'bad gateway')).me(), (e: ApiError) => e.status === 502 && /Sunucu hatası/.test(e.message));
+  await assert.rejects(() => mkApi(async () => { throw new Error('net'); }).me(), (e: ApiError) => e.status === 0 && e.code === 'NETWORK');
+  await assert.rejects(() => mkApi((_u, init) => new Promise((_r, rej) => init.signal?.addEventListener('abort', () => rej(new Error('abort'))))).me(), (e: ApiError) => e.code === 'TIMEOUT');
+  await assert.rejects(() => mkApi(async () => res(200, 'html'), undefined, null).me(), (e: ApiError) => e.code === 'NO_TOKEN');
+  await assert.rejects(() => mkApi(async () => res(200, 'html')).me(), (e: ApiError) => e.code === 'BAD_RESPONSE');
+});
+
+test('api.redeem: kodu gövdede yollar, jeton başlığı OLMADAN; hata mesajı sunucudan', async () => {
+  let h: Record<string, string> = {}; let b = '';
+  const a = mkApi(async (_u, init) => { h = init.headers; b = init.body ?? ''; return res(200, { token: 'T' }); }, undefined, null);
+  assert.deepEqual(await a.redeem('ABCDEFGHJK', 'Telefon'), { token: 'T' });
+  assert.equal(h.Authorization, undefined);
+  assert.deepEqual(JSON.parse(b), { code: 'ABCDEFGHJK', label: 'Telefon' });
+  await assert.rejects(() => mkApi(async () => res(401, { error: { code: 'BAD_INVITE', message: 'Kod geçersiz, kullanılmış veya süresi dolmuş' } }), undefined, null).redeem('X', 'T'), (e: ApiError) => e.code === 'BAD_INVITE' && /geçersiz/.test(e.message));
+  await assert.rejects(() => mkApi(async () => res(429, { error: { code: 'RATE_LIMIT', message: 'Çok fazla deneme' } }), undefined, null).redeem('X', 'T'), (e: ApiError) => e.status === 429);
+});
+
+test('api.uploadDocument: 201 → sonuç; duplicate; 415 hata; ağ kopması → NETWORK', async () => {
+  const f: FetchLike = async () => res(200, {});
+  let url = '';
+  const up = (status: number, body: string): Uploader => async (u) => { url = u; return { status, body }; };
+  assert.deepEqual(await mkApi(f, up(201, '{"documentId":7,"duplicate":false}')).uploadDocument('file:///a.jpg', null), { documentId: 7, duplicate: false });
+  assert.equal(url, 'http://srv/api/m/documents');
+  assert.deepEqual(await mkApi(f, up(201, '{"documentId":7,"duplicate":true}')).uploadDocument('file:///a.jpg', 3), { documentId: 7, duplicate: true });
+  assert.equal(url, 'http://srv/api/m/documents?requestId=3');
+  await assert.rejects(() => mkApi(f, up(415, '{"error":{"code":"BAD_TYPE","message":"Yalnız JPEG, PNG veya PDF kabul edilir"}}')).uploadDocument('x', null), (e: ApiError) => e.status === 415 && e.code === 'BAD_TYPE');
+  await assert.rejects(() => mkApi(f, async () => { throw new Error('kopt'); }).uploadDocument('x', null), (e: ApiError) => e.status === 0);
+  await assert.rejects(() => mkApi(f, up(201, 'html')).uploadDocument('x', null), (e: ApiError) => e.code === 'BAD_RESPONSE');
+  await assert.rejects(() => mkApi(f, up(201, '{}'), null).uploadDocument('x', null), (e: ApiError) => e.code === 'NO_TOKEN');
+});
