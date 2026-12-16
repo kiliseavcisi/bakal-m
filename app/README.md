@@ -14,7 +14,7 @@ npm run demo
 ```
 Tarayıcıda `http://127.0.0.1:3000/` — giriş `muhasebeci@demo.local`, parola ekranda yazar (varsayılan `demo-parola-2026`). Sunum verisi otomatik yüklenir.
 - **Gereken tek şey Node.js 22.18+** (https://nodejs.org). OCR için Tesseract ayrıca gerekir; **yoksa program yine çalışır**, OCR "elle giriş"e düşer.
-- **Windows'ta OCR:** `winget install UB-Mannheim.TesseractOCR` (kurulum sırasında Albanian ve Turkish dillerini işaretleyin), PDF için poppler isteğe bağlı. Terminali yeniden açın (PATH).
+- **Windows'ta OCR:** `winget install UB-Mannheim.TesseractOCR` (kurulum sırasında Albanian ve Turkish dillerini işaretleyin), PDF için poppler isteğe bağlı. PATH ayarı **gerekmez**: program `C:\Program Files\Tesseract-OCR\tesseract.exe` yolunu kendisi bulur (başka yerdeyse `TESSERACT_BIN` ortam değişkeniyle verin). Sqi/tur dil dosyası eksikse kurulu dillerle çalışır ve uyarı yazar.
 - Depo özelse `git clone` GitHub girişi ister.
 - Hata alırsanız tam hata metnini paylaşın.
 

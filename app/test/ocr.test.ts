@@ -100,3 +100,15 @@ test('motor null dönerse (Noop) hata ile elle girişe yönlendirir', async () =
   const noop: Extractor = { name: 'none', async extract() { return null; } };
   await assert.rejects(() => extractDocument(c.db, c.dir, a, documentId, noop), (x: { code?: string }) => x.code === 'OCR_UNAVAILABLE');
 });
+
+import { pickBin, pickLangs } from '../src/ocr/tesseract.ts';
+test('tesseract yolu ve dil seçimi: PATH gerekmez, eksik dil tolere edilir', () => {
+  assert.equal(pickBin({ TESSERACT_BIN: 'D:\\t\\tesseract.exe' }, 'win32', () => true), 'D:\\t\\tesseract.exe');
+  assert.equal(pickBin({}, 'win32', (p) => p.startsWith('C:\\Program Files\\Tesseract')), 'C:\\Program Files\\Tesseract-OCR\\tesseract.exe');
+  assert.equal(pickBin({}, 'win32', () => false), 'tesseract');
+  assert.equal(pickBin({}, 'linux', () => true), 'tesseract');
+  assert.deepEqual(pickLangs('List of available languages (3):\r\neng\r\nosd\r\ntur\r\n'), { langs: 'eng+tur', missing: ['sqi'] });
+  assert.deepEqual(pickLangs('List of available languages (4):\neng\nsqi\ntur\nosd\n'), { langs: 'eng+sqi+tur', missing: [] });
+  assert.equal(pickLangs('List of available languages (1):\nosd\n'), null);
+  assert.deepEqual(pickLangs('x', 'eng'), { langs: 'eng', missing: [] });
+});
