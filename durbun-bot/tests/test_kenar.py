@@ -127,3 +127,24 @@ def test_kademe_genel_hedefte_kalan_kapanir():
     p.son_r = 3.0
     manage_yarim(s, mumlar(_KADEME_YOL), p)   # 3. mum 3R'yi görür: kalan 1/3 hedefte kapanır
     assert s.stage == HEDEF and abs(s.r - (1 + 2 + 3) / 3) < 1e-9
+
+
+def test_kademe_girise_donus_stoplamaz_geri_1_5():
+    """1R'de 1/3 kâr + stop -0.5R: fiyat girişe dönse de kalan 2/3 yaşar (THE örneği), sonra 2R/3R gelir."""
+    from strategy import manage_yarim
+    s, p = _kademe_poz()
+    p.iz_geri = 1.5
+    yol = [(100, 101.1, 99.8, 101), (101, 101, 99.9, 100), (100, 102.1, 99.9, 102),   # 1R, girişe dönüş, 2R
+           (102, 103.1, 102, 103), (103, 103, 101.4, 101.5)]                          # 3R, stop +1.5R
+    manage_yarim(s, mumlar(yol[:2]), p)
+    assert s.stage == POZISYONDA and s.extra["trail"] == -0.5      # girişte kapanmadı
+    manage_yarim(s, mumlar(yol[2:]), p)
+    assert s.stage == "TP2" and abs(s.r - (1 / 3 + 2 / 3 + 1.5 / 3)) < 1e-9
+
+
+def test_kademe_1r_sonrasi_en_kotu_net_sifir():
+    from strategy import manage_yarim
+    s, p = _kademe_poz()
+    p.iz_geri = 1.5
+    manage_yarim(s, mumlar([(100, 101.1, 99.8, 101), (101, 101, 99.4, 99.5)]), p)
+    assert s.stage == "TP1" and abs(s.r) < 1e-9     # +1/3 kâr - 2/3 x 0.5R = 0

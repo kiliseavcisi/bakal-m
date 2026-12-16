@@ -336,6 +336,10 @@ class Cfg:
                 # genel hedef: kalan 1/3 burada kapanır (kayan stop o zamana kadar korur). Geri test: 5R 52R / +0.49R,
                 # hedefsiz 50R; 4R-7R arası aynı bölge. Yapısal hedefler (karşı kutu) çoğunlukla 2R'den yakın kalıyor.
                 self.p.son_r = float(os.getenv("SON_R", "5"))
+                # stop girişe hemen çekilmez: 1R'de 1/3 kâr + stop -0.5R (net risk sıfır: +0.33R kâr = 2/3 x 0.5R),
+                # 2R'de +0.5R, 3R'de +1.5R... Geri test: 54R / +0.51R (IS +0.49 / OOS +0.54), 1R'de girişe çekme 52R.
+                # Girişe dönüp sonra hedefe giden işlemler (iğneyle BE stop) erken kapanmaz.
+                self.p.iz_geri = float(os.getenv("IZ_GERI", "1.5"))
             self.p.max_risk = float(os.getenv("MAX_RISK", "0.12"))
             self.p.kalite = False
             self.p.denge = -1.0
@@ -750,7 +754,8 @@ def _mus_tps(s: Setup, cfg: "Cfg", giris: float) -> str:
                         + (", stopu girişe çek" if k == 1 else "") + "\n" for k, r in enumerate(cfg.p.kar_r, 1))
                 + (f"Genel hedef 🏁 {px(giris + d * cfg.p.son_r * risk)}$ ({cfg.p.son_r:g}R): kalan {o} kapat. " if cfg.p.son_r
                    else f"Kalan {o}: hedefsiz. ")
-                + f"O zamana kadar stop her +1R'de 1R kayar (2R'de +1R, 3R'de +2R...). En fazla {cfg.kutu_gun:g} gün.\n")
+                + f"Stop: 1R'de {1 - cfg.p.iz_geri:+g}R, 2R'de {2 - cfg.p.iz_geri:+g}R, 3R'de {3 - cfg.p.iz_geri:+g}R... "
+                  f"(en iyi seviyenin {cfg.p.iz_geri:g}R gerisinde). En fazla {cfg.kutu_gun:g} gün.\n")
     if cfg.p.exit == "yarim":
         return (f"Hedef yok, iz süren stop: 1R ({px(giris + d * risk)}$) gelince stop girişe, sonra her +1R'de "
                 f"stop 1R kayar (2R'de +1R, 3R'de +2R...). En fazla {cfg.kutu_gun:g} gün.\n")
@@ -934,8 +939,10 @@ def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
                 + (" · %50 kapat, stopu girişe çek" if k == 1 else ""))
     if cfg.model == "mustafa" and cfg.p.exit == "yarim":
         n = int(s.extra.get("best", 1))
+        tr = float(s.extra.get("trail", n - 1))
         return (f"📈 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · +{n}R görüldü · stopu "
-                + ("girişe çek" if n <= 1 else f"+{n - 1}R'ye çek ({px(tp_price(s, n - 1))}$)") + " · hedef yok, taşınıyor")
+                + ("girişe çek" if tr == 0 else f"{tr:+g}R'ye çek ({px(tp_price(s, tr))}$)")
+                + (f" · genel hedef {cfg.p.son_r:g}R" if cfg.p.son_r else " · hedef yok, taşınıyor"))
     if cfg.p.exit == "yarim":
         return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP1 ✅ ({cfg.p.ilk_tp:g}R) · "
                 f"%{100 * cfg.p.ilk_oran:.0f} kapat, stopu girişe çek, kalanı taşı")
@@ -955,7 +962,7 @@ def msg_kar(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
     kalan = max(0.0, 1 - k * cfg.p.ilk_oran)
     return (f"💰 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ {r:g}R "
             f"({px(tp_price(s, r))}$) · %{100 * cfg.p.ilk_oran:.0f} kâr alındı"
-            + (" · stop girişe çekildi" if k == 1 else "")
+            + (f" · stop {float(s.extra.get('trail', 0)):+g}R" if k == 1 else "")
             + f" · kalan %{100 * kalan:.0f} kayan stopla taşınıyor")
 
 

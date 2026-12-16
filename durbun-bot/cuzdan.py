@@ -810,7 +810,7 @@ class Uygulayici:
         if k.get("stop_id"):
             self._stop_sil(k)
         try:
-            r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], seviye), f"mz{int(trail)}_{h}")
+            r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], seviye), f"mz{int(round(trail * 10))}_{h}")
         except BorsaHata as e:
             if e.code == -2021:  # fiyat yeni stopun ötesine geçmiş: kapat
                 self._kapat(key, k, f"iz süren stop {trail:+g}R seviyesi geçildi")
@@ -824,7 +824,7 @@ class Uygulayici:
             self._stop_koy(k, sev(k.get("trail", -1.0)), f"mr{int(time.time()) % 10**6}_{h}")
             return
         k["stop_id"], k["trail"], k["be"] = r.get("algoId"), trail, True
-        self._sahip(f"📈 {k['sym']} borsadaki stop {'girişe' if trail == 0 else f'+{trail:g}R seviyesine'} taşındı "
+        self._sahip(f"📈 {k['sym']} borsadaki stop {'girişe' if trail == 0 else f'{trail:+g}R seviyesine'} taşındı "
                     f"({self.b.fiyat_yuvarla(k['sym'], seviye)})")
 
     def hepsini_kapat(self) -> list[str]:

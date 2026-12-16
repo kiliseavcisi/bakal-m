@@ -51,7 +51,7 @@ def anlik(st: dict, surum: str = "", hedefler=(1, 2, 3)) -> dict:
         trail = (s.get("extra") or {}).get("trail")
         cik = os.getenv("MUSTAFA_CIKIS", "kademe").strip().lower()
         iz = cik in ("iz", "kademe")
-        if iz and trail is not None and trail >= 0:   # iz süren stop: güncel stop seviyesi
+        if iz and trail is not None and trail > -1:   # iz süren stop: güncel stop seviyesi
             stop = giris + (1 if up else -1) * trail * risk
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if up else "SHORT", "durum": ASAMA[s["stage"]],
                      "giris": giris, "stop": stop,

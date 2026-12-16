@@ -441,3 +441,16 @@ def test_kademe_kucuk_adet_tp_yok():
     assert not [e for e in b.emirler.values() if e["reduce"]]
     assert any("bölünemeyecek kadar küçük" in m for m in tg.sahip)
     assert [a for a in b.algolar.values() if a["durum"] == "NEW"]
+
+
+def test_kademe_stop_eksi_yarim_r_tasinir():
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())   # short 2000, stop 2020
+    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    b.doldur(1)
+    u.tick(setups)
+    for tr, beklenen in ((-0.5, 2010.0), (0.5, 1990.0)):
+        setups["k1"]["setup"]["extra"]["trail"] = tr
+        u.tick(setups)
+        acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+        assert len(acik) == 1 and acik[0]["tetik"] == beklenen

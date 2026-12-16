@@ -8,6 +8,7 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   (IS +0.39 / OOS +0.58). Aynı işlemler yalnız kayan stopla: +0.83R, 88R, %45 kârlı. Kullanıcı kâr almayı seçti.
   Genel hedef 5R: 52R / +0.49R (IS +0.40 / OOS +0.60); 4R–7R aynı bölge. Yapısal hedef (karşı kutu) işlemlerin
   %97'sinde 2R'den yakın olduğu için genel hedef olarak kullanılamıyor.
+  Stop 1.5R geriden (2026-12-16): 54R / +0.51R (IS +0.49 / OOS +0.54), 1R'de girişe çekme 52R; 1R sonrası en kötü sonuç net 0R.
 
 ## 2. Algoritma
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
@@ -21,7 +22,7 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
 | 7 | Hacim ≥1.5×, denge > 0 | 15m | geçti/kaldı | Kaldı → emir yok |
 | 8 | Giriş fib 0.618 limit, stop uç ±%0.1 (min %1, max %12) | ChoCh bacağı | emir planı | Stop sınır dışı → emir yok |
 | 9 | Emir + stop borsaya (cüzdan açıksa) | plan | emir id'leri | Stop konamazsa → uyarı + tekrar, pozisyon korumasız kalmaz |
-| 10 | Kademeli kâr, 10 gün: 1R'de 1/3 kapat (stop girişe), 2R'de 1/3 kapat, kalan 1/3 genel hedef 5R'de kapanır; arada stop her +1R'de 1R kayar (fiyat dönerse kalan kârla kapanır) | fiyat | kısmi çıkışlar + son çıkış | TP emri konamazsa → sahibe uyarı, sonraki turda tekrar; pozisyon kayan stopla korunur. Stop taşınamazsa → eski stop geri, uyarı |
+| 10 | Kademeli kâr, 10 gün: 1R'de 1/3 kapat + stop −0.5R (net risk sıfır), 2R'de 1/3 kapat + stop +0.5R, 3R'de +1.5R…, kalan 1/3 genel hedef 5R'de kapanır. Stop girişe hemen çekilmez: iğneyle girişe dönüp sonra hedefe giden işlem erken kapanmaz | fiyat | kısmi çıkışlar + son çıkış | TP emri konamazsa → sahibe uyarı, sonraki turda tekrar; pozisyon kayan stopla korunur. Stop taşınamazsa → eski stop geri, uyarı |
 | 11 | Kayıt + Telegram mesajı | sonuç | csv/json, mesaj | Telegram yok → kayıt yine yazılır |
 
 BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
@@ -61,6 +62,7 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 29 | Emir | Borsada 1R/2R TP emri konamadı (ağ, hassasiyet) | Uyarı + her turda tekrar (en çok 5); pozisyon closePosition stopuyla korunur | test_cuzdan::test_kademe_tp_konamazsa_tekrar, test_kademe_1r_2r_kar_emirleri_ve_kayan_stop | ✅ |
 | 30 | Emir | Adet 3'e bölünemeyecek kadar küçük | TP emri konmaz, tamamı kayan stopla; sahibe bilgi | test_cuzdan::test_kademe_kucuk_adet_tp_yok | ✅ |
 | 32 | Çıkış | Genel hedef ile kayan stop aynı mumda | Stop önce sayılır | test_kenar::test_kademe_genel_hedefte_kalan_kapanir | ✅ |
+| 33 | Çıkış | 1R görüp girişe dönen işlem BE'de kapanır, sonra fiyat hedefe gider | Stop 1R'de −0.5R (IZ_GERI=1.5), girişe 2R'den sonra geçer | test_kenar::test_kademe_girise_donus_stoplamaz_geri_1_5, test_kademe_1r_sonrasi_en_kotu_net_sifir | ✅ |
 | 31 | Test↔canlı | Kâğıt 1R'yi saydı ama borsadaki limit dolmadı (iğne değip döndü) | Kâğıt sonucu ile borsa farkı Demo'da ölçülecek | — | ⚠️ |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
@@ -71,4 +73,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (70 test).
+`python -m pytest -q tests` (73 test).
