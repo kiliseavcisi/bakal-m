@@ -55,7 +55,9 @@ def anlik(st: dict, surum: str = "", hedefler=(1, 2, 3)) -> dict:
             stop = giris + (1 if up else -1) * trail * risk
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if up else "SHORT", "durum": ASAMA[s["stage"]],
                      "giris": giris, "stop": stop,
-                     "tp": [giris + (1 if up else -1) * k * risk for k in (1, 2, float(os.getenv("SON_R", "5")))] if cik == "kademe" else
+                     "tp": [giris + (1 if up else -1) * k * risk for k in
+                            list((s.get("extra") or {}).get("kar_seviye") or (1, 2)) + [float(os.getenv("SON_R", "5"))]]
+                     if cik == "kademe" else
                      [] if iz else [giris + (1 if up else -1) * k * risk for k in hedefler],
                      "kurulum": rec.get("tfler") or rec.get("htf") or "", "ml": rec.get("ml"),
                      "hacim": rec.get("hacim"), "iz": iz, "trail": trail,

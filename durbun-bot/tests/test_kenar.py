@@ -148,3 +148,36 @@ def test_kademe_1r_sonrasi_en_kotu_net_sifir():
     p.iz_geri = 1.5
     manage_yarim(s, mumlar([(100, 101.1, 99.8, 101), (101, 101, 99.4, 99.5)]), p)
     assert s.stage == "TP1" and abs(s.r) < 1e-9     # +1/3 kâr - 2/3 x 0.5R = 0
+
+
+def test_kademe_formasyon_boyu_seviyeleri():
+    """Kâr seviyeleri formasyon (kutu) boyunun 1x ve 2x'i; boy 1.5R ise 1.5R ve 3R'de 1/3 kapanır."""
+    from strategy import kar_seviyeleri, manage_yarim
+    s, p = _kademe_poz()
+    p.kar_boy, p.iz_geri, p.son_r = (1.0, 2.0), 1.5, 5.0
+    s.height = 1.5   # risk 1 -> boy 1.5R
+    assert kar_seviyeleri(s, p) == [1.5, 3.0]
+    yol = [(100, 101.6, 99.8, 101.5), (101.5, 103.1, 101.4, 103), (103, 103, 101.4, 101.5)]
+    olay = manage_yarim(s, mumlar(yol), p)
+    # 1.5R ve 3R kârı; 3R görülünce stop +1.5R, 3. mumda oradan kapanır
+    assert olay == [1, 2] and abs(s.r - (1.5 + 3 + 1.5) / 3) < 1e-9
+
+
+def test_kademe_boy_yoksa_1r_2r_ve_kucuk_boy_en_az_0_3r():
+    from strategy import kar_seviyeleri
+    s, p = _kademe_poz()
+    p.kar_boy = (1.0, 2.0)
+    s.height = 0.0
+    assert kar_seviyeleri(s, p) == [1.0, 2.0]     # boy bilinmiyor: güvenli varsayılan
+    s.height = 0.1
+    assert kar_seviyeleri(s, p) == [0.3, 0.31]    # çok küçük boy: en az 0.3R, artan sıra
+
+
+def test_kademe_eski_acik_islem_seviyesi_degismez():
+    from strategy import manage_yarim
+    s, p = _kademe_poz()
+    p.kar_boy = (1.0, 2.0)
+    s.height = 3.0
+    s.extra.update(kn=1, kar=1 / 3, best=1, trail=0.0)   # yeni sürümden önce açılmış, 1R görmüş işlem
+    manage_yarim(s, mumlar([(101, 101.5, 100.5, 101)]), p)
+    assert s.extra["kar_seviye"] == [1.0, 2.0]

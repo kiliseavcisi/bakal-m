@@ -367,6 +367,7 @@ class Uygulayici:
         # kademe: iz süren stopa ek olarak 1R/2R'de 1/3'er kâr alma emri (kâğıt botun kar_r'si ile aynı)
         self.kar_r = tuple(float(x) for x in os.getenv("KAR_R", "1,2").split(",")) if cik == "kademe" else ()
         self.son_r = float(os.getenv("SON_R", "5")) if cik == "kademe" else 0.0   # genel hedef: kalanın tamamı
+        self.kar_boy = tuple(float(x) for x in os.getenv("KAR_BOY", "1,2").split(",") if x.strip()) if cik == "kademe" else ()
         self.b = borsa
         self.hazir = False
         self.son_deneme = 0.0
@@ -535,7 +536,14 @@ class Uygulayici:
                 log.warning("Cüzdan: %s emri zaman aşımına uğradı ama borsada var, takibe alındı", sym)
             tps = [float(x) for x in (s.extra or {}).get("tps", [])] or \
                   [giris + (1 if up else -1) * k * abs(giris - stop) for k in (1, 2, 3)]
-            self.k[key] = {"sym": sym, "up": up, "giris": giris, "stop": stop, "tps": tps, "adet": _yaz(adet),
+            if self.kar_r:   # kâğıt botla aynı seviyeler: formasyon boyunun 1x/2x'i (boy yoksa 1R/2R)
+                from strategy import Params, kar_seviyeleri
+                pp = Params()
+                pp.kar_r, pp.kar_boy = self.kar_r, self.kar_boy
+                kr = kar_seviyeleri(s, pp, giris)
+            else:
+                kr = []
+            self.k[key] = {"sym": sym, "up": up, "giris": giris, "stop": stop, "tps": tps, "adet": _yaz(adet), "kar_r": kr,
                            "oid": r["orderId"], "faz": "emir", "t": int(time.time()), "be": False}
             self._sahip(f"🏦 <b>{sym}</b> {'LONG' if up else 'SHORT'} limit emir borsada · {_yaz(adet)} adet @ "
                         f"{self.b.fiyat_yuvarla(sym, giris)} · risk ≈ {risk_usdt:,.2f} USDT ({MOD_AD[self.mod]})"
@@ -687,21 +695,24 @@ class Uygulayici:
         sym, up = k["sym"], k["up"]
         if adet is not None:
             bi = self.b.bilgi(sym)
-            parca = self.b.adet_yuvarla(sym, float(adet) / (len(self.kar_r) + 1))
+            kr = k.get("kar_r") or list(self.kar_r)
+            parca = self.b.adet_yuvarla(sym, float(adet) / (len(kr) + 1))
             if parca < bi["min_adet"] or float(parca) * k["giris"] < bi["min_tutar"]:
                 k["kar_bekleyen"] = []
                 return "adet 1/3'lere bölünemeyecek kadar küçük: TP emri yok, tamamı kayan stopla"
             k["kar_parca"] = _yaz(parca)
-            k["kar_son"] = _yaz(adet - len(self.kar_r) * parca)   # genel hedefte kapanacak kalan
-            k["kar_bekleyen"] = list(range(len(self.kar_r) + (1 if self.son_r else 0)))
+            ara = [i for i, r in enumerate(kr) if not (self.son_r and r >= self.son_r)]   # hedef ötesi konmaz
+            k["kar_son"] = _yaz(adet - len(ara) * parca)   # genel hedefte kapanacak kalan (ötedeki parçalar dahil)
+            k["kar_bekleyen"] = ara + ([len(kr)] if self.son_r else [])
             k["kar_deneme"] = 0
         risk = abs(k["giris"] - k["stop"])
         h = hashlib.md5(key.encode()).hexdigest()[:16]
         kalan = []
-        seviyeler = self.kar_r + ((self.son_r,) if self.son_r else ())
+        kr = k.get("kar_r") or list(self.kar_r)
+        seviyeler = list(kr) + ([self.son_r] if self.son_r else [])
         for i in k.get("kar_bekleyen", []):
             r = seviyeler[i]
-            miktar = k["kar_parca"] if i < len(self.kar_r) else k.get("kar_son", k["kar_parca"])
+            miktar = k["kar_parca"] if i < len(kr) else k.get("kar_son", k["kar_parca"])
             fiyat = k["giris"] + (1 if up else -1) * r * risk
             cid = f"mk{i}{k.get('kar_deneme', 0)}_{h}"
             try:

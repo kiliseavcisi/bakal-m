@@ -58,6 +58,7 @@ class Params:
     ilk_oran: float = 0.5  # exit="yarim": ilk TP'de kapanan oran; sonra stop girişe, kalan kaydırmalı
     kar_r: tuple = ()      # exit="yarim": kâr alma seviyeleri (R); her birinde ilk_oran kapanır. Boşsa (ilk_tp,)
     son_r: float = 0.0     # exit="yarim": genel hedef (R); gelince kalan pozisyon kapanır (0 = hedef yok, sadece kayan stop)
+    kar_boy: tuple = ()    # exit="yarim": kâr seviyeleri formasyon (kutu) boyunun katları, örn. (1, 2); boyu yoksa kar_r
     iz_geri: float = 1.0   # exit="yarim": kayan stop en iyi R'nin bu kadar gerisinde (1: 1R'de giriş; 1.5: 1R'de -0.5R, 2R'de +0.5R)
     tp_adim: float = 0.2  # exit="kademeli": TP1..TP4 = 1..4 × tp_adim R (0.2 ≈ grubun %77 başarısı)
     kalite: bool = False  # T+B+P+H: coin trendi + BTC aynı yönde + ılımlı geri çekilme + hacim ≥ ortalama
@@ -790,6 +791,21 @@ def manage_kademeli(s: Setup, candles: Sequence[Candle], p: Params) -> list:
     return new
 
 
+def kar_seviyeleri(s, p: Params, giris: float | None = None) -> list:
+    """Kısmi kâr seviyeleri (R). kar_boy verilmişse formasyon (kutu) boyunun katları: 1x boy, 2x boy...
+    (en az 0.3R, artan sırada). Boy bilinmiyorsa (0) ya da risk 0 ise güvenli varsayılan kar_r (1R, 2R)."""
+    giris = giris if giris is not None else (s.entry or getattr(s, "H", 0.0))
+    risk = abs(giris - s.stop)
+    boy = float(getattr(s, "height", 0.0) or 0.0)
+    if p.kar_boy and boy > 0 and risk > 0:
+        out = []
+        for k in p.kar_boy:
+            x = max(k * boy / risk, 0.3, (out[-1] + 0.01) if out else 0.0)
+            out.append(round(x, 4))
+        return out
+    return list(p.kar_r) or [p.ilk_tp]
+
+
 def manage_yarim(s: Setup, candles: Sequence[Candle], p: Params) -> list:
     """Kademeli kâr + kayan stop: p.kar_r (boşsa (ilk_tp,)) seviyelerinin her birinde pozisyonun ilk_oran'ı
     kapanır; ilk seviyede stop girişe çekilir. Bütün pozisyonda R-basamak kayan stop sürer (+1R'de giriş,
@@ -798,8 +814,11 @@ def manage_yarim(s: Setup, candles: Sequence[Candle], p: Params) -> list:
     risk = abs(s.entry - s.stop)
     lvl = lambda r: s.entry + r * risk if s.up else s.entry - r * risk
     gecti = lambda c, r: (c.high >= lvl(r)) if s.up else (c.low <= lvl(r))
-    hs = list(p.kar_r) or [p.ilk_tp]
     ex = s.extra
+    if "kar_seviye" not in ex:   # işlem boyunca sabit (yeniden başlatmada aynı)
+        eski = ex.get("kn", 0) or ex.get("best", 0) or ex.get("tp1")   # sürüm öncesi açılmış işlem: eski seviyeler
+        ex["kar_seviye"] = (list(p.kar_r) or [p.ilk_tp]) if eski else kar_seviyeleri(s, p)
+    hs = ex["kar_seviye"]
     n = int(ex.get("kn", 1 if ex.get("tp1") else 0))   # eski durum dosyası: tp1=True -> 1 seviye alınmış
     kar, best, trail = ex.get("kar", 0.0), ex.get("best", 0), ex.get("trail", -1.0)
     olaylar = []
@@ -814,7 +833,7 @@ def manage_yarim(s: Setup, candles: Sequence[Candle], p: Params) -> list:
             kar += p.ilk_oran * hs[n]
             n += 1
             olaylar.append(n)
-        if p.son_r and n == len(hs) and gecti(c, p.son_r):   # genel hedef: kalanın tamamı kapanır
+        if p.son_r and gecti(c, p.son_r):   # genel hedef: kalanın tamamı kapanır (önündeki seviyeler sayıldı)
             _close_r(s, HEDEF, lvl(p.son_r), c.time, kar + (1 - n * p.ilk_oran) * p.son_r, p)
             break
         while gecti(c, best + 1):

@@ -454,3 +454,13 @@ def test_kademe_stop_eksi_yarim_r_tasinir():
         u.tick(setups)
         acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
         assert len(acik) == 1 and acik[0]["tetik"] == beklenen
+
+
+def test_kademe_formasyon_boyu_tp_fiyatlari():
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    s_ = setup()
+    s_.height = 15.0   # short 2000 / stop 2020: risk 20, boy 0.75R -> TP 0.75R=1985, 1.5R=1970, hedef 5R=1900
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, s_)
+    b.doldur(1)
+    u.tick({"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}})
+    assert sorted(e["fiyat"] for e in b.emirler.values() if e["reduce"]) == [1900.0, 1970.0, 1985.0]

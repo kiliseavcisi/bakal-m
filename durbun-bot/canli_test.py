@@ -37,7 +37,7 @@ from filters import cmf, volume_ratio
 from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
-                      manage_position, manage_trail, manage_yarim, kalan_kapat, market_entry, advance_test_entry,
+                      manage_position, manage_trail, manage_yarim, kalan_kapat, kar_seviyeleri, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
@@ -336,6 +336,10 @@ class Cfg:
                 # genel hedef: kalan 1/3 burada kapanır (kayan stop o zamana kadar korur). Geri test: 5R 52R / +0.49R,
                 # hedefsiz 50R; 4R-7R arası aynı bölge. Yapısal hedefler (karşı kutu) çoğunlukla 2R'den yakın kalıyor.
                 self.p.son_r = float(os.getenv("SON_R", "5"))
+                # kâr seviyeleri formasyon (kutu) boyunun 1 ve 2 katı (kullanıcı bulgusu, 2026-12-16): işlemlerin %90'ı
+                # en az 1x boy gidiyor. Geri test 1x/2x boy/5R: 64R / +0.60R (IS +0.61 / OOS +0.58), 6/8 çeyrek artı;
+                # 1R/2R/5R 54R, 8/8. Boy yoksa 1R/2R. KAR_BOY= (boş) ile 1R/2R'ye dönülür.
+                self.p.kar_boy = tuple(float(x) for x in os.getenv("KAR_BOY", "1,2").split(",") if x.strip())
                 # stop girişe hemen çekilmez: 1R'de 1/3 kâr + stop -0.5R (net risk sıfır: +0.33R kâr = 2/3 x 0.5R),
                 # 2R'de +0.5R, 3R'de +1.5R... Geri test: 54R / +0.51R (IS +0.49 / OOS +0.54), 1R'de girişe çekme 52R.
                 # Girişe dönüp sonra hedefe giden işlemler (iğneyle BE stop) erken kapanmaz.
@@ -750,8 +754,11 @@ def _mus_tps(s: Setup, cfg: "Cfg", giris: float) -> str:
     d = 1 if s.up else -1
     if cfg.p.exit == "yarim" and cfg.p.kar_r and cfg.p.ilk_oran > 0:
         o = f"%{100 * cfg.p.ilk_oran:.0f}"
-        return ("".join(f"TP {k} 🟢 {px(giris + d * r * risk)}$ ({r:g}R): {o} kapat"
-                        + (", stopu girişe çek" if k == 1 else "") + "\n" for k, r in enumerate(cfg.p.kar_r, 1))
+        sv = kar_seviyeleri(s, cfg.p, giris)
+        ad = [f"{k:g}× formasyon boyu, " for k in cfg.p.kar_boy] if cfg.p.kar_boy and len(sv) == len(cfg.p.kar_boy) \
+            and s.height > 0 else [""] * len(sv)
+        return ("".join(f"TP {k} 🟢 {px(giris + d * r * risk)}$ ({ad[k - 1]}{r:.1f}R): {o} kapat\n"
+                        for k, r in enumerate(sv, 1))
                 + (f"Genel hedef 🏁 {px(giris + d * cfg.p.son_r * risk)}$ ({cfg.p.son_r:g}R): kalan {o} kapat. " if cfg.p.son_r
                    else f"Kalan {o}: hedefsiz. ")
                 + f"Stop: 1R'de {1 - cfg.p.iz_geri:+g}R, 2R'de {2 - cfg.p.iz_geri:+g}R, 3R'de {3 - cfg.p.iz_geri:+g}R... "
@@ -958,9 +965,10 @@ def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
 def msg_kar(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
     """Kademeli kâr: k. seviye görüldü, pozisyonun bir kısmı kapandı."""
     set_tick(rec['symbol'])
-    r = cfg.p.kar_r[k - 1] if k <= len(cfg.p.kar_r) else cfg.p.ilk_tp
+    sv = s.extra.get("kar_seviye") or list(cfg.p.kar_r) or [cfg.p.ilk_tp]
+    r = sv[k - 1] if k <= len(sv) else cfg.p.ilk_tp
     kalan = max(0.0, 1 - k * cfg.p.ilk_oran)
-    return (f"💰 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ {r:g}R "
+    return (f"💰 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ {r:.1f}R "
             f"({px(tp_price(s, r))}$) · %{100 * cfg.p.ilk_oran:.0f} kâr alındı"
             + (f" · stop {float(s.extra.get('trail', 0)):+g}R" if k == 1 else "")
             + f" · kalan %{100 * kalan:.0f} kayan stopla taşınıyor")
