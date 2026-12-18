@@ -940,10 +940,12 @@ function vBrand(){
   </div></section>
   <section class="card"><h2>İletişim</h2><div class="fgrid">
     <div class="f"><label for="bp">Telefon / WhatsApp / Viber</label><input type="tel" id="bp" value="${esc(b.phone)}"><small>Siparişler bu numaraya gelir. Uluslararası biçimde yazın: +383 …</small></div>
-    <div class="f"><label for="bsite">Site adresi (kupon ve kampanya bağlantıları için)</label><input type="url" id="bsite" value="${esc(b.site||"")}" placeholder="https://tuanas.com"></div>
+    <div class="f"><label for="bsite">Site adresi (kupon ve kampanya bağlantıları için)</label><input type="url" id="bsite" value="${esc(b.site||"")}" placeholder="https://tuanasks.com"></div>
     <div class="f"><label for="be">E-posta</label><input type="email" id="be" value="${esc(b.email)}"></div>
     <div class="f"><label for="blegal">İşletme unvanı</label><input type="text" id="blegal" value="${esc(b.legal||"")}" placeholder="ör. Tuana's SH.P.K."><small>Gizlilik metninde "veri sorumlusu" olarak görünür. Boşsa marka adı yazılır.</small></div>
     <div class="f"><label for="baddr">İşletme adresi</label><input type="text" id="baddr" value="${esc(b.addr||"")}" placeholder="Sokak, mahalle, şehir"><small>Gizlilik metninde görünür. Kapı numarası yazmak zorunda değilsiniz.</small></div>
+    <div class="f"><label for="bga">Google Analytics ölçüm kimliği</label><input type="text" id="bga" value="${esc(b.ga||"")}" placeholder="G-XXXXXXXXXX" autocomplete="off" spellcheck="false"><small>Google Analytics → Yönetici → Veri akışları'nda yazar. Boşsa Analytics hiç yüklenmez. Doluysa ziyaretçiye çerez onayı sorulur, yalnızca onay verenler ölçülür.</small></div>
+    <div class="f"><label for="bpx">Meta Pixel kimliği</label><input type="text" id="bpx" value="${esc(b.px||"")}" inputmode="numeric" placeholder="ör. 123456789012345" autocomplete="off" spellcheck="false"><small>Meta Etkinlik Yöneticisi'nde yazan sayı. Instagram ve Facebook reklamlarının satışa dönüşünü ölçer; yalnızca pazarlama çerezine onay verenlerde çalışır.</small></div>
     <div class="f"><label for="bo">Çalışma saatleri</label><input type="text" id="bo" value="${esc(b.hours)}"></div>
     <div class="f"><label for="bcut">Aynı gün Wolt için son sipariş saati</label><input type="time" id="bcut" value="${esc(b.cutoff||"18:00")}"><small>${tx("Bu saatten sonra sitede \"yarın Wolt ile\" yazar; kurye tarihleri de bir gün kayar.")}</small></div></div>
     <small style="color:var(--muted)">Footer'da, yardım sayfasında ve engelli numara mesajında görünür.</small></section>
@@ -1080,7 +1082,7 @@ document.addEventListener("click",e=>{
     case"save-text":{CFG.text=CFG.text||{};const o={...collectText(),faq:collectFaq().filter(q=>q[0].trim()&&q[1].trim())};
       for(const k in o){if(JSON.stringify(o[k])===JSON.stringify(D.text[UI.lang][k]))delete o[k]}CFG.text[UI.lang]=o;saveCfg();render(true);break}
     case"text-reset":if(CFG.text){delete CFG.text[UI.lang];saveCfg("Bu dilin metinleri varsayılana döndü");render(true)}break;
-    case"save-brand":{const nm=val("bn").trim();if(!nm){toast("Marka adı boş olamaz");return}CFG.brand={...(CFG.brand||{}),name:nm,color:val("bct")||val("bc"),accent:val("bat")||val("ba"),phone:val("bp"),site:String(val("bsite")||"").trim(),email:val("be"),legal:String(val("blegal")||"").trim(),addr:String(val("baddr")||"").trim(),hours:val("bo"),cutoff:val("bcut")||"18:00"};saveCfg();render(true);break}
+    case"save-brand":{const nm=val("bn").trim();if(!nm){toast("Marka adı boş olamaz");return}const ga=String(val("bga")||"").trim().toUpperCase(),px=String(val("bpx")||"").replace(/\s/g,"");if(ga&&!/^G-[A-Z0-9]{4,15}$/.test(ga)){toast("Analytics kimliği G- ile başlamalı (ör. G-AB12CD34EF)");return}if(px&&!/^\d{8,20}$/.test(px)){toast("Meta Pixel kimliği yalnızca rakamlardan oluşur");return}CFG.brand={...(CFG.brand||{}),name:nm,color:val("bct")||val("bc"),accent:val("bat")||val("ba"),phone:val("bp"),site:String(val("bsite")||"").trim(),email:val("be"),legal:String(val("blegal")||"").trim(),addr:String(val("baddr")||"").trim(),ga,px,hours:val("bo"),cutoff:val("bcut")||"18:00"};saveCfg();render(true);break}
     case"brand-reset":{const keep=CFG.brand?{soonFlowers:CFG.brand.soonFlowers,card:CFG.brand.card}:{};CFG.brand=keep;saveCfg("Marka varsayılana döndü");render(true);break}
     case"logo-reset":CFG.brand={...(CFG.brand||{}),logo:null};saveCfg();render(true);break;
     case"hero-reset":CFG.brand={...(CFG.brand||{}),hero:null};saveCfg();render(true);break;

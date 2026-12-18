@@ -17,7 +17,7 @@ Durum işaretleri: ✅ var · 🟡 kısmen · ❌ yok · 🆕 bugün eklendi
 | 5 | Panel → Marka: **gerçek telefon, e-posta, işletme unvanı, adres, site adresi** | 5 dk | Panel |
 | 6 | Cloudflare Turnstile (ücretsiz robot koruması): site anahtarı `config.js`'ye, gizli anahtar sunucuya | 10 dk | §5b |
 | 7 | WhatsApp Business (Meta) şablon onayı **ya da** Infobip Viber. Onay gelene kadar sipariş alınamaz (kod gitmez) | 1–5 gün | §3–4 |
-| 8 | Alan adı: bana söyle, `og:image`, `sitemap.xml` ve `robots.txt`'yi tam adrese çevireyim | 5 dk | — |
+| 8 | Alan adı `tuanasks.com` işlendi ✅. Netlify'da alan adını bağla, HTTPS'i aç, `www` → `tuanasks.com` yönlendirmesini seç; Search Console'a `https://tuanasks.com/sitemap.xml` gönder | 10 dk | Netlify, Search Console |
 | 9 | Kendi numaranla deneme siparişi, panelde durumu değiştir, mesajın geldiğini gör | 10 dk | §6 |
 | 10 | Satış koşulları, iade ve gizlilik metnini bir hukukçuya okut | — | Site → Privatësia |
 
@@ -93,7 +93,7 @@ Karşılaştırma: Trendyol, Hepsiburada, Gjirafa50 (Kosova), ÇiçekSepeti (hed
 | Terk edilmiş sepet listesi | ✅ | ❌ | Sepet tarayıcıda; sunucuya taşınmalı |
 | İade / para iadesi kaydı | ✅ | ❌ | |
 | Fatura kesme, muhasebe bağlantısı | ✅ | ❌ | |
-| Ziyaretçi istatistiği | ✅ | ❌ | Bilinçli: izleyici yok, çerez yok. İstenirse çerezsiz bir araç (Plausible gibi) eklenebilir |
+| Ziyaretçi istatistiği ve reklam ölçümü | ✅ | ✅ 🆕 | Panel → Marka: Google Analytics (G-…) ve Meta Pixel kimliği. Doluysa sitede çerez onay bandı çıkar; onay verilmeden hiçbir izleme kodu yüklenmez. Olaylar: sayfa, ürün görüntüleme, sepete ekleme, ödemeye geçiş, satın alma |
 | Kargo firması entegrasyonu | ✅ | ❌ | Kurye elle aranıyor |
 
 ---
@@ -152,8 +152,23 @@ Test: 4 sipariş senaryosunda (tepsi + çanta + ürün, 3 kupon türü, Wolt/kur
 | Dil sürümleri adreste (`?lang=en`) ve hreflang | ✅ 🆕 |
 | Canonical | ✅ 🆕 |
 | `robots.txt` (admin kapalı) | ✅ |
-| `sitemap.xml`, tam adresli `og:image` | ❌ Alan adı gerekiyor |
+| `sitemap.xml`, tam adresli `og:image`, sabit canonical ve hreflang | ✅ 🆕 `https://tuanasks.com` |
 | Her ürün ve kategori için ayrı adres | ❌ Adresler `#` ile ayrıldığı için Google yalnızca ana sayfayı ve dil sürümlerini görür. **En büyük SEO işi bu.** Sayfa yönlendirmesinin değiştirilmesi gerekir (1–2 günlük iş) |
 | Blog ve içerik sayfaları | ❌ Menüde "Blog" var, içerik yok |
 | Google Business Profile, Search Console | ❌ Senin tarafında (ücretsiz) |
 | Sayfa hızı | ✅ Dış istek yok, tek dosya, fontlar önbellekli |
+
+## Çerezler (eklendi)
+
+| Konu | Durum |
+|---|---|
+| Gerekli depolama (sepet, dil, giriş) | localStorage, onay gerekmez |
+| Onay kaydı | `tuanas_consent` çerezi, 6 ay, SameSite=Lax, HTTPS'te Secure |
+| Analiz (Google Analytics 4) | Yalnızca "Analiz" onayıyla yüklenir; Consent Mode v2 ile reklam izinleri ayrı |
+| Pazarlama (Meta Pixel) | Yalnızca "Pazarlama" onayıyla yüklenir |
+| Reddetme | "Yalnızca gerekli" butonu kabul butonuyla aynı görünür ve aynı kolaylıktadır |
+| Onayı geri alma | Sayfa altındaki "Çerez ayarları". Geri alınca `_ga` ve `_fbp` çerezleri silinir, sayfa yenilenir |
+| Gizlilik metni | Kimlik girilince çerez bölümü 4 dilde kendiliğinden güncellenir |
+| CSP | Yalnızca googletagmanager.com, google-analytics.com, connect.facebook.net ve facebook.com açıldı |
+
+Yapılacak: Google Analytics'te mülk aç ve veri akışı olarak `https://tuanasks.com` ekle. Meta Etkinlik Yöneticisi'nde Pixel oluştur. İki kimliği panelde Marka sayfasına yaz ve sunucuya yayınla.

@@ -56,7 +56,7 @@ Bu değerler **yalnızca Supabase'de** durur. Site koduna, `config.js`'ye ya da 
 supabase secrets set \
   ADMIN_KEY="uzun-rastgele-bir-anahtar" \
   OTP_SALT="baska-uzun-rastgele-bir-deger" \
-  ALLOWED_ORIGINS="https://tuanas.com,https://www.tuanas.com"
+  ALLOWED_ORIGINS="https://tuanasks.com,https://www.tuanasks.com"
 ```
 
 | Ad | Açıklama |
