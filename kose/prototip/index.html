@@ -2,7 +2,7 @@
 <html lang="sq" translate="no">
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<script>try{var l=JSON.parse(localStorage.getItem("urime:lang")||'"sq"');if(["sq","en","tr","sr"].indexOf(l)>=0)document.documentElement.lang=l==="sr"?"sr-Latn":l}catch(e){}</script>
+<script>try{var q=new URLSearchParams(location.search).get("lang");if(["sq","en","tr","sr"].indexOf(q)>=0)localStorage.setItem("urime:lang",JSON.stringify(q));var l=JSON.parse(localStorage.getItem("urime:lang")||'"sq"');if(["sq","en","tr","sr"].indexOf(l)>=0)document.documentElement.lang=l==="sr"?"sr-Latn":l}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Tuana's: tabaka dhe çanta dhuratash, kafe, çaj, erëza, fruta të thata dhe çokollata. Dërgesë me Wolt në Prishtinë dhe Ferizaj, pagesa në dorëzim në Kosovë dhe Ballkan.">
 <meta property="og:title" content="Tuana's · Dhurata, kafe, çaj dhe erëza">
@@ -25,10 +25,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Tuana's</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parisienne&text=s&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Playfair+Display:wght@500;600;700&family=Onest:wght@400;500;600&family=Great+Vibes&family=Courgette&display=swap&subset=latin-ext,cyrillic">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Layout: duyuru bandı → yapışkan header (logo, kategoriler, arama, dil, sepet) → görünüm (ana sayfa | liste | ürün | sepet | sipariş | doğrulama | onay) → footer.
    Tek tema: bilinçli olarak sıcak açık zemin (hediye dünyası: bordo, şampanya, altın). */
@@ -990,13 +987,15 @@ header.top .in{position:relative}
 .g-tot span{color:var(--ink);font-weight:600}
 .g-left{font-size:.85rem;color:var(--gold-t);font-weight:600}
 .g-left.full{color:var(--ok)}
+.tsbox{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90}
 .g-disc span,.g-disc b{color:var(--ok);font-weight:600}
 .g-nudge{font-size:.85rem;color:var(--ink);background:var(--ice);border-radius:8px;padding:8px 10px;margin:6px 0 0}
 .g-tiers{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 12px}
 .g-tl{font-size:.82rem;color:var(--muted);margin-right:2px}
 .g-ti{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);transition:background .2s,border-color .2s,color .2s}
 .g-ti.on{background:var(--ok);border-color:var(--ok);color:#fff}
-.g-ti.off{opacity:.45}
+.g-ti.off{color:var(--muted);border-style:dashed}
+.sh>a{display:inline-flex;align-items:center;min-height:44px}
 .g-steps{display:grid;gap:30px}
 .g-steps h2{font-size:1.35rem;margin-bottom:12px}
 .g-h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
@@ -1161,7 +1160,7 @@ whereT:"Ku ta dërgojmë?",country:"Shteti",city:"Qyteti / komuna",choose:"Zgjid
 howDel:"Mënyra e dërgesës",wolt:"Wolt",woltS:"Sot, brenda rreth 45 minutave ose në orën që zgjedh",courier:"Korrier",courierS:"1–3 ditë pune",balkan:"Korrier ndërkombëtar",balkanS:"3–5 ditë pune",
 when:"Kur?",asap:"Sa më shpejt",asapS:"rreth 45 min",day:"Dita",slotL:"Ora",
 pay:"Mënyra e pagesës",cod:"Pagesa në dorëzim",codS:"Paguan {t} me para në dorë kur të vjen porosia.",codGift:"Kujdes: me pagesë në dorëzim, pagesën e bën marrësi.",cardPay:"Kartë bankare",cardS:"Së shpejti",
-place:"Konfirmo porosinë",summary:"Porosia jote",terms:"Duke konfirmuar, pranon <a href=\"#help\">Kushtet e shitjes</a> dhe <a href=\"#help\">Politikën e privatësisë</a>.",
+place:"Konfirmo porosinë",summary:"Porosia jote",terms:"Duke konfirmuar, pranon <a href=\"#terms\">Kushtet e shitjes</a> dhe <a href=\"#privacy\">Politikën e privatësisë</a>.",
 errName:"Shkruaj emrin dhe mbiemrin.",errPhone:"Shkruaj një numër të vlefshëm celulari.",errCity:"Zgjidh ose shkruaj qytetin.",errAddr:"Shkruaj adresën e plotë.",errRName:"Shkruaj emrin e marrësit.",errCode:"Kodi nuk është i saktë. Provo përsëri.",
 verT:"Konfirmo numrin",verS:"Dërguam një kod 4-shifror në {p}. Shkruaje këtu për ta konfirmuar porosinë.",loginVerS:"Dërguam një kod 4-shifror në {p}. Shkruaje këtu për të hyrë.",verB:"Konfirmo",demo:"Prototip: kodi është {c}",back:"Ndrysho të dhënat",resend:"Dërgo kodin përsëri",resendIn:"Mund ta dërgosh përsëri pas {s} sekondash",resent:"Dërguam një kod të ri.",
 doneT:"Faleminderit, {n}! Porosia u pranua.",doneS:"Paguan {t} me para në dorë kur të vjen porosia.",doneSGift:"Marrësi paguan {t} me para në dorë kur të vjen dhurata.",ordNo:"Numri i porosisë",home:"Kthehu në fillim",deliverTo:"Dërgesa te",nextT:"Çfarë ndodh tani",
@@ -1201,7 +1200,7 @@ whereT:"Where should we deliver?",country:"Country",city:"City / municipality",c
 howDel:"Delivery method",wolt:"Wolt",woltS:"Today, in about 45 minutes or at the time you choose",courier:"Courier",courierS:"1–3 working days",balkan:"International courier",balkanS:"3–5 working days",
 when:"When?",asap:"As soon as possible",asapS:"about 45 min",day:"Day",slotL:"Time",
 pay:"Payment method",cod:"Cash on delivery",codS:"Pay {t} in cash when the order arrives.",codGift:"Note: with cash on delivery, the recipient pays.",cardPay:"Bank card",cardS:"Coming soon",
-place:"Place order",summary:"Your order",terms:"By placing the order you accept the <a href=\"#help\">Terms of sale</a> and <a href=\"#help\">Privacy policy</a>.",
+place:"Place order",summary:"Your order",terms:"By placing the order you accept the <a href=\"#terms\">Terms of sale</a> and <a href=\"#privacy\">Privacy policy</a>.",
 errName:"Enter your full name.",errPhone:"Enter a valid mobile number.",errCity:"Choose or enter the city.",errAddr:"Enter the full address.",errRName:"Enter the recipient's name.",errCode:"That code is not right. Try again.",
 verT:"Confirm your number",verS:"We sent a 4-digit code to {p}. Enter it here to confirm the order.",loginVerS:"We sent a 4-digit code to {p}. Enter it here to sign in.",verB:"Confirm",demo:"Prototype: the code is {c}",back:"Change details",resend:"Send the code again",resendIn:"You can resend in {s} seconds",resent:"We sent a new code.",
 doneT:"Thank you, {n}! Your order is in.",doneS:"You pay {t} in cash when the order arrives.",doneSGift:"The recipient pays {t} in cash when the gift arrives.",ordNo:"Order number",home:"Back to home",deliverTo:"Delivering to",nextT:"What happens next",
@@ -1241,7 +1240,7 @@ whereT:"Nereye gönderelim?",country:"Ülke",city:"Şehir / belediye",choose:"Se
 howDel:"Teslimat yöntemi",wolt:"Wolt",woltS:"Bugün, yaklaşık 45 dakikada ya da seçtiğin saatte",courier:"Kurye",courierS:"1–3 iş günü",balkan:"Uluslararası kurye",balkanS:"3–5 iş günü",
 when:"Ne zaman?",asap:"En kısa sürede",asapS:"yaklaşık 45 dk",day:"Gün",slotL:"Saat",
 pay:"Ödeme yöntemi",cod:"Kapıda ödeme",codS:"Sipariş gelince {t} nakit ödersin.",codGift:"Dikkat: kapıda ödemede ödemeyi alıcı yapar.",cardPay:"Banka kartı",cardS:"Yakında",
-place:"Siparişi onayla",summary:"Siparişin",terms:"Onaylayarak <a href=\"#help\">Satış koşullarını</a> ve <a href=\"#help\">Gizlilik politikasını</a> kabul edersin.",
+place:"Siparişi onayla",summary:"Siparişin",terms:"Onaylayarak <a href=\"#terms\">Satış koşullarını</a> ve <a href=\"#privacy\">Gizlilik politikasını</a> kabul edersin.",
 errName:"Adını ve soyadını yaz.",errPhone:"Geçerli bir cep numarası yaz.",errCity:"Şehri seç ya da yaz.",errAddr:"Tam adresi yaz.",errRName:"Alıcının adını yaz.",errCode:"Kod doğru değil. Tekrar dene.",
 verT:"Numaranı onayla",verS:"{p} numarasına 4 haneli bir kod gönderdik. Siparişi onaylamak için buraya yaz.",loginVerS:"{p} numarasına 4 haneli bir kod gönderdik. Giriş için buraya yaz.",verB:"Onayla",demo:"Prototip: kod {c}",back:"Bilgileri değiştir",resend:"Kodu tekrar gönder",resendIn:"{s} saniye sonra tekrar gönderebilirsin",resent:"Yeni bir kod gönderdik.",
 doneT:"Teşekkürler, {n}! Siparişin alındı.",doneS:"Sipariş gelince {t} nakit ödersin.",doneSGift:"Hediye gelince alıcı {t} nakit öder.",ordNo:"Sipariş numarası",home:"Ana sayfaya dön",deliverTo:"Teslimat adresi",nextT:"Bundan sonra ne olacak",
@@ -1281,7 +1280,7 @@ whereT:"Gde da dostavimo?",country:"Država",city:"Grad / opština",choose:"Izab
 howDel:"Način dostave",wolt:"Wolt",woltS:"Danas, za oko 45 minuta ili u vreme koje izabereš",courier:"Kurir",courierS:"1–3 radna dana",balkan:"Međunarodni kurir",balkanS:"3–5 radnih dana",
 when:"Kada?",asap:"Što pre",asapS:"oko 45 min",day:"Dan",slotL:"Vreme",
 pay:"Način plaćanja",cod:"Plaćanje pouzećem",codS:"Plaćaš {t} gotovinom kad porudžbina stigne.",codGift:"Pažnja: kod plaćanja pouzećem plaća primalac.",cardPay:"Bankovna kartica",cardS:"Uskoro",
-place:"Potvrdi porudžbinu",summary:"Tvoja porudžbina",terms:"Potvrdom prihvataš <a href=\"#help\">Uslove prodaje</a> i <a href=\"#help\">Politiku privatnosti</a>.",
+place:"Potvrdi porudžbinu",summary:"Tvoja porudžbina",terms:"Potvrdom prihvataš <a href=\"#terms\">Uslove prodaje</a> i <a href=\"#privacy\">Politiku privatnosti</a>.",
 errName:"Upiši ime i prezime.",errPhone:"Upiši važeći broj mobilnog.",errCity:"Izaberi ili upiši grad.",errAddr:"Upiši punu adresu.",errRName:"Upiši ime primaoca.",errCode:"Kod nije tačan. Pokušaj ponovo.",
 verT:"Potvrdi broj",verS:"Poslali smo četvorocifreni kod na {p}. Upiši ga ovde da potvrdiš porudžbinu.",loginVerS:"Poslali smo četvorocifreni kod na {p}. Upiši ga ovde za prijavu.",verB:"Potvrdi",demo:"Prototip: kod je {c}",back:"Promeni podatke",resend:"Pošalji kod ponovo",resendIn:"Možeš ponovo poslati za {s} sekundi",resent:"Poslali smo novi kod.",
 doneT:"Hvala, {n}! Porudžbina je primljena.",doneS:"Plaćaš {t} gotovinom kad porudžbina stigne.",doneSGift:"Primalac plaća {t} gotovinom kad poklon stigne.",ordNo:"Broj porudžbine",home:"Nazad na početnu",deliverTo:"Dostava na",nextT:"Šta sledi",
@@ -1352,9 +1351,9 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  al:{nuts:"fruta me lëvozhgë",milk:"qumësht",gluten:"gluten",soy:"soje",eggs:"vezë",sesame:"susam"},
  infoT:"Informacione",wT:"Pesha",keepT:"Afati i ruajtjes",keepV:"{n} ditë",
  bulkT:"Porosi për ngjarje dhe firma",bulkS:"Për fejesa, dasma dhe dhurata Bajrami për kolegët përgatisim 10 e më shumë tabaka ose kuti me të njëjtin dizajn. Na shkruaj sasinë dhe datën.",bulkMsg:"Përshëndetje! Dua një porosi për ngjarje. Sasia: ___, data: ___.",
- polDraft:"Tekst draft: do të rishikohet nga biznesi para publikimit.",
+ polDraft:"Tekst draft: do të rishikohet nga biznesi para publikimit.",wipeB:"Fshi të dhënat e mia nga kjo pajisje",wipeSure:"Je i sigurt? Shtyp sërish për t'i fshirë",wipeOk:"Të dhënat në këtë pajisje u fshinë",
  pol:{terms:["Çmimet janë në euro dhe përfshijnë TVSH-në. Dërgesa shfaqet veçmas para se të porositësh.","Paguan me para në dorë kur të vjen porosia. E fillojmë përgatitjen vetëm pasi ta konfirmosh porosinë në WhatsApp.","Tabakatë përgatiten me dorë ditën e dërgesës. Nëse mbaron ndonjë artikull, të telefonojmë para se ta zëvendësojmë me diçka me vlerë të njëjtë.","Dërgesa: me Wolt të njëjtën ditë në Prishtinë dhe Ferizaj; me korrier 1–3 ditë pune në Kosovë dhe 3–5 ditë pune në Shqipëri, Maqedoninë e Veriut, Mal të Zi dhe Serbi.","Për ndryshim ose anulim, na shkruaj në WhatsApp para se të fillojmë përgatitjen."],
-  privacy:["Kërkojmë vetëm atë që na duhet për dërgesën: emrin, telefonin, adresën dhe, për dhurata, emrin e telefonin e marrësit.","Këto të dhëna i përdorim për ta konfirmuar porosinë në WhatsApp ose SMS dhe për ta dërguar. Adresën dhe telefonin ia japim vetëm korrierit ose Wolt-it.","Nuk i shesim të dhënat dhe nuk dërgojmë reklama pa pëlqimin tënd.","Për t'i parë ose fshirë të dhënat, na shkruaj në WhatsApp ose me email."],
+  privacy:["<b>Kush i përpunon të dhënat.</b> Përgjegjës për të dhënat është {legal}, {addr}. Për çdo pyetje: {email} · {phone}.", "<b>Çfarë mbledhim.</b> Për porosinë: emrin, telefonin, adresën, qytetin dhe shtetin, përmbajtjen e porosisë dhe mesazhin e kartolinës. Për dhuratë: emrin dhe telefonin e marrësit. Për sugjerimet: tekstin dhe, nëse e shkruan, emrin dhe telefonin. Për mbrojtje nga abuzimi: adresën IP, që e mbajmë vetëm 2 ditë.", "<b>Pse dhe me çfarë baze.</b> Për ta përgatitur dhe dërguar porosinë (kontrata me ty); për t'i mbajtur faturat dhe regjistrat që kërkon ligji (detyrim ligjor); për të penguar mashtrimin dhe dërgimin masiv të kodeve (interes i ligjshëm). Mesazhe reklamuese të dërgojmë vetëm nëse na jep pëlqimin, dhe mund ta tërheqësh kur të duash.", "<b>Kujt ia japim.</b> Korrierit ose Wolt-it: emrin, telefonin dhe adresën për dërgesën. WhatsApp-it (Meta) ose Viber-it (përmes Infobip): numrin dhe mesazhet e porosisë. Ofruesve teknikë që e mbajnë faqen dhe bazën e të dhënave (Netlify, Supabase) dhe, nëse është aktiv, kontrollit kundër robotëve (Cloudflare Turnstile). Disa prej tyre punojnë jashtë Kosovës, në BE ose SHBA, me garanci kontraktuale për mbrojtjen e të dhënave. Nuk i shesim të dhënat.", "<b>Sa kohë i mbajmë.</b> Kodet e verifikimit: 2 ditë. Hyrja në llogari: 90 ditë. Regjistri i mesazheve: 180 ditë. Porositë: aq sa kërkon ligji për kontabilitetin dhe tatimet. Sugjerimet: derisa të kërkosh fshirjen.", "<b>Të drejtat e tua.</b> Mund të kërkosh t'i shohësh, t'i korrigjosh, t'i fshish ose t'i marrësh në një skedar të dhënat e tua, ta kundërshtosh përpunimin dhe ta tërheqësh pëlqimin. Na shkruaj në {email} ose në WhatsApp; përgjigjemi brenda 30 ditëve. Ke të drejtë të ankohesh edhe te Agjencia për Informim dhe Privatësi (AIP) e Kosovës.", "<b>Cookies dhe memoria e shfletuesit.</b> Kjo faqe nuk përdor cookies dhe nuk ka gjurmues reklamash apo analitike. Në memorien e shfletuesit tënd (localStorage) ruhen vetëm gjërat që i duhen faqes për të punuar: shporta, gjuha, të preferuarat, kuponi, porositë e bëra në këtë pajisje dhe hyrja në llogari. Këto nuk na dërgohen, përveç të dhënave të porosisë kur e konfirmon. Shkronjat dhe imazhet ngarkohen nga serveri ynë. Mund t'i fshish me butonin më poshtë ose nga cilësimet e shfletuesit.", "<b>Siguria.</b> Lidhja është e enkriptuar (HTTPS), kodet e verifikimit ruhen të koduara dhe bazës së të dhënave mund t'i qaset vetëm serveri ynë."],
   returns:["Tabakatë dhe ëmbëlsirat janë ushqim dhe shpesh të personalizuara, ndaj nuk kthehen pasi dorëzohen, përveç rasteve më poshtë.","Nëse porosia arrin e dëmtuar ose e gabuar, na dërgo një foto në WhatsApp brenda 24 orëve. Ta zëvendësojmë ose ta kthejmë paranë.","Mund ta anulosh falas deri sa të fillojmë përgatitjen (zakonisht në mëngjesin e ditës së dërgesës)."]}
 }],["en",{
  etaL:"Arrives",fromP:"Ready-made trays from {p}",woltSL:"On the day and at the time you choose",maxCart:"You already have the maximum in your cart",woltToday:"Today with Wolt in Prishtina and Ferizaj if you order within {x}",woltBy:"Today with Wolt in Prishtina and Ferizaj for orders by {x}",woltTom:"Order now for Wolt delivery tomorrow in Prishtina and Ferizaj",hm:"{h} h {m} min",mOnly:"{m} min",
@@ -1369,9 +1368,9 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  al:{nuts:"nuts",milk:"milk",gluten:"gluten",soy:"soy",eggs:"eggs",sesame:"sesame"},
  infoT:"Product info",wT:"Weight",keepT:"Shelf life",keepV:"{n} days",
  bulkT:"Event and corporate orders",bulkS:"For engagements, weddings and Eid gifts for colleagues we prepare 10 or more trays or boxes in the same design. Tell us how many and the date.",bulkMsg:"Hello! I'd like an event order. Quantity: ___, date: ___.",
- polDraft:"Draft text: to be reviewed by the business before launch.",
+ polDraft:"Draft text: to be reviewed by the business before launch.",wipeB:"Delete my data from this device",wipeSure:"Are you sure? Press again to delete",wipeOk:"Data on this device was deleted",
  pol:{terms:["Prices are in euros and include VAT. Delivery is shown separately before you order.","You pay in cash on delivery. We start preparing an order only after you confirm it on WhatsApp.","Trays are prepared by hand on the delivery day. If an item runs out, we call you before replacing it with something of equal value.","Delivery: Wolt the same day in Prishtina and Ferizaj; courier 1–3 working days in Kosovo and 3–5 working days to Albania, North Macedonia, Montenegro and Serbia.","To change or cancel, message us on WhatsApp before we start preparing the order."],
-  privacy:["We ask only for what we need to deliver: your name, phone and address and, for gifts, the recipient's name and phone.","We use this data to confirm the order on WhatsApp or SMS and to deliver it. We share the address and phone only with the courier or Wolt.","We don't sell your data or send advertising without your consent.","To see or delete your data, message us on WhatsApp or by email."],
+  privacy:["<b>Who processes your data.</b> The data controller is {legal}, {addr}. For any question: {email} · {phone}.", "<b>What we collect.</b> For an order: your name, phone, address, city and country, what you ordered and the card message. For a gift: the recipient's name and phone. For suggestions: the text and, if you add them, your name and phone. To prevent abuse: your IP address, which we keep for 2 days only.", "<b>Why, and on what basis.</b> To prepare and deliver your order (contract with you); to keep the invoices and records the law requires (legal obligation); to prevent fraud and mass sending of codes (legitimate interest). We send marketing messages only with your consent, which you can withdraw at any time.", "<b>Who we share it with.</b> The courier or Wolt: your name, phone and address for delivery. WhatsApp (Meta) or Viber (via Infobip): your number and order messages. The technical providers that host the site and database (Netlify, Supabase) and, if enabled, the bot check (Cloudflare Turnstile). Some of them operate outside Kosovo, in the EU or the US, under contractual data-protection safeguards. We don't sell your data.", "<b>How long we keep it.</b> Verification codes: 2 days. Account sign-in: 90 days. Message log: 180 days. Orders: as long as accounting and tax law requires. Suggestions: until you ask us to delete them.", "<b>Your rights.</b> You can ask to see, correct, delete or receive a copy of your data, object to processing and withdraw consent. Write to {email} or on WhatsApp; we reply within 30 days. You can also complain to Kosovo's Information and Privacy Agency (AIP).", "<b>Cookies and browser storage.</b> This site uses no cookies and has no advertising or analytics trackers. Your browser's storage (localStorage) keeps only what the site needs to work: your cart, language, favourites, coupon, orders placed on this device and your sign-in. None of it is sent to us, except the order details when you confirm an order. Fonts and images load from our own server. You can delete it with the button below or in your browser settings.", "<b>Security.</b> The connection is encrypted (HTTPS), verification codes are stored hashed and only our server can access the database."],
   returns:["Trays and sweets are food and often personalised, so they can't be returned once delivered, except as below.","If your order arrives damaged or wrong, send us a photo on WhatsApp within 24 hours. We replace it or refund you.","You can cancel free of charge until we start preparing the order (usually on the morning of the delivery day)."]}
 }],["tr",{
  etaL:"Teslim",fromP:"Hazır tepsiler {p} başlangıç fiyatıyla",woltSL:"Seçtiğin gün ve saatte",maxCart:"Sepetinde alabileceğin en fazla adet var",woltToday:"Priştine ve Ferizaj'a bugün Wolt ile: {x} içinde sipariş ver",woltBy:"Priştine ve Ferizaj'a bugün Wolt ile, son sipariş saati {x}",woltTom:"Şimdi sipariş ver, yarın Wolt ile Priştine ve Ferizaj'da",hm:"{h} sa {m} dk",mOnly:"{m} dk",
@@ -1386,9 +1385,9 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  al:{nuts:"kuruyemiş",milk:"süt",gluten:"gluten",soy:"soya",eggs:"yumurta",sesame:"susam"},
  infoT:"Ürün bilgileri",wT:"Ağırlık",keepT:"Raf ömrü",keepV:"{n} gün",
  bulkT:"Organizasyon ve kurumsal sipariş",bulkS:"Nişan, düğün ve çalışanlara bayram hediyesi için aynı tasarımda 10 ve üzeri tepsi veya kutu hazırlıyoruz. Adedi ve tarihi yazman yeterli.",bulkMsg:"Merhaba! Organizasyon siparişi vermek istiyorum. Adet: ___, tarih: ___.",
- polDraft:"Taslak metin: yayından önce işletme tarafından gözden geçirilecek.",
+ polDraft:"Taslak metin: yayından önce işletme tarafından gözden geçirilecek.",wipeB:"Bu cihazdaki verilerimi sil",wipeSure:"Emin misin? Silmek için tekrar bas",wipeOk:"Bu cihazdaki veriler silindi",
  pol:{terms:["Fiyatlar euro cinsindendir ve KDV dahildir. Teslimat ücreti sipariş vermeden önce ayrıca gösterilir.","Ödemeyi kapıda nakit yaparsın. Siparişi WhatsApp'ta onayladıktan sonra hazırlamaya başlarız.","Tepsiler teslimat günü elde hazırlanır. Bir ürün biterse, aynı değerde başka bir ürünle değiştirmeden önce seni ararız.","Teslimat: Priştine ve Ferizaj'da aynı gün Wolt ile; kuryeyle Kosova'da 1–3 iş günü, Arnavutluk, Kuzey Makedonya, Karadağ ve Sırbistan'a 3–5 iş günü.","Değişiklik veya iptal için hazırlığa başlamadan önce WhatsApp'tan yaz."],
-  privacy:["Yalnızca teslimat için gerekenleri isteriz: adın, telefonun, adresin ve hediyelerde alıcının adı ile telefonu.","Bu bilgileri siparişi WhatsApp veya SMS ile onaylamak ve teslim etmek için kullanırız. Adres ve telefonu yalnızca kuryeyle ya da Wolt ile paylaşırız.","Bilgilerini satmayız, iznin olmadan reklam göndermeyiz.","Bilgilerini görmek veya sildirmek için WhatsApp'tan ya da e-postayla yaz."],
+  privacy:["<b>Verilerini kim işliyor.</b> Veri sorumlusu {legal}, {addr}. Her türlü soru için: {email} · {phone}.", "<b>Ne topluyoruz.</b> Sipariş için: adın, telefonun, adresin, şehir ve ülken, sipariş içeriği ve kart mesajı. Hediyede: alıcının adı ve telefonu. Önerilerde: metin ve yazarsan adın ile telefonun. Kötüye kullanımı önlemek için: IP adresin; yalnızca 2 gün saklanır.", "<b>Neden ve hangi dayanakla.</b> Siparişi hazırlamak ve teslim etmek için (seninle yapılan sözleşme); kanunun istediği fatura ve kayıtları tutmak için (yasal yükümlülük); dolandırıcılığı ve toplu kod gönderimini önlemek için (meşru menfaat). Tanıtım mesajını yalnızca onay verirsen göndeririz; onayını istediğin an geri alabilirsin.", "<b>Kimlerle paylaşıyoruz.</b> Kurye ya da Wolt: teslimat için adın, telefonun ve adresin. WhatsApp (Meta) ya da Viber (Infobip üzerinden): numaran ve sipariş mesajları. Siteyi ve veritabanını barındıran teknik sağlayıcılar (Netlify, Supabase) ve açıksa robot kontrolü (Cloudflare Turnstile). Bazıları Kosova dışında, AB'de ya da ABD'de, sözleşmeye dayalı veri koruma güvenceleriyle çalışır. Verilerini satmayız.", "<b>Ne kadar saklıyoruz.</b> Doğrulama kodları: 2 gün. Hesap girişi: 90 gün. Mesaj kayıtları: 180 gün. Siparişler: muhasebe ve vergi mevzuatının gerektirdiği süre. Öneriler: silinmesini isteyene kadar.", "<b>Hakların.</b> Verilerini görmeyi, düzeltilmesini, silinmesini ya da bir dosya olarak verilmesini isteyebilir, işlenmesine itiraz edebilir ve onayını geri alabilirsin. {email} adresine ya da WhatsApp'tan yaz; 30 gün içinde yanıt veririz. Kosova Bilgi ve Gizlilik Ajansı'na (AIP) şikâyette de bulunabilirsin.", "<b>Çerezler ve tarayıcı hafızası.</b> Bu site çerez kullanmaz; reklam ya da analiz izleyicisi yoktur. Tarayıcının hafızasında (localStorage) yalnızca sitenin çalışması için gerekenler tutulur: sepet, dil, favoriler, kupon, bu cihazda verdiğin siparişler ve hesap girişin. Siparişi onayladığında gönderilen bilgiler dışında hiçbiri bize gelmez. Yazı tipleri ve görseller kendi sunucumuzdan yüklenir. Aşağıdaki düğmeyle ya da tarayıcı ayarlarından silebilirsin.", "<b>Güvenlik.</b> Bağlantı şifrelidir (HTTPS), doğrulama kodları şifrelenmiş saklanır ve veritabanına yalnızca sunucumuz erişebilir."],
   returns:["Tepsiler ve tatlılar gıda ürünüdür ve çoğu zaman kişiye özeldir; aşağıdaki durumlar dışında teslimattan sonra iade alınmaz.","Sipariş hasarlı ya da yanlış gelirse 24 saat içinde WhatsApp'tan fotoğrafını gönder. Yenisini göndeririz ya da paranı iade ederiz.","Hazırlığa başlayana kadar (genellikle teslimat günü sabahı) ücretsiz iptal edebilirsin."]}
 }],["sr",{
  etaL:"Stiže",fromP:"Gotovi poslužavnici od {p}",woltSL:"Dana i u vreme koje izabereš",maxCart:"U korpi već imaš najveću moguću količinu",woltToday:"Danas uz Wolt u Prištini i Uroševcu ako naručiš u roku od {x}",woltBy:"Danas uz Wolt u Prištini i Uroševcu za porudžbine do {x}",woltTom:"Naruči sada, sutra uz Wolt u Prištini i Uroševcu",hm:"{h} h {m} min",mOnly:"{m} min",
@@ -1403,9 +1402,9 @@ Object.assign(T.sr,{phoneH:"Koristimo ga za kod za potvrdu i potvrdu porudžbine
  al:{nuts:"orašaste plodove",milk:"mleko",gluten:"gluten",soy:"soju",eggs:"jaja",sesame:"susam"},
  infoT:"Informacije",wT:"Težina",keepT:"Rok trajanja",keepV:"{n} dana",
  bulkT:"Porudžbine za proslave i firme",bulkS:"Za veridbe, venčanja i bajramske poklone za kolege pripremamo 10 i više poslužavnika ili kutija u istom dizajnu. Napiši koliko i za koji datum.",bulkMsg:"Zdravo! Želim porudžbinu za proslavu. Količina: ___, datum: ___.",
- polDraft:"Nacrt teksta: firma će ga pregledati pre objave.",
+ polDraft:"Nacrt teksta: firma će ga pregledati pre objave.",wipeB:"Obriši moje podatke sa ovog uređaja",wipeSure:"Da li si siguran? Pritisni ponovo za brisanje",wipeOk:"Podaci na ovom uređaju su obrisani",
  pol:{terms:["Cene su u evrima i uključuju PDV. Dostava se prikazuje posebno pre nego što naručiš.","Plaćaš gotovinom pri preuzimanju. Porudžbinu počinjemo da pripremamo tek kad je potvrdiš na WhatsApp-u.","Poslužavnici se ručno pripremaju na dan dostave. Ako nešto ponestane, zovemo te pre nego što ga zamenimo nečim iste vrednosti.","Dostava: Wolt istog dana u Prištini i Uroševcu; kurirom 1–3 radna dana na Kosovu i 3–5 radnih dana do Albanije, Severne Makedonije, Crne Gore i Srbije.","Za izmenu ili otkazivanje piši nam na WhatsApp pre nego što počnemo pripremu."],
-  privacy:["Tražimo samo ono što nam treba za dostavu: ime, telefon, adresu i, za poklone, ime i telefon primaoca.","Ove podatke koristimo da potvrdimo porudžbinu preko WhatsApp-a ili SMS-a i da je isporučimo. Adresu i telefon delimo samo sa kurirom ili Wolt-om.","Ne prodajemo tvoje podatke i ne šaljemo reklame bez tvoje saglasnosti.","Da vidiš ili obrišeš svoje podatke, piši nam na WhatsApp ili mejlom."],
+  privacy:["<b>Ko obrađuje tvoje podatke.</b> Rukovalac podacima je {legal}, {addr}. Za sva pitanja: {email} · {phone}.", "<b>Šta prikupljamo.</b> Za porudžbinu: ime, telefon, adresu, grad i državu, sadržaj porudžbine i poruku na kartici. Za poklon: ime i telefon primaoca. Za predloge: tekst i, ako ih upišeš, ime i telefon. Radi sprečavanja zloupotrebe: IP adresu, koju čuvamo samo 2 dana.", "<b>Zašto i na kom osnovu.</b> Da pripremimo i isporučimo porudžbinu (ugovor sa tobom); da čuvamo račune i evidenciju koju zakon traži (zakonska obaveza); da sprečimo prevaru i masovno slanje kodova (legitimni interes). Reklamne poruke šaljemo samo uz tvoju saglasnost, koju možeš povući kad god želiš.", "<b>S kim ih delimo.</b> Kurir ili Wolt: ime, telefon i adresa za dostavu. WhatsApp (Meta) ili Viber (preko Infobipa): tvoj broj i poruke o porudžbini. Tehnički pružaoci koji hostuju sajt i bazu podataka (Netlify, Supabase) i, ako je uključena, provera protiv robota (Cloudflare Turnstile). Neki od njih rade van Kosova, u EU ili SAD, uz ugovorne garancije zaštite podataka. Ne prodajemo tvoje podatke.", "<b>Koliko dugo ih čuvamo.</b> Kodovi za potvrdu: 2 dana. Prijava na nalog: 90 dana. Evidencija poruka: 180 dana. Porudžbine: koliko zahteva zakon o računovodstvu i porezima. Predlozi: dok ne zatražiš brisanje.", "<b>Tvoja prava.</b> Možeš zatražiti da vidiš, ispraviš, obrišeš ili dobiješ kopiju svojih podataka, da uložiš prigovor na obradu i da povučeš saglasnost. Piši nam na {email} ili na WhatsApp; odgovaramo u roku od 30 dana. Možeš se žaliti i Agenciji za informisanje i privatnost (AIP) Kosova.", "<b>Kolačići i memorija pregledača.</b> Ovaj sajt ne koristi kolačiće i nema reklamne ni analitičke pratioce. U memoriji tvog pregledača (localStorage) čuva se samo ono što je sajtu potrebno za rad: korpa, jezik, omiljeni proizvodi, kupon, porudžbine sa ovog uređaja i prijava na nalog. Ništa od toga nam se ne šalje, osim podataka porudžbine kada je potvrdiš. Fontovi i slike se učitavaju sa našeg servera. Možeš ih obrisati dugmetom ispod ili u podešavanjima pregledača.", "<b>Bezbednost.</b> Veza je šifrovana (HTTPS), kodovi za potvrdu se čuvaju heširani i bazi podataka može da pristupi samo naš server."],
   returns:["Poslužavnici i slatkiši su hrana i često personalizovani, pa se posle isporuke ne vraćaju, osim u slučajevima ispod.","Ako porudžbina stigne oštećena ili pogrešna, pošalji nam fotografiju na WhatsApp u roku od 24 sata. Zamenićemo je ili vratiti novac.","Možeš besplatno da otkažeš dok ne počnemo pripremu (obično ujutru na dan dostave)."]}
 }]].forEach(([l,o])=>Object.assign(T[l],o));
 /* ================= Katalog ================= */
@@ -1616,7 +1615,7 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
   vCodeT:"Shkruaj kodin",vCodeS:"Dërguam një kod 6-shifror me {ch} te {p}.",vCodeL:"Kodi 6-shifror",vConfO:"Konfirmo dhe porosit",vConfL:"Konfirmo dhe hyr",vOther:"Dërgoje me {ch}",vChgNum:"Ndrysho numrin",vBusy:"Një çast…",
   vReadyT:"Numri yt është i konfirmuar",vReadyS:"{p} u konfirmua me {ch}. Lajmet e porosisë do të vijnë atje.",vPlace:"Porosit · {t}",
   vTest:"Modalitet testi: shërbimi i mesazheve nuk është lidhur ende. Kodi yt: {c}",vTestDone:"Modalitet testi: mesazhet do të dërgohen kur të lidhet shërbimi.",
-  eCode:"Kodi nuk është i saktë. Provo sërish.",eExp:"Kodi ka skaduar. Kërko një kod të ri.",eTries:"Shumë përpjekje. Kërko një kod të ri.",eRate:"U kërkuan shumë kode. Provo pas pak minutash.",eWait:"Prit pak para se të kërkosh kod të ri.",eOff:"{ch} nuk punon tani. Provo aplikacionin tjetër.",eSend:"Kodi nuk u dërgua. A ke {ch} në këtë numër?",eNet:"S'u lidhëm. Kontrollo internetin dhe provo sërish.",eReverify:"Konfirmo numrin edhe një herë.",ordFail:"Porosia nuk u dërgua. Provo sërish.",
+  eCode:"Kodi nuk është i saktë. Provo sërish.",eExp:"Kodi ka skaduar. Kërko një kod të ri.",eTries:"Shumë përpjekje. Kërko një kod të ri.",eRate:"U kërkuan shumë kode. Provo pas pak minutash.",eWait:"Prit pak para se të kërkosh kod të ri.",eOff:"{ch} nuk punon tani. Provo aplikacionin tjetër.",eSend:"Kodi nuk u dërgua. A ke {ch} në këtë numër?",eNet:"S'u lidhëm. Kontrollo internetin dhe provo sërish.",eReverify:"Konfirmo numrin edhe një herë.",ordFail:"Porosia nuk u dërgua. Provo sërish.",ePrice:"Disa çmime sapo u përditësuan. Rifresko faqen dhe kontrollo totalin para se ta konfirmosh.",eGone:"Një produkt në shportë nuk shitet më. Rifresko faqen dhe hiqe nga shporta.",eCoupon:"Kuponi nuk vlen më për këtë porosi dhe u hoq. Kontrollo totalin dhe provo sërish.",eBot:"Nuk e verifikuam dot që je njeri. Rifresko faqen dhe provo sërish.",
   dMsgT:"Lajmet vijnë me {ch}",dMsgS:"Kur e konfirmojmë porosinë dhe sa herë ndryshon gjendja, të shkruajmë me {ch} te {p}.",
   noPass:"Pa fjalëkalim: hyn me një kod që të vjen me WhatsApp ose Viber.",sendCode:"Vazhdo",verified:"Numër i konfirmuar",waConf:"Numrin e konfirmon me një kod në WhatsApp ose Viber",
   trackDemo:"Mund të gjurmosh porositë e bëra me këtë numër."}],
@@ -1624,7 +1623,7 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
   vCodeT:"Enter the code",vCodeS:"We sent a 6-digit code via {ch} to {p}.",vCodeL:"6-digit code",vConfO:"Confirm and order",vConfL:"Confirm and sign in",vOther:"Send via {ch} instead",vChgNum:"Change number",vBusy:"One moment…",
   vReadyT:"Your number is confirmed",vReadyS:"{p} was confirmed via {ch}. Order updates will arrive there.",vPlace:"Place order · {t}",
   vTest:"Test mode: the messaging service isn't connected yet. Your code: {c}",vTestDone:"Test mode: messages will go out once the service is connected.",
-  eCode:"That code isn't right. Try again.",eExp:"The code has expired. Ask for a new one.",eTries:"Too many tries. Ask for a new code.",eRate:"Too many codes requested. Try again in a few minutes.",eWait:"Wait a moment before asking for a new code.",eOff:"{ch} isn't available right now. Try the other app.",eSend:"We couldn't send the code. Does this number use {ch}?",eNet:"We couldn't connect. Check your internet and try again.",eReverify:"Please confirm your number once more.",ordFail:"Your order didn't go through. Try again.",
+  eCode:"That code isn't right. Try again.",eExp:"The code has expired. Ask for a new one.",eTries:"Too many tries. Ask for a new code.",eRate:"Too many codes requested. Try again in a few minutes.",eWait:"Wait a moment before asking for a new code.",eOff:"{ch} isn't available right now. Try the other app.",eSend:"We couldn't send the code. Does this number use {ch}?",eNet:"We couldn't connect. Check your internet and try again.",eReverify:"Please confirm your number once more.",ordFail:"Your order didn't go through. Try again.",ePrice:"Some prices were just updated. Refresh the page and check the total before you confirm.",eGone:"An item in your cart is no longer sold. Refresh the page and remove it from your cart.",eCoupon:"The coupon no longer applies to this order and was removed. Check the total and try again.",eBot:"We couldn't verify you're human. Refresh the page and try again.",
   dMsgT:"Updates come via {ch}",dMsgS:"When we confirm your order and whenever its status changes, we message {p} on {ch}.",
   noPass:"No password: you sign in with a code sent via WhatsApp or Viber.",sendCode:"Continue",verified:"Confirmed number",waConf:"Confirm your number with a WhatsApp or Viber code",
   trackDemo:"You can track orders placed with this number."}],
@@ -1632,7 +1631,7 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
   vCodeT:"Kodu yaz",vCodeS:"{ch} ile {p} numarasına 6 haneli bir kod gönderdik.",vCodeL:"6 haneli kod",vConfO:"Onayla ve sipariş ver",vConfL:"Onayla ve giriş yap",vOther:"{ch} ile gönder",vChgNum:"Numarayı değiştir",vBusy:"Bir saniye…",
   vReadyT:"Numaran onaylı",vReadyS:"{p} numarası {ch} ile onaylandı. Sipariş haberleri oraya gelecek.",vPlace:"Sipariş ver · {t}",
   vTest:"Test modu: mesaj servisi henüz bağlı değil. Kodun: {c}",vTestDone:"Test modu: servis bağlanınca mesajlar gönderilecek.",
-  eCode:"Kod doğru değil. Tekrar dene.",eExp:"Kodun süresi doldu. Yeni kod iste.",eTries:"Çok fazla deneme oldu. Yeni kod iste.",eRate:"Çok fazla kod istendi. Birkaç dakika sonra dene.",eWait:"Yeni kod için biraz bekle.",eOff:"{ch} şu an çalışmıyor. Diğer uygulamayı dene.",eSend:"Kod gönderilemedi. Bu numarada {ch} var mı?",eNet:"Bağlanamadık. İnternetini kontrol edip tekrar dene.",eReverify:"Numaranı bir kez daha onayla.",ordFail:"Sipariş gönderilemedi. Tekrar dene.",
+  eCode:"Kod doğru değil. Tekrar dene.",eExp:"Kodun süresi doldu. Yeni kod iste.",eTries:"Çok fazla deneme oldu. Yeni kod iste.",eRate:"Çok fazla kod istendi. Birkaç dakika sonra dene.",eWait:"Yeni kod için biraz bekle.",eOff:"{ch} şu an çalışmıyor. Diğer uygulamayı dene.",eSend:"Kod gönderilemedi. Bu numarada {ch} var mı?",eNet:"Bağlanamadık. İnternetini kontrol edip tekrar dene.",eReverify:"Numaranı bir kez daha onayla.",ordFail:"Sipariş gönderilemedi. Tekrar dene.",ePrice:"Bazı fiyatlar az önce güncellendi. Sayfayı yenile ve onaylamadan önce toplamı kontrol et.",eGone:"Sepetindeki bir ürün artık satılmıyor. Sayfayı yenile ve onu sepetten çıkar.",eCoupon:"Kupon bu sipariş için artık geçerli değil ve kaldırıldı. Toplamı kontrol edip tekrar dene.",eBot:"İnsan olduğunu doğrulayamadık. Sayfayı yenile ve tekrar dene.",
   dMsgT:"Haberler {ch} ile gelecek",dMsgS:"Siparişini onayladığımızda ve her durum değişikliğinde {p} numarasına {ch} ile yazacağız.",
   noPass:"Şifre yok: WhatsApp ya da Viber'a gelen kodla giriş yaparsın.",sendCode:"Devam et",verified:"Onaylı numara",waConf:"Numaranı WhatsApp ya da Viber koduyla onaylarsın",
   trackDemo:"Bu numarayla verilen siparişleri takip edebilirsin."}],
@@ -1640,7 +1639,7 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
   vCodeT:"Upiši kod",vCodeS:"Poslali smo šestocifreni kod preko {ch} na {p}.",vCodeL:"Šestocifreni kod",vConfO:"Potvrdi i naruči",vConfL:"Potvrdi i prijavi se",vOther:"Pošalji preko {ch}",vChgNum:"Promeni broj",vBusy:"Trenutak…",
   vReadyT:"Broj je potvrđen",vReadyS:"{p} je potvrđen preko {ch}. Vesti o porudžbini stižu tamo.",vPlace:"Naruči · {t}",
   vTest:"Test režim: servis za poruke još nije povezan. Tvoj kod: {c}",vTestDone:"Test režim: poruke će ići kad se servis poveže.",
-  eCode:"Kod nije tačan. Pokušaj ponovo.",eExp:"Kod je istekao. Zatraži novi.",eTries:"Previše pokušaja. Zatraži novi kod.",eRate:"Zatraženo je previše kodova. Pokušaj za nekoliko minuta.",eWait:"Sačekaj malo pre novog koda.",eOff:"{ch} trenutno ne radi. Probaj drugu aplikaciju.",eSend:"Kod nije poslat. Da li ovaj broj koristi {ch}?",eNet:"Nema veze. Proveri internet i pokušaj ponovo.",eReverify:"Potvrdi broj još jednom.",ordFail:"Porudžbina nije poslata. Pokušaj ponovo.",
+  eCode:"Kod nije tačan. Pokušaj ponovo.",eExp:"Kod je istekao. Zatraži novi.",eTries:"Previše pokušaja. Zatraži novi kod.",eRate:"Zatraženo je previše kodova. Pokušaj za nekoliko minuta.",eWait:"Sačekaj malo pre novog koda.",eOff:"{ch} trenutno ne radi. Probaj drugu aplikaciju.",eSend:"Kod nije poslat. Da li ovaj broj koristi {ch}?",eNet:"Nema veze. Proveri internet i pokušaj ponovo.",eReverify:"Potvrdi broj još jednom.",ordFail:"Porudžbina nije poslata. Pokušaj ponovo.",ePrice:"Neke cene su upravo ažurirane. Osveži stranicu i proveri ukupan iznos pre potvrde.",eGone:"Jedan proizvod u korpi se više ne prodaje. Osveži stranicu i ukloni ga iz korpe.",eCoupon:"Kupon više ne važi za ovu porudžbinu i uklonjen je. Proveri iznos i pokušaj ponovo.",eBot:"Nismo mogli da potvrdimo da si čovek. Osveži stranicu i pokušaj ponovo.",
   dMsgT:"Vesti stižu preko {ch}",dMsgS:"Kad potvrdimo porudžbinu i pri svakoj promeni statusa, pišemo ti preko {ch} na {p}.",
   noPass:"Bez lozinke: prijavljuješ se kodom koji stiže na WhatsApp ili Viber.",sendCode:"Nastavi",verified:"Potvrđen broj",waConf:"Broj potvrđuješ kodom na WhatsApp-u ili Viberu",
   trackDemo:"Možeš pratiti porudžbine date ovim brojem."}]
@@ -2417,7 +2416,12 @@ function vHelp(){
 const iVb=ic(`<path d="M12 3c4.6 0 8 2.6 8 7.2 0 4.8-3.4 7.3-8 7.3-.8 0-1.6-.1-2.3-.2L6 20v-3.4C4.6 15.3 4 13 4 10.2 4 5.6 7.4 3 12 3z"/><path d="M9.3 7.6c.3-.4.8-.4 1.1 0l.8 1.2c.2.3.1.7-.2.9l-.4.3c.4 1 1.2 1.8 2.2 2.2l.3-.4c.2-.3.6-.4.9-.2l1.2.8c.4.3.4.8 0 1.1-.6.6-1.5.8-2.3.5-1.9-.7-3.4-2.2-4.1-4.1-.3-.8-.1-1.7.5-2.3z" fill="currentColor" stroke="none"/>`,20);
 const vbNum=()=>(BRAND.viber||BRAND.phone||"").replace(/\D/g,"");
 const vbLink=txt=>`viber://chat?number=%2B${vbNum()}&draft=${encodeURIComponent(txt)}`;
-const cpFind=code=>COUPONS.find(c=>c&&c.on!==false&&String(c.code||"").toUpperCase()===String(code||"").trim().toUpperCase());
+/* sunucudan gelen kuponlarda kod düz yazı değil, özet (h) olarak durur: sunucudaki price.ts cpHash ile aynı */
+function cpHash(code){const str="tuanas:"+String(code||"").trim().toUpperCase();let h1=0xdeadbeef^7,h2=0x41c6ce57^7;
+  for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0")}
+const cpFind=code=>{const u=String(code||"").trim().toUpperCase(),h=cpHash(u);const c=COUPONS.find(c=>c&&c.on!==false&&(c.code?String(c.code).toUpperCase()===u:c.h===h));return c&&!c.code?{...c,code:u}:c};
 function cpCheck(code,s,phone){const c=cpFind(code);if(!c)return {err:t("cpErrX")};
   if(c.until&&new Date(c.until+"T23:59:59").getTime()<Date.now())return {err:t("cpErrExp")};
   if(c.from&&new Date(c.from+"T00:00:00").getTime()>Date.now())return {err:t("cpErrX")};
@@ -2491,10 +2495,16 @@ async function api(path,body,ms){const ac=new AbortController(),tm=setTimeout(()
   catch(e){return {err:"net"}}finally{clearTimeout(tm)}}
 const vtok=()=>{const v=store.get("vtok",null);return v&&v.token&&v.exp>Date.now()&&!(v.test&&API)?v:null};
 const vtokFor=ph=>{const v=vtok();return v&&dg(v.phone)===dg(ph)?v:null};
-const otpErr=(e,ch)=>t({code:"eCode",expired:"eExp",tries:"eTries",rate:"eRate",wait:"eWait",channel_off:"eOff",send_failed:"eSend",phone:"errPhone"}[e]||"eNet",{ch:chName(ch)});
+const otpErr=(e,ch)=>t({code:"eCode",expired:"eExp",tries:"eTries",rate:"eRate",wait:"eWait",channel_off:"eOff",send_failed:"eSend",phone:"errPhone",bot:"eBot"}[e]||"eNet",{ch:chName(ch)});
+/* Cloudflare Turnstile: config.js içinde "turnstile" anahtarı doluysa kod istemeden önce robot kontrolü (çoğu zaman görünmez) */
+const TS_KEY=(window.TUANAS&&window.TUANAS.turnstile)||"";
+function tsToken(){if(!TS_KEY)return Promise.resolve("");return new Promise(res=>{
+  const go=()=>{let box=document.getElementById("tsBox");if(!box){box=document.createElement("div");box.id="tsBox";box.className="tsbox";document.body.appendChild(box)}box.innerHTML="";
+    try{window.turnstile.render(box,{sitekey:TS_KEY,appearance:"interaction-only",language:S.lang==="sr"?"sr":S.lang,callback:tk=>{res(tk);setTimeout(()=>{box.innerHTML=""},400)},"error-callback":()=>res(""),"timeout-callback":()=>res("")})}catch(e){res("")}};
+  if(window.turnstile)go();else{const sc=document.createElement("script");sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";sc.async=true;sc.onload=go;sc.onerror=()=>res("");document.head.appendChild(sc)}})}
 const vRender=sel=>{route({keepFocus:true});const el=sel&&document.querySelector(sel);if(el)el.focus()};
 async function sendOtp(ch){const v=S.vf;if(!v||v.busy)return;v.ch=ch==="vb"?"vb":"wa";v.err="";v.busy=true;vRender();
-  let r;if(API)r=await api("/otp/send",{phone:dg(v.phone),ch:v.ch,lang:S.lang});else{v.demoCode=String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,"0");r={ok:true}}
+  let r;if(API){const ts=await tsToken();r=await api("/otp/send",{phone:dg(v.phone),ch:v.ch,lang:S.lang,ts})}else{v.demoCode=String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,"0");r={ok:true}}
   if(S.vf!==v)return;v.busy=false;
   if(r.err){v.err=otpErr(r.err,v.ch);if(r.err==="wait"&&v.step==="code"){vRender("#otp");return}vRender("#vErr");return}
   v.step="code";v.sentAt=Date.now();v.typed="";v.demo=API?"":v.demoCode;vRender("#otp");if(v.n++)toast(t("resent"))}
@@ -2515,6 +2525,9 @@ async function submitOrder(){const v=S.vf;if(!v||v.busy)return;const tk=vtokFor(
   const o={...draftOrder(),ch:tk.ch,test:!!tk.test};
   if(API&&!tk.test){v.busy=true;v.err="";vRender();const r=await api("/order",{token:tk.token,order:o},20000);if(S.vf!==v)return;v.busy=false;
     if(r.err==="unverified"){store.set("vtok",null);v.step="pick";v.err=t("eReverify");vRender("#vErr");return}
+    if(r.err==="coupon"){S.coupon="";store.set("coupon","");v.err=t("eCoupon");vRender("#vErr");return}
+    if(r.err==="stock"){const p=prodById(r.info);v.err=t("noStock",{x:p?pnm(p):(L().cItem[r.info]||L().cTray[r.info]||r.info||"")});vRender("#vErr");return}
+    if(r.err==="price"||r.err==="gone"){v.err=t(r.err==="price"?"ePrice":"eGone");window.__needReload=true;vRender("#vErr");return}
     if(r.err&&r.err!=="duplicate"){v.err=t(r.err==="net"?"eNet":"ordFail");vRender("#vErr");return}}
   placeOrder(o)}
 /* müşterinin siparişleri: durumları sunucudan al */
@@ -2557,25 +2570,30 @@ function shareRow(name){
 function sugBox(occ){const L_=L().sug,list=(L_[occ]||L_._);
   return `<div class="sugs" role="group" aria-label="${esc(t("msgSug"))}"><span class="cnt">${t("msgSug")}</span>${list.map(m=>`<button type="button" class="sug" data-sug="${esc(m)}">${esc(m)}</button>`).join("")}</div>`}
 function vTrack(){
-  const q=S.trk||{},o=q.no&&q.ph&&q.ph.length===4?S.orders.find(x=>x.no.toUpperCase()===q.no.toUpperCase().trim()&&(x.phone||"").replace(/\D/g,"").endsWith(q.ph)):null;
+  const q=S.trk||{},o=q.no&&q.ph&&q.ph.length===4?(S.orders.find(x=>x.no.toUpperCase()===q.no.toUpperCase().trim()&&(x.phone||"").replace(/\D/g,"").endsWith(q.ph))||(q.srv?{...q.srv,items:[],srvOnly:true}:null)):null;
   const order=["pending","confirmed","preparing","shipped","delivered"],st=o&&(o.status||"confirmed"),bad=st==="cancelled"||st==="refused"||st==="change",ix=o?Math.max(0,order.indexOf(st)):0;
   return `<div class="view"><div class="help trk"><h1>${t("trackT")}</h1><p class="note">${t("trackS")}</p>
     <form id="trkf" class="trkf" novalidate>
       ${fld("tNo",t("trackNo"),`<input id="tNo" required autocomplete="off" value="${esc(q.no||"")}">`,"","")}
       ${fld("tPh",t("trackPh"),`<input id="tPh" required inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" value="${esc(q.ph||"")}">`,"","")}
       <button class="btn p" type="submit">${t("trackB")}</button></form>
-    ${q.no&&!o?`<p class="warn" role="alert">${t("trackErr")}</p>`:""}
+    ${q.no&&!o&&!q.busy?`<p class="warn" role="alert">${t(q.rate?"eRate":"trackErr")}</p>`:""}
     ${o?`<section class="panel trk-r" aria-labelledby="h-trk"><div class="trk-h"><h2 id="h-trk">${o.no}</h2>${stPill(o)}</div><p class="cnt">${fmtDate(new Date(o.at))} · ${whenText(o)}</p>
       ${bad?"":`<ol class="tline">${L().tl.map((x,i)=>`<li class="${i<ix?"done":i===ix?"now":""}"${i===ix?' aria-current="step"':""}><span aria-hidden="true"></span>${x}</li>`).join("")}</ol>`}
-      ${orderMini(o.items)}</section>`:""}
-    <p class="demo">${t("trackDemo")}</p>
+      ${o.srvOnly?"":orderMini(o.items)}</section>`:""}
+    ${API?"":`<p class="demo">${t("trackDemo")}</p>`}
     <a class="btn g" href="${waLink(t("waHi"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a></div></div>`;
 }
+const polFill=x=>x.replace(/\{(legal|addr|email|phone)\}/g,(m,k)=>esc((k==="legal"?(BRAND.legal||BRAND.name):k==="addr"?(BRAND.addr||"Kosovë"):BRAND[k])||"—"));
+/* gizlilik: kişisel verileri bu cihazdan sil (yönetim paneli ve site ayarlarına dokunmaz) */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-wipe]");if(!b)return;if(!b.dataset.sure){b.dataset.sure="1";b.textContent=t("wipeSure");return}
+  ["cart","coupon","fav","orders","user","vtok"].forEach(k=>{try{localStorage.removeItem("urime:"+k)}catch(err){}});S.cart=[];S.fav=[];S.orders=[];S.user=null;S.coupon="";updCount();toast(t("wipeOk"));b.removeAttribute("data-sure");b.textContent=t("wipeB")});
 function vPolicy(sec){
   const H={terms:L().fc[1],privacy:L().fc[2],returns:L().fl[2]};
   return `<div class="view"><div class="help pol"><h1>${H[sec]}</h1><p class="note">${t("polDraft")}</p>
     <div class="chips" role="group" aria-label="${esc(t("helpT"))}">${["terms","privacy","returns"].map(k=>`<a class="chip" href="#${k}"${k===sec?' aria-current="page"':""}>${H[k]}</a>`).join("")}</div>
-    <ol class="polL">${L().pol[sec].map(x=>`<li>${x}</li>`).join("")}</ol>
+    <ol class="polL">${L().pol[sec].map(x=>`<li>${polFill(x)}</li>`).join("")}</ol>
+    ${sec==="privacy"?`<p><button type="button" class="btn g" data-wipe>${t("wipeB")}</button></p>`:""}
     <div class="info"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div></div></div>`;
 }
 function reorder(no){const o=S.orders.find(x=>x.no===no);if(!o)return;let ok=0;
@@ -2861,7 +2879,14 @@ function seoMeta(h){try{
     ld={"@context":"https://schema.org","@type":"Product",name:pnm(pp),description:pdesc(pp)||pnm(pp),sku:pp.id,brand:{"@type":"Brand",name:BRAND.name},
       offers:{"@type":"Offer",price:String(pp.price),priceCurrency:"EUR",availability:"https://schema.org/"+(prodInStock(pp)?"InStock":"OutOfStock")}}}
   else if(h.startsWith("c-")&&L().cOcc[h.slice(2)]){d=L().cOcc[h.slice(2)]+" · "+seoMeta.d}
+  else if(h==="home"||h==="shop"||h===""){const base=location.origin+location.pathname;
+    ld={"@context":"https://schema.org","@type":"ItemList",name:BRAND.name,itemListElement:PROD.filter(prodVisible).slice(0,40).map((x,i)=>({"@type":"ListItem",position:i+1,item:{"@type":"Product",name:pnm(x),url:base+"#"+x.id,sku:x.id,brand:{"@type":"Brand",name:BRAND.name},
+      offers:{"@type":"Offer",price:String(x.price),priceCurrency:"EUR",availability:"https://schema.org/"+(prodInStock(x)?"InStock":"OutOfStock")}}}))}}
   md.content=d;
+  /* dil adreste: ?lang=en … Google her dil sürümünü ayrı görür (hreflang) */
+  {const base=location.origin+location.pathname,href=l=>base+(l==="sq"?"":"?lang="+l),link=(rel,hl)=>{const sel=hl?`link[rel="${rel}"][hreflang="${hl}"]`:`link[rel="${rel}"]:not([hreflang])`;let e=document.head.querySelector(sel);if(!e){e=document.createElement("link");e.rel=rel;if(hl)e.hreflang=hl;document.head.appendChild(e)}return e};
+    if(/^https?:$/.test(location.protocol)){link("canonical").href=href(S.lang);LANGS.forEach(l=>{link("alternate",l==="sr"?"sr-Latn":l).href=href(l)});link("alternate","x-default").href=href("sq")}
+    const ol=document.querySelector('meta[property="og:locale"]');if(ol)ol.content={sq:"sq_AL",en:"en_GB",tr:"tr_TR",sr:"sr_RS"}[S.lang]}
   let el=document.getElementById("ldp");
   if(ld){if(!el){el=document.createElement("script");el.type="application/ld+json";el.id="ldp";document.head.appendChild(el)}el.textContent=JSON.stringify(ld)}
   else if(el)el.remove();
@@ -2939,7 +2964,7 @@ const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add(
   const qp=e.target.closest("[data-qp]");if(qp){e.preventDefault();if(addProd(qp.dataset.qp,1))qOk(qp);return}
   {const hh=(location.hash||"").slice(1);if(hh.startsWith("pr-")){const pq=e.target.closest("[data-pq]");if(pq){S.pq[hh]=Math.max(1,(S.pq[hh]||1)+ +pq.dataset.pq);route({keepFocus:true});app.querySelector(`[data-pq="${pq.dataset.pq}"]:not([disabled])`)?.focus();return}
     if(e.target.closest("#pAdd")){if(addProd(hh,S.pq[hh]||1)){S.pq[hh]=1;route({keepFocus:true});app.querySelector("#pAdd")?.focus()}return}}}
-  const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();route({keepFocus:true,keepQ:true});lb.focus();return}
+  const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();try{const u=new URL(location.href);if(S.lang==="sq")u.searchParams.delete("lang");else u.searchParams.set("lang",S.lang);history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(err){}route({keepFocus:true,keepQ:true});lb.focus();return}
   if(e.target.closest("[data-guest]")){S.guest=true;go("#checkout");return}
   const tb=e.target.closest("[data-tab]");if(tb){S.gateTab=tb.dataset.tab;route({keepFocus:true});document.getElementById("tab-"+S.gateTab)?.focus();return}
   if(e.target.closest("[data-logout]")){S.user=null;store.set("vtok",null);save();toast(t("loggedOut"));route();return}
@@ -3000,7 +3025,10 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();
-  if(e.target.id==="trkf"){S.trk={no:document.getElementById("tNo").value.trim(),ph:document.getElementById("tPh").value.replace(/\D/g,"").slice(-4)};route({keepFocus:true});(document.getElementById("h-trk")||document.querySelector(".trk .warn"))?.scrollIntoView({block:"nearest"});return}
+  if(e.target.id==="trkf"){S.trk={no:document.getElementById("tNo").value.trim(),ph:document.getElementById("tPh").value.replace(/\D/g,"").slice(-4)};
+    const q=S.trk,local=S.orders.some(x=>x.no.toUpperCase()===q.no.toUpperCase()&&(x.phone||"").replace(/\D/g,"").endsWith(q.ph));
+    if(API&&!local&&q.no&&q.ph.length===4){q.busy=true;api("/track",{no:q.no,last4:q.ph}).then(r=>{if(S.trk!==q)return;q.busy=false;q.srv=r&&!r.err&&r.no?r:null;q.rate=r&&r.err==="rate";if(location.hash==="#track")route({keepFocus:true})});return}
+    route({keepFocus:true});(document.getElementById("h-trk")||document.querySelector(".trk .warn"))?.scrollIntoView({block:"nearest"});return}
   if(e.target.id==="co"){
     readForm();const f=S.form;
     const bad={name:f.name.split(/\s+/).filter(Boolean).length<2,phone:!S.user&&!okPhone(f.pre,f.phone),rName:f.gift&&f.rName.length<2,rPhone:f.gift&&!okPhone(f.rPre,f.rPhone),city:!f.city,addr:f.addr.length<5};

@@ -29,8 +29,9 @@ WhatsApp ve Viber'dan yalnızca biri de yeterlidir. Açık olmayan kanal sitede 
 ## 1. Supabase projesi
 
 1. supabase.com → **New project**. Bölge olarak Avrupa'yı seçin (Frankfurt).
-2. **SQL Editor** → `kose/sunucu/supabase/schema.sql` dosyasının içeriğini yapıştırıp çalıştırın. Tablolar ve güvenlik (RLS) kurulur. Tablolara tarayıcıdan doğrudan erişilemez; her şey fonksiyon üzerinden geçer.
-3. Bilgisayarınıza Supabase CLI kurun ve projeye bağlayın:
+2. **Database → Extensions** → `pg_cron` eklentisini açın (eski kayıtların her gece silinmesi için; açmazsanız da kurulum çalışır).
+3. **SQL Editor** → `kose/sunucu/supabase/schema.sql` dosyasının içeriğini yapıştırıp çalıştırın. Tablolar, indeksler, güvenlik (RLS), siparişi stokla birlikte tek işlemde kaydeden `place_order` fonksiyonu ve gece temizliği kurulur. Tablolara tarayıcıdan doğrudan erişilemez; her şey fonksiyon üzerinden geçer. Dosya tekrar çalıştırılabilir: güncellemeden sonra aynı dosyayı yeniden çalıştırmanız yeterli, veriler silinmez.
+4. Bilgisayarınıza Supabase CLI kurun ve projeye bağlayın:
 
 ```bash
 npm i -g supabase
@@ -39,7 +40,7 @@ cd kose/sunucu
 supabase link --project-ref PROJE-KODU
 ```
 
-4. Fonksiyonu yükleyin (giriş anahtarı istemeden çağrılabilsin diye `--no-verify-jwt`):
+5. Fonksiyonu yükleyin (`api` klasöründeki `index.ts` ve `price.ts` birlikte yüklenir; giriş anahtarı istemeden çağrılabilsin diye `--no-verify-jwt`):
 
 ```bash
 supabase functions deploy api --no-verify-jwt
@@ -60,7 +61,9 @@ supabase secrets set \
 
 | Ad | Açıklama |
 |---|---|
-| `ADMIN_KEY` | Panelin sunucuya bağlanma anahtarı. En az 32 karakter. Panel → Sunucu ve yedek → "Yönetim anahtarı" alanına girilir. |
+| `ADMIN_KEY` | Panelin sunucuya bağlanma anahtarı. **En az 24 karakter** (daha kısaysa sunucu panel isteklerini reddeder); `openssl rand -hex 32` ile üretin. Panel → Sunucu ve yedek → "Yönetim anahtarı" alanına girilir. |
+| `OTP_DAILY_MAX` | 24 saatte gönderilebilecek toplam doğrulama kodu. Varsayılan 300. Mesaj faturanızın kötüye kullanımla şişmesini önler. |
+| `TURNSTILE_SECRET` | İsteğe bağlı, **önerilir**. Cloudflare Turnstile gizli anahtarı. Girilirse kod isteyen herkes robot kontrolünden geçer. Aşağıda "Robot koruması" bölümüne bakın. |
 | `OTP_SALT` | Kodların özetini almak için gizli değer. |
 | `ALLOWED_ORIGINS` | Sitenin adres(ler)i, virgülle. Başka sitelerin sunucuyu kullanmasını engeller. |
 | `WA_TOKEN` | Meta'dan alınan kalıcı erişim anahtarı (System User token). |
@@ -115,7 +118,7 @@ Viber mesajları düz metindir; metinler fonksiyondaki `T` sözlüğünde 4 dild
 `kose/prototip/config.js` dosyasında yalnızca adres yazılır (gizli bilgi değildir):
 
 ```js
-window.TUANAS = { api: "https://PROJE-KODU.supabase.co/functions/v1/api" };
+window.TUANAS = { api: "https://PROJE-KODU.supabase.co/functions/v1/api", turnstile: "" };
 ```
 
 Dosyayı yükleyin. Sonra:
@@ -123,6 +126,14 @@ Dosyayı yükleyin. Sonra:
 1. Panel → **Sunucu ve yedek** → "Yönetim anahtarı" alanına `ADMIN_KEY` değerini girin → **Kaydet ve bağlan**.
 2. "Bağlı" yazısını ve WhatsApp / Viber durumunu görün.
 3. Sunucu boşsa paneldeki katalog, fiyat ve stok ilk bağlantıda sunucuya yüklenir. Sonraki her değişiklik birkaç saniye içinde siteye yayınlanır.
+
+## 5b. Robot koruması (Cloudflare Turnstile, ücretsiz)
+
+Doğrulama kodu her gönderimde size para yazar. Robotlar binlerce numaraya kod istetebilir. Turnstile bunu önler; gerçek müşteri çoğu zaman hiçbir şey görmez.
+
+1. dash.cloudflare.com → **Turnstile** → **Add widget**. Alan adı olarak sitenizin adresini girin, mod: **Managed**.
+2. Verilen **Site Key** değerini `config.js` içindeki `turnstile` alanına yazın (gizli değildir).
+3. **Secret Key** değerini yalnızca sunucuya girin: `supabase secrets set TURNSTILE_SECRET="..."`
 
 ## 6. Deneme
 
@@ -139,16 +150,21 @@ Müşteri (site)                     Sunucu (Supabase "api")                Pane
 Sepet → Adres → Numara onayı
   "WhatsApp ile kod" ───────────▶  /otp/send  → WhatsApp/Viber kodu
   6 haneli kod ─────────────────▶  /otp/verify → doğrulama anahtarı (90 gün)
-  Siparişi ver ─────────────────▶  /order  → kaydet, stoktan düş,
+  Siparişi ver ─────────────────▶  /order  → fiyatı yeniden hesapla, kaydet + stoktan düş (tek işlem),
                                              "sipariş alındı" mesajı
                                                          ◀──────────── /admin/orders (30 sn'de bir)
                                    /admin/status → müşteriye mesaj ◀── Durum: Onaylandı / Yolda…
-Hesabım / Sipariş takibi ◀─────── /my-orders (güncel durum)
+Hesabım ◀──────────────────────── /my-orders (güncel durum)
+Sipariş takibi (no + son 4 hane) ▶ /track   (yalnızca durum, kişisel bilgi yok)
 ```
 
 ## Güvenlik ve sınırlar
 
 - **Kod sınırları:** bir numaraya 10 dakikada en çok 3 kod, aynı IP'den saatte 12 kod, iki kod arasında en az 55 saniye. Kod 10 dakika geçerlidir; 5 yanlış denemede iptal olur. Kodlar düz metin değil, özet (hash) olarak saklanır.
 - **Doğrulanmış numara:** sipariş yalnızca doğrulama anahtarındaki numarayla kaydedilir. Başkasının numarasına sipariş verilemez.
-- **Fiyat:** sunucu toplamın makul aralıkta olduğunu denetler (0 – 5000 €) ama fiyatları kendi katalogundan **yeniden hesaplamaz**. Kapıda ödeme olduğu için risk düşüktür; yine de siparişi onaylarken paneldeki tutarı kontrol edin. Kartla ödeme eklenmeden önce fiyatın sunucuda yeniden hesaplanması şarttır.
+- **Fiyat ve kupon:** panel her kayıtta sunucuya fiyat kataloğunu gönderir (herkese açık değildir). Sunucu her siparişin tutarını bu katalogdan **kendisi hesaplar**: tepsi, çanta ve adet indirimi, ürün, kargo, kupon. Sitenin gönderdiği toplam bundan 1 sentten fazla farklıysa sipariş alınmaz ve müşteriye "fiyatlar güncellendi, sayfayı yenile" denir. Kuponun tarihi, en az tutarı, kullanım sınırı, "ilk sipariş" ve "kişi başı bir kez" kuralları sunucuda veritabanından sayılarak denetlenir.
+- **Kupon kodları gizli:** sitenin indirdiği herkese açık ayarlarda kupon kodları düz yazı olarak bulunmaz, yalnızca özetleri bulunur. Panel kodları yalnızca yönetim anahtarıyla görür.
+- **Stok:** sipariş ve stok düşümü veritabanında tek işlemde ve kilitli yapılır. Aynı anda gelen iki sipariş son ürünü birlikte alamaz; stok yetmezse sipariş reddedilir.
+- **Deneme-yanılma sınırları:** yanlış yönetim anahtarıyla 15 dakikada 10 denemeden sonra o IP engellenir. Sipariş takibi 15 dakikada 15 yanlış denemeyle sınırlıdır. Öneri formu IP başına saatte 5 kayıt alır.
+- **Kişisel veri süresi:** doğrulama kodları ve IP kayıtları 2 gün, mesaj kayıtları 180 gün sonra her gece silinir (`pg_cron`). Siparişler muhasebe için saklanır.
 - **Panel kullanıcıları** hâlâ tarayıcıda tutulur. Sunucuya erişim `ADMIN_KEY` ile olur; anahtarı yalnızca Sahip ve Yönetici girer. Bir çalışan ayrılırsa anahtarı değiştirin (`supabase secrets set ADMIN_KEY=...`) ve panellere yenisini girin.

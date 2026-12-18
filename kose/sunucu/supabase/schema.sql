@@ -55,6 +55,68 @@ create table if not exists messages (
   phone text, ch text, kind text, ok boolean, info text
 );
 
+-- Sonradan eklenen alanlar (eski kurulumlarda da güvenle çalışır)
+alter table orders add column if not exists coupon text;
+create index if not exists orders_coupon_idx on orders (coupon) where coupon is not null;
+create index if not exists orders_status_idx on orders (status);
+create index if not exists otp_created_idx on otp (created_at desc);
+alter table suggestions add column if not exists ip text;
+create index if not exists suggestions_ip_idx on suggestions (ip, created_at desc);
+
+-- Başarısız admin girişleri ve sipariş takibi denemeleri (deneme-yanılma sınırı için)
+create table if not exists auth_fail (
+  id bigserial primary key,
+  ip text not null,
+  kind text not null,
+  at timestamptz not null default now()
+);
+create index if not exists auth_fail_idx on auth_fail (ip, kind, at desc);
+
+-- Siparişi kaydet + stoğu düş: tek işlemde ve stok satırı kilitliyken.
+-- Aynı anda gelen iki sipariş aynı son ürünü alamaz. Dönüş: 'ok' | 'duplicate' | 'stock:<ürün>'
+create or replace function place_order(p_no text, p_phone text, p_ch text, p_lang text, p_total numeric, p_coupon text, p_data jsonb, p_take jsonb)
+returns text language plpgsql as $$
+declare st jsonb; k text; id text; n int; have numeric;
+begin
+  if exists (select 1 from orders where no = p_no) then return 'duplicate'; end if;
+  select value into st from settings where key = 'stock' for update;
+  if st is not null and p_take is not null then
+    foreach k in array array['tray','item','prod'] loop
+      for id, n in select key, value::int from jsonb_each_text(coalesce(p_take->k, '{}'::jsonb)) loop
+        if st->k ? id then
+          have := coalesce((st->k->>id)::numeric, 0);
+          if have < n then return 'stock:' || id; end if;
+          st := jsonb_set(st, array[k, id], to_jsonb(have - n));
+        end if;
+      end loop;
+    end loop;
+    update settings set value = st, updated_at = now() where key = 'stock';
+  end if;
+  insert into orders (no, phone, ch, lang, status, total, coupon, data)
+    values (p_no, p_phone, p_ch, p_lang, 'pending', p_total, p_coupon, p_data);
+  return 'ok';
+exception when unique_violation then return 'duplicate';
+end $$;
+
+-- Eski kayıtları temizle (kişisel veriyi gereğinden uzun tutmamak için)
+create or replace function cleanup() returns void language sql as $$
+  delete from otp where created_at < now() - interval '2 days';
+  delete from verified where expires_at < now();
+  delete from auth_fail where at < now() - interval '2 days';
+  delete from messages where at < now() - interval '180 days';
+$$;
+
+-- Bu iki fonksiyonu yalnızca sunucu fonksiyonu (service role) çağırabilir, tarayıcı çağıramaz
+revoke all on function place_order(text, text, text, text, numeric, text, jsonb, jsonb) from public, anon, authenticated;
+revoke all on function cleanup() from public, anon, authenticated;
+
+-- Her gece 03:17'de temizlik (pg_cron eklentisi yoksa bu adım atlanır; Database > Extensions'tan açılabilir)
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.schedule('tuanas-cleanup', '17 3 * * *', 'select cleanup()');
+exception when others then raise notice 'pg_cron kullanılamadı, temizlik elle çalıştırılabilir: select cleanup();';
+end $$;
+
 -- Tarayıcıdan doğrudan erişim kapalı: tüm okuma/yazma yalnızca "api" fonksiyonu (service role) üzerinden.
 alter table otp enable row level security;
 alter table verified enable row level security;
@@ -62,3 +124,6 @@ alter table orders enable row level security;
 alter table settings enable row level security;
 alter table suggestions enable row level security;
 alter table messages enable row level security;
+alter table auth_fail enable row level security;
+-- Ek güvence: tarayıcı anahtarlarıyla (anon / authenticated) hiçbir tabloya erişilemez
+revoke all on all tables in schema public from anon, authenticated;

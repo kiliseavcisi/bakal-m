@@ -1,6 +1,7 @@
 // Tuana's API: WhatsApp / Viber doğrulama kodu, sipariş kaydı, durum bildirimi, katalog yayını.
 // Supabase Edge Function (Deno). Kurulum: kose/sunucu/KURULUM.md
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { type Catalog, cpHash, priceOrder, publicCoupons } from "./price.ts";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
@@ -10,6 +11,9 @@ const ORIGINS = env("ALLOWED_ORIGINS", "*").split(",").map((s) => s.trim()).filt
 const WA = { token: env("WA_TOKEN"), phoneId: env("WA_PHONE_ID"), tplOtp: env("WA_TPL_OTP", "otp_code"), tplStatus: env("WA_TPL_STATUS", "order_update"), ver: env("WA_API_VERSION", "v21.0") };
 const VB = { base: env("INFOBIP_BASE"), key: env("INFOBIP_KEY"), sender: env("VIBER_SENDER") };
 const SALT = env("OTP_SALT", ADMIN_KEY || "tuanas");
+const OTP_DAILY_MAX = Number(env("OTP_DAILY_MAX", "300")) || 300; // tüm numaralar için 24 saatte en çok kod (mesaj faturasını korur)
+const TS_SECRET = env("TURNSTILE_SECRET"); // doluysa kod istemek için Cloudflare Turnstile doğrulaması zorunlu
+const adminKeyOk = ADMIN_KEY.length >= 24;
 const LANGS = ["sq", "en", "tr", "sr"];
 const STATUSES = ["pending", "change", "confirmed", "preparing", "shipped", "delivered", "refused", "cancelled"];
 
@@ -84,8 +88,31 @@ async function sendStatus(o: { phone: string; ch: string; lang: string; first?: 
 }
 
 /* ---------- yardımcılar ---------- */
-const isAdmin = (req: Request) => !!ADMIN_KEY && req.headers.get("x-admin-key") === ADMIN_KEY;
-const ip = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?";
+function same(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+}
+const isAdmin = (req: Request) => adminKeyOk && same(req.headers.get("x-admin-key") ?? "", ADMIN_KEY);
+const ip = (req: Request) =>
+  (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? (req.headers.get("x-forwarded-for") ?? "").split(",")[0]).trim() || "?";
+const str = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+async function turnstileOk(req: Request, token: unknown) {
+  if (!TS_SECRET) return true;
+  if (typeof token !== "string" || !token || token.length > 2048) return false;
+  const f = new FormData();
+  f.append("secret", TS_SECRET); f.append("response", token); f.append("remoteip", ip(req));
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f });
+    return !!(await r.json())?.success;
+  } catch { return false; }
+}
+async function catalog(): Promise<Catalog | null> {
+  const { data } = await db.from("settings").select("value").eq("key", "catalog").limit(1);
+  const c = data?.[0]?.value;
+  return c && typeof c === "object" && c.trays && c.prod ? c as Catalog : null;
+}
 async function body(req: Request) {
   try {
     const t = await req.text();
@@ -104,6 +131,9 @@ async function otpSend(req: Request, b: any) {
   const { count: perPhone } = await db.from("otp").select("id", { count: "exact", head: true }).eq("phone", phone).gte("created_at", since(10 * 60_000));
   const { count: perIp } = await db.from("otp").select("id", { count: "exact", head: true }).eq("ip", ip(req)).gte("created_at", since(60 * 60_000));
   if ((perPhone ?? 0) >= 3 || (perIp ?? 0) >= 12) return fail(req, "rate", 429);
+  const { count: perDay } = await db.from("otp").select("id", { count: "exact", head: true }).gte("created_at", since(24 * 3600_000));
+  if ((perDay ?? 0) >= OTP_DAILY_MAX) return fail(req, "rate", 429);
+  if (!(await turnstileOk(req, b?.ts))) return fail(req, "bot", 403);
   const { data: last } = await db.from("otp").select("created_at").eq("phone", phone).order("created_at", { ascending: false }).limit(1);
   if (last?.[0] && now() - Date.parse(last[0].created_at) < 55_000) return fail(req, "wait", 429);
   const code = randCode();
@@ -139,31 +169,35 @@ async function orderCreate(req: Request, b: any) {
   const o = b?.order;
   if (!v) return fail(req, "unverified", 401);
   if (!o || typeof o !== "object" || !/^KS-[\w-]{4,24}$/.test(o.no ?? "") || !Array.isArray(o.items) || !o.items.length || o.items.length > 40) return fail(req, "order");
+  if (JSON.stringify(o).length > 60_000) return fail(req, "order");
   if (digits(o.phone) !== v.phone) return fail(req, "phone_mismatch", 403);
-  const total = Number(o.total);
-  if (!(total > 0 && total < 5000)) return fail(req, "total");
   const ch = o.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(o.lang) ? o.lang : "sq";
-  const data = { ...o, ch, lang, status: "pending", at: Date.parse(o.at) ? o.at : now(), verified: true };
-  const { error } = await db.from("orders").insert({ no: o.no, phone: v.phone, ch, lang, status: "pending", total, data });
-  if (error) return fail(req, error.code === "23505" ? "duplicate" : "db", error.code === "23505" ? 409 : 500);
-  await takeStock(o.items).catch((e) => console.error("stock", e));
-  await sendStatus({ phone: o.phone, ch, lang, first: o.first, no: o.no }, "received");
-  return json(req, { ok: true, no: o.no });
-}
-/* siparişteki ürünleri sunucudaki stoktan düş (panelin yayınladığı "stock" ayarı) */
-async function takeStock(items: any[]) {
-  const { data } = await db.from("settings").select("value").eq("key", "stock").limit(1);
-  const st = data?.[0]?.value;
-  if (!st || typeof st !== "object") return;
-  for (const k of ["tray", "item", "prod"]) st[k] = st[k] ?? {};
-  const dec = (k: string, id: string, n: number) => { if (id && id in st[k]) st[k][id] = Math.max(0, (Number(st[k][id]) || 0) - n); };
-  for (const i of items) {
-    const q = Math.max(1, Math.min(20, Number(i?.qty) || 1));
-    if (i?.bag && Array.isArray(i.bag.items)) i.bag.items.forEach((id: string) => dec("prod", id, q));
-    else if (i?.prod) dec("prod", i.prod, q);
-    else if (i?.cfg) { dec("tray", i.cfg.tray, q); (i.cfg.slots ?? []).forEach((id: string) => dec("item", id, q)); }
-  }
-  await db.from("settings").upsert({ key: "stock", value: st, updated_at: new Date().toISOString() });
+  const coupon = str(o.coupon, 40).toUpperCase();
+  const cat = await catalog();
+  let total = Number(o.total), take: unknown = null, priced: Record<string, unknown> = {};
+  if (cat) {
+    const live = ["pending", "change", "confirmed", "preparing", "shipped", "delivered"];
+    const cnt = async (f: (q: any) => any) => (await f(db.from("orders").select("no", { count: "exact", head: true }).in("status", live))).count ?? 0;
+    const ctx = {
+      now: now(),
+      couponUses: coupon ? await cnt((q) => q.eq("coupon", coupon)) : 0,
+      phoneCouponUses: coupon ? await cnt((q) => q.eq("coupon", coupon).eq("phone", v.phone)) : 0,
+      phoneOrders: await cnt((q) => q.eq("phone", v.phone)),
+    };
+    const p = priceOrder(o, cat, ctx);
+    if (!p.ok) return json(req, { error: p.err, info: p.info ?? "" }, 409);
+    // Sitenin gösterdiği tutar sunucunun hesabından farklıysa (eski fiyat ya da oynanmış istek) sipariş alınmaz.
+    if (Math.abs(p.total - Number(o.total)) > 0.011) return json(req, { error: "price", total: p.total }, 409);
+    total = p.total; take = p.take;
+    priced = { sub: p.sub, disc: p.disc, ship: p.ship, total: p.total, items: o.items.map((i: any, k: number) => ({ ...i, price: p.lines[k] })) };
+  } else if (!(total > 0 && total < 5000)) return fail(req, "total");
+  const data = { ...o, ...priced, coupon, ch, lang, status: "pending", at: Date.parse(o.at) ? o.at : now(), verified: true };
+  const { data: res, error } = await db.rpc("place_order", { p_no: o.no, p_phone: v.phone, p_ch: ch, p_lang: lang, p_total: total, p_coupon: coupon || null, p_data: data, p_take: take });
+  if (error) { console.error("place_order", error); return fail(req, "db", 500); }
+  if (res === "duplicate") return fail(req, "duplicate", 409);
+  if (typeof res === "string" && res.startsWith("stock:")) return json(req, { error: "stock", info: res.slice(6) }, 409);
+  await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no }, "received");
+  return json(req, { ok: true, no: o.no, total });
 }
 async function myOrders(req: Request, b: any) {
   const v = await tokenPhone(String(b?.token ?? ""));
@@ -176,12 +210,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   const path = new URL(req.url).pathname.replace(/^.*\/api/, "") || "/";
   try {
-    if (req.method === "GET" && path === "/health") return json(req, { ok: true, wa: waOn(), vb: vbOn() });
+    if (req.method === "GET" && path === "/health") return json(req, { ok: true, wa: waOn(), vb: vbOn(), admin: adminKeyOk, bot: !!TS_SECRET });
     if (req.method === "GET" && path === "/cfg") {
       const { data } = await db.from("settings").select("key,value,updated_at").in("key", ["cfg", "stock"]);
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
       const at = Math.max(0, ...(data ?? []).map((r) => Date.parse(r.updated_at)));
-      return json(req, { cfg: m.cfg ?? null, stock: m.stock ?? null, at });
+      const cfg = m.cfg && typeof m.cfg === "object" ? { ...m.cfg, coupons: publicCoupons(m.cfg.coupons) } : null;
+      return json(req, { cfg, stock: m.stock ?? null, at });
     }
     const b = req.method === "POST" ? await body(req) : {};
     if (b === null) return fail(req, "body");
@@ -189,19 +224,41 @@ Deno.serve(async (req) => {
     if (req.method === "POST" && path === "/otp/verify") return await otpVerify(req, b);
     if (req.method === "POST" && path === "/order") return await orderCreate(req, b);
     if (req.method === "POST" && path === "/my-orders") return await myOrders(req, b);
+    if (req.method === "POST" && path === "/track") {
+      // Sipariş takibi: numara + telefonun son 4 hanesi. Kişisel bilgi dönmez, yalnızca durum.
+      const no = str(b?.no, 30).toUpperCase(), l4 = digits(b?.last4);
+      if (!/^KS-[\w-]{4,24}$/.test(no) || l4.length !== 4) return fail(req, "track");
+      const { count } = await db.from("auth_fail").select("id", { count: "exact", head: true }).eq("ip", ip(req)).eq("kind", "track").gte("at", since(15 * 60_000));
+      if ((count ?? 0) >= 15) return fail(req, "rate", 429);
+      const { data } = await db.from("orders").select("no,status,updated_at,phone,data").eq("no", no).limit(1);
+      const r = data?.[0];
+      if (!r || !String(r.phone).endsWith(l4)) { await db.from("auth_fail").insert({ ip: ip(req), kind: "track" }); return fail(req, "track", 404); }
+      return json(req, { no: r.no, status: r.status, updated: Date.parse(r.updated_at), at: r.data?.at, method: r.data?.method, total: r.data?.total });
+    }
     if (req.method === "POST" && path === "/suggest") {
       const s = b?.s;
-      if (!s || typeof s.text !== "string" || s.text.length < 3 || s.text.length > 800) return fail(req, "suggest");
-      const { count } = await db.from("suggestions").select("id", { count: "exact", head: true }).gte("created_at", since(60 * 60_000));
-      if ((count ?? 0) > 200) return fail(req, "rate", 429);
-      const id = String(s.id ?? randToken()).slice(0, 40);
-      await db.from("suggestions").insert({ id, data: { ...s, id, at: now() }, status: "new" });
+      if (!s || typeof s.text !== "string" || s.text.trim().length < 3 || s.text.length > 800) return fail(req, "suggest");
+      const { count: all } = await db.from("suggestions").select("id", { count: "exact", head: true }).gte("created_at", since(60 * 60_000));
+      const { count: mine } = await db.from("suggestions").select("id", { count: "exact", head: true }).eq("ip", ip(req)).gte("created_at", since(60 * 60_000));
+      if ((all ?? 0) > 200 || (mine ?? 0) >= 5) return fail(req, "rate", 429);
+      const id = str(s.id, 40).replace(/[^\w-]/g, "") || randToken();
+      const clean = { id, at: now(), type: str(s.type, 20), text: str(s.text, 800), name: str(s.name, 80), phone: digits(s.phone).slice(0, 15), lang: LANGS.includes(s.lang) ? s.lang : "sq", status: "new" };
+      await db.from("suggestions").insert({ id, data: clean, status: "new", ip: ip(req) });
       return json(req, { ok: true });
     }
 
     /* ---- panel (x-admin-key) ---- */
     if (path.startsWith("/admin/")) {
-      if (!isAdmin(req)) return fail(req, "auth", 401);
+      if (!adminKeyOk) return fail(req, "weak_key", 503);
+      const { count: fails } = await db.from("auth_fail").select("id", { count: "exact", head: true }).eq("ip", ip(req)).eq("kind", "admin").gte("at", since(15 * 60_000));
+      if ((fails ?? 0) >= 10) return fail(req, "rate", 429);
+      if (!isAdmin(req)) { await db.from("auth_fail").insert({ ip: ip(req), kind: "admin" }); return fail(req, "auth", 401); }
+      if (req.method === "GET" && path === "/admin/cfg") {
+        const { data } = await db.from("settings").select("key,value,updated_at").in("key", ["cfg", "stock"]);
+        const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+        const at = Math.max(0, ...(data ?? []).map((r) => Date.parse(r.updated_at)));
+        return json(req, { cfg: m.cfg ?? null, stock: m.stock ?? null, at });
+      }
       if (req.method === "GET" && path === "/admin/orders") {
         const s = new URL(req.url).searchParams.get("since");
         let q = db.from("orders").select("no,status,updated_at,data").order("updated_at", { ascending: false }).limit(500);
@@ -228,9 +285,22 @@ Deno.serve(async (req) => {
         return json(req, { ok: true });
       }
       if (req.method === "POST" && path === "/admin/cfg") {
-        const rows = [];
-        if (b?.cfg && typeof b.cfg === "object") rows.push({ key: "cfg", value: b.cfg, updated_at: new Date().toISOString() });
-        if (b?.stock && typeof b.stock === "object") rows.push({ key: "stock", value: b.stock, updated_at: new Date().toISOString() });
+        const rows: { key: string; value: unknown; updated_at: string }[] = [];
+        const at = new Date().toISOString();
+        if (b?.cfg && typeof b.cfg === "object") {
+          // Bir tarayıcı yanlışlıkla sitedeki (kodu gizlenmiş) kupon listesini gönderirse eski kodları koru.
+          if (Array.isArray(b.cfg.coupons) && b.cfg.coupons.some((c: any) => c && !c.code && c.h)) {
+            const { data } = await db.from("settings").select("value").eq("key", "cfg").limit(1);
+            const old: any[] = data?.[0]?.value?.coupons ?? [];
+            b.cfg.coupons = b.cfg.coupons.map((c: any) => c?.code ? c : old.find((x) => x?.code && cpHash(x.code) === c?.h) ?? null).filter(Boolean);
+          }
+          rows.push({ key: "cfg", value: b.cfg, updated_at: at });
+        }
+        if (b?.catalog && typeof b.catalog === "object") {
+          b.catalog.coupons = Array.isArray(b.cfg?.coupons) ? b.cfg.coupons : (b.catalog.coupons ?? []);
+          rows.push({ key: "catalog", value: b.catalog, updated_at: at });
+        }
+        if (b?.stock && typeof b.stock === "object") rows.push({ key: "stock", value: b.stock, updated_at: at });
         if (!rows.length) return fail(req, "cfg");
         const { error } = await db.from("settings").upsert(rows);
         if (error) return fail(req, "db", 500);
