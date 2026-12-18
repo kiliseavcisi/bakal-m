@@ -34,15 +34,16 @@ import data
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
-from pattern import bosaltilmis_bolge, detect, detect_nal, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
+from pattern import bosaltilmis_bolge, detect, detect_nal, esit_seviyeler, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
-                      STOP, SURE, Params, cakisma_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
+                      STOP, SURE, Params, cakisma_entry, supurme_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, kalan_kapat, kar_seviyeleri, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-18 · Mehmet modeli (bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SUP_SURE_MS = 120 * 3_600_000   # eşit seviye en fazla 120 saat takip edilir (süpürülmezse silinir)
+SURUM = "2026-12-19 · Mehmet modeli (süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -199,6 +200,9 @@ class Cfg:
         self.mus_tek_tfs: list = []
         self.mus_tetik_saat = 96
         self.mus_btc_long = False
+        self.mus_sup = False
+        self.mus_sup_tfs: dict = {}
+        self.mus_sup_saat = 12.0
         self.mus_trend = False
         self.mus_denge, self.mus_denge_ters = None, 0.0
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
@@ -431,6 +435,16 @@ class Cfg:
             self.p.mus_fib_stop = float(os.getenv("MUSTAFA_FIB_STOP", "0"))
             # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
             self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
+            # likidite süpürme girişi (2026-12-19, Mustafa'nın işlemlerinden çıkarıldı): eşit dip/tepe süpürülüp
+            # fiyat seviyenin berisinde kapanınca seviyeye limit, stop süpürme ucunun ötesi. kutu_tf:onay_tf
+            # Kapsam: girişine fiyat gelen 120 işlemin 91'inde girişte 15m/1h eşit seviye süpürmesi var.
+            # Geri test (aynı 12 günlük pencereler): 3768 süpürme girişi, coin-günü 2.6 sinyal, ort -0.25R
+            # (kutu şartıyla -0.28, kutu ötesi stopla -0.24); Mustafa'yla eşleşen 136 girişte bile -0.40R.
+            # Bu yüzden varsayılan KAPALI (fail-closed); MUSTAFA_SUPURME=1 bilerek açılır.
+            self.mus_sup = os.getenv("MUSTAFA_SUPURME", "0") == "1"
+            self.mus_sup_tfs = sup_tfleri(os.getenv("MUSTAFA_SUPURME_TFS", "15m:5m,1h:15m"))
+            # süpürmeden sonra geri alma (seviyenin berisinde kapanış) en geç bu kadar saat içinde olmalı
+            self.mus_sup_saat = sayi(os.getenv("MUSTAFA_SUPURME_SAAT", "12"), 12.0, 0.25, 96)
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
             # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
             # 2026-12-11: kullanıcı isteğiyle 1w tek kutu da eklendi (onay 4h'te aranır).
@@ -554,7 +568,37 @@ def basarili(r: dict) -> bool:
 
 
 # ---------------------------------------------------------------- mesajlar
+def sup_tfleri(txt: str) -> dict:
+    """MUSTAFA_SUPURME_TFS ("15m:5m,1h:15m") -> {kutu_tf: onay_tf}. Hatalı parça atlanır (uyarı yazılır);
+    hiçbiri geçerli değilse {} (süpürme girişi kapalı: yanlış ayarla yanlış emir verilmez)."""
+    out = {}
+    for x in (txt or "").split(","):
+        x = x.strip()
+        if not x:
+            continue
+        a, _, b = x.partition(":")
+        if a in data.INTERVAL_MS and b in data.INTERVAL_MS and data.INTERVAL_MS[b] < data.INTERVAL_MS[a]:
+            out[a] = b
+        else:
+            log.warning("MUSTAFA_SUPURME_TFS: '%s' geçersiz (örnek 15m:5m), atlandı", x)
+    return out
+
+
+def sayi(txt, varsayilan: float, alt: float, ust: float) -> float:
+    """Ayar sayısı: okunamazsa ya da aralık dışındaysa varsayılan (uyarıyla)."""
+    try:
+        v = float(txt)
+        if alt <= v <= ust:
+            return v
+    except (TypeError, ValueError):
+        pass
+    log.warning("ayar değeri '%s' geçersiz (%g..%g), %g kullanılıyor", txt, alt, ust, varsayilan)
+    return varsayilan
+
+
 def label(rec: dict) -> str:
+    if rec.get("tur") == "supurme":
+        return f"{rec.get('tfler', '')} eşit {'dip' if rec.get('setup', {}).get('direction') == 'UP' else 'tepe'} süpürme"
     if MODEL_ADI == "mustafa":
         tf = rec.get('tfler', '')
         return f"{tf} çakışma" if "+" in tf else f"{tf} formasyon kutusu"
@@ -795,10 +839,14 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
     risk = abs(s.H - s.stop)
     yon = "LONG 🟢" if s.up else "SHORT 🔴"
     return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
-            + (f"Giriş {px(s.H)}$ (onay hareketinin {s.extra['fib']:g} Fibonacci geri çekilmesi, perfect entry)\n"
+            + (f"Giriş {px(s.H)}$ (süpürülen eşit {'dip' if s.up else 'tepe'} seviyesine geri test)\n"
+               if rec.get("tur") == "supurme" else
+               f"Giriş {px(s.H)}$ (onay hareketinin {s.extra['fib']:g} Fibonacci geri çekilmesi, perfect entry)\n"
                if s.extra.get("fib") else f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n") +
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} "
-            + (f"(%{100 * cfg.p.min_stop:g}'e genişletildi: bölgedeki {'dip' if s.up else 'tepe'} çok yakındı)\n" if s.extra.get("genis")
+            + (f"(süpürme ucunun {'altı' if s.up else 'üstü'}: {px(s.extra['uc'])}$)\n"
+               if rec.get("tur") == "supurme" and s.extra.get("uc") and not s.extra.get("genis") else
+               f"(%{100 * cfg.p.min_stop:g}'e genişletildi: bölgedeki {'dip' if s.up else 'tepe'} çok yakındı)\n" if s.extra.get("genis")
                else f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic", "ic2")
                else f"(bölgenin {'altı' if s.up else 'üstü'})\n")
             + _mus_tps(s, cfg, s.H)
@@ -1233,7 +1281,47 @@ class Live:
                         "durbun": ta, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s tek kutu %s-%s (%s)", symbol, da, fmt(la), fmt(ua), tfa)
                     yeni += 1
-        return yeni, 0, 0
+        return yeni + self._scan_supurme(symbol), 0, 0
+
+    def _scan_supurme(self, symbol: str) -> int:
+        """Likidite süpürme kurulumları: eşit dipler (long) / eşit tepeler (short). Sadece oluştuğundan beri hiç
+        süpürülmemiş (taze) seviyeler takibe alınır: geçmişte süpürülmüş seviyeden geç sinyal çıkmaz.
+        Veri alınamayan zaman dilimi bu tur atlanır (kurulum açılmaz)."""
+        if not self.cfg.mus_sup:
+            return 0
+        simdi, yeni = now_ms(), 0
+        for tf, cf in self.cfg.mus_sup_tfs.items():
+            step = data.INTERVAL_MS[tf]
+            try:
+                hc = data.fetch_artimli(symbol, tf, 300)
+            except Exception as e:  # noqa: BLE001
+                with self._lock:
+                    self._errors.append(f"{symbol} süpürme {tf}: {str(e)[:100]}")
+                continue
+            if len(hc) < 20:
+                continue
+            for t0, yon, lo, hi in esit_seviyeler(hc, step):
+                if yon not in self.cfg.directions or simdi - t0 > SUP_SURE_MS:
+                    continue
+                up = yon == "UP"
+                sev = lo if up else hi
+                if any(c.time >= t0 and ((c.low < sev) if up else (c.high > sev)) for c in hc):
+                    continue   # zaten süpürülmüş (bayat likidite)
+                key = f"sup:{symbol}:{tf}:{t0}:{yon}"
+                with self._lock:
+                    if key in self.st["seen"]:
+                        continue
+                    self.st["seen"][key] = t0
+                    s = Setup(direction=yon, htf_step=step, start=t0, invalid=hi if up else lo,
+                              height=hi - lo, line=sev)
+                    self.st["setups"][key] = {
+                        "symbol": symbol, "htf": tf, "ltf": cf, "formasyon": "esit", "tfler": tf, "tur": "supurme",
+                        "ilk": f"{symbol}:sup{tf}:{t0}", "ta": t0, "hv_a": 0.0, "hv_b": 0.0, "durbun": t0,
+                        "esit": [f"{tf} {fmt(lo)}-{fmt(hi)}"], "notified": [], "last": 0, "setup": to_dict(s)}
+                log.info("SÜPÜRME %s %s eşit %s %s-%s (%s, onay %s)", symbol, yon, "dip" if up else "tepe",
+                         fmt(lo), fmt(hi), tf, cf)
+                yeni += 1
+        return yeni
 
     def _ml(self):
         if not hasattr(self, "_ml_p"):
@@ -1567,8 +1655,15 @@ class Live:
             base = Setup(direction=s.direction, htf_step=s.htf_step, start=s.start, invalid=s.invalid,
                          height=s.height, line=s.line)
             if p.model == "cakisma":
-                s = cakisma_entry(base, m, p, dokunus_ms=192 * ltf_ms, giris=cfg.mus_giris,
-                                  tetik_mum=max(4, int(cfg.mus_tetik_saat * 3_600_000 // ltf_ms)))
+                # süpürme kurulumu: yönü süpürmenin kendisi verir; bias/denge/doji/eşit/at nalı/hacim/ML
+                # filtreleri kutu kurulumları içindir, burada uygulanmaz (BTC uyarısı ve limitler aynen geçerli)
+                sup = rec.get("tur") == "supurme"
+                if sup:
+                    s = supurme_entry(base, m, p, dokunus_ms=SUP_SURE_MS,
+                                      tetik_mum=max(1, int(cfg.mus_sup_saat * 3_600_000 // ltf_ms)))
+                else:
+                    s = cakisma_entry(base, m, p, dokunus_ms=192 * ltf_ms, giris=cfg.mus_giris,
+                                      tetik_mum=max(4, int(cfg.mus_tetik_saat * 3_600_000 // ltf_ms)))
                 if s.stage == CHOCH_BEKLENIYOR and "plan" not in rec["notified"]:
                     rec["notified"].append("plan")
                     if cfg.notify_plan:
@@ -1601,7 +1696,7 @@ class Live:
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "tetik" not in rec["notified"]:
                     # tetik görüldü (emir aynı mumda dolmuş da olabilir): aynı hareket başka bölgeden sayılmasın
                     oran = None
-                    if cfg.mus_hacim > 0:
+                    if cfg.mus_hacim > 0 and not sup:
                         jj = next((i for i, c in enumerate(m) if c.time == tt), None)
                         ort = (sum(c.volume for c in m[jj - 96:jj]) / 96) if jj is not None and jj >= 96 else 0
                         oran = (m[jj].volume / ort) if ort > 0 else 0
@@ -1620,7 +1715,9 @@ class Live:
                     dng = self._denge(rec["symbol"], s.up, tt)
                     if dng is not None:
                         rec["denge"] = round(dng, 3)
-                    if cfg.mus_trend == "coin" and rec["btc_ters"]:
+                    if sup:
+                        pass   # süpürme: denge filtresi yok
+                    elif cfg.mus_trend == "coin" and rec["btc_ters"]:
                         if dng is not None and dng < cfg.mus_denge_ters:
                             log.info("%s: BTC ters ve alıcı/satıcı dengesi %+.3f (< %+.2f), emir verilmedi", key, dng,
                                      cfg.mus_denge_ters)
@@ -1630,7 +1727,7 @@ class Live:
                         log.info("%s: alıcı/satıcı dengesi %+.3f (<= %+.2f), emir verilmedi", key, dng, cfg.mus_denge)
                         del self.st["setups"][key]
                         return
-                    if cfg.mus_trend:
+                    if cfg.mus_trend and not sup:
                         btc_kotu = cfg.mus_trend == "ikisi" and (btc is None or btc != s.up)
                         if cfg.mus_bias == "ema":
                             ct_ = self._coin_trend(rec["symbol"], s.up)
@@ -1648,7 +1745,7 @@ class Live:
                                      "?" if btc is None else ("yükselişte" if btc else "düşüşte"), ct_txt)
                             del self.st["setups"][key]
                             return
-                    if cfg.mus_doji > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
+                    if not sup and cfg.mus_doji > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
                         dj = self._taze_doji(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
                         if dj is None:  # veri yoksa şart doğrulanamaz: güvenli tarafta kal (az ama doğru işlem)
                             log.info("%s: doji verisi alınamadı, şart doğrulanamadı, emir verilmedi", key)
@@ -1667,12 +1764,12 @@ class Live:
                                 del self.st["setups"][key]
                                 return
                     uh = s.extra.get("uc_hacim")
-                    if cfg.mus_uc_hacim > 0 and uh is not None and uh < cfg.mus_uc_hacim:
+                    if not sup and cfg.mus_uc_hacim > 0 and uh is not None and uh < cfg.mus_uc_hacim:
                         log.info("%s: uç mum hacmi %.2fx (en az %.2fx gerekli; likidite hacimle alınmadı), emir verilmedi",
                                  key, uh, cfg.mus_uc_hacim)
                         del self.st["setups"][key]
                         return
-                    if cfg.mus_esit > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
+                    if not sup and cfg.mus_esit > 0 and s.extra.get("dokunus") and s.extra.get("bolge"):
                         es = self._taze_esit(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
                         if es is None:
                             log.info("%s: eşit tepe/dip verisi alınamadı, likidite şartı doğrulanamadı, emir verilmedi", key)
@@ -1685,7 +1782,7 @@ class Live:
                                          key, es[0], cfg.mus_esit)
                                 del self.st["setups"][key]
                                 return
-                    if cfg.mus_nal_seviye in ("isaret", "sart") and s.extra.get("dokunus") and s.extra.get("bolge"):
+                    if not sup and cfg.mus_nal_seviye in ("isaret", "sart") and s.extra.get("dokunus") and s.extra.get("bolge"):
                         ns = self._taze_nal(rec["symbol"], s.up, s.extra["bolge"], s.extra["dokunus"], ltf_ms)
                         if ns is not None:
                             rec["nal_seviye"] = ns
@@ -1693,7 +1790,7 @@ class Live:
                                 log.info("%s: bölgede taze at nalı seviyesi yok, emir verilmedi", key)
                                 del self.st["setups"][key]
                                 return
-                    if cfg.mus_ml and self._ml().hazir:
+                    if cfg.mus_ml and not sup and self._ml().hazir:
                         oz = self._ml_ozellik(rec, s, tt)
                         r_tah, yuzde = self._ml().puan(oz)
                         rec["oz"], rec["ml"] = oz, yuzde

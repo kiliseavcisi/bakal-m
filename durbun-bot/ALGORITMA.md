@@ -17,6 +17,12 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   (1h %68, 4h %56, 4h EMA50 %66, 3 günlük hareket %53). Eski bias (günlük boşaltılmış bölge / 4h yapı) onun yönünü
   yazı-tura kadar tutuyordu; bot aynı anda ters sinyal veriyordu (APT long / BTC short). Bu değişikliğin kâr geri
   testi yapılmadı; ölçüt Mustafa'nın yönüyle uyum.
+- Likidite süpürme (2026-12-19, kullanıcı bulgusu "mantık hepsinde aynı"): girişine fiyat gelen 120 Mustafa
+  işleminin 91'inde (%76) girişte 15m/1h eşit dip/tepe süpürülüp geri alınmış (geri alma medyan 0.3 saat, %80'i
+  ≤ 2 saat). Yani nereye girdiğini bu kural açıklıyor. Ama her süpürmeye girmek kaybettiriyor: 3768 giriş, coin
+  başına günde 2.6, ort −0.25R (HTF kutu şartıyla −0.28R, kutu ötesi stopla −0.24R); Mustafa'yla eşleşen 136
+  girişte bile −0.40R. Mustafa'nın kendi giriş+stopu (2R hedef, 119 işlem) +0.16R, medyan stop %1.55: farkı
+  hangi süpürmeyi seçtiği ve stop yeri, ikisi de bu veriden kurala dökülemedi. Kod eklendi, varsayılan KAPALI.
 - Dolum gerçekçiliği (2026-12-18): limit fiyatın seviyeyi %0.05 geçmesi şartıyla 106 işlem +0.35R (değince dolar
   sayılınca +0.41R), %0.1 şartıyla +0.21R. Önceki R sonuçları bu kadar iyimser.
 
@@ -34,6 +40,18 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
 | 9 | Emir + stop borsaya (cüzdan açıksa) | plan | emir id'leri | Stop konamazsa → uyarı + tekrar, pozisyon korumasız kalmaz |
 | 10 | Kademeli kâr, 10 gün: formasyon (kutu) boyunun 1 katında 1/3, 2 katında 1/3 kapat (boy yoksa 1R/2R; en az 0.3R), kalan 1/3 genel hedef 5R'de kapanır. Stop R'ye göre kayar: 1R'de −0.5R, 2R'de +0.5R, 3R'de +1.5R… Stop girişe hemen çekilmez: iğneyle girişe dönüp sonra hedefe giden işlem erken kapanmaz | fiyat | kısmi çıkışlar + son çıkış | TP emri konamazsa → sahibe uyarı, sonraki turda tekrar; pozisyon kayan stopla korunur. Stop taşınamazsa → eski stop geri, uyarı |
 | 11 | Kayıt + Telegram mesajı | sonuç | csv/json, mesaj | Telegram yok → kayıt yine yazılır |
+
+Süpürme girişi (MUSTAFA_SUPURME=1, varsayılan kapalı), kutu akışına paralel:
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| S1 | Eşit seviye bul (esit_seviyeler, pv 2, fark ≤ %0.1, arada 3..50 mum) | 15m / 1h son 300 mum | seviye, yön, oluşum | Veri yok → o TF bu tur atlanır |
+| S2 | Tazelik: oluşumdan beri hiçbir mum seviyenin ötesine geçmemiş | aynı mumlar | takibe al (120 saat) | Süpürülmüş → alınmaz (geç sinyal yok) |
+| S3 | Süpürme: onay TF'de (5m / 15m) iğne seviyenin ötesine | onay mumları | uç izlenir | 120 saatte yok → silinir |
+| S4 | Geri alma: MUSTAFA_SUPURME_SAAT (12) içinde seviyenin berisinde kapanış | onay mumları | tetik | Yok → gerçek kırılım, işlem yok |
+| S5 | Limit seviyeye, stop uç %0.1 ötesi; risk %0.3..max_risk | tetik | emir | Risk dışı → işlem yok |
+| S6 | Geri test 24 onay mumu; dolmadan 1R kaçarsa iptal | onay mumları | pozisyon | İptal mesajı |
+| S7 | Bias/denge/doji/eşit/at nalı/hacim/ML filtreleri uygulanmaz; BTC uyarısı, açık işlem sınırları, min risk, geç sinyal kuralı aynen | — | — | — |
 
 BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
 
@@ -81,6 +99,13 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 38 | Ayar | Bias yanlış zaman diliminden (1d/4h) okunur | yapi15 sadece 15m mumu çeker | test_bias15::test_bias_yapi15_15m_mumdan, test_yapi_yonu_15m_yukari_asagi | ✅ |
 | 39 | Ayar / güncelleme | Eski .env bosyapi'de kalır | AYAR_GOC 20261218: bosyapi → yapi15 bir kez; sonra bilerek seçilen değer korunur | test_ayar_goc::test_bosyapi_yapi15e_gecer, test_yapi15_sonrasi_bilincli_bosyapi_korunur | ✅ |
 | 40 | Kullanıcı | 15m kırılım henüz yok (yatay) | Yön 0 → işlem yok | test_bias15::test_yapi_yonu_15m_yukari_asagi | ✅ |
+| 41 | Sayısal / test↔canlı | Süpürme girişi geri testte zararda (−0.25R) | Varsayılan kapalı; açmak bilinçli ayar | test_supurme::test_varsayilan_kapali | ✅ |
+| 42 | Veri | Süpürme TF verisi alınamadı | O TF atlanır, hata listesine yazılır, kurulum açılmaz | test_supurme::test_tarama_veri_yoksa_kurulum_yok | ✅ |
+| 43 | Yeniden başlatma / geç sinyal | Bot kapalıyken süpürülmüş eski seviyeden emir | Sadece taze seviye alınır; seen anahtarı tekrar açmaz | test_supurme::test_tarama_supurulmus_seviye_alinmaz, test_tarama_taze_seviye_alinir_tek_sefer | ✅ |
+| 44 | Veri | Süpürme sonrası fiyat geri gelmiyor (gerçek kırılım) | Geri alma yoksa işlem yok | test_supurme::test_geri_alma_yoksa_islem_yok | ✅ |
+| 45 | Sayısal | Süpürme ucu seviyeye çok yakın (dar stop) | Risk < %0.3 → RISK_BUYUK, işlem yok | test_supurme::test_risk_kucukse_islem_yok | ✅ |
+| 46 | Ayar | MUSTAFA_SUPURME_TFS / _SAAT yazım hatası | Hatalı parça atlanır, uyarı; sayı aralık dışıysa varsayılan | test_supurme::test_sup_tfleri_hatali_parca, test_sayi_aralik | ✅ |
+| 47 | Ayar | Süpürme kurulumuna kutu filtreleri (bias vb.) uygulanır | `sup` dalı filtreleri atlar | Tekrar oynatma (4 coin, 8 gün) | EKSİK (birim test yok) |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları
@@ -90,4 +115,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (83 test).
+`python -m pytest -q tests` (93 test).

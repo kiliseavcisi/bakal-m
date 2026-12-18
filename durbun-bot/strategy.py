@@ -415,6 +415,58 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
     return s
 
 
+def supurme_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 120 * 3_600_000,
+                  tetik_mum: int = 96, test_mum: int = 24) -> Setup:
+    """Likidite süpürme girişi (Mustafa'nın eşit dip/tepe mantığı).
+      s.start = eşit seviyenin oluşumu; s.line = seviye (long: eşit diplerin alt ucu, short: tepelerin üst ucu).
+    1. dokunus_ms içinde bir mum seviyenin ötesine iğne atar (süpürme). Yoksa KUTU_YOK.
+    2. Süpürmenin ucu izlenir; tetik_mum içinde bir mum seviyenin berisinde kapanır (geri alma) = tetik.
+       Geri alma yoksa CHOCH_YOK (gerçek kırılım: işlem yok).
+    3. Limit seviyeye (geri test), stop süpürme ucunun %0.1 ötesi. Risk %0.3'ten küçük / max_risk'ten büyükse
+       RISK_BUYUK. Sonrası _geri_test (test_mum içinde dolmalı, dolmadan 1R kaçarsa iptal)."""
+    up = s.up
+    sev = s.line
+    s.stage = KUTU_BEKLENIYOR
+    s.extra["bolge"] = [min(sev, s.invalid), max(sev, s.invalid)]
+    times = [c.time for c in m]
+    adim = (m[1].time - m[0].time) if len(m) > 1 else 900_000
+    i0 = bisect.bisect_left(times, s.start)
+    son = s.start + dokunus_ms
+    k = next((i for i in range(i0, len(m)) if m[i].time < son and
+              ((m[i].low < sev) if up else (m[i].high > sev))), None)
+    if k is None:
+        if m and m[-1].time + adim >= son:
+            s.stage = KUTU_YOK
+        return s
+    s.extra["dokunus"] = m[k].time
+    s.H = sev
+    s.extra["kirilan"] = sev
+    s.stage = CHOCH_BEKLENIYOR
+    uc = m[k].low if up else m[k].high
+    j = None
+    for q in range(k, min(k + tetik_mum, len(m))):
+        c = m[q]
+        uc = min(uc, c.low) if up else max(uc, c.high)
+        if (c.close > sev) if up else (c.close < sev):
+            j = q
+            break
+    if j is None:
+        if len(m) >= k + tetik_mum:
+            s.stage = CHOCH_YOK
+        return s
+    s.extra["tetik"] = m[j].time
+    s.extra["uc"] = uc
+    s.stop = uc * (0.999 if up else 1.001)
+    risk = (sev - s.stop) if up else (s.stop - sev)
+    if risk < 0.003 * sev or risk > p.max_risk * sev:
+        s.stage = RISK_BUYUK
+        return s
+    s.stop, risk = _genislet(p, sev, s.stop, up)
+    s.extra["genis"] = abs(s.stop - uc * (0.999 if up else 1.001)) > 1e-12
+    s.height = max(s.height, risk)   # formasyon boyu = seviyeden süpürme ucuna (kademe 1x/2x boy = en az 1R/2R)
+    return _geri_test(s, m, p, j, sev, risk, test_mum)
+
+
 def _genislet(p: Params, seviye: float, stop: float, up: bool) -> tuple[float, float]:
     """Stop min_stop'tan darsa girişten min_stop uzağa genişletilir (JTO 0.212 / %0.48 örneği). (stop, risk) döner."""
     risk = (seviye - stop) if up else (stop - seviye)

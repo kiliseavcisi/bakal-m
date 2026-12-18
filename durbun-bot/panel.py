@@ -324,6 +324,7 @@ def arayuz() -> None:
         ("MUSTAFA_CIKIS", "Çıkış: kademe (1x ve 2x formasyon boyu ve 5R hedefte 1/3 kâr al, arada kayan stop) / iz (sadece kayan stop) / mustafa (TP 1/2/3R)", "", ["kademe", "iz", "mustafa"]),
         ("MUSTAFA_FIB", "Fibonacci girişi: kırılımdan sonra limit onay hareketinin bu geri çekilmesinde (0.618 perfect entry / 0.5 / 0 = kırılan seviye)", "", ["0.618", "0.5", "0"]),
         ("MUSTAFA_BIAS", "Bias (yol): yapi15 = 15m piyasa yapısı, son kırılım yönü (Mustafa'nın yönü) / bosyapi = günlük boşaltılmış bölge, yoksa 4h yapı / bos = sadece boşaltılmış bölge / yapi = 4h yapı / ema = eski 4h EMA50", "", ["yapi15", "bosyapi", "bos", "yapi", "ema"]),
+        ("MUSTAFA_SUPURME", "Likidite süpürme girişi (15m/1h eşit dip-tepe süpürülüp geri alınınca seviyeye limit, stop süpürme ucunun ötesi): 0 = kapalı (geri test -0.25R, 3768 sinyal) / 1 = açık", "", ["0", "1"]),
         ("MUSTAFA_NAL_SEVIYE", "At nalı seviyesi (renkleri değişen 4 mumun üst üste binen gövdeleri): isaret = mesajda göster / sart = yoksa emir verme / 0 = kapalı", "", ["isaret", "sart", "0"]),
         ("MUSTAFA_UC_HACIM", "Uç mum hacmi: bölgedeki tepe/dip mumunun hacmi / son 20 mum ortalaması en az (0 = kapalı)", "", ["0", "1.0", "1.2"]),
         ("MUSTAFA_ESIT", "Likidite: bölgede en az kaç taze eşit tepe/dip (0 = kapalı)", "", ["2", "1", "3", "0"]),
@@ -343,7 +344,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.618", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_TEK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_SUPURME": "0", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     alan_w: dict[str, ttk.Widget] = {}
     alan_sira: dict[str, int] = {}
