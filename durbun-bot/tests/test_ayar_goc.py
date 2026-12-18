@@ -33,9 +33,19 @@ def test_bilerek_secilen_deger_korunur(tmp_path, monkeypatch):
 
 def test_13c_geri_alinir(tmp_path, monkeypatch):
     s = _calistir(tmp_path, monkeypatch, "MUSTAFA_BIAS=bos\nMUSTAFA_UC_HACIM=1.0\nAYAR_GOC=20261213\n", once="20261213")
-    assert s["MUSTAFA_BIAS"] == "bosyapi" and s["MUSTAFA_UC_HACIM"] == "0"
+    assert s["MUSTAFA_BIAS"] == "yapi15" and s["MUSTAFA_UC_HACIM"] == "0"   # bos -> bosyapi -> yapi15
 
 
 def test_guncel_env_dokunulmaz(tmp_path, monkeypatch):
     s = _calistir(tmp_path, monkeypatch, f"MUSTAFA_BIAS=bos\nAYAR_GOC={ct.AYAR_GOC}\n", once=ct.AYAR_GOC)
     assert s["MUSTAFA_BIAS"] == "bos" and not ct._GOC_NOTU
+
+
+def test_bosyapi_yapi15e_gecer(tmp_path, monkeypatch):
+    s = _calistir(tmp_path, monkeypatch, "MUSTAFA_BIAS=bosyapi\nAYAR_GOC=20261215b\n", once="20261215b")
+    assert s["MUSTAFA_BIAS"] == "yapi15" and s["AYAR_GOC"] == ct.AYAR_GOC
+
+
+def test_yapi15_sonrasi_bilincli_bosyapi_korunur(tmp_path, monkeypatch):
+    s = _calistir(tmp_path, monkeypatch, f"MUSTAFA_BIAS=bosyapi\nAYAR_GOC={ct.AYAR_GOC}\n", once=ct.AYAR_GOC)
+    assert s["MUSTAFA_BIAS"] == "bosyapi"

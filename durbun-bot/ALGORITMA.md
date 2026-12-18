@@ -12,11 +12,19 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   ortanca hareket 4.9x boy): 64R / +0.60R (IS +0.61 / OOS +0.58), 6/8 çeyrek artı; 1R/2R ile 54R, 8/8.
   Stop 1.5R geriden (2026-12-16): 54R / +0.51R (IS +0.49 / OOS +0.54), 1R'de girişe çekme 52R; 1R sonrası en kötü sonuç net 0R.
 
+- Bias 15m yapı (2026-12-18, kullanıcı kararı: Mustafa'nın işlemlerinin aynısı): Mustafa'nın girişi/stopu belli
+  112 kripto işleminde, girişten önce paylaşılan 62 kurulumun yönü 15m son yapı kırılımıyla %84 aynı
+  (1h %68, 4h %56, 4h EMA50 %66, 3 günlük hareket %53). Eski bias (günlük boşaltılmış bölge / 4h yapı) onun yönünü
+  yazı-tura kadar tutuyordu; bot aynı anda ters sinyal veriyordu (APT long / BTC short). Bu değişikliğin kâr geri
+  testi yapılmadı; ölçüt Mustafa'nın yönüyle uyum.
+- Dolum gerçekçiliği (2026-12-18): limit fiyatın seviyeyi %0.05 geçmesi şartıyla 106 işlem +0.35R (değince dolar
+  sayılınca +0.41R), %0.1 şartıyla +0.21R. Önceki R sonuçları bu kadar iyimser.
+
 ## 2. Algoritma
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
 | 1 | Coin listesi + mumları çek (artımlı önbellek) | Binance klines | Kapanmış mumlar | Veri yok → o coin bu tur atlanır |
-| 2 | Yön (bias = bosyapi) | 1d/4h | long / short / yok | Yok → işlem yok |
+| 2 | Yön (bias = yapi15): 15m'de son kırılan pivot (2+2 mum, kapanışla) yönü. Formasyon düşüş diyorsa short, yükseliş diyorsa long | 15m (son 300 mum) | long / short / yok | Veri yok veya kırılım yok → işlem yok |
 | 3 | Dürbün kutusu ara (30m…1w, taze) | HTF mumlar | Kutu (üst/alt) | Kutu yok → bekle |
 | 4 | Likidite: bölgede ≥2 taze eşit tepe/dip | 5m…1d | sayı | Veri yok veya <2 → emir yok |
 | 5 | 5m taze doji şartı | 5m | var/yok | Veri yok veya yok → emir yok |
@@ -69,6 +77,10 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 35 | Yeniden başlatma | Sürüm değişince açık işlemin kâr seviyeleri kayar | Seviyeler ilk anda s.extra['kar_seviye']'ye yazılır; eski açık işlem eski seviyede kalır | test_kenar::test_kademe_eski_acik_islem_seviyesi_degismez | ✅ |
 | 36 | Test↔canlı | Kâğıt ve borsa farklı seviyede kâr alır | Cüzdan aynı fonksiyonu (kar_seviyeleri) kullanır | test_cuzdan::test_kademe_formasyon_boyu_tp_fiyatlari | ✅ |
 | 31 | Test↔canlı | Kâğıt 1R'yi saydı ama borsadaki limit dolmadı (iğne değip döndü) | Kâğıt sonucu ile borsa farkı Demo'da ölçülecek | — | ⚠️ |
+| 37 | Veri | 15m bias verisi alınamadı | _bias None döner → emir yok (fail-closed) | test_bias15::test_bias_veri_yoksa_none_emir_yok | ✅ |
+| 38 | Ayar | Bias yanlış zaman diliminden (1d/4h) okunur | yapi15 sadece 15m mumu çeker | test_bias15::test_bias_yapi15_15m_mumdan, test_yapi_yonu_15m_yukari_asagi | ✅ |
+| 39 | Ayar / güncelleme | Eski .env bosyapi'de kalır | AYAR_GOC 20261218: bosyapi → yapi15 bir kez; sonra bilerek seçilen değer korunur | test_ayar_goc::test_bosyapi_yapi15e_gecer, test_yapi15_sonrasi_bilincli_bosyapi_korunur | ✅ |
+| 40 | Kullanıcı | 15m kırılım henüz yok (yatay) | Yön 0 → işlem yok | test_bias15::test_yapi_yonu_15m_yukari_asagi | ✅ |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları
@@ -78,4 +90,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (77 test).
+`python -m pytest -q tests` (83 test).

@@ -42,7 +42,7 @@ from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_
 from structure import structure_events
 
 log = logging.getLogger("canli")
-SURUM = "2026-12-13e · Mehmet modeli (likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-18 · Mehmet modeli (bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -52,6 +52,7 @@ TRADES_FILE = HERE / f"canli_islemler{_EK}.csv"
 FIELDS = ["sembol", "yon", "durbun_zamani", "giris_zamani", "giris", "stop", "hedef",
           "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "formasyon", "kurulum", "ml", "ozellik"]
 AD = {"durbun": "dürbün", "nal": "at nalı"}
+BIAS_AD = {"bos": "günlük boşaltılmış bölge", "yapi": "4h piyasa yapısı", "yapi15": "15m piyasa yapısı"}
 # Dürbün zaman dilimi : ChoCh / geri test zaman dilimi
 DEFAULT_LTF_MAP = {"1h": "5m", "2h": "15m", "4h": "15m", "6h": "30m", "8h": "30m",
                    "12h": "1h", "1d": "1h", "3d": "4h", "1w": "4h"}
@@ -140,7 +141,10 @@ class Cfg:
         # bosyapi 673 işlem +0.244R (yeni 40 coin +0.189R), bos 306 işlem +0.385R (yeni 40 coin +0.322R).
         # Varsayılan "bosyapi" (toplam R en yüksek). Geri test (likidite + 5m doji ile): bosyapi 106 işlem +0.83R,
         # toplam 88R; "bos" (sadece günlük boşaltılmış bölge) 31 işlem +1.23R ama toplam 38R; + uç hacmi 18 işlem 23R.
-        self.mus_bias = os.getenv("MUSTAFA_BIAS", "bosyapi").strip().lower()
+        # yapi15 (2026-12-18 varsayılan): 15m piyasa yapısı (son kırılan pivot, 2+2 mum). Mustafa'nın girişten önce
+        # paylaştığı 62 kurulumun %84'ü 15m son yapı kırılımı yönünde (1h %68, 4h %56, günlük bölge ~yazı-tura).
+        # Formasyon düşüş diyorsa düşüş, yükseliş diyorsa yükseliş; BTC yükselirken long, coinler düşerken short.
+        self.mus_bias = os.getenv("MUSTAFA_BIAS", "yapi15").strip().lower()
         self.mus_bos_k = float(os.getenv("MUSTAFA_BOS_K", "1.25"))
         self.mus_bos_gun = int(float(os.getenv("MUSTAFA_BOS_GUN", "60")))
         self.nal_mod = os.getenv("NAL_MOD", "kutu")  # kutu = kutuya dönünce ChoCh, hemen = dürbün gibi
@@ -803,7 +807,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                if rec.get("btc_ters") else "")
             + (f"⚖️ Alıcı/satıcı dengesi (24 saat): {'alıcılar' if (rec['denge'] > 0) == s.up else 'satıcılar'} baskın "
                f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "")
-            + (f"🧭 Bias (yol): {'günlük boşaltılmış bölge' if rec['bias'][1] == 'bos' else '4h piyasa yapısı'} → "
+            + (f"🧭 Bias (yol): {BIAS_AD.get(rec['bias'][1], rec['bias'][1])} → "
                f"{'LONG' if rec['bias'][0] > 0 else 'SHORT'}\n" if rec.get("bias") and rec["bias"][0] else "")
             + (f"✳️ Bölgede taze doji: {', '.join(rec['doji'])}\n" if rec.get("doji") else "")
             + (f"💧 Likidite (taze eşit {'dip' if s.up else 'tepe'}): {', '.join(rec['esit'])}"
@@ -1259,6 +1263,8 @@ class Live:
     def _bias(self, symbol: str):
         """Coinin bias'ı (yol): (yön +1/-1/0, kaynak "bos"/"yapi"). Veri alınamazsa None."""
         try:
+            if self.cfg.mus_bias == "yapi15":
+                return yapi_yonu(data.fetch_artimli(symbol, "15m", 300), 2), "yapi15"
             g = data.fetch_artimli(symbol, "1d", 150)
             b = bosaltilmis_bolge(g, self.cfg.mus_bos_k, self.cfg.mus_bos_gun)
             if b or self.cfg.mus_bias == "bos":
@@ -1635,7 +1641,7 @@ class Live:
                             if bi is not None:
                                 rec["bias"] = list(bi)
                             ct_txt = "?" if bi is None else (
-                                f"{'günlük boşaltılmış bölge' if bi[1] == 'bos' else '4h yapı'} "
+                                f"{BIAS_AD.get(bi[1], bi[1])} "
                                 f"{'yukarı' if bi[0] > 0 else 'aşağı' if bi[0] < 0 else 'yok'}")
                         if btc_kotu or not ct_:
                             log.info("%s: bias/trend tersi (BTC %s, coin %s), emir verilmedi", key,
@@ -2003,7 +2009,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261215b"
+AYAR_GOC = "20261218"
 _GOC_NOTU: list = []
 
 
@@ -2027,7 +2033,9 @@ def ayar_goc() -> None:
                ("20261214", "MUSTAFA_UC_HACIM", ("1.0", "1"), "0", ("20261212", "20261213")),
                ("20261215", "MUSTAFA_TFS", ("30m,45m,1h,2h,4h,6h,12h,1d,1w",), "30m,1h,2h,4h,6h,12h,1d,1w", None),
                # 2026-12-15b: çıkış kademeli kâr (1R ve 2R'de 1/3 kâr al, kalan kayan stop); eski varsayılan iz
-               ("20261215b", "MUSTAFA_CIKIS", ("iz",), "kademe", None)]
+               ("20261215b", "MUSTAFA_CIKIS", ("iz",), "kademe", None),
+               # 2026-12-18: bias 15m yapı (Mustafa'nın yönü); eski varsayılan bosyapi
+               ("20261218", "MUSTAFA_BIAS", ("bosyapi",), "yapi15", None)]
     satirlar = yol.read_text(encoding="utf-8").splitlines()
     for surum, ad, eskiler, yeni, kaynak in adimlar:
         if once >= surum or (kaynak and once not in kaynak):
@@ -2137,7 +2145,8 @@ def main() -> None:
                 + {"coin": f" · coinin kendi 4h trendi yönünde (BTC tersse alıcı/satıcı dengesi ≥ {cfg.mus_denge_ters:g} şart)",
                    "ikisi": " · sadece BTC ve coinin 4h trendi yönünde",
                    "serbest": " · coinin kendi yolunda (bias), BTC'den bağımsız (BTC ters ise uyarı)"}.get(cfg.mus_trend, " · trend filtresi yok (BTC ters ise uyarı)")
-                + ({"bosyapi": " · bias: günlük boşaltılmış bölge, yoksa 4h piyasa yapısı",
+                + ({"yapi15": " · bias: 15m piyasa yapısı (son kırılım yönü)",
+                    "bosyapi": " · bias: günlük boşaltılmış bölge, yoksa 4h piyasa yapısı",
                     "bos": " · bias: sadece günlük boşaltılmış bölge yönünde", "yapi": " · bias: 4h piyasa yapısı",
                     "ema": " · bias: 4h EMA50 trendi"}.get(cfg.mus_bias, "") if cfg.mus_trend else "")
                 + (f" · alıcı/satıcı dengesi (24s) işlem yönünde > {cfg.mus_denge:g}" if cfg.mus_denge is not None else "")
