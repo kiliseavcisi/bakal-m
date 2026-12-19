@@ -27,6 +27,13 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   sonraki geri çekilmede) taker verisiyle ölçüldü: süpürmeden önceki denge Mustafa'nın seçtiklerini ayırmıyor; geri almadan sonra
   denge onayı (0.55) −0.25R → −0.165R, min stop %1.5 ile −0.125R, %2 ile −0.17R (Mustafa'yla eşleşenler +0.02R).
   Hiçbir varyant artıya geçmedi (stop oranı ~%70).
+- Güçlü 4h mumu (2026-12-19, bağımsız kural keşfi, Mustafa'dan değil): 80 coin, 2 yıl, 5m veriyle 6 kural ailesi
+  (kırılım+geri test, süpürme, RSI, EMA geri çekilme, güçlü mum, sıkışma) denendi; üç ayrı sette (A 2025, A 2026,
+  hiç görülmemiş 40 coin) artı kalan tek aile güçlü mum. Botun kendi kademeli çıkışıyla (1x/2x boy, iz, 5R),
+  %0.05 delme dolumu ve komisyonla: gövde 2x / hacim 3x → 1155 işlem, A25 +0.15R, A26 +0.41R, B +0.09R, toplam
+  +227R, 8 çeyreğin 6'sı artı. Komşu ayarlar da artı (2x/2x +0.04/+0.28/+0.08; 2.5x/3x +0.18/+0.54/+0.14).
+  BTC 4h trendi kuralın parçası: BTC ters yöndeyken aynı sinyaller −0.33/−0.06/−0.32R. Bu yüzden bu kurulumda
+  BTC trendi şart (kutu kurulumlarında BTC sadece uyarı kuralı değişmedi). Varsayılan AÇIK.
 - Dolum gerçekçiliği (2026-12-18): limit fiyatın seviyeyi %0.05 geçmesi şartıyla 106 işlem +0.35R (değince dolar
   sayılınca +0.41R), %0.1 şartıyla +0.21R. Önceki R sonuçları bu kadar iyimser.
 
@@ -57,6 +64,19 @@ Süpürme girişi (MUSTAFA_SUPURME=1, varsayılan kapalı), kutu akışına para
 | S5 | Limit seviyeye, stop uç %0.1 ötesi; risk %0.3..max_risk | tetik | emir | Risk dışı → işlem yok |
 | S6 | Geri test 24 onay mumu; dolmadan 1R kaçarsa iptal | onay mumları | pozisyon | İptal mesajı |
 | S7 | Bias/denge/doji/eşit/at nalı/hacim/ML filtreleri uygulanmaz; BTC uyarısı, açık işlem sınırları, min risk, geç sinyal kuralı aynen | — | — | — |
+
+Güçlü 4h mumu girişi (MUSTAFA_GUCLU=1, varsayılan açık), kutu akışına paralel:
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| G1 | Coin ve BTC 4h kapanmış mumları al | son 300 mum | mum listeleri | Veri yok / kapanmamış mum → bu tur kurulum yok |
+| G2 | Kapanışı ≤ 12 saat önce olan son 3 mumda güçlü mum ara: gövde > 2x önceki 20 gövde ort., hacim > 3x önceki 20 hacim ort., kapanış önceki 20 mumun en yükseği üstünde (long) / en düşüğü altında (short) | 4h mumlar | yön | < 21 mum / ortalama 0 → yok |
+| G3 | Coin trendi: kapanış EMA50'nin doğru tarafında ve EMA50 10 mum öncesine göre aynı yönde | 4h kapanışlar (≥ 61 mum) | evet/hayır | Ters / yatay / az veri → yok |
+| G4 | BTC trendi aynı mumda aynı kuralla aynı yön | BTC 4h | evet/hayır | Ters / veri yok → yok |
+| G5 | Limit = mumun ortası, stop = mumun ucunun %0.1 ötesi, boy = mum boyu; risk ≤ max_risk | mum | kurulum (seen anahtarı) | Risk dışı → RISK_BUYUK |
+| G6 | 5m'de mum kapanışından itibaren 12 saat (144 mum) içinde limite dokunuş = dolum; dolmadan 1R kaçarsa iptal; dolum mumunda stop görülürse STOP | 5m mumlar | pozisyon | İptal (süre / kaçtı) |
+| G7 | Çıkış: botun ortak kademeli çıkışı (1x/2x boy, iz süren stop, 5R, en fazla tutma süresi) | 5m mumlar | sonuç R | — |
+| G8 | Bias/denge/doji/eşit/at nalı/hacim/ML filtreleri ve "coinde başka bölge tetiklendi" kilidi uygulanmaz; açık işlem sınırları, min risk, geç sinyal kuralı aynen | — | — | — |
 
 BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
 
@@ -113,6 +133,17 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 48 | Veri | Taker hacmi bilinmiyor (-1) ya da hacim 0 | Denge onayı verilmez → işlem yok | test_supurme::test_denge_taker_yoksa_onay_yok | ✅ |
 | 49 | Sayısal | Geri alma var ama satıcılar baskın (long) | Onay beklenir; lehte kapanış gelmezse işlem yok | test_supurme::test_denge_onayi_bekler | ✅ |
 | 47 | Ayar | Süpürme kurulumuna kutu filtreleri (bias vb.) uygulanır | `sup` dalı filtreleri atlar | Tekrar oynatma (4 coin, 8 gün) | EKSİK (birim test yok) |
+| 50 | Veri / ağ | Coin ya da BTC 4h verisi alınamadı | Kurulum açılmaz, hata listesine yazılır | test_guclu::test_tarama_veri_yoksa_kurulum_yok | ✅ |
+| 51 | Saat | Kapanmamış 4h mumu sinyal sayılır | Açılış + 4h > şimdi olan mum atılır | test_guclu::test_kapanmamis_mum_sayilmaz | ✅ |
+| 52 | Sayısal | < 21 mum, ortalama gövde/hacim 0, EMA için < 61 mum | Sinyal yok | test_guclu::test_az_veri_sinyal_yok | ✅ |
+| 53 | Test↔canlı | BTC ters yöndeyken sinyal (geri testte −0.3R) | BTC 4h trendi şart; BTC verisi yoksa kurulum yok | test_guclu::test_btc_ters_kurulum_yok | ✅ |
+| 54 | Yeniden başlatma | Aynı mum iki kez / bot kapalıyken eski mumdan geç emir | seen anahtarı; 12 saatten eski mum alınmaz; geç sinyal kuralı | test_guclu::test_tarama_tek_sefer, test_eski_mum_alinmaz | ✅ |
+| 55 | Veri | Limit dolmadan fiyat 1R kaçtı / 12 saatte gelmedi | İptal, işlem yok | test_guclu::test_kacarsa_iptal, test_sure_dolarsa_iptal | ✅ |
+| 56 | Sayısal | Dolum mumunda stop da görüldü | STOP (iyimser sayılmaz) | test_guclu::test_dolum_mumunda_stop | ✅ |
+| 57 | Sayısal | Stop max_risk'ten geniş | RISK_BUYUK, işlem yok | test_guclu::test_risk_buyukse_islem_yok | ✅ |
+| 58 | Ayar | MUSTAFA_GUCLU_GOVDE / _HACIM yazım hatası | sayi(): aralık dışı → varsayılan, uyarı | test_guclu::test_ayar_varsayilan | ✅ |
+| 59 | Veri | 5m verisi kurulumun başlangıcını kapsamıyor | Doğrulanamaz → iptal (fail-closed) | test_guclu::test_veri_kapsamazsa_iptal | ✅ |
+| 60 | Test↔canlı | Geri test dolumu %0.05 delme istedi; canlı limit dokunuşta dolabilir | Bilinen fark: dokunuşta dolanlar daha zayıf işlemler; tekrar oynatmayla izlenecek | — | EKSİK (ölçüm canlıda) |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları
@@ -122,4 +153,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (96 test).
+`python -m pytest -q tests` (115 test).

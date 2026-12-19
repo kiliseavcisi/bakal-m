@@ -36,14 +36,15 @@ from bot import Telegram, csv, load_env
 from filters import cmf, volume_ratio
 from pattern import bosaltilmis_bolge, detect, detect_nal, esit_seviyeler, nal_box, taze_dojiler, taze_esitler, taze_nallar, yapi_yonu
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
-                      STOP, SURE, Params, cakisma_entry, supurme_entry, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
+                      STOP, SURE, Params, cakisma_entry, supurme_entry, guclu_entry, guclu_mum, ema_trend, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, kalan_kapat, kar_seviyeleri, market_entry, advance_test_entry,
                       new_setup, risk_pct)
 from structure import structure_events
 
 log = logging.getLogger("canli")
+GUCLU_SURE_MS = 12 * 3_600_000  # güçlü mum: limit en fazla 12 saat bekler; daha eski mum taranmaz
 SUP_SURE_MS = 120 * 3_600_000   # eşit seviye en fazla 120 saat takip edilir (süpürülmezse silinir)
-SURUM = "2026-12-19 · Mehmet modeli (süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-19 · Mehmet modeli (güçlü 4h mumu girişi eklendi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -204,6 +205,8 @@ class Cfg:
         self.mus_sup_tfs: dict = {}
         self.mus_sup_saat = 12.0
         self.mus_sup_denge = 0.55
+        self.mus_guclu = False
+        self.mus_guclu_govde, self.mus_guclu_hacim = 2.0, 3.0
         self.mus_trend = False
         self.mus_denge, self.mus_denge_ters = None, 0.0
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
@@ -450,6 +453,14 @@ class Cfg:
             # sonra son 15 dk'da taker alış oranı long >= bu, short <= 1-bu olan kapanış beklenir. 0 = onay yok.
             # Geri test: onaysız -0.25R, 0.50 -0.21R, 0.55 -0.165R (min stop %1.5 ile -0.125R); hâlâ ekside.
             self.mus_sup_denge = sayi(os.getenv("MUSTAFA_SUPURME_DENGE", "0.55"), 0.55, 0.0, 0.9)
+            # güçlü 4h mumu girişi (2026-12-19, bağımsız kural keşfi; ALGORITMA.md G1-G8): gövde > 2x ve hacim > 3x
+            # son 20 mum ortalaması, 20 mumun tepesini/dibini kıran kapanış, coin ve BTC 4h trendi (EMA50 + eğim) aynı
+            # yönde; limit mumun ortası, stop mumun ucunun ötesi, 12 saat. Geri test (80 coin, 2 yıl, botun kademeli
+            # çıkışı, komisyonlu): 1155 işlem, A2025 +0.15R, A2026 +0.41R, görülmemiş 40 coin +0.09R, 8 çeyreğin 6'sı artı.
+            # BTC trendi bu kuralın parçası (BTC tersken aynı sinyaller -0.3R); kutu kurulumlarındaki BTC uyarısı ayrı.
+            self.mus_guclu = os.getenv("MUSTAFA_GUCLU", "1") == "1"
+            self.mus_guclu_govde = sayi(os.getenv("MUSTAFA_GUCLU_GOVDE", "2"), 2.0, 1.2, 5.0)
+            self.mus_guclu_hacim = sayi(os.getenv("MUSTAFA_GUCLU_HACIM", "3"), 3.0, 1.0, 10.0)
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
             # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
             # 2026-12-11: kullanıcı isteğiyle 1w tek kutu da eklendi (onay 4h'te aranır).
@@ -602,6 +613,8 @@ def sayi(txt, varsayilan: float, alt: float, ust: float) -> float:
 
 
 def label(rec: dict) -> str:
+    if rec.get("tur") == "guclu":
+        return "güçlü 4h mumu"
     if rec.get("tur") == "supurme":
         return f"{rec.get('tfler', '')} eşit {'dip' if rec.get('setup', {}).get('direction') == 'UP' else 'tepe'} süpürme"
     if MODEL_ADI == "mustafa":
@@ -844,12 +857,15 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
     risk = abs(s.H - s.stop)
     yon = "LONG 🟢" if s.up else "SHORT 🔴"
     return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
-            + (f"Giriş {px(s.H)}$ (süpürülen eşit {'dip' if s.up else 'tepe'} seviyesine geri test)\n"
+            + (f"Giriş {px(s.H)}$ (güçlü 4h mumunun ortası; coin ve BTC 4h trendi {'yukarı' if s.up else 'aşağı'})\n"
+               if rec.get("tur") == "guclu" else
+               f"Giriş {px(s.H)}$ (süpürülen eşit {'dip' if s.up else 'tepe'} seviyesine geri test)\n"
                if rec.get("tur") == "supurme" else
                f"Giriş {px(s.H)}$ (onay hareketinin {s.extra['fib']:g} Fibonacci geri çekilmesi, perfect entry)\n"
                if s.extra.get("fib") else f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n") +
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} "
-            + (f"(süpürme ucunun {'altı' if s.up else 'üstü'}: {px(s.extra['uc'])}$)\n"
+            + (f"(güçlü mumun {'dibinin altı' if s.up else 'tepesinin üstü'})\n" if rec.get("tur") == "guclu" else
+               f"(süpürme ucunun {'altı' if s.up else 'üstü'}: {px(s.extra['uc'])}$)\n"
                if rec.get("tur") == "supurme" and s.extra.get("uc") and not s.extra.get("genis") else
                f"(%{100 * cfg.p.min_stop:g}'e genişletildi: bölgedeki {'dip' if s.up else 'tepe'} çok yakındı)\n" if s.extra.get("genis")
                else f"(bölgedeki {'dibin altı' if s.up else 'tepenin üstü'}, safe stop)\n" if cfg.mus_giris in ("kenar", "ic", "ic2")
@@ -1286,7 +1302,7 @@ class Live:
                         "durbun": ta, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s tek kutu %s-%s (%s)", symbol, da, fmt(la), fmt(ua), tfa)
                     yeni += 1
-        return yeni + self._scan_supurme(symbol), 0, 0
+        return yeni + self._scan_supurme(symbol) + self._scan_guclu(symbol), 0, 0
 
     def _scan_supurme(self, symbol: str) -> int:
         """Likidite süpürme kurulumları: eşit dipler (long) / eşit tepeler (short). Sadece oluştuğundan beri hiç
@@ -1326,6 +1342,50 @@ class Live:
                 log.info("SÜPÜRME %s %s eşit %s %s-%s (%s, onay %s)", symbol, yon, "dip" if up else "tepe",
                          fmt(lo), fmt(hi), tf, cf)
                 yeni += 1
+        return yeni
+
+    def _scan_guclu(self, symbol: str) -> int:
+        """Güçlü 4h mumu kurulumları (G1-G5). Sadece kapanmış ve kapanışı GUCLU_SURE_MS içinde olan son 3 mum
+        değerlendirilir; coin ya da BTC verisi yoksa / trendler uymazsa kurulum açılmaz (fail-closed)."""
+        if not self.cfg.mus_guclu:
+            return 0
+        step, simdi, yeni = data.INTERVAL_MS["4h"], now_ms(), 0
+        try:
+            c4 = [c for c in data.fetch_artimli(symbol, "4h", 300) if c.time + step <= simdi]
+            b4 = [c for c in data.fetch_artimli("BTCUSDT", "4h", 300) if c.time + step <= simdi]
+        except Exception as e:  # noqa: BLE001
+            with self._lock:
+                self._errors.append(f"{symbol} güçlü mum 4h: {str(e)[:100]}")
+            return 0
+        for i in range(max(0, len(c4) - 3), len(c4)):
+            x = c4[i]
+            kapanis = x.time + step
+            if simdi - kapanis > GUCLU_SURE_MS:
+                continue
+            yon = guclu_mum(c4, i, self.cfg.mus_guclu_govde, self.cfg.mus_guclu_hacim)
+            if yon is None or yon not in self.cfg.directions:
+                continue
+            d = 1 if yon == "UP" else -1
+            bt = [c.close for c in b4 if c.time <= x.time]
+            if ema_trend([c.close for c in c4[:i + 1]]) != d or not bt or b4[len(bt) - 1].time != x.time \
+                    or ema_trend(bt) != d:
+                log.info("GÜÇLÜ MUM %s %s: coin/BTC 4h trendi uymuyor ya da BTC verisi eksik, alınmadı", symbol, yon)
+                continue
+            key = f"guc:{symbol}:{x.time}:{yon}"
+            up = yon == "UP"
+            orta = (x.high + x.low) / 2
+            with self._lock:
+                if key in self.st["seen"]:
+                    continue
+                self.st["seen"][key] = x.time
+                s = Setup(direction=yon, htf_step=step, start=kapanis, invalid=x.low * 0.999 if up else x.high * 1.001,
+                          height=x.high - x.low, line=orta)
+                self.st["setups"][key] = {
+                    "symbol": symbol, "htf": "4h", "ltf": "5m", "formasyon": "guclu", "tfler": "4h", "tur": "guclu",
+                    "ilk": f"{symbol}:guc:{x.time}", "ta": x.time, "hv_a": 0.0, "hv_b": 0.0, "durbun": x.time,
+                    "notified": [], "last": 0, "setup": to_dict(s)}
+            log.info("GÜÇLÜ MUM %s %s 4h %s-%s, limit %s", symbol, yon, fmt(x.low), fmt(x.high), fmt(orta))
+            yeni += 1
         return yeni
 
     def _ml(self):
@@ -1662,8 +1722,12 @@ class Live:
             if p.model == "cakisma":
                 # süpürme kurulumu: yönü süpürmenin kendisi verir; bias/denge/doji/eşit/at nalı/hacim/ML
                 # filtreleri kutu kurulumları içindir, burada uygulanmaz (BTC uyarısı ve limitler aynen geçerli)
-                sup = rec.get("tur") == "supurme"
-                if sup:
+                # güçlü mum kurulumu da aynı: kendi kuralı (coin + BTC 4h trendi) taramada uygulandı
+                guc = rec.get("tur") == "guclu"
+                sup = rec.get("tur") == "supurme" or guc
+                if guc:
+                    s = guclu_entry(base, m, p, test_mum=max(1, GUCLU_SURE_MS // ltf_ms))
+                elif sup:
                     s = supurme_entry(base, m, p, dokunus_ms=SUP_SURE_MS,
                                       tetik_mum=max(1, int(cfg.mus_sup_saat * 3_600_000 // ltf_ms)),
                                       denge=cfg.mus_sup_denge, denge_mum=max(1, 900_000 // ltf_ms))
@@ -1677,13 +1741,13 @@ class Live:
                 tt = s.extra.get("tetik")
                 tkey = rec["symbol"]
                 onceki = self.st.setdefault("mus_tetik", {}).get(tkey, 0)
-                if "emir" not in rec["notified"] and (s.start <= onceki or (tt and tt <= onceki)
+                if "emir" not in rec["notified"] and not guc and (s.start <= onceki or (tt and tt <= onceki)
                                                        or rec.get("ilk") in self.st.get("mus_kullanilan", {})):
                     log.info("%s: aynı coinde başka bir bölge zaten tetiklendi, atlandı", key)
                     del self.st["setups"][key]
                     return
                 if (s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]
-                        and s.up and cfg.mus_btc_long and not getattr(self, "_btc_up", False)):
+                        and s.up and cfg.mus_btc_long and not guc and not getattr(self, "_btc_up", False)):
                     log.info("%s: BTC düşüşte (4h EMA200 altı), long emri verilmedi", key)
                     self.st["mus_tetik"][tkey] = tt
                     self._mus_ilk_kullanildi(key, rec)
@@ -1714,10 +1778,11 @@ class Live:
                             del self.st["setups"][key]
                             return
                     rec["notified"].append("tetik")
-                    self.st["mus_tetik"][tkey] = tt
+                    if not guc:   # güçlü mum kutu kurulumlarının "coinde hareket kullanıldı" kilidine girmez
+                        self.st["mus_tetik"][tkey] = tt
                     self._mus_ilk_kullanildi(key, rec)
                     btc = getattr(self, "_btc_up", None)
-                    rec["btc_ters"] = btc is not None and btc != s.up
+                    rec["btc_ters"] = btc is not None and btc != s.up and not guc   # güçlü mumda BTC trendi zaten şart
                     dng = self._denge(rec["symbol"], s.up, tt)
                     if dng is not None:
                         rec["denge"] = round(dng, 3)

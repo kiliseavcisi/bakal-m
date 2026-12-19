@@ -495,6 +495,62 @@ def supurme_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 12
     return _geri_test(s, m, p, j, sev, risk, test_mum)
 
 
+def guclu_mum(c: Sequence[Candle], i: int, govde: float = 2.0, hacim: float = 3.0, n: int = 20) -> str | None:
+    """Güçlü 4h mumu (G2): c[i]'nin gövdesi önceki n mumun ortalama gövdesinin govde katından, hacmi ortalama
+    hacmin hacim katından büyük ve kapanışı önceki n mumun en yükseğinin üstünde (UP) / en düşüğünün altında (DOWN).
+    Yetersiz veri ya da ortalama 0 → None."""
+    if i < n or i >= len(c):
+        return None
+    onc = c[i - n:i]
+    g_ort = sum(abs(x.close - x.open) for x in onc) / n
+    v_ort = sum(x.volume for x in onc) / n
+    x = c[i]
+    if g_ort <= 0 or v_ort <= 0 or abs(x.close - x.open) <= govde * g_ort or x.volume <= hacim * v_ort:
+        return None
+    if x.close > x.open and x.close > max(y.high for y in onc):
+        return "UP"
+    if x.close < x.open and x.close < min(y.low for y in onc):
+        return "DOWN"
+    return None
+
+
+def ema_trend(kapanis: Sequence[float], n: int = 50, egim: int = 10) -> int | None:
+    """Trend (G3/G4): son kapanış EMA(n)'in üstünde ve EMA egim mum öncesinden yüksek → +1; tersi → -1; yoksa 0.
+    EMA ilk kapanıştan başlar; en az n+egim+1 kapanış yoksa None."""
+    if len(kapanis) < n + egim + 1:
+        return None
+    a, e, es = 2 / (n + 1), kapanis[0], []
+    for k in kapanis:
+        e = e + a * (k - e)
+        es.append(e)
+    if kapanis[-1] > es[-1] and es[-1] > es[-1 - egim]:
+        return 1
+    if kapanis[-1] < es[-1] and es[-1] < es[-1 - egim]:
+        return -1
+    return 0
+
+
+def guclu_entry(s: Setup, m: Sequence[Candle], p: Params, test_mum: int = 144) -> Setup:
+    """Güçlü mum girişi (G5/G6). s.start = güçlü mumun kapanış anı, s.line = limit (mumun ortası), s.invalid = stop.
+    Risk 0 / max_risk'ten büyük → RISK_BUYUK. Mumlar başlangıcı kapsamıyorsa doğrulanamaz → GERI_TEST_YOK.
+    Sonrası _geri_test: test_mum içinde limite dokunuş = dolum, dolmadan 1R kaçarsa iptal."""
+    up = s.up
+    giris, s.stop = s.line, s.invalid
+    risk = (giris - s.stop) if up else (s.stop - giris)
+    s.H = giris
+    s.extra["tetik"] = s.start
+    s.extra["kirilan"] = giris
+    if risk <= 0 or risk > p.max_risk * giris:
+        s.stage = RISK_BUYUK
+        return s
+    if not m or m[0].time > s.start:
+        s.stage = GERI_TEST_YOK
+        s.extra["iptal_neden"] = "veri"   # başlangıçtan sonrası eksiksiz görülemiyor: güvenli tarafta kal
+        return s
+    j = bisect.bisect_left([c.time for c in m], s.start) - 1
+    return _geri_test(s, m, p, j, giris, risk, test_mum)
+
+
 def _genislet(p: Params, seviye: float, stop: float, up: bool) -> tuple[float, float]:
     """Stop min_stop'tan darsa girişten min_stop uzağa genişletilir (JTO 0.212 / %0.48 örneği). (stop, risk) döner."""
     risk = (seviye - stop) if up else (stop - seviye)
