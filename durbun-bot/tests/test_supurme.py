@@ -106,3 +106,29 @@ def test_tarama_supurulmus_seviye_alinmaz(monkeypatch):
 def test_tarama_veri_yoksa_kurulum_yok(monkeypatch):
     self = _canli(monkeypatch, hata=True)
     assert ct.Live._scan_supurme(self, "XUSDT") == 0 and self._errors and not self.st["setups"]
+
+
+def _ct(i, o, h, l, c, tk):
+    return Candle(i * M5, o, h, l, c, 1.0, tk)
+
+
+def test_denge_onayi_bekler():
+    m = [_ct(0, 101, 101.5, 100.5, 101, 0.5),
+         _ct(1, 101, 101, 98.9, 100.3, 0.3),      # geri alma ama satıcılar baskın: onay yok
+         _ct(2, 100.3, 100.8, 100.1, 100.5, 0.8),  # 3 mum oranı (0.5+0.3+0.8)/3 = 0.53 < 0.55
+         _ct(3, 100.5, 100.9, 100.2, 100.6, 0.9),  # (0.3+0.8+0.9)/3 = 0.67 -> onay
+         _ct(4, 100.6, 100.8, 99.95, 100.4, 0.5)]  # geri test
+    s = supurme_entry(_kurulum(), m, _p(), tetik_mum=10, denge=0.55, denge_mum=3)
+    assert s.extra["tetik"] == 3 * M5 and s.extra["geri_alma"] == 1 * M5 and s.stage == POZISYONDA
+
+
+def test_denge_taker_yoksa_onay_yok():
+    m = [_ct(0, 101, 101.5, 100.5, 101, -1)] + [_ct(i, 101, 101, 98.9, 100.3, -1) for i in range(1, 6)]
+    s = supurme_entry(_kurulum(), m, _p(), tetik_mum=5, denge=0.55, denge_mum=1)
+    assert s.stage == CHOCH_YOK and "tetik" not in s.extra
+
+
+def test_varsayilan_denge(monkeypatch):
+    monkeypatch.setenv("MODEL", "mustafa")
+    monkeypatch.delenv("MUSTAFA_SUPURME_DENGE", raising=False)
+    assert ct.Cfg().mus_sup_denge == 0.55

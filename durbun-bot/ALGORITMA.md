@@ -17,12 +17,16 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   (1h %68, 4h %56, 4h EMA50 %66, 3 günlük hareket %53). Eski bias (günlük boşaltılmış bölge / 4h yapı) onun yönünü
   yazı-tura kadar tutuyordu; bot aynı anda ters sinyal veriyordu (APT long / BTC short). Bu değişikliğin kâr geri
   testi yapılmadı; ölçüt Mustafa'nın yönüyle uyum.
-- Likidite süpürme (2026-12-19, kullanıcı bulgusu "mantık hepsinde aynı"): girişine fiyat gelen 120 Mustafa
+- Likidite süpürme (2026-12-19, kullanıcı bulgusu: işlemlerin mantığı ortak): girişine fiyat gelen 120 Mustafa
   işleminin 91'inde (%76) girişte 15m/1h eşit dip/tepe süpürülüp geri alınmış (geri alma medyan 0.3 saat, %80'i
   ≤ 2 saat). Yani nereye girdiğini bu kural açıklıyor. Ama her süpürmeye girmek kaybettiriyor: 3768 giriş, coin
   başına günde 2.6, ort −0.25R (HTF kutu şartıyla −0.28R, kutu ötesi stopla −0.24R); Mustafa'yla eşleşen 136
   girişte bile −0.40R. Mustafa'nın kendi giriş+stopu (2R hedef, 119 işlem) +0.16R, medyan stop %1.55: farkı
   hangi süpürmeyi seçtiği ve stop yeri, ikisi de bu veriden kurala dökülemedi. Kod eklendi, varsayılan KAPALI.
+  Grup mesajlarındaki kural (kutuda alıcı/satıcı dengesi; önce lehte 15 dk kapanışla denge görülür, giriş
+  sonraki geri çekilmede) taker verisiyle ölçüldü: süpürmeden önceki denge Mustafa'nın seçtiklerini ayırmıyor; geri almadan sonra
+  denge onayı (0.55) −0.25R → −0.165R, min stop %1.5 ile −0.125R, %2 ile −0.17R (Mustafa'yla eşleşenler +0.02R).
+  Hiçbir varyant artıya geçmedi (stop oranı ~%70).
 - Dolum gerçekçiliği (2026-12-18): limit fiyatın seviyeyi %0.05 geçmesi şartıyla 106 işlem +0.35R (değince dolar
   sayılınca +0.41R), %0.1 şartıyla +0.21R. Önceki R sonuçları bu kadar iyimser.
 
@@ -48,7 +52,8 @@ Süpürme girişi (MUSTAFA_SUPURME=1, varsayılan kapalı), kutu akışına para
 | S1 | Eşit seviye bul (esit_seviyeler, pv 2, fark ≤ %0.1, arada 3..50 mum) | 15m / 1h son 300 mum | seviye, yön, oluşum | Veri yok → o TF bu tur atlanır |
 | S2 | Tazelik: oluşumdan beri hiçbir mum seviyenin ötesine geçmemiş | aynı mumlar | takibe al (120 saat) | Süpürülmüş → alınmaz (geç sinyal yok) |
 | S3 | Süpürme: onay TF'de (5m / 15m) iğne seviyenin ötesine | onay mumları | uç izlenir | 120 saatte yok → silinir |
-| S4 | Geri alma: MUSTAFA_SUPURME_SAAT (12) içinde seviyenin berisinde kapanış | onay mumları | tetik | Yok → gerçek kırılım, işlem yok |
+| S4 | Geri alma: MUSTAFA_SUPURME_SAAT (12) içinde seviyenin berisinde kapanış | onay mumları | geri alma | Yok → gerçek kırılım, işlem yok |
+| S4b | Denge onayı (MUSTAFA_SUPURME_DENGE 0.55): seviyenin berisinde kapanış + son 15 dk taker alış oranı lehte | onay mumları + taker | tetik | Onay yok / taker bilinmiyor → işlem yok |
 | S5 | Limit seviyeye, stop uç %0.1 ötesi; risk %0.3..max_risk | tetik | emir | Risk dışı → işlem yok |
 | S6 | Geri test 24 onay mumu; dolmadan 1R kaçarsa iptal | onay mumları | pozisyon | İptal mesajı |
 | S7 | Bias/denge/doji/eşit/at nalı/hacim/ML filtreleri uygulanmaz; BTC uyarısı, açık işlem sınırları, min risk, geç sinyal kuralı aynen | — | — | — |
@@ -105,6 +110,8 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 44 | Veri | Süpürme sonrası fiyat geri gelmiyor (gerçek kırılım) | Geri alma yoksa işlem yok | test_supurme::test_geri_alma_yoksa_islem_yok | ✅ |
 | 45 | Sayısal | Süpürme ucu seviyeye çok yakın (dar stop) | Risk < %0.3 → RISK_BUYUK, işlem yok | test_supurme::test_risk_kucukse_islem_yok | ✅ |
 | 46 | Ayar | MUSTAFA_SUPURME_TFS / _SAAT yazım hatası | Hatalı parça atlanır, uyarı; sayı aralık dışıysa varsayılan | test_supurme::test_sup_tfleri_hatali_parca, test_sayi_aralik | ✅ |
+| 48 | Veri | Taker hacmi bilinmiyor (-1) ya da hacim 0 | Denge onayı verilmez → işlem yok | test_supurme::test_denge_taker_yoksa_onay_yok | ✅ |
+| 49 | Sayısal | Geri alma var ama satıcılar baskın (long) | Onay beklenir; lehte kapanış gelmezse işlem yok | test_supurme::test_denge_onayi_bekler | ✅ |
 | 47 | Ayar | Süpürme kurulumuna kutu filtreleri (bias vb.) uygulanır | `sup` dalı filtreleri atlar | Tekrar oynatma (4 coin, 8 gün) | EKSİK (birim test yok) |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
@@ -115,4 +122,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (93 test).
+`python -m pytest -q tests` (96 test).

@@ -203,6 +203,7 @@ class Cfg:
         self.mus_sup = False
         self.mus_sup_tfs: dict = {}
         self.mus_sup_saat = 12.0
+        self.mus_sup_denge = 0.55
         self.mus_trend = False
         self.mus_denge, self.mus_denge_ters = None, 0.0
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
@@ -445,6 +446,10 @@ class Cfg:
             self.mus_sup_tfs = sup_tfleri(os.getenv("MUSTAFA_SUPURME_TFS", "15m:5m,1h:15m"))
             # süpürmeden sonra geri alma (seviyenin berisinde kapanış) en geç bu kadar saat içinde olmalı
             self.mus_sup_saat = sayi(os.getenv("MUSTAFA_SUPURME_SAAT", "12"), 12.0, 0.25, 96)
+            # denge onayı (önce lehte kapanışla alıcı/satıcı dengesi görülür, giriş sonraki geri çekilmede): geri almadan
+            # sonra son 15 dk'da taker alış oranı long >= bu, short <= 1-bu olan kapanış beklenir. 0 = onay yok.
+            # Geri test: onaysız -0.25R, 0.50 -0.21R, 0.55 -0.165R (min stop %1.5 ile -0.125R); hâlâ ekside.
+            self.mus_sup_denge = sayi(os.getenv("MUSTAFA_SUPURME_DENGE", "0.55"), 0.55, 0.0, 0.9)
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
             # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
             # 2026-12-11: kullanıcı isteğiyle 1w tek kutu da eklendi (onay 4h'te aranır).
@@ -1660,7 +1665,8 @@ class Live:
                 sup = rec.get("tur") == "supurme"
                 if sup:
                     s = supurme_entry(base, m, p, dokunus_ms=SUP_SURE_MS,
-                                      tetik_mum=max(1, int(cfg.mus_sup_saat * 3_600_000 // ltf_ms)))
+                                      tetik_mum=max(1, int(cfg.mus_sup_saat * 3_600_000 // ltf_ms)),
+                                      denge=cfg.mus_sup_denge, denge_mum=max(1, 900_000 // ltf_ms))
                 else:
                     s = cakisma_entry(base, m, p, dokunus_ms=192 * ltf_ms, giris=cfg.mus_giris,
                                       tetik_mum=max(4, int(cfg.mus_tetik_saat * 3_600_000 // ltf_ms)))

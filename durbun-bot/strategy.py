@@ -415,13 +415,27 @@ def cakisma_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 48
     return s
 
 
+def denge_orani(m: Sequence[Candle], a: int, b: int) -> float | None:
+    """m[a..b] mumlarında taker alış hacmi / toplam hacim. Taker bilinmiyorsa (-1) ya da hacim yoksa None."""
+    v = t = 0.0
+    for c in m[max(0, a):b + 1]:
+        if c.taker < 0:
+            return None
+        v += c.volume
+        t += c.taker
+    return t / v if v > 0 else None
+
+
 def supurme_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 120 * 3_600_000,
-                  tetik_mum: int = 96, test_mum: int = 24) -> Setup:
+                  tetik_mum: int = 96, test_mum: int = 24, denge: float = 0.0, denge_mum: int = 1) -> Setup:
     """Likidite süpürme girişi (Mustafa'nın eşit dip/tepe mantığı).
       s.start = eşit seviyenin oluşumu; s.line = seviye (long: eşit diplerin alt ucu, short: tepelerin üst ucu).
     1. dokunus_ms içinde bir mum seviyenin ötesine iğne atar (süpürme). Yoksa KUTU_YOK.
     2. Süpürmenin ucu izlenir; tetik_mum içinde bir mum seviyenin berisinde kapanır (geri alma) = tetik.
        Geri alma yoksa CHOCH_YOK (gerçek kırılım: işlem yok).
+    2b. denge > 0 ise (denge onayı: önce lehte bir kapanışla alıcı/satıcı dengesi görülür, giriş sonraki
+       geri çekilmede): geri almadan sonra, kapanışı seviyenin berisinde olan ve son denge_mum mumda taker alış oranı
+       long için >= denge, short için <= 1-denge olan ilk mum tetik olur. Taker verisi yoksa onay yok (işlem yok).
     3. Limit seviyeye (geri test), stop süpürme ucunun %0.1 ötesi. Risk %0.3'ten küçük / max_risk'ten büyükse
        RISK_BUYUK. Sonrası _geri_test (test_mum içinde dolmalı, dolmadan 1R kaçarsa iptal)."""
     up = s.up
@@ -450,6 +464,20 @@ def supurme_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int = 12
         if (c.close > sev) if up else (c.close < sev):
             j = q
             break
+    if j is not None and denge > 0:
+        s.extra["geri_alma"] = m[j].time
+        jj = None
+        for q in range(j, min(k + tetik_mum, len(m))):
+            c = m[q]
+            uc = min(uc, c.low) if up else max(uc, c.high)
+            if not ((c.close > sev) if up else (c.close < sev)):
+                continue
+            o = denge_orani(m, q - denge_mum + 1, q)
+            if o is not None and ((o >= denge) if up else (o <= 1 - denge)):
+                jj = q
+                s.extra["denge"] = round(o, 3)
+                break
+        j = jj
     if j is None:
         if len(m) >= k + tetik_mum:
             s.stage = CHOCH_YOK
