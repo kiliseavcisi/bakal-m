@@ -4,7 +4,14 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
 
 ## 1. Amaç ve ölçüt
 - Az ama sağlam işlem: ort. R ≥ +0.5, stop oranı ≤ %40, toplam R ≥ 78 (2 yıl, 80 coin geri test).
-- Şu anki geri test (2026-12-15, kademeli kâr): 106 işlem, +0.47R, 50R, işlemlerin %62'si kârla kapanır, 8/8 çeyrek artı
+- **UYARI (2026-12-19, canlı kodla uzun sınav):** varsayılan ayarlar canlı fonksiyonlarla (cakisma_entry 4500/4500 aynı;
+  Live sınıfı 8 coinde tekrar oynatıldı: tetik 246/246, işlem 7/7, R birebir) yeniden koşuldu. Komisyon dahil:
+  tam varsayılan 81 coin 2025-02→2026-11: 352 işlem −0.20R/işlem (t −2.9), isabet %31; uzun dönem 200 coin 2020-2026
+  (5m doji yerine 15m..1d doji): 1185 işlem −0.13R, gevşek varyant 7444 işlem −0.11R; her yıl eksi (2022 hariç bir
+  varyantta), top ve yeni coinlerde eksi, aynı risk/çıkışla rastgele girişten iyi değil (−0.08R). Aşağıdaki "106 işlem
+  +0.47R" ölçümü canlı kodla tekrarlanmıyor (aynı coin/dönemde canlı kod 352 işlem −0.20R). Sonuç: bu ayarlarla
+  GERÇEK PARA YOK; bot kâğıt üstünde (CUZDAN_MOD=kapali/demo) kalır. Ayrıntı: araştırma raporu (ajan9).
+- (ESKİ, tekrarlanamadı) Geri test (2026-12-15, kademeli kâr): 106 işlem, +0.47R, 50R, işlemlerin %62'si kârla kapanır, 8/8 çeyrek artı
   (IS +0.39 / OOS +0.58). Aynı işlemler yalnız kayan stopla: +0.83R, 88R, %45 kârlı. Kullanıcı kâr almayı seçti.
   Genel hedef 5R: 52R / +0.49R (IS +0.40 / OOS +0.60); 4R–7R aynı bölge. Yapısal hedef (karşı kutu) işlemlerin
   %97'sinde 2R'den yakın olduğu için genel hedef olarak kullanılamıyor.
@@ -149,6 +156,8 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 59 | Veri | 5m verisi kurulumun başlangıcını kapsamıyor | Doğrulanamaz → iptal (fail-closed) | test_guclu::test_veri_kapsamazsa_iptal | ✅ |
 | 60 | Test↔canlı | Geri test dolumu %0.05 delme istedi; canlı limit dokunuşta dolabilir | Bilinen fark: dokunuşta dolanlar daha zayıf işlemler; tekrar oynatmayla izlenecek | — | EKSİK (ölçüm canlıda) |
 | 61 | Test↔canlı | Kısa dönemde (2 yıl) doğrulanan kural uzun dönemde (7 yıl) zararda: rejime bağlı kural canlıda para kaybeder | Kural en az 2020-2026 ve 200 coinde sınanmadan varsayılan açılmaz; güçlü mum varsayılan kapalı | test_guclu::test_ayar_varsayilan | ✅ |
+| 62 | Test↔canlı | Belgedeki kârlılık ölçümü canlı kodla tekrarlanmıyor (106 işlem +0.47R ↔ canlı kod 352 işlem −0.20R) | Ölçümler canlı fonksiyonlarla ve tekrar oynatmayla yapılır; gerçek para modu ayrıca CUZDAN_ONAY=1 ister | (araştırma: canlı kod tekrar oynatma) | ✅ uyarı belgede; strateji kârlı değil |
+| 63 | Ayar | MUSTAFA_FORMASYON=durbun mustafa modelinde etkisiz: at nalı kutularıyla da işlem açılıyor (%21) | Yok; sadece dürbünle sonuç daha kötü (−0.24R), bu yüzden düzeltme kârı artırmaz | — | EKSİK |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları
