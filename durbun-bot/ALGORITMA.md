@@ -33,7 +33,11 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   %0.05 delme dolumu ve komisyonla: gövde 2x / hacim 3x → 1155 işlem, A25 +0.15R, A26 +0.41R, B +0.09R, toplam
   +227R, 8 çeyreğin 6'sı artı. Komşu ayarlar da artı (2x/2x +0.04/+0.28/+0.08; 2.5x/3x +0.18/+0.54/+0.14).
   BTC 4h trendi kuralın parçası: BTC ters yöndeyken aynı sinyaller −0.33/−0.06/−0.32R. Bu yüzden bu kurulumda
-  BTC trendi şart (kutu kurulumlarında BTC sadece uyarı kuralı değişmedi). Varsayılan AÇIK.
+  BTC trendi şart (kutu kurulumlarında BTC sadece uyarı kuralı değişmedi).
+  Genişletilmiş test (aynı kod, 200 coin, 2020-2026, 5532 işlem): ortalama −0.02R; yıllar 2020 +0.09, 2021 −0.12,
+  2022 +0.01, 2023 +0.06, 2024 −0.21, 2025 −0.20, 2026 +0.21. İlk doğrulama sadece 2025-26'ya bakmıştı; kural
+  rejime bağlı, kalıcı avantaj yok → Varsayılan KAPALI (MUSTAFA_GUCLU=0). 5m/15m çözünürlük farkı sonucu değiştirmiyor
+  (ortak 617 işlemde +0.25R / +0.18R).
 - Dolum gerçekçiliği (2026-12-18): limit fiyatın seviyeyi %0.05 geçmesi şartıyla 106 işlem +0.35R (değince dolar
   sayılınca +0.41R), %0.1 şartıyla +0.21R. Önceki R sonuçları bu kadar iyimser.
 
@@ -65,7 +69,7 @@ Süpürme girişi (MUSTAFA_SUPURME=1, varsayılan kapalı), kutu akışına para
 | S6 | Geri test 24 onay mumu; dolmadan 1R kaçarsa iptal | onay mumları | pozisyon | İptal mesajı |
 | S7 | Bias/denge/doji/eşit/at nalı/hacim/ML filtreleri uygulanmaz; BTC uyarısı, açık işlem sınırları, min risk, geç sinyal kuralı aynen | — | — | — |
 
-Güçlü 4h mumu girişi (MUSTAFA_GUCLU=1, varsayılan açık), kutu akışına paralel:
+Güçlü 4h mumu girişi (MUSTAFA_GUCLU=1 ile açılır, varsayılan kapalı), kutu akışına paralel:
 
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
@@ -144,6 +148,7 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 58 | Ayar | MUSTAFA_GUCLU_GOVDE / _HACIM yazım hatası | sayi(): aralık dışı → varsayılan, uyarı | test_guclu::test_ayar_varsayilan | ✅ |
 | 59 | Veri | 5m verisi kurulumun başlangıcını kapsamıyor | Doğrulanamaz → iptal (fail-closed) | test_guclu::test_veri_kapsamazsa_iptal | ✅ |
 | 60 | Test↔canlı | Geri test dolumu %0.05 delme istedi; canlı limit dokunuşta dolabilir | Bilinen fark: dokunuşta dolanlar daha zayıf işlemler; tekrar oynatmayla izlenecek | — | EKSİK (ölçüm canlıda) |
+| 61 | Test↔canlı | Kısa dönemde (2 yıl) doğrulanan kural uzun dönemde (7 yıl) zararda: rejime bağlı kural canlıda para kaybeder | Kural en az 2020-2026 ve 200 coinde sınanmadan varsayılan açılmaz; güçlü mum varsayılan kapalı | test_guclu::test_ayar_varsayilan | ✅ |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları

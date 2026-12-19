@@ -106,7 +106,7 @@ def test_ayar_varsayilan(monkeypatch):
     monkeypatch.setenv("MUSTAFA_GUCLU_GOVDE", "abc")
     monkeypatch.setenv("MUSTAFA_GUCLU_HACIM", "99")
     c = ct.Cfg()
-    assert c.mus_guclu is True and c.mus_guclu_govde == 2.0 and c.mus_guclu_hacim == 3.0
+    assert c.mus_guclu is False and c.mus_guclu_govde == 2.0 and c.mus_guclu_hacim == 3.0
 
 
 # ---------------------------------------------------------------- tarayıcı

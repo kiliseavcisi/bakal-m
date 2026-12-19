@@ -44,7 +44,7 @@ from structure import structure_events
 log = logging.getLogger("canli")
 GUCLU_SURE_MS = 12 * 3_600_000  # güçlü mum: limit en fazla 12 saat bekler; daha eski mum taranmaz
 SUP_SURE_MS = 120 * 3_600_000   # eşit seviye en fazla 120 saat takip edilir (süpürülmezse silinir)
-SURUM = "2026-12-19 · Mehmet modeli (güçlü 4h mumu girişi eklendi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-19 · Mehmet modeli (güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -458,7 +458,9 @@ class Cfg:
             # yönde; limit mumun ortası, stop mumun ucunun ötesi, 12 saat. Geri test (80 coin, 2 yıl, botun kademeli
             # çıkışı, komisyonlu): 1155 işlem, A2025 +0.15R, A2026 +0.41R, görülmemiş 40 coin +0.09R, 8 çeyreğin 6'sı artı.
             # BTC trendi bu kuralın parçası (BTC tersken aynı sinyaller -0.3R); kutu kurulumlarındaki BTC uyarısı ayrı.
-            self.mus_guclu = os.getenv("MUSTAFA_GUCLU", "1") == "1"
+            # Genişletilmiş test (200 coin, 2020-2026, aynı kod): ortalama -0.02R; 2024 -0.21R, 2025 -0.20R, sadece 2026
+            # +0.21R. Kalıcı avantaj yok -> varsayılan KAPALI (fail-closed). Açmak için MUSTAFA_GUCLU=1.
+            self.mus_guclu = os.getenv("MUSTAFA_GUCLU", "0") == "1"
             self.mus_guclu_govde = sayi(os.getenv("MUSTAFA_GUCLU_GOVDE", "2"), 2.0, 1.2, 5.0)
             self.mus_guclu_hacim = sayi(os.getenv("MUSTAFA_GUCLU_HACIM", "3"), 3.0, 1.0, 10.0)
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
