@@ -39,3 +39,36 @@ Hedef: muhasebeci **Muhasebe.exe**'ye çift tıklar, kurulum/PATH/Node gerekmez.
 | Windows'ta denenemedi | açıkça belirtilir; ilk gerçek deneme geri bildirimi | — |
 | Zip > 100 MB git'e giremez | `dist/` .gitignore; teslim dosya olarak | — |
 | Gömülü `tessdata`'da Tesseract ayar dosyası (`configs/tsv`) yok → OCR boş döner | komut ayar dosyasına bağımlı değil (`-c tessedit_create_tsv=1`) | paketli düzende OCR 7 alan döndürür (elle doğrulandı) |
+
+---
+
+## 4. İmza (Windows) — karar 2026-12-20
+**Gerçek:** SmartScreen uyarısını yalnızca **güvenilir bir CA'dan alınmış kod imzalama sertifikası** kaldırır (OV/EV, kimlik doğrulamalı, ücretli; veya Azure Trusted Signing — yalnız uygun ülke/işletme). Bu sertifikayı ben alamam. Kendi ürettiğim (self-signed) sertifika uyarıyı **kaldırmaz**, yalnızca "yayıncı bilinmiyor" yerine kendi adını gösterir; bu yüzden **paketi sahte sertifikayla imzalayıp "imzalı" demem**.
+Yapılan: `paketle.mjs` sertifika verilirse imzalar, verilmezse imzasız üretir ve bunu açıkça yazar.
+1. **Girdi:** `SIGN_PFX` (dosya yolu) ve `SIGN_PASSWORD` (ortam değişkeni; **komut satırı argümanı değil**, loga yazılmaz). İkisi de yoksa → imzasız, uyarı. Yalnız biri varsa → **dur** (yarım ayar sessizce imzasız bırakmasın).
+2. **İmzala:** `osslsigncode sign` (SHA-256, zaman damgası `http://timestamp.digicert.com`; zaman damgası sunucusuna ulaşılamazsa **dur** — damgasız imza sertifika bitince geçersiz olur). Hedef: `Muhasebe.exe`.
+3. **Doğrula:** `osslsigncode verify` başarısızsa **dur**, zip üretme.
+4. **Gizlilik:** PFX/parola pakete, loga, git'e girmez (`*.pfx`, `*.p12` .gitignore; paket taramasında yasak dosya).
+| Hata | Önlem | Test |
+|---|---|---|
+| Parola loga sızar | yalnız ortam değişkeni, çıktıya yazılmaz | log taraması |
+| Yanlış parola/bozuk PFX | imza adımı hata verir → dur | yanlış parolayla dur |
+| Zaman damgası sunucusu kapalı | dur (damgasız imza yok) | — |
+| Sahte sertifikanın "güvenilir" sanılması | belge ve rehber açıkça yazar | — |
+| `osslsigncode` yok | net hata mesajı | — |
+
+## 5. Android APK
+**Gerçek:** Telefon APK'sı Android SDK + Gradle ister. Seçenek A (burada yerel derleme): `expo prebuild` → Gradle `assembleRelease`; ağ izinleri gerekir (kullanıcı onayıyla eklenir). Seçenek B (EAS bulutu): Expo hesabı + token ister. A denenir; olmazsa B için hazır komut verilir.
+1. **Girdi:** `mobile/` (kontrol: `tsc`, 18 test geçmeli). **Çıktı:** `mobile/dist/muhasebe-fatura.apk` + `.sha256`.
+2. `npx expo prebuild --platform android --no-install` (yerel `android/` klasörü üretilir, git'e girmez).
+3. SDK: `dl.google.com` komut satırı araçları → `sdkmanager` lisans + `platforms;android-<hedef>`, `build-tools`, (gerekirse) `ndk`/`cmake`. Sürüm/özet doğrulanır.
+4. `./gradlew assembleRelease` (zaman aşımı, günlük dosyaya). **İmza:** kimlik bilgisi yoksa Android'in *debug* anahtarıyla imzalanır → telefona **yan yükleme (sideload)** için yeterli, **mağaza için değil** (belgede yazılır).
+5. **Doğrula:** `apksigner verify`, `aapt dump badging` (paket adı, sürüm, izin listesi: yalnız CAMERA ve internet), boyut makul.
+| Hata | Önlem | Test |
+|---|---|---|
+| Ağ/izin yok (Gradle, Maven, SDK) | hangi hostun reddedildiği kaydedilir, onayla eklenir; olmazsa B | — |
+| SDK lisansı | `sdkmanager --licenses` açık onay (yalnız resmi Android lisansları) | — |
+| Disk/zaman | önce boş alan kontrolü, günlük dosyası | — |
+| Debug anahtarının mağazada kullanılması | belge: mağaza için kendi keystore'unuz (V2) | — |
+| Fazla izin | `aapt` çıktısı denetlenir | izin listesi |
+| Gerçek telefonda denenmedi | açıkça belirtilir | — |
