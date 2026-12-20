@@ -83,4 +83,14 @@ function isSafeExternal(url) {
   }
 }
 
-module.exports = { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };
+/** Sunucu ve dil verisi yolları: paketlenmişse resources/ altında, değilse depo içinde (MUHASEBE_APP_DIR ile değiştirilebilir). */
+function resolvePaths({ isPackaged, resourcesPath, appDirEnv, dirname, join, exists }) {
+  if (isPackaged) {
+    const tess = join(resourcesPath, 'tessdata');
+    return { serverEntry: join(resourcesPath, 'server', 'src', 'server.ts'), tessdata: exists(tess) ? tess : null };
+  }
+  return { serverEntry: join(appDirEnv || join(dirname, '..', '..', 'app'), 'src', 'server.ts'), tessdata: null };
+}
+
+module.exports = {
+  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };

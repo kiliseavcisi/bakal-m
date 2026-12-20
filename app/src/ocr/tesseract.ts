@@ -113,7 +113,7 @@ export class TesseractExtractor implements Extractor {
           input = join(dir, mime === 'image/png' ? 'in.png' : 'in.jpg');
           writeFileSync(input, image, { mode: 0o600 });
         }
-        const tsv = await run(bin, [input, 'stdout', '-l', langs, '--psm', '6', 'tsv'], timeout);
+        const tsv = await run(bin, [input, 'stdout', '-l', langs, '--psm', '6', '-c', 'tessedit_create_tsv=1'], timeout);
         const lines = tsvToLines(tsv);
         if (lines.length === 0) throw new AppError(422, 'OCR_EMPTY', 'Metin okunamadı; daha net, düz ve iyi aydınlatılmış fotoğraf isteyin');
         return { engine: this.name, version: await this.version(), fields: parseInvoiceFields(lines) };

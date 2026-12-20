@@ -5,9 +5,9 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal } = require('./lib.cjs');
+const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, resolvePaths } = require('./lib.cjs');
 
-const SERVER_ENTRY = path.join(process.env.MUHASEBE_APP_DIR || path.join(__dirname, '..', '..', 'app'), 'src', 'server.ts');
+const { serverEntry: SERVER_ENTRY, tessdata: TESSDATA } = resolvePaths({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appDirEnv: process.env.MUHASEBE_APP_DIR, dirname: __dirname, join: path.join, exists: fs.existsSync });
 
 let win = null;
 let child = null;
@@ -35,7 +35,7 @@ function stopChild() {
 }
 
 function startServer(extraEnv) {
-  const env = { ...process.env, ...extraEnv, ELECTRON_RUN_AS_NODE: '1', HOST: '0.0.0.0', PORT: String(port), DATA_DIR: dataDir };
+  const env = { ...process.env, ...extraEnv, ELECTRON_RUN_AS_NODE: '1', HOST: '0.0.0.0', PORT: String(port), DATA_DIR: dataDir, ...(TESSDATA ? { TESSDATA_PREFIX: TESSDATA } : {}) };
   delete env.ELECTRON_NO_ATTACH_CONSOLE;
   child = spawn(process.execPath, [SERVER_ENTRY], { env, stdio: ['ignore', logFd, logFd], windowsHide: true });
   child.on('exit', (code, sig) => {

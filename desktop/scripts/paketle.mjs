@@ -1,0 +1,112 @@
+// Windows taşınabilir paket üretici (docs/PAKETLEME_V1.md §2). Linux/macOS'ta çalışır; `zip`, `unzip`, `npm` gerekir.
+// Kullanım: node scripts/paketle.mjs [--electron-zip DOSYA] [--tessdata KLASÖR]
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repo = resolve(root, '..');
+const dist = join(root, 'dist');
+const tmp = join(dist, `.tmp-${process.pid}`);
+const final = join(dist, 'Muhasebe-win-x64');
+const cache = join(dist, '.cache');
+const VERSION = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.electron;
+const ZIPNAME = `electron-v${VERSION}-win32-x64.zip`;
+const BASE = `https://github.com/electron/electron/releases/download/v${VERSION}`;
+
+const die = (m) => { console.error(`HATA: ${m}`); try { rmSync(tmp, { recursive: true, force: true }); } catch { /* yok say */ } process.exit(1); };
+const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
+const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts });
+const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+
+async function download(url, to) {
+  const r = await fetch(url, { redirect: 'follow' });
+  if (!r.ok) die(`İndirilemedi (${r.status}): ${url}`);
+  writeFileSync(to, Buffer.from(await r.arrayBuffer()));
+}
+
+// 1-2. Girdi + indirme + özet doğrulama
+rmSync(tmp, { recursive: true, force: true });
+mkdirSync(tmp, { recursive: true });
+mkdirSync(cache, { recursive: true });
+const sums = join(cache, `SHASUMS256-${VERSION}.txt`);
+if (!existsSync(sums)) await download(`${BASE}/SHASUMS256.txt`, sums);
+const want = readFileSync(sums, 'utf8').split('\n').map((l) => l.trim().split(/\s+\*?/)).find((p) => p[1] === ZIPNAME)?.[0];
+if (!want) die(`SHASUMS256.txt içinde ${ZIPNAME} yok`);
+let ezip = arg('--electron-zip') ? resolve(arg('--electron-zip')) : join(cache, ZIPNAME);
+if (!existsSync(ezip)) { console.log('Electron indiriliyor…'); await download(`${BASE}/${ZIPNAME}`, ezip); }
+if (sha(ezip) !== want) die('Electron zip özeti eşleşmiyor (bozuk veya değiştirilmiş indirme)');
+console.log('Electron özeti doğrulandı.');
+
+// 3. Aç
+const pkg = join(tmp, 'Muhasebe-win-x64');
+mkdirSync(pkg);
+sh('unzip', ['-q', ezip, '-d', pkg]);
+for (const f of ['electron.exe', 'resources']) if (!existsSync(join(pkg, f))) die(`Electron paketinde ${f} yok`);
+
+// 4. Uygulama + sunucu
+const res = join(pkg, 'resources');
+const appDir = join(res, 'app');
+cpSync(join(root, 'package.json'), join(appDir, 'package.json'), { recursive: true });
+cpSync(join(root, 'src'), join(appDir, 'src'), { recursive: true });
+const dpkg = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8'));
+delete dpkg.devDependencies; delete dpkg.scripts; // paketlenmiş uygulamada geliştirme bağımlılığı yok
+writeFileSync(join(appDir, 'package.json'), JSON.stringify(dpkg, null, 2));
+const srv = join(res, 'server');
+mkdirSync(srv);
+for (const f of ['package.json', 'package-lock.json']) cpSync(join(repo, 'app', f), join(srv, f));
+for (const d of ['src', 'public', 'samples']) cpSync(join(repo, 'app', d), join(srv, d), { recursive: true });
+sh('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: srv });
+const natives = walk(join(srv, 'node_modules')).filter((f) => f.endsWith('.node'));
+if (natives.length) die(`Yerel modül bulundu (Windows'ta çalışmayabilir): ${natives[0]}`);
+
+// 5. Dil verisi
+const tdCandidates = [arg('--tessdata'), ...['/usr/share/tesseract-ocr/5/tessdata', '/usr/share/tesseract-ocr/4.00/tessdata', '/usr/share/tessdata']].filter(Boolean);
+const td = tdCandidates.find((d) => ['eng', 'sqi', 'tur'].every((l) => existsSync(join(d, `${l}.traineddata`))));
+if (!td) die('eng/sqi/tur.traineddata bulunamadı (--tessdata KLASÖR verin)');
+mkdirSync(join(res, 'tessdata'));
+for (const l of ['eng', 'sqi', 'tur']) {
+  const src = join(td, `${l}.traineddata`);
+  if (statSync(src).size < 1_000_000) die(`${l}.traineddata beklenenden küçük (bozuk olabilir)`);
+  cpSync(src, join(res, 'tessdata', `${l}.traineddata`));
+}
+
+// 6. Adlandır
+renameSync(join(pkg, 'electron.exe'), join(pkg, 'Muhasebe.exe'));
+rmSync(join(res, 'default_app.asar'), { force: true });
+writeFileSync(join(pkg, 'OKU.txt'), [
+  'MUHASEBE — masaüstü (muhasebeci)',
+  '',
+  '1. Muhasebe.exe dosyasına çift tıklayın. Kurulum gerekmez.',
+  '2. "Windows bilgisayarınızı korudu" uyarısı çıkarsa: "Daha fazla bilgi" -> "Yine de çalıştır". (Uygulama henüz imzalı değil.)',
+  '3. İlk açılışta gösterilen parolayı not edin; bir daha gösterilmez.',
+  '4. Windows güvenlik duvarı sorarsa "Özel ağlar" için izin verin (telefon bağlantısı için).',
+  '5. Fatura okuma (OCR) için Tesseract kurulu olmalı: komut satırında  winget install UB-Mannheim.TesseractOCR',
+  '   Dil dosyaları pakette hazır; ayrıca dil seçmeniz gerekmez. Tesseract yoksa program yine çalışır (elle giriş).',
+  '6. Telefon adresi: menü -> Telefon -> Telefon bağlantı adresi.',
+  '',
+].join('\r\n'));
+
+// 7. Statik doğrulama
+const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/tessdata/sqi.traineddata', 'OKU.txt'];
+for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: ${f}`);
+const bad = walk(pkg).filter((f) => {
+  const rel = f.slice(pkg.length).replace(/\\/g, '/');
+  if (/^\/resources\/(server|app)\/(data|\.env[^/]*)(\/|$)/.test(rel)) return true; // kullanıcı verisi / gizli ayar
+  return !rel.includes('/node_modules/') && /\.(db|sqlite3?)$/.test(rel);
+});
+if (bad.length) die(`Pakette olmaması gereken dosya: ${bad[0]}`);
+
+// 8. Yerine taşı + zip + özet
+rmSync(final, { recursive: true, force: true });
+renameSync(pkg, final);
+rmSync(tmp, { recursive: true, force: true });
+const zipPath = `${final}.zip`;
+rmSync(zipPath, { force: true });
+sh('zip', ['-r', '-q', '-9', zipPath, 'Muhasebe-win-x64'], { cwd: dist });
+const h = sha(zipPath);
+writeFileSync(`${zipPath}.sha256`, `${h}  Muhasebe-win-x64.zip\n`);
+console.log(`\nTAMAM: ${zipPath}\nBoyut: ${(statSync(zipPath).size / 1048576).toFixed(1)} MB\nSHA-256: ${h}`);

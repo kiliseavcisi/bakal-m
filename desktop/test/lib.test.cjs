@@ -61,3 +61,15 @@ test('gezinme güvenliği: aynı kök ve harici bağlantı kuralları', () => {
   assert.equal(isSafeExternal('https://example.com'), true);
   for (const bad of ['file:///etc/passwd', 'javascript:alert(1)', 'smb://x', 'data:text/html,x', '']) assert.equal(isSafeExternal(bad), false);
 });
+
+test('yol çözümü: paketli ve geliştirme modu, boşluklu/Türkçe yol', () => {
+  const { resolvePaths } = require('../src/lib.cjs');
+  const path = require('node:path');
+  const win = path.win32;
+  const r = resolvePaths({ isPackaged: true, resourcesPath: 'C:\\Users\\Ömer Çelik\\Muhasebe\\resources', dirname: '', join: win.join, exists: () => true });
+  assert.equal(r.serverEntry, 'C:\\Users\\Ömer Çelik\\Muhasebe\\resources\\server\\src\\server.ts');
+  assert.equal(r.tessdata, 'C:\\Users\\Ömer Çelik\\Muhasebe\\resources\\tessdata');
+  assert.equal(resolvePaths({ isPackaged: true, resourcesPath: '/r', dirname: '', join: path.join, exists: () => false }).tessdata, null);
+  assert.equal(resolvePaths({ isPackaged: false, resourcesPath: '/r', appDirEnv: '/x/app', dirname: '/d/src', join: path.join, exists: () => true }).serverEntry, '/x/app/src/server.ts');
+  assert.equal(resolvePaths({ isPackaged: false, resourcesPath: '/r', dirname: '/d/src', join: path.join, exists: () => true }).serverEntry, '/app/src/server.ts');
+});
