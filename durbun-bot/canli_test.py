@@ -38,13 +38,21 @@ from pattern import bosaltilmis_bolge, detect, detect_nal, esit_seviyeler, nal_b
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, supurme_entry, guclu_entry, guclu_mum, ema_trend, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, kalan_kapat, kar_seviyeleri, market_entry, advance_test_entry,
-                      new_setup, risk_pct)
+                      new_setup, risk_pct, rover_genislik, rover_rejim, rover_tetik, rover_kutu, atr14)
 from structure import structure_events
 
 log = logging.getLogger("canli")
 GUCLU_SURE_MS = 12 * 3_600_000  # güçlü mum: limit en fazla 12 saat bekler; daha eski mum taranmaz
 SUP_SURE_MS = 120 * 3_600_000   # eşit seviye en fazla 120 saat takip edilir (süpürülmezse silinir)
-SURUM = "2026-12-19 · Mehmet modeli (güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+# Rover girişi (ALGORITMA.md R1-R8, katalog 64-72): varsayılan kapalı, sadece kâğıt işlem
+ROVER_TFS = ("30m", "1h", "2h", "4h")    # kutu zaman dilimleri
+ROVER_KUTU_SAAT = 72                     # kutu en fazla 72 saat geçerli
+ROVER_STOP_ATR = 6.0                     # stop = 6 x ATR14 (15m)
+ROVER_HEDEF = (0.5, 1.0, 1.5, 2.0)       # çeyrek kapama, stop girişe çekilmez
+ROVER_TEST_MUM = 2                       # limit 2 adet 15m mumu (30 dk) bekler
+ROVER_GEC_MS = 30 * 60_000               # kapanışı 30 dk'dan eski tetik alınmaz
+ROVER_MIN_COIN = 50                      # genişlik için en az geçerli coin
+SURUM = "2026-12-20 · Mehmet modeli (rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -207,6 +215,7 @@ class Cfg:
         self.mus_sup_denge = 0.55
         self.mus_guclu = False
         self.mus_guclu_govde, self.mus_guclu_hacim = 2.0, 3.0
+        self.mus_rover = False
         self.mus_trend = False
         self.mus_denge, self.mus_denge_ters = None, 0.0
         self.max_acik = int(os.getenv("MAX_ACIK", "20"))
@@ -463,6 +472,11 @@ class Cfg:
             self.mus_guclu = os.getenv("MUSTAFA_GUCLU", "0") == "1"
             self.mus_guclu_govde = sayi(os.getenv("MUSTAFA_GUCLU_GOVDE", "2"), 2.0, 1.2, 5.0)
             self.mus_guclu_hacim = sayi(os.getenv("MUSTAFA_GUCLU_HACIM", "3"), 3.0, 1.0, 10.0)
+            # Rover girişi (2026-12-20; paylaşılan 264 işlemin ortak kurgusu, ALGORITMA.md R1-R8): piyasa genişliği
+            # rejimi + 30m-4h kutu içinde 15m momentum tetiği, stop 6 ATR, 0.5/1/1.5/2R çeyrek, BE yok.
+            # Uzun test (100 coin, 2020-2026): −0.024R/işlem, kutu içinde rastgele an −0.009R → avantaj yok.
+            # Varsayılan KAPALI; açılırsa sadece kâğıt işlem (cüzdana emir gitmez). Açmak için MUSTAFA_ROVER=1.
+            self.mus_rover = os.getenv("MUSTAFA_ROVER", "0").strip() == "1"
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
             # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
             # 2026-12-11: kullanıcı isteğiyle 1w tek kutu da eklendi (onay 4h'te aranır).
@@ -615,6 +629,8 @@ def sayi(txt, varsayilan: float, alt: float, ust: float) -> float:
 
 
 def label(rec: dict) -> str:
+    if rec.get("tur") == "rover":
+        return f"rover ({rec.get('tfler', '')} kutu + 15m momentum)"
     if rec.get("tur") == "guclu":
         return "güçlü 4h mumu"
     if rec.get("tur") == "supurme":
@@ -817,6 +833,11 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
             + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
+def _rover_tps(s: Setup, giris: float) -> str:
+    risk, d = abs(giris - s.stop), (1 if s.up else -1)
+    return "".join(f"TP {k} 🟢 {px(giris + d * r * risk)}$ ({r:g}R)\n" for k, r in enumerate(ROVER_HEDEF, 1))
+
+
 def _mus_tps(s: Setup, cfg: "Cfg", giris: float) -> str:
     risk = abs(giris - s.stop)
     d = 1 if s.up else -1
@@ -858,6 +879,17 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
     set_tick(rec["symbol"])
     risk = abs(s.H - s.stop)
     yon = "LONG 🟢" if s.up else "SHORT 🔴"
+    if rec.get("tur") == "rover":
+        return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir (rover, kâğıt).</b>\n"
+                f"Giriş {px(s.H)}$ (15m momentum kapanışı; {rec.get('tfler', '')} kutusunun içinde)\n"
+                f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} (6 × ATR 15m)\n"
+                + _rover_tps(s, s.H)
+                + "Her TP'de 1/4 kapat, stop girişe çekilmez\n"
+                f"Piyasa genişliği {rec.get('genislik', 0):.2f} (coinlerin EMA200 altı oranı) → sadece "
+                f"{'long' if s.up else 'short'}\n"
+                f"⏱ 30 dk içinde dolmazsa emri sil.\n"
+                f"⚠️ Bu kurgu 2020-2026 testinde zararda (−0.02R): sadece kâğıt üstünde izleniyor, borsaya emir gitmez.\n"
+                f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
     return (f"📝 <b>#{rec['symbol']}.P {yon} limit emir.</b>\n"
             + (f"Giriş {px(s.H)}$ (güçlü 4h mumunun ortası; coin ve BTC 4h trendi {'yukarı' if s.up else 'aşağı'})\n"
                if rec.get("tur") == "guclu" else
@@ -917,8 +949,9 @@ def msg_entry(rec: dict, s: Setup, cfg: Cfg) -> str:
         risk = abs(s.entry - s.stop)
         return (f"🎯 <b>#{rec['symbol']}.P {'LONG 🟢' if up else 'SHORT 🔴'} limit emir doldu</b>\n"
                 f"Giriş {px(s.entry)}$ · Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.2f}\n"
-                + _mus_tps(s, cfg, s.entry) +
-                f"TP1 gelince stopu girişe çek\n{label(rec)}\n"
+                + (_rover_tps(s, s.entry) + "Her TP'de 1/4 kapat, stop girişe çekilmez (rover, kâğıt)\n"
+                   if rec.get("tur") == "rover" else _mus_tps(s, cfg, s.entry) + "TP1 gelince stopu girişe çek\n")
+                + f"{label(rec)}\n"
                 f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
     if cfg.p.model == "kutu":
         return msg_kutu_giris(rec, s, cfg)
@@ -1015,6 +1048,9 @@ def boy_hedefleri(s: Setup, p: Params) -> Params:
 
 def msg_tp(rec: dict, s: Setup, k: int, cfg: Cfg) -> str:
     set_tick(rec['symbol'])
+    if rec.get("tur") == "rover":
+        return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ "
+                f"({ROVER_HEDEF[k - 1]:g}R) · 1/4 kapat, stop yerinde")
     if cfg.p.exit == "boyhedef":
         return (f"🎉 <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · TP{k} ✅ "
                 f"({'1' if k == 1 else f'{cfg.p.boy_kat:g}'}× formasyon boyu)"
@@ -1054,7 +1090,11 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
     icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU",
             "KAYDIRMA": "✅ KAYDIRMALI STOP" if s.r > 0 else "➖ GİRİŞTE KAPANDI"}.get(
         s.stage, f"✅ KAPANDI ({s.stage} görüldü)")
-    if cfg.p.model == "mtf" and s.stage.startswith("TP"):
+    if rec.get("tur") == "rover" and s.stage.startswith("TP"):
+        k = int(s.stage[2:] or 0)
+        icon = (f"✅ {s.stage} — tamamı kapandı" if k >= len(ROVER_HEDEF)
+                else f"✅ {s.stage} görüldü, kalanı stop oldu")
+    elif cfg.p.model == "mtf" and s.stage.startswith("TP"):
         icon = ("🎉 TP – İŞLEM BAŞARILI (TP4)" if s.stage == "TP4"
                 else f"✅ {s.stage} görüldü, kalanı girişte kapandı" if s.stage in ("TP2", "TP3")
                 else "➖ TP1 görüldü, kalanı stop oldu")
@@ -1134,6 +1174,8 @@ class Live:
         if not syms:
             self.st["last_scan"] = now_ms() - self.cfg.scan_ms + 60_000  # 1 dk sonra tekrar dene
             return
+        if self.cfg.model == "mustafa" and self.cfg.mus_rover:
+            self._genislik = self._genislik_hesapla(syms)
         t0 = time.time()
         jobs = [(s, h) for h in self.cfg.htfs for s in syms]
         self._errors: list[str] = []
@@ -1304,7 +1346,75 @@ class Live:
                         "durbun": ta, "notified": [], "last": 0, "setup": to_dict(s)}
                     log.info("MUSTAFA %s %s tek kutu %s-%s (%s)", symbol, da, fmt(la), fmt(ua), tfa)
                     yeni += 1
-        return yeni + self._scan_supurme(symbol) + self._scan_guclu(symbol), 0, 0
+        return yeni + self._scan_supurme(symbol) + self._scan_guclu(symbol) + self._scan_rover(symbol, forms), 0, 0
+
+    def _genislik_hesapla(self, syms) -> float | None:
+        """Piyasa genişliği (R1): 1h kapanışı EMA200 altındaki coin oranı, saatte bir hesaplanır.
+        Hata / az coin → None (rover kurulumu açılmaz)."""
+        kova = now_ms() // 3_600_000
+        eski = getattr(self, "_gen_ob", None)
+        if eski and eski[0] == kova:
+            return eski[1]
+
+        def al(s):
+            try:
+                return s, [c.close for c in data.fetch_artimli(s, "1h", 250)]
+            except Exception as e:  # noqa: BLE001
+                log.debug("%s 1h (genişlik) alınamadı: %s", s, e)
+                return s, []
+        with ThreadPoolExecutor(self.cfg.workers) as ex:
+            kap = dict(ex.map(al, list(syms)))
+        g = rover_genislik(kap, min_coin=ROVER_MIN_COIN)
+        if g is None:
+            log.warning("Rover: genişlik hesaplanamadı (geçerli coin < %d), rover kurulumu yok", ROVER_MIN_COIN)
+        else:
+            log.info("Rover: piyasa genişliği %.2f → %s", g, rover_rejim(g) or "işlem yok")
+        self._gen_ob = (kova, g) if g is not None else None   # başarısızsa sonraki turda tekrar dene
+        return g
+
+    def _scan_rover(self, symbol: str, forms: list) -> int:
+        """Rover kurulumları (R2-R5). Genişlik yok / rejim arada / veri yok → kurulum yok (fail-closed)."""
+        if not self.cfg.mus_rover:
+            return 0
+        yon = rover_rejim(getattr(self, "_genislik", None))
+        if yon is None or yon not in self.cfg.directions:
+            return 0
+        up = yon == "UP"
+        step, simdi = data.INTERVAL_MS["15m"], now_ms()
+        try:
+            c = [x for x in data.fetch_artimli(symbol, "15m", 300) if x.time + step <= simdi]
+        except Exception as e:  # noqa: BLE001
+            with self._lock:
+                self._errors.append(f"{symbol} rover 15m: {str(e)[:100]}")
+            return 0
+        tfs = tuple(tf for tf in ROVER_TFS if tf in self.cfg.mus_tfs)
+        yeni = 0
+        for i in range(max(0, len(c) - 2), len(c)):
+            kapanis = c[i].time + step
+            if simdi - kapanis > ROVER_GEC_MS or not rover_tetik(c, i, up):
+                continue
+            kutu = rover_kutu(forms, kapanis, c[i].close, yon, tfs, ROVER_KUTU_SAAT)
+            atr = atr14(c, i)
+            if kutu is None or atr is None:
+                continue
+            key = f"rov:{symbol}:{c[i].time}:{yon}"
+            giris = c[i].close
+            stop = giris - ROVER_STOP_ATR * atr if up else giris + ROVER_STOP_ATR * atr
+            with self._lock:
+                if key in self.st["seen"]:
+                    continue
+                self.st["seen"][key] = c[i].time
+                s = Setup(direction=yon, htf_step=step, start=kapanis, invalid=stop,
+                          height=abs(kutu[2] - kutu[1]), line=giris)
+                self.st["setups"][key] = {
+                    "symbol": symbol, "htf": kutu[0], "ltf": "15m", "formasyon": "rover", "tfler": kutu[0],
+                    "tur": "rover", "ilk": f"{symbol}:rov:{c[i].time}", "ta": c[i].time, "hv_a": 0.0, "hv_b": 0.0,
+                    "durbun": c[i].time, "genislik": round(self._genislik, 2), "notified": [], "last": 0,
+                    "setup": to_dict(s)}
+            log.info("ROVER %s %s %s kutu %s-%s, limit %s stop %s", symbol, yon, kutu[0], fmt(kutu[1]),
+                     fmt(kutu[2]), fmt(giris), fmt(stop))
+            yeni += 1
+        return yeni
 
     def _scan_supurme(self, symbol: str) -> int:
         """Likidite süpürme kurulumları: eşit dipler (long) / eşit tepeler (short). Sadece oluştuğundan beri hiç
@@ -1706,6 +1816,8 @@ class Live:
     def _step(self, key: str, rec: dict, m: list, m1: list | None = None) -> None:
         cfg = self.cfg
         p = cfg.params(rec["ltf"], rec.get("htf", ""))
+        if rec.get("tur") == "rover":   # R7: kendi çıkışı (0.5/1/1.5/2R çeyrek, BE yok)
+            p.exit, p.hedefler, p.hedef_be = "mustafa", ROVER_HEDEF, False
         s = from_dict(rec["setup"])
         ltf_ms = data.INTERVAL_MS[rec["ltf"]]
 
@@ -1725,9 +1837,11 @@ class Live:
                 # süpürme kurulumu: yönü süpürmenin kendisi verir; bias/denge/doji/eşit/at nalı/hacim/ML
                 # filtreleri kutu kurulumları içindir, burada uygulanmaz (BTC uyarısı ve limitler aynen geçerli)
                 # güçlü mum kurulumu da aynı: kendi kuralı (coin + BTC 4h trendi) taramada uygulandı
-                guc = rec.get("tur") == "guclu"
+                guc = rec.get("tur") in ("guclu", "rover")   # rover da kendi kuralıyla (R8) güçlü mum yolundan girer
                 sup = rec.get("tur") == "supurme" or guc
-                if guc:
+                if rec.get("tur") == "rover":
+                    s = guclu_entry(base, m, p, test_mum=ROVER_TEST_MUM)
+                elif guc:
                     s = guclu_entry(base, m, p, test_mum=max(1, GUCLU_SURE_MS // ltf_ms))
                 elif sup:
                     s = supurme_entry(base, m, p, dokunus_ms=SUP_SURE_MS,
@@ -1883,7 +1997,7 @@ class Live:
                         return
                     rec["notified"].append("emir")
                     self.tg.send(msg_mustafa_emir(rec, s, cfg))
-                    if getattr(self, "cuzdan", None):
+                    if getattr(self, "cuzdan", None) and rec.get("tur") != "rover":   # rover: sadece kâğıt (katalog 70)
                         s.extra["tps"] = [s.H + (1 if s.up else -1) * r * abs(s.H - s.stop) for r in cfg.p.hedefler]
                         self.cuzdan.emir_ver(key, rec, s)
             elif p.model == "mtf":

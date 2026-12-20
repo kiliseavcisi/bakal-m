@@ -89,6 +89,24 @@ Güçlü 4h mumu girişi (MUSTAFA_GUCLU=1 ile açılır, varsayılan kapalı), k
 | G7 | Çıkış: botun ortak kademeli çıkışı (1x/2x boy, iz süren stop, 5R, en fazla tutma süresi) | 5m mumlar | sonuç R | — |
 | G8 | Bias/denge/doji/eşit/at nalı/hacim/ML filtreleri ve "coinde başka bölge tetiklendi" kilidi uygulanmaz; açık işlem sınırları, min risk, geç sinyal kuralı aynen | — | — | — |
 
+Rover girişi (MUSTAFA_ROVER=1 ile açılır, varsayılan KAPALI; sadece kâğıt işlem, cüzdana emir gitmez), kutu akışına paralel.
+Kaynak: paylaşılan 264 kripto işleminin ortak kurgusu (rejim, kutu, 15m momentum, sabit stop, 0.5/1/1.5/2R çeyrek kapama).
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| R1 | Piyasa genişliği: taranan coinlerden 1h kapanışı EMA200'ün altında olanların oranı (saatte bir) | her coinin son 250 1h mumu | oran 0..1 | < 50 coinde geçerli veri → None, rover kurulumu yok |
+| R2 | Rejim: oran ≥ 0.6 → sadece short, ≤ 0.4 → sadece long, arası → işlem yok | oran | yön | None / arada / yön MUSTAFA_YON dışında → yok |
+| R3 | Tetik (15m, kapanmış son 2 mum): short için kapanış < EMA20, kapanış < önceki 12 mumun en düşüğü, kapanış − 3 mum önceki kapanış ≤ −1 ATR14 (long ayna) | 15m son 300 mum | tetik mumu | Veri yok / < 30 mum / ATR 0 → yok |
+| R4 | Kutu: tetik anında son 72 saatte oluşmuş, aynı yönlü 30m/1h/2h/4h dürbün veya at nalı kutusu ve tetik kapanışı kutunun içinde | taramanın formasyon listesi | evet/hayır | Kutu yok → yok |
+| R5 | Limit = tetik kapanışı, stop = kapanış ∓ 6×ATR14(15m); risk ≤ max_risk; min risk kuralı | tetik mumu | kurulum (seen anahtarı) | Risk dışı → RISK_BUYUK / atlandı |
+| R6 | 15m'de 2 mum (30 dk) içinde limite dokunuş = dolum; dolmadan 1R kaçarsa iptal; dolum mumunda stop → STOP | 15m mumlar | pozisyon | İptal (süre / kaçtı / veri) |
+| R7 | Çıkış: 0.5R, 1R, 1.5R, 2R'de 1/4 kapat; stop girişe ÇEKİLMEZ (BE yok); aynı mumda stop önce sayılır | 15m (+1m) mumlar | sonuç R | — |
+| R8 | Bias/denge/doji/eşit/hacim/ML filtreleri, BTC uyarısı ve "coinde başka bölge tetiklendi" kilidi uygulanmaz; açık işlem sınırları, coin başına tek işlem aynen | — | — | — |
+
+Uzun geri test (100 coin, 15m, 2020-2026, maliyet %0.12, sonraki açılıştan giriş): rover 33815 işlem −0.024R (t −4.6),
+2020-23 −0.021R, 2024-26 −0.026R; kutusuz aynı tetik −0.012R; kutu içinde rastgele an −0.009R. Kurgu rastgeleden iyi
+DEĞİL → varsayılan kapalı (katalog 61). Açılırsa yalnız kâğıt işlem olarak izlenir.
+
 BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
 
 ## 3. Hata kataloğu
@@ -158,6 +176,15 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 61 | Test↔canlı | Kısa dönemde (2 yıl) doğrulanan kural uzun dönemde (7 yıl) zararda: rejime bağlı kural canlıda para kaybeder | Kural en az 2020-2026 ve 200 coinde sınanmadan varsayılan açılmaz; güçlü mum varsayılan kapalı | test_guclu::test_ayar_varsayilan | ✅ |
 | 62 | Test↔canlı | Belgedeki kârlılık ölçümü canlı kodla tekrarlanmıyor (106 işlem +0.47R ↔ canlı kod 352 işlem −0.20R) | Ölçümler canlı fonksiyonlarla ve tekrar oynatmayla yapılır; gerçek para modu ayrıca CUZDAN_ONAY=1 ister | (araştırma: canlı kod tekrar oynatma) | ✅ uyarı belgede; strateji kârlı değil |
 | 63 | Ayar | MUSTAFA_FORMASYON=durbun mustafa modelinde etkisiz: at nalı kutularıyla da işlem açılıyor (%21) | Yok; sadece dürbünle sonuç daha kötü (−0.24R), bu yüzden düzeltme kârı artırmaz | — | EKSİK |
+| 64 | Veri / ağ | Genişlik için yeterli coin verisi yok (ağ, yasak, yeni liste) | < 50 geçerli coin → genişlik None → rover kurulumu yok | test_rover::test_genislik_az_coin_none | ✅ |
+| 65 | Sayısal | EMA200 için < 200 mum, ATR 0, < 30 15m mumu | O coin genişlikte sayılmaz; tetik yok | test_rover::test_genislik_az_mum_sayilmaz, test_tetik_az_veri | ✅ |
+| 66 | Saat | Kapanmamış 15m mumu tetik sayılır / bot kapalıyken eski tetikten geç emir | Sadece kapanmış mum; kapanışı 30 dk'dan eski tetik alınmaz | test_rover::test_kapanmamis_ve_eski_tetik | ✅ |
+| 67 | Yeniden başlatma | Aynı tetik iki kez kurulum açar | seen anahtarı rov:coin:mum:yön | test_rover::test_tarama_tek_sefer | ✅ |
+| 68 | Ayar | MUSTAFA_ROVER yazım hatası / kutu TF'leri MUSTAFA_TFS'ten çıkarılmış | "1" dışı her değer kapalı; kutu yalnız taranan TF'lerden, yoksa kurulum yok | test_rover::test_ayar_varsayilan_kapali | ✅ |
+| 69 | Test↔canlı | Geri test sonraki açılıştan piyasa girişi; canlı tetik kapanışına limit (30 dk) | Boşlukla kaçan dolmaz (iptal); fark kâğıt kayıtla izlenir | test_rover::test_limit_dolar_kacarsa_iptal | ✅ (fark ölçümü canlıda) |
+| 70 | Test↔canlı | Cüzdan kendi TP merdivenini kurar (rover 0.5..2R, BE yok ile uyuşmaz) → gerçek emir yanlış yönetilir | Rover kurulumu cüzdana gitmez (kâğıt) | test_rover::test_cuzdan_rover_emri_vermez | ✅ |
+| 71 | Sayısal | BE kapalıyken TP sonrası stop: kalan parçalar −1R sayılmalı | manage_hedefler(hedef_be=False): kalan × −1R | test_rover::test_be_yok_tp_sonrasi_stop | ✅ |
+| 72 | Test↔canlı | Kurgu 2020-2026'da rastgeleden kötü (−0.024R) | Varsayılan kapalı; açılırsa kâğıt | test_rover::test_ayar_varsayilan_kapali | ✅ |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
 ## 4. Güvenli taraf kuralları
@@ -167,4 +194,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (115 test).
+`python -m pytest -q tests` (133 test).

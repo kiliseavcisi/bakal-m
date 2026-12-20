@@ -482,6 +482,9 @@ class Uygulayici:
 
     # --- motorun çağırdıkları
     def emir_ver(self, key: str, rec: dict, s) -> None:
+        if rec.get("tur") == "rover":   # rover kurgusu sadece kâğıt (ALGORITMA.md katalog 70)
+            log.info("Cüzdan: %s rover kurulumu, borsaya emir verilmez", rec.get("symbol"))
+            return
         if self._acil_kontrol():
             log.info("Cüzdan: acil durdurma açık, %s emri verilmedi", rec.get("symbol"))
             return

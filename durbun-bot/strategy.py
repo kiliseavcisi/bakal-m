@@ -54,6 +54,7 @@ class Params:
     mus_fib_stop: float = 0.0  # >0 (ic/ic2): stop, onay bacağının bu Fibonacci seviyesinin ötesinde (ör. 0.5)
     fib: float = 0.0  # >0: giriş, onay hareketinin bu Fibonacci geri çekilmesinde (ör. 0.618); stop hareketin dibinde
     hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
+    hedef_be: bool = True   # manage_hedefler: ilk hedefte stop girişe çekilsin mi (rover: False)
     ilk_tp: float = 0.5    # exit="yarim": ilk kâr alma seviyesi (R)
     ilk_oran: float = 0.5  # exit="yarim": ilk TP'de kapanan oran; sonra stop girişe, kalan kaydırmalı
     kar_r: tuple = ()      # exit="yarim": kâr alma seviyeleri (R); her birinde ilk_oran kapanır. Boşsa (ilk_tp,)
@@ -551,6 +552,67 @@ def guclu_entry(s: Setup, m: Sequence[Candle], p: Params, test_mum: int = 144) -
     return _geri_test(s, m, p, j, giris, risk, test_mum)
 
 
+def rover_genislik(kapanislar: dict, min_coin: int = 50, ema: int = 200):
+    """Piyasa genişliği: son 1h kapanışı EMA(ema) altında olan coinlerin oranı. kapanislar = {coin: [kapanış...]}.
+    ema'dan az mumu olan coin sayılmaz; geçerli coin < min_coin → None (fail-closed)."""
+    alt = say = 0
+    a = 2 / (ema + 1)
+    for cs in kapanislar.values():
+        if not cs or len(cs) < ema:
+            continue
+        e = sum(cs[:ema]) / ema
+        for x in cs[ema:]:
+            e += a * (x - e)
+        if e <= 0:
+            continue
+        say += 1
+        alt += cs[-1] < e
+    return (alt / say) if say >= min_coin else None
+
+
+def rover_rejim(gen, ust: float = 0.6, alt: float = 0.4):
+    """Genişlikten yön: ≥ ust → "DOWN" (sadece short), ≤ alt → "UP" (sadece long), arası / None → None."""
+    if gen is None:
+        return None
+    return "DOWN" if gen >= ust else "UP" if gen <= alt else None
+
+
+def atr14(c: Sequence[Candle], i: int, n: int = 14):
+    """i. mumdaki ATR (son n gerçek aralığın basit ortalaması). Yetersiz veri → None."""
+    if i < n or i >= len(c):
+        return None
+    tr = [max(c[k].high, c[k - 1].close) - min(c[k].low, c[k - 1].close) for k in range(i - n + 1, i + 1)]
+    v = sum(tr) / n
+    return v if v > 0 else None
+
+
+def rover_tetik(c: Sequence[Candle], i: int, up: bool, atr_k: float = 1.0) -> bool:
+    """15m momentum tetiği (i. mum kapanmış olmalı): short için kapanış < EMA20, kapanış < önceki 12 mumun en
+    düşüğü ve son 3 mumda düşüş ≥ atr_k × ATR14; long ayna. < 30 mum / ATR yok → False."""
+    if i < 30 or i >= len(c):
+        return False
+    atr = atr14(c, i)
+    if atr is None:
+        return False
+    e, a = c[0].close, 2 / 21
+    for k in range(1, i + 1):
+        e += a * (c[k].close - e)
+    x = c[i].close
+    if up:
+        return x > e and x > max(q.high for q in c[i - 12:i]) and x - c[i - 3].close >= atr_k * atr
+    return x < e and x < min(q.low for q in c[i - 12:i]) and x - c[i - 3].close <= -atr_k * atr
+
+
+def rover_kutu(forms, t: int, fiyat: float, yon: str, tfs=("30m", "1h", "2h", "4h"), saat: float = 72):
+    """t anında geçerli kutu: son `saat` içinde kapanmış, aynı yönlü, tfs'deki formasyon kutusu ve fiyat içinde.
+    forms öğeleri (kapanış_ms, tf, yön, alt, üst, ...). Bulunan kutu (tf, alt, üst) ya da None."""
+    for f in forms:
+        ms, tf, d, lo, hi = f[:5]
+        if tf in tfs and d == yon and ms <= t <= ms + saat * 3_600_000 and lo <= fiyat <= hi:
+            return tf, lo, hi
+    return None
+
+
 def _genislet(p: Params, seviye: float, stop: float, up: bool) -> tuple[float, float]:
     """Stop min_stop'tan darsa girişten min_stop uzağa genişletilir (JTO 0.212 / %0.48 örneği). (stop, risk) döner."""
     risk = (seviye - stop) if up else (stop - seviye)
@@ -1002,7 +1064,7 @@ def manage_hedefler(s: Setup, candles: Sequence[Candle], p: Params) -> list:
     for c in candles:
         if s.stage != POZISYONDA:
             break
-        stop_r = 0.0 if ex["tp"] >= 1 else -1.0
+        stop_r = 0.0 if (p.hedef_be and ex["tp"] >= 1) else -1.0
         if (c.low <= lvl(stop_r)) if s.up else (c.high >= lvl(stop_r)):
             total = ex["kar"] + (len(hs) - ex["tp"]) * part * stop_r
             _close_r(s, STOP if ex["tp"] == 0 else f"TP{ex['tp']}", lvl(stop_r), c.time, total, p)
