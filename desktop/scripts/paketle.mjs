@@ -90,13 +90,28 @@ writeFileSync(join(pkg, 'OKU.txt'), [
   '',
 ].join('\r\n'));
 
+// 6b. İmza (isteğe bağlı): SIGN_PFX + SIGN_PASSWORD (yalnız ortam değişkeni). Docs §4.
+const pfx = process.env.SIGN_PFX; const pfxPw = process.env.SIGN_PASSWORD;
+let signed = false;
+if (Boolean(pfx) !== Boolean(pfxPw)) die('SIGN_PFX ve SIGN_PASSWORD birlikte verilmeli (biri eksik; sessizce imzasız bırakılmaz)');
+if (pfx) {
+  if (!existsSync(pfx)) die('SIGN_PFX dosyası yok');
+  const exe = join(pkg, 'Muhasebe.exe'); const out = `${exe}.imzali`;
+  const common = ['-pkcs12', pfx, '-pass', pfxPw, '-h', 'sha256', ...(process.env.SIGN_NO_TIMESTAMP === '1' ? [] : ['-t', process.env.SIGN_TIMESTAMP_URL || 'http://timestamp.digicert.com']), '-n', 'Muhasebe', '-in', exe, '-out', out];
+  try { execFileSync('osslsigncode', ['sign', ...common], { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { die(`İmzalanamadı (osslsigncode kurulu mu? parola/PFX/zaman damgası sunucusu doğru mu?): ${String(e.stderr ?? e.message).split('\n')[0].replace(pfxPw, '***')}`); }
+  renameSync(out, exe);
+  try { execFileSync('osslsigncode', ['verify', '-in', exe, ...(process.env.SIGN_CA_FILE ? ['-CAfile', process.env.SIGN_CA_FILE] : [])], { stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { die(`İmza doğrulanamadı: ${String(e.stdout ?? '').split('\n').find((l) => /fail|error/i.test(l)) ?? 'bilinmeyen'}`); }
+  signed = true;
+}
+console.log(signed ? 'Muhasebe.exe İMZALANDI ve doğrulandı.' : 'UYARI: imzasız paket (SIGN_PFX/SIGN_PASSWORD verilmedi) — SmartScreen uyarısı çıkar.');
+
 // 7. Statik doğrulama
 const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/tessdata/sqi.traineddata', 'OKU.txt'];
 for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: ${f}`);
 const bad = walk(pkg).filter((f) => {
   const rel = f.slice(pkg.length).replace(/\\/g, '/');
   if (/^\/resources\/(server|app)\/(data|\.env[^/]*)(\/|$)/.test(rel)) return true; // kullanıcı verisi / gizli ayar
-  return !rel.includes('/node_modules/') && /\.(db|sqlite3?)$/.test(rel);
+  return !rel.includes('/node_modules/') && /\.(db|sqlite3?|pfx|p12|key|pem)$/.test(rel);
 });
 if (bad.length) die(`Pakette olmaması gereken dosya: ${bad[0]}`);
 
