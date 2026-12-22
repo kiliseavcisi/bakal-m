@@ -160,6 +160,32 @@ Uzun geri test (100 coin, 15m, 2020-2026, maliyet %0.12, sonraki açılıştan g
 2020-23 −0.021R, 2024-26 −0.026R; kutusuz aynı tetik −0.012R; kutu içinde rastgele an −0.009R. Kurgu rastgeleden iyi
 DEĞİL → varsayılan kapalı (katalog 61). Açılırsa yalnız kâğıt işlem olarak izlenir.
 
+Draco modu (MUSTAFA_DRACO=1 ile açılır, varsayılan KAPALI; sadece kâğıt işlem, cüzdana emir gitmez), kutu akışına paralel.
+Amaç: az stop, yüksek isabet. Kaynak: paylaşılan kripto botunun kuralları (25 işlem sınırı, coin ve yön başına 2, yön dengesi,
+yakın hedef, geniş stop) + 2020-23 verisinde seçilen stop/hedef ve trend şartı.
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| D1 | Tetik: ana modelin kutu kurulumu kutunun içinde ChoCh/BOS kapanışı verdi (H1-H5; coin kilidinden sonra, bias/denge/doji/eşit/ML ve ana modelin açık işlem sınırından ÖNCE) | kurulum + onay TF mumları | tetik mumu | Tetik yok → yok |
+| D2 | Kutu hacmi ≥ 1.5 ve kırılım mumu hacmi ≥ 1.5 (önceki 96 mum) | kurulum, mumlar | evet/hayır | Hacim bilinmiyor / düşük → yok |
+| D3 | Güçlü trend, üçü birden işlem yönünde: coin 4h kapanışı EMA200'ün ötesinde, BTC 4h aynı, piyasa genişliği ≥ 0.6 (coinlerin en az %60'ı 1h EMA200'ün o tarafında) | 4h mumlar (600), saatlik genişlik | evet/hayır | Veri yok / < 200 mum / bayat (mum 2 periyottan, genişlik 1 saatten eski) → yok |
+| D4 | Yer var mı: açık Draco < 25, aynı coin + yön < 2, \|long − short\| ≤ 7 | açık Draco işlemleri | evet/hayır | Yer yok → sinyal atlanır (sıraya alınmaz), günlük özette sayılır |
+| D5 | Giriş: o anki 1m kapanış fiyatından piyasa girişi; tetik mumu kapanışından en geç 15 dk sonra | 1m mumlar | giriş fiyatı | 1m verisi yok / 3 dk'dan eski / geç kalındı → yok |
+| D6 | Stop = max(%12, 1.05 × kırılımın doğal stop mesafesi), hedef = 0.35R (stop %12 ise fiyatta %4.2), tamamı kapanır, stop taşınmaz | giriş, uç iğne | pozisyon | Mesafe > %15 → yok |
+| D7 | Takip: 1m (yoksa 15m) mum; aynı mumda stop ve hedef → stop sayılır; 14 günde kapanmazsa piyasadan kapatılır | mumlar | sonuç R (komisyon dahil) | Kapalı kalınan süre mumlarla kapatılamıyorsa (> 10 gün) işlem doğrulanamaz: sayılmadan silinir, mesaj gider |
+| D8 | Kayıt ayrı dosyaya (canli_draco_mustafa.csv), istatistik ayrı; ana modelin işlem sınırı, istatistiği, ders ve ML verisine karışmaz | sonuç | satır + mesaj | — |
+
+Uzun test (200 coin, 15m, 2020-2026, maliyet %0.1, D1-D7'nin aynısı; ayar 2020-23'te seçildi, 2024-26'da sınandı):
+
+| Dönem | İşlem | İsabet | Stop | İşlem başı | Aynı trendde rastgele giriş |
+|---|---|---|---|---|---|
+| 2020-23 | 1563 | %74.7 | %23.0 | +0.014R | +0.029R |
+| 2024-26 | 1615 | %73.1 | %24.3 | −0.006R | +0.058R |
+
+Trend şartı olmadan: isabet %71.5 / %72.5, −0.028R / −0.016R. İsabet yüksek ama hedef stopun 0.35'i: başabaş için yaklaşık %74.7
+isabet gerekir, yani mod kâr etmiyor, başabaş (en büyük düşüş 78R). Kutu sinyali aynı trendde rastgele girişten iyi DEĞİL.
+Bu yüzden varsayılan kapalı (katalog 61) ve sadece kâğıt.
+
 BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
 
 ## 3. Hata kataloğu
@@ -266,6 +292,18 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 98 | Veri | Az mum, düz fiyat, dolmamış/bozuk mum çizimi çökertir | Alt sınırlar; çizilemiyorsa None | test_grafik::test_az_ve_duz_mum | ✅ |
 | 99 | Yeniden başlatma | En az stop ayarı değişince borsadaki eski emrin stopu bottan ayrışır | Oran kurulumla saklanır; eski kayıtta kayıtlı stop korunur | test_stop_mesafesi::test_verilmis_emrin_stopu_degismez | ✅ |
 | 100 | Ayar | MUSTAFA_MIN_RISK bozuk / "2" (yüzde sanılmış) yazılır | 0–0.05 dışı → uyarı + 0.02 | test_stop_mesafesi::test_ayar | ✅ |
+| 101 | Test↔canlı | Kanıtlanmamış Draco modu kendiliğinden açılır | Yalnız MUSTAFA_DRACO tam "1" ise açık | test_draco::test_ayar_varsayilan_kapali | ✅ |
+| 102 | Sırlar / para | Draco işlemi gerçek borsaya emir gönderir | Kayıt doğrudan kâğıt pozisyon açar; cüzdan "draco" kaydını ayrıca reddeder | test_draco::test_cuzdan_draco_emri_vermez, ::test_step_ucta_uca | ✅ |
+| 103 | Veri | Coin/BTC 4h, genişlik ya da 1m verisi yok, eksik ya da bayat: trend doğrulanamaz | İşlem açılmaz | test_draco::test_veri_yoksa_islem_yok, ::test_ema_yonu | ✅ |
+| 104 | Saat | Bot geç açılır, eski tetikten girilir | Tetik kapanışından 15 dk sonra giriş yok | test_draco::test_gec_tetik | ✅ |
+| 105 | Eşzamanlılık | Aynı tetik her dakika yeniden işlem açar / aynı coin çok kez açılır | "seen" anahtarı coin+tetik+yön; coin+yön en fazla 2 | test_draco::test_ayni_tetik_bir_kez, ::test_portfoy_siniri | ✅ |
+| 106 | Limit | Tek yöne yığılma, sınırsız işlem | 25 / 2 / yön farkı 7 | test_draco::test_portfoy_siniri | ✅ |
+| 107 | Eşzamanlılık | Draco açıkları ana modelin işlem sınırını doldurur (ya da tersi) | İki sayım ayrı | test_draco::test_sinirlar_ayri | ✅ |
+| 108 | Test↔canlı | Yüksek isabetli Draco sonuçları gerçek cüzdan şartını (100 işlem, +0.10R) ya da ML/ders verisini bozar | Ayrı dosya, ayrı istatistik; ders kaydı yok | test_draco::test_kayit_ayri_dosya | ✅ |
+| 109 | Sayısal | Sıfır/ters risk, aşırı uzak doğal stop | Stop en az %12, > %15 ise işlem yok | test_draco::test_stop_mesafesi | ✅ |
+| 110 | Yeniden başlatma | Ayar kapatılır ya da sürüm değişir: açık işlem sahipsiz kalır ya da hedefi kayar | Takip kayda bakar (ayara değil); hedef kayıtta saklı | test_draco::test_ayar_kapaninca_takip_surer | ✅ |
+| 111 | Veri | Bot 10 günden uzun kapalı kaldı: aradaki stop görülmez, işlem kârlı sanılır | Boşluk varsa işlem sayılmadan silinir + mesaj | test_draco::test_veri_boslugu | ✅ |
+| 112 | Kullanıcı | Yüksek isabet "kâr ediyor" sanılır | Mesajlarda isabetle birlikte toplam R ve başabaş uyarısı | test_draco::test_mesajlar | ✅ |
 | 80 | Test↔canlı | Kural 2020-2026 testinde zararda (kutu hacmi ≥1.5: 5095 işlem −0.10R; filtrelerle 441 işlem −0.16R) | Kâğıt üstünde izlenir, CUZDAN_MOD kapalı/demo kalır | uzun test (scratch), otomatik test yok | ⚠️ kural zararda |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
@@ -276,4 +314,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (188 test).
+`python -m pytest -q tests` (213 test).

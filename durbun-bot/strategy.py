@@ -1106,6 +1106,39 @@ def manage_hedefler(s: Setup, candles: Sequence[Candle], p: Params) -> list:
     return new
 
 
+# ---------------------------------------------------------------- Draco modu (ALGORITMA.md D1-D8)
+def ema_yonu(m: Sequence[Candle], simdi: int, step: int, n: int = 200):
+    """Son KAPANMIŞ mumun kapanışı EMA(n)'nin üstünde +1, altında -1. < n mum / bayat veri (son mum 2 periyottan
+    eski) / eşitlik → None (fail-closed)."""
+    c = [x for x in m if x.time + step <= simdi]
+    if len(c) < n or simdi - (c[-1].time + step) > 2 * step:
+        return None
+    e, a = c[0].close, 2 / (n + 1)
+    for x in c[1:]:
+        e += a * (x.close - e)
+    return 1 if c[-1].close > e else -1 if c[-1].close < e else None
+
+
+def draco_yer(acik, symbol: str, up: bool, en_cok: int = 25, ayni: int = 2, fark: int = 7) -> str:
+    """D4: yeni işleme yer var mı. acik = [(coin, up)]. Yer varsa "", yoksa neden."""
+    if len(acik) >= en_cok:
+        return f"açık işlem sınırı ({en_cok})"
+    if sum(a == (symbol, up) for a in acik) >= ayni:
+        return f"aynı coin ve yönde {ayni} açık işlem"
+    net = sum(1 if u else -1 for _, u in acik) + (1 if up else -1)
+    if abs(net) > fark:
+        return f"yön dengesi (long-short farkı {net:+d}, sınır {fark})"
+    return ""
+
+
+def draco_stop(giris: float, H: float, uc: float, en_az: float, en_cok: float):
+    """D6: stop mesafesi (oran) = max(en_az, 1.05 x kırılımın doğal stop mesafesi |H-uc|/H). > en_cok / bozuk → None."""
+    if not (giris > 0 and H > 0 and uc > 0):
+        return None
+    r = max(en_az, 1.05 * abs(H - uc) / H)
+    return r if r <= en_cok else None
+
+
 def _close_r(s: Setup, result: str, price: float, t: int, total_r: float, p: Params) -> None:
     risk = abs(s.entry - s.stop)
     s.stage, s.exit_price, s.exit_time = result, price, t

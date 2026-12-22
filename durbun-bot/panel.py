@@ -98,9 +98,10 @@ def json_oku(yol: Path, bos):
         return bos
 
 
-def islemler(model: str) -> list[dict]:
+def islemler(model: str, tur: str = "islemler") -> list[dict]:
+    """tur="draco": Draco modunun ayrı kâğıt kaydı (ana istatistiğe ve cüzdan şartına girmez)."""
     try:
-        with open(BASE / f"canli_islemler{ek(model)}.csv", encoding="utf-8") as f:
+        with open(BASE / f"canli_{tur}{ek(model)}.csv", encoding="utf-8") as f:
             return list(csv.DictReader(f))
     except (FileNotFoundError, OSError):
         return []
@@ -327,6 +328,7 @@ def arayuz() -> None:
         ("MUSTAFA_CIKIS", "Çıkış: kademe (1x ve 2x formasyon boyu ve 5R hedefte 1/3 kâr al, arada kayan stop) / iz (sadece kayan stop) / mustafa (TP 1/2/3R)", "", ["kademe", "iz", "mustafa"]),
         ("MUSTAFA_FIB", "Fibonacci girişi: kırılımdan sonra limit onay hareketinin bu geri çekilmesinde (0.5 / 0.618 / 0 = kırılan seviye); seviye kutunun içinde olmalı", "", ["0.5", "0.618", "0"]),
         ("MUSTAFA_BIAS", "Bias (yol): yapi15 = 15m piyasa yapısı, son kırılım yönü (Mustafa'nın yönü) / bosyapi = günlük boşaltılmış bölge, yoksa 4h yapı / bos = sadece boşaltılmış bölge / yapi = 4h yapı / ema = eski 4h EMA50", "", ["yapi15", "bosyapi", "bos", "yapi", "ema"]),
+        ("MUSTAFA_DRACO", "Draco modu (az stop, yüksek isabet; SADECE kâğıt, borsaya emir gitmez): güçlü trendde kutu içi kırılım, stop en az %12, hedef 0.35R, en fazla 25 açık işlem, coin ve yön başına 2, long-short farkı en fazla 7: 0 = kapalı (varsayılan; 200 coin 2020-2026 testte isabet %73-75, işlem başı ~0R = başabaş) / 1 = açık", "", ["1", "0"]),
         ("MUSTAFA_ROVER", "Rover girişi (piyasa genişliği rejimi + 30m-4h kutu içinde 15m momentum, stop 6 ATR, 0.5/1/1.5/2R çeyrek, stop girişe çekilmez; SADECE kâğıt, borsaya emir gitmez): 0 = kapalı (varsayılan; 100 coin 2020-2026 testte −0.024R, rastgeleden kötü) / 1 = açık", "", ["1", "0"]),
         ("MUSTAFA_GUCLU", "Güçlü 4h mumu girişi (gövde 2x, hacim 3x, 20 mum kırılımı; coin + BTC 4h trendi aynı yönde; mumun ortasına limit, stop mumun ucu): 0 = kapalı (varsayılan; 200 coin 2020-2026 geri testte −0.02R, sadece 2026 artı) / 1 = açık", "", ["1", "0"]),
         ("MUSTAFA_SUPURME", "Likidite süpürme girişi (15m/1h eşit dip-tepe süpürülüp geri alınınca seviyeye limit, stop süpürme ucunun ötesi): 0 = kapalı (geri test -0.25R, 3768 sinyal) / 1 = açık", "", ["0", "1"]),
@@ -349,7 +351,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.5", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun,nal,doji", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_KUTU_HACIM": "1.5", "MUSTAFA_KIRILIM": "ikisi", "MUSTAFA_DONUS_DOJI": "isaret", "GRAFIK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_SUPURME": "0", "MUSTAFA_GUCLU": "0", "MUSTAFA_ROVER": "0", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.02", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.5", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun,nal,doji", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_KUTU_HACIM": "1.5", "MUSTAFA_KIRILIM": "ikisi", "MUSTAFA_DONUS_DOJI": "isaret", "GRAFIK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_SUPURME": "0", "MUSTAFA_GUCLU": "0", "MUSTAFA_ROVER": "0", "MUSTAFA_DRACO": "0", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.02", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     alan_w: dict[str, ttk.Widget] = {}
     alan_sira: dict[str, int] = {}
@@ -931,16 +933,17 @@ def arayuz() -> None:
         kart_deger["kar"].configure(text=f"%{100 * kar / n:.0f}" if n else "-")
         kart_deger["ort"].configure(text=f"{tot / n:+.2f}R" if n else "-",
                                     foreground=R["yesil"] if n and tot > 0 else R["kirmizi"] if n and tot < 0 else R["yazi"])
-        imza = (model, n)
+        draco = islemler(model, "draco")
+        imza = (model, n, len(draco))
         if son_kayit["imza"] != imza:
             son_kayit["imza"] = imza
             kapali_tv.delete(*kapali_tv.get_children())
-            for j, r in enumerate(reversed(rows[-300:])):
+            for j, r in enumerate(rows[-300:][::-1] + draco[-300:][::-1]):
                 rr = float(r.get("r") or 0)
                 kapali_tv.insert("", "end", tags=("kazanc" if rr > 0 else "kayip" if rr < 0 else "",
                                                   "cift" if j % 2 else ""), values=(
                     r.get("sembol"), "LONG" if r.get("yon") == "UP" else "SHORT", r.get("sonuc"), f"{rr:+.2f}",
-                    fiyat(r.get("giris")), fiyat(r.get("stop")), r.get("periyot") or r.get("kurulum") or "",
+                    fiyat(r.get("giris")), fiyat(r.get("stop")), ("Draco " if r.get("formasyon") == "draco" else "") + (r.get("periyot") or r.get("kurulum") or ""),
                     r.get("giris_zamani"), r.get("cikis_zamani")))
             cuzdan_yaz(rows)
             ml_yaz(rows)
@@ -966,7 +969,7 @@ def arayuz() -> None:
                 ek_d = f" · fib {ex['fib']:g}"
             satirlar.append((0 if asama == "pozisyonda" else 1, (
                 rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", ASAMA.get(asama, asama) + ek_d,
-                fiyat(s.get("entry") or s.get("H")), fiyat(s.get("stop")), rec.get("tfler") or rec.get("htf") or "",
+                fiyat(s.get("entry") or s.get("H")), fiyat(s.get("stop")), ("Draco " if rec.get("tur") == "draco" else "") + (rec.get("tfler") or rec.get("htf") or ""),
                 f"{rec['ml']:.2f}" if isinstance(rec.get("ml"), (int, float)) else "",
                 zaman(s.get("entry_time") or (s.get("extra") or {}).get("tetik")))))
         acik_tv.delete(*acik_tv.get_children())

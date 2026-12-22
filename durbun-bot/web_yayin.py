@@ -42,7 +42,7 @@ def anlik(st: dict, surum: str = "", hedefler=(1, 2, 3)) -> dict:
     acik = []
     for rec in (st.get("setups") or {}).values():
         s = rec.get("setup") or {}
-        if rec.get("golge") or s.get("stage") not in ASAMA:
+        if rec.get("golge") or rec.get("tur") == "draco" or s.get("stage") not in ASAMA:
             continue
         up = s.get("direction") == "UP"
         giris = _f(s.get("entry")) or _f(s.get("H"))

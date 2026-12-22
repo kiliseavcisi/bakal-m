@@ -243,6 +243,12 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
 ## Mustafa modeli (`MODEL=mustafa`, BASLAT_MUSTAFA.bat): çakışma + kırılım
 
+**Draco modu (2026-12-22d, `MUSTAFA_DRACO=1`, varsayılan kapalı, sadece kâğıt):** az stop / yüksek isabet için ayrı bir
+kâğıt işlem kolu. Kutu içi kırılım + güçlü trend (coin ve BTC 4h EMA200, coinlerin en az %60'ı aynı yönde), stop en az %12,
+hedef 0.35R, en fazla 25 açık işlem, coin ve yön başına 2, long-short farkı en fazla 7. Uzun test (200 coin): 2020-23 isabet
+%74.7, +0.014R; 2024-26 isabet %73.1, −0.006R. Başabaş için ~%75 isabet gerekir, yani kâr kanıtı yok; aynı trendde rastgele
+giriş daha iyi sonuç verdi. Sonuçlar `canli_draco_mustafa.csv` dosyasında, ana modelden ayrı. Ayrıntı: `ALGORITMA.md` D1-D8.
+
 > **2026-12-22 güncel kural:** çakışma kaldırıldı. Kurulum = tek hacimli dürbün/at nalı kutusu (`MUSTAFA_KUTU_HACIM=1.5`),
 > kırılım ve fib 0.5 girişi kutunun içinde. 2020-2026 testinde zararda (−0.10R/işlem): sadece kâğıt üstünde. Güncel akış
 > `ALGORITMA.md` H1–H7; aşağıdaki çakışma anlatımı eski kuralın kaydıdır.

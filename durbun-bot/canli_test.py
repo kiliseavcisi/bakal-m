@@ -39,7 +39,7 @@ from pattern import bosaltilmis_bolge, detect, detect_nal, doji_formasyonlari, e
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, supurme_entry, guclu_entry, guclu_mum, ema_trend, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, kalan_kapat, kar_seviyeleri, market_entry, advance_test_entry,
-                      new_setup, risk_pct, rover_genislik, rover_rejim, rover_tetik, rover_kutu, atr14, kutu_hacmi)
+                      new_setup, risk_pct, rover_genislik, rover_rejim, rover_tetik, rover_kutu, atr14, kutu_hacmi, ema_yonu, draco_yer, draco_stop)
 from structure import structure_events
 
 log = logging.getLogger("canli")
@@ -53,7 +53,14 @@ ROVER_HEDEF = (0.5, 1.0, 1.5, 2.0)       # çeyrek kapama, stop girişe çekilme
 ROVER_TEST_MUM = 2                       # limit 2 adet 15m mumu (30 dk) bekler
 ROVER_GEC_MS = 30 * 60_000               # kapanışı 30 dk'dan eski tetik alınmaz
 ROVER_MIN_COIN = 50                      # genişlik için en az geçerli coin
-SURUM = "2026-12-22 · Mehmet modeli (stop en az %2, kurulum grafiği: formasyonlar, kırılım, giriş, stop izi, doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+# Draco modu (ALGORITMA.md D1-D8, katalog 101-112): varsayılan kapalı, sadece kâğıt işlem
+DRACO_ACIK, DRACO_AYNI, DRACO_FARK = 25, 2, 7   # toplam / coin+yön başına / |long - short|
+DRACO_STOP, DRACO_STOP_MAX = 0.12, 0.15         # stop en az %12; doğal stop %15'i aşarsa işlem yok
+DRACO_HEDEF = 0.35                              # R; tek hedef, tamamı kapanır
+DRACO_HACIM = 1.5                               # kutu ve kırılım mumu hacmi
+DRACO_GEC_MS = 15 * 60_000                      # tetik kapanışından en geç 15 dk sonra girilir
+DRACO_GUN = 14                                  # en uzun tutma
+SURUM = "2026-12-22d · Mehmet modeli (Draco modu eklendi: varsayılan KAPALI, sadece kâğıt, stop en az %2, kurulum grafiği: formasyonlar, kırılım, giriş, stop izi, doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -495,6 +502,10 @@ class Cfg:
             # Uzun test (100 coin, 2020-2026): −0.024R/işlem, kutu içinde rastgele an −0.009R → avantaj yok.
             # Varsayılan KAPALI; açılırsa sadece kâğıt işlem (cüzdana emir gitmez). Açmak için MUSTAFA_ROVER=1.
             self.mus_rover = os.getenv("MUSTAFA_ROVER", "0").strip() == "1"
+            # Draco modu (2026-12-22d, ALGORITMA.md D1-D8): az stop / yüksek isabet. Kutu içi kırılım + güçlü trend,
+            # stop en az %12, hedef 0.35R, en fazla 25 açık, coin+yön 2, yön farkı 7. 200 coin 2020-26: isabet
+            # %74.7 / %73.1, işlem başı +0.014R / -0.006R = başabaş. Varsayılan KAPALI, sadece kâğıt.
+            self.mus_draco = os.getenv("MUSTAFA_DRACO", "0").strip() == "1"
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
             # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
             # 2026-12-11: kullanıcı isteğiyle 1w tek kutu da eklendi (onay 4h'te aranır).
@@ -594,10 +605,27 @@ def from_dict(d: dict) -> Setup:
     return Setup(**{k: v for k, v in d.items() if k in Setup.__dataclass_fields__})
 
 
-def read_trades() -> list[dict]:
-    if not TRADES_FILE.exists():
+def draco_dosya() -> Path:
+    """D8: Draco sonuçları ayrı dosyada (ana istatistik, cüzdan şartı ve ML verisi bozulmasın)."""
+    return TRADES_FILE.with_name("draco_" + TRADES_FILE.name if "islemler" not in TRADES_FILE.name
+                                 else TRADES_FILE.name.replace("islemler", "draco"))
+
+
+def draco_ozet() -> str:
+    rows = read_trades(draco_dosya())
+    if not rows:
+        return "Draco: henüz kapanan işlem yok"
+    rs, n = [float(r["r"]) for r in rows], len(rows)
+    st = sum(r["sonuc"] == STOP for r in rows)
+    return (f"Draco (kâğıt): {n} işlem · isabet %{100 * sum(r > 0 for r in rs) / n:.0f} · stop %{100 * st / n:.0f} · "
+            f"toplam {sum(rs):+.2f}R (başabaş için ~%75 isabet gerekir)")
+
+
+def read_trades(dosya: Path | None = None) -> list[dict]:
+    dosya = dosya or TRADES_FILE
+    if not dosya.exists():
         return []
-    with open(TRADES_FILE, encoding="utf-8") as f:
+    with open(dosya, encoding="utf-8") as f:
         return list(csvmod.DictReader(f))
 
 
@@ -648,6 +676,8 @@ def sayi(txt, varsayilan: float, alt: float, ust: float) -> float:
 
 
 def label(rec: dict) -> str:
+    if rec.get("tur") == "draco":
+        return f"Draco ({rec.get('tfler', '')} kutu, kâğıt)"
     if rec.get("tur") == "rover":
         return f"rover ({rec.get('tfler', '')} kutu + 15m momentum)"
     if rec.get("tur") == "guclu":
@@ -850,6 +880,19 @@ def msg_kutu_giris(rec: dict, s: Setup, cfg: Cfg) -> str:
             f"({cfg.when(s.entry_time)})\n"
             + ("trend yönünde, BTC aynı yönde, geri çekilme sonrası\n" if rec.get("htf") in cfg.kutu_kalite_tf else "")
             + f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
+
+
+def msg_draco(rec: dict, s: Setup) -> str:
+    set_tick(rec["symbol"])
+    risk = abs(s.entry - s.stop)
+    return (f"🐉 <b>#{rec['symbol']}.P {'LONG 🟢' if s.up else 'SHORT 🔴'} Draco girişi (kâğıt).</b>\n"
+            f"Giriş {px(s.entry)}$ (piyasa; {rec.get('tfler', '')} {AD.get(rec.get('kutu'), 'formasyon')} kutusunun içinde "
+            f"{rec.get('ltf_tetik', '15m')} {rec.get('kirilim') or 'kırılım'})\n"
+            f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.1f} · Hedef 🟢 {px(s.target)}$ ({rec['hedef_r']:g}R, tamamı kapanır)\n"
+            f"Trend: coin ve BTC 4h EMA200 {'üstünde' if s.up else 'altında'}, coinlerin %{100 * rec.get('genislik', 0):.0f} kadarı "
+            f"1h EMA200 {'üstünde' if s.up else 'altında'}\n"
+            f"Geniş stop: 1 stop yaklaşık 3 kazancı siler. Borsaya emir gitmez.\n"
+            f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
 def _rover_tps(s: Setup, giris: float) -> str:
@@ -1112,7 +1155,9 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
     icon = {"HEDEF": "✅ HEDEF", "STOP": "❌ STOP", "SURE": "⌛ SÜRE DOLDU",
             "KAYDIRMA": "✅ KAYDIRMALI STOP" if s.r > 0 else "➖ GİRİŞTE KAPANDI"}.get(
         s.stage, f"✅ KAPANDI ({s.stage} görüldü)")
-    if rec.get("tur") == "rover" and s.stage.startswith("TP"):
+    if rec.get("tur") == "draco" and s.stage.startswith("TP"):
+        icon = f"✅ HEDEF ({rec['hedef_r']:g}R)"
+    elif rec.get("tur") == "rover" and s.stage.startswith("TP"):
         k = int(s.stage[2:] or 0)
         icon = (f"✅ {s.stage} — tamamı kapandı" if k >= len(ROVER_HEDEF)
                 else f"✅ {s.stage} görüldü, kalanı stop oldu")
@@ -1129,7 +1174,7 @@ def msg_result(rec: dict, s: Setup, cfg: Cfg) -> str:
                 else f"✅ {s.stage} görüldü, kalanı girişte kapandı")
     return (f"{icon} — <b>{rec['symbol']}</b> {label(rec)} {'LONG' if s.up else 'SHORT'} · {s.r:+.2f}R\n"
             f"Giriş <code>{fmt(s.entry)}</code> → çıkış <code>{fmt(s.exit_price)}</code> ({cfg.when(s.exit_time)})\n"
-            f"📊 {stats_line()}")
+            f"📊 {draco_ozet() if rec.get('tur') == 'draco' else stats_line()}")
 
 
 # ---------------------------------------------------------------- motor
@@ -1196,7 +1241,7 @@ class Live:
         if not syms:
             self.st["last_scan"] = now_ms() - self.cfg.scan_ms + 60_000  # 1 dk sonra tekrar dene
             return
-        if self.cfg.model == "mustafa" and self.cfg.mus_rover:
+        if self.cfg.model == "mustafa" and (self.cfg.mus_rover or self.cfg.mus_draco):
             self._genislik = self._genislik_hesapla(syms)
         t0 = time.time()
         jobs = [(s, h) for h in self.cfg.htfs for s in syms]
@@ -1349,8 +1394,8 @@ class Live:
             symbol, [f for f in forms if f[5] != "doji"]), 0, 0
 
     def _genislik_hesapla(self, syms) -> float | None:
-        """Piyasa genişliği (R1): 1h kapanışı EMA200 altındaki coin oranı, saatte bir hesaplanır.
-        Hata / az coin → None (rover kurulumu açılmaz)."""
+        """Piyasa genişliği (R1, D3): 1h kapanışı EMA200 altındaki coin oranı, saatte bir hesaplanır.
+        Hata / az coin → None (rover ve Draco kurulumu açılmaz)."""
         kova = now_ms() // 3_600_000
         eski = getattr(self, "_gen_ob", None)
         if eski and eski[0] == kova:
@@ -1366,11 +1411,73 @@ class Live:
             kap = dict(ex.map(al, list(syms)))
         g = rover_genislik(kap, min_coin=ROVER_MIN_COIN)
         if g is None:
-            log.warning("Rover: genişlik hesaplanamadı (geçerli coin < %d), rover kurulumu yok", ROVER_MIN_COIN)
+            log.warning("Piyasa genişliği hesaplanamadı (geçerli coin < %d), rover/Draco kurulumu yok", ROVER_MIN_COIN)
         else:
-            log.info("Rover: piyasa genişliği %.2f → %s", g, rover_rejim(g) or "işlem yok")
+            log.info("Piyasa genişliği %.2f (EMA200 altı) → %s", g, rover_rejim(g) or "işlem yok")
         self._gen_ob = (kova, g) if g is not None else None   # başarısızsa sonraki turda tekrar dene
         return g
+
+    def _ema_yonu(self, symbol: str):
+        """D3: 4h kapanış EMA200'ün hangi tarafında (+1/-1). Veri yok / az / bayat → None."""
+        try:
+            return ema_yonu(data.fetch_artimli(symbol, "4h", 600), now_ms(), data.INTERVAL_MS["4h"])
+        except Exception as e:  # noqa: BLE001
+            log.debug("%s 4h (Draco trendi) alınamadı: %s", symbol, e)
+            return None
+
+    def _draco_dene(self, key: str, rec: dict, s: Setup, m: list, tt: int | None, ltf_ms: int) -> bool:
+        """D1-D6: kutu kurulumunun kırılımından bağımsız bir kâğıt işlem açar. Şüphede işlem yok; ana kurulumu etkilemez."""
+        if not getattr(self.cfg, "mus_draco", False) or rec.get("tur") or not tt or not s.extra.get("uc"):
+            return False
+        sym, up, simdi = rec["symbol"], s.up, now_ms()
+        dkey = f"drc:{sym}:{tt}:{s.direction}"
+        if dkey in self.st["seen"] or simdi - (tt + ltf_ms) > DRACO_GEC_MS or simdi < tt + ltf_ms:
+            return False
+        # D2: kutu ve kırılım hacmi
+        j = next((i for i, c in enumerate(m) if c.time == tt), None)
+        ort = (sum(c.volume for c in m[j - 96:j]) / 96) if j is not None and j >= 96 else 0
+        if (rec.get("kutu_hacim") or 0) < DRACO_HACIM or ort <= 0 or m[j].volume / ort < DRACO_HACIM:
+            return False
+        # D3: güçlü trend (piyasa, BTC, coin); ucuzdan pahalıya
+        kova, gen = getattr(self, "_gen_ob", None) or (0, None)
+        if gen is None or simdi // 3_600_000 - kova > 1 or rover_rejim(gen) != s.direction:
+            return False
+        d = 1 if up else -1
+        if self._ema_yonu("BTCUSDT") != d or self._ema_yonu(sym) != d:
+            return False
+        # D4: portföy sınırı (sadece Draco işlemleri sayılır)
+        acik = [(r["symbol"], r["setup"]["direction"] == "UP") for r in self.st["setups"].values()
+                if r.get("tur") == "draco" and r["setup"].get("stage") == POZISYONDA]
+        neden = draco_yer(acik, sym, up, DRACO_ACIK, DRACO_AYNI, DRACO_FARK)
+        if neden:
+            log.info("%s: Draco atladı: %s", dkey, neden)
+            self.st["seen"][dkey] = tt
+            self.st["draco_atlanan"] = self.st.get("draco_atlanan", 0) + 1
+            return False
+        # D5-D6: giriş, stop, hedef
+        m1 = self._fetch_ltf(sym, "1m")
+        if not m1 or simdi - (m1[-1].time + 60_000) > 180_000:
+            return False   # taze fiyat yok: giriş fiyatı bilinmiyor, işlem yok
+        giris = m1[-1].close
+        oran = draco_stop(giris, s.H, s.extra["uc"], DRACO_STOP, DRACO_STOP_MAX)
+        self.st["seen"][dkey] = tt
+        if oran is None:
+            log.info("%s: Draco atladı: stop mesafesi uygun değil", dkey)
+            return False
+        n = Setup(direction=s.direction, htf_step=900_000, start=tt + ltf_ms, invalid=giris * (1 - d * oran),
+                  height=s.height, line=giris, stage=POZISYONDA, H=giris, stop=giris * (1 - d * oran), entry=giris,
+                  entry_time=simdi, target=giris * (1 + d * DRACO_HEDEF * oran))
+        n.extra["tetik"] = tt
+        yeni = {"symbol": sym, "htf": rec["htf"], "ltf": "15m", "formasyon": "draco", "tfler": rec.get("tfler", rec["htf"]),
+                "tur": "draco", "kutu": rec.get("formasyon"), "ltf_tetik": rec["ltf"], "kirilim": s.extra.get("kirilim"),
+                "hedef_r": DRACO_HEDEF, "ta": tt, "durbun": rec.get("durbun", tt),
+                "genislik": round(1 - gen if up else gen, 2), "notified": ["emir"],
+                # 1m takipte girişten sonraki mumlar; 15m takipte girişin içinde olduğu mum da izlenir
+                "last": m1[-1].time if self.cfg.yonetim_1m else simdi - simdi % 900_000 - 1, "setup": to_dict(n)}
+        self.st["setups"][dkey] = yeni
+        log.info("DRACO %s %s giriş %s stop %s hedef %s", sym, s.direction, fmt(giris), fmt(n.stop), fmt(n.target))
+        self.tg.send(msg_draco(yeni, n))
+        return True
 
     def _scan_rover(self, symbol: str, forms: list) -> int:
         """Rover kurulumları (R2-R5). Genişlik yok / rejim arada / veri yok → kurulum yok (fail-closed)."""
@@ -1851,6 +1958,15 @@ class Live:
         p = cfg.params(rec["ltf"], rec.get("htf", ""))
         if rec.get("tur") == "rover":   # R7: kendi çıkışı (0.5/1/1.5/2R çeyrek, BE yok)
             p.exit, p.hedefler, p.hedef_be = "mustafa", ROVER_HEDEF, False
+        if rec.get("tur") == "draco":   # D7: kendi çıkışı; ayar kapansa da açık işlem kayıttaki hedefle sürer
+            p.exit, p.hedefler, p.hedef_be = "mustafa", (rec["hedef_r"],), False
+            p.max_hold_bars = DRACO_GUN * 86_400_000 // data.INTERVAL_MS[rec["ltf"]]
+            if m and m[0].time > rec["last"] + data.INTERVAL_MS[rec["ltf"]]:
+                log.warning("%s: Draco işleminde veri boşluğu, sonuç doğrulanamıyor, sayılmadan silindi", key)
+                self.tg.send(f"⚠️ {rec['symbol']} Draco işlemi sayılmadan silindi: bot uzun süre kapalı kalmış, "
+                             "aradaki fiyat görülemiyor.")
+                del self.st["setups"][key]
+                return
         if cfg.model == "mustafa":
             self._kural_sabitle(rec, p)
         s = from_dict(rec["setup"])
@@ -1897,6 +2013,11 @@ class Live:
                     log.info("%s: aynı coinde başka bir bölge zaten tetiklendi, atlandı", key)
                     del self.st["setups"][key]
                     return
+                if "tetik" not in rec["notified"]:   # coin kilidinden sonra, ana modelin filtrelerinden önce (D1)
+                    try:
+                        self._draco_dene(key, rec, s, m, tt, ltf_ms)
+                    except Exception:  # noqa: BLE001  (Draco hatası ana modelin emrini engellemesin)
+                        log.exception("%s: Draco denemesi başarısız", key)
                 if (s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]
                         and s.up and cfg.mus_btc_long and not guc and not getattr(self, "_btc_up", False)):
                     log.info("%s: BTC düşüşte (4h EMA200 altı), long emri verilmedi", key)
@@ -1906,7 +2027,8 @@ class Live:
                     return
                 if s.stage in (GERI_TEST_BEKLENIYOR, POZISYONDA, STOP) and "emir" not in rec["notified"]:
                     acik = [r for k2, r in self.st["setups"].items()
-                            if k2 != key and r["setup"].get("stage") == POZISYONDA and not r.get("golge")]
+                            if k2 != key and r["setup"].get("stage") == POZISYONDA and not r.get("golge")
+                            and r.get("tur") != "draco"]
                     if sum(r["symbol"] == rec["symbol"] for r in acik) >= cfg.coin_max or len(acik) >= cfg.max_acik:
                         log.info("%s: açık işlem sınırı / aynı coinde açık işlem, emir verilmedi", key)
                         self.st["atlanan"] = self.st.get("atlanan", 0) + 1
@@ -2115,7 +2237,8 @@ class Live:
                     del self.st["setups"][key]
                     return
                 acik = [r for k2, r in self.st["setups"].items()
-                        if k2 != key and r["setup"].get("stage") == POZISYONDA and not r.get("golge")]
+                        if k2 != key and r["setup"].get("stage") == POZISYONDA and not r.get("golge")
+                        and r.get("tur") != "draco"]
                 if sum(r["symbol"] == rec["symbol"] for r in acik) >= cfg.coin_max:
                     log.info("%s: %s'de en fazla %d açık işlem sınırı, atlandı", key, rec["symbol"], cfg.coin_max)
                     self.st["atlanan"] = self.st.get("atlanan", 0) + 1
@@ -2153,7 +2276,8 @@ class Live:
                 new = [c for c in m if c.time > rec["last"]]
             if p.exit in ("kademeli", "mustafa"):
                 for k in (manage_hedefler if p.exit == "mustafa" else manage_kademeli)(s, new, p):
-                    self.tg.send(msg_tp(rec, s, k, cfg))
+                    if rec.get("tur") != "draco":   # tek hedef: sonuç mesajı yeter
+                        self.tg.send(msg_tp(rec, s, k, cfg))
             elif p.exit == "kaydir":
                 manage_trail(s, new, p)
             elif p.exit == "yarim":
@@ -2261,7 +2385,7 @@ class Live:
 
     def _ders_kaydet(self, rec: dict, s: Setup) -> None:
         """Gerçek (gölge olmayan) işlemin BTC yönü istatistiği; stop olduysa DERS_SAAT sonra incelenmek üzere sıraya."""
-        if rec.get("golge") or self.cfg.model != "mustafa" or os.getenv("DERS", "1") != "1":
+        if rec.get("golge") or rec.get("tur") == "draco" or self.cfg.model != "mustafa" or os.getenv("DERS", "1") != "1":
             return
         ist = self.st.setdefault("ders_ist", {"kat": {}, "gerekli1": [], "btc": {}})
         b = ist["btc"].setdefault("ters" if rec.get("btc_ters") else "ayni", [0, 0.0])
@@ -2305,6 +2429,8 @@ class Live:
 
     def _record(self, rec: dict, s: Setup) -> None:
         dosya = TRADES_FILE.with_name(TRADES_FILE.name.replace("islemler", "golge")) if rec.get("golge") else TRADES_FILE
+        if rec.get("tur") == "draco":
+            dosya = draco_dosya()
         new = not dosya.exists()
         with open(dosya, "a", newline="", encoding="utf-8") as f:
             w = csvmod.writer(f)
@@ -2366,6 +2492,8 @@ class Live:
         dun = datetime.fromisoformat(onceki).strftime("%d.%m")
         rows = [r for r in read_trades() if (r.get("cikis_zamani") or "").startswith(dun)]
         acik = [r for r in self.st["setups"].values() if r["setup"].get("stage") == POZISYONDA and not r.get("golge")]
+        draco = [r for r in acik if r.get("tur") == "draco"]
+        acik = [r for r in acik if r.get("tur") != "draco"]
         satir = "".join(f"  {r['sembol']} {r.get('periyot', '')} {'LONG' if r['yon'] == 'UP' else 'SHORT'}: "
                         f"{r['sonuc']} {float(r['r']):+.2f}R\n" for r in rows) or "  kapanan işlem yok\n"
         acik_txt = ", ".join(f"{r['symbol']} {'L' if r['setup']['direction'] == 'UP' else 'S'}" for r in acik) or "yok"
@@ -2375,13 +2503,16 @@ class Live:
                      f"Açık işlemler ({len(acik)}): {acik_txt}\n"
                      + (f"⚠️ Açık işlem sınırı yüzünden atlanan sinyal: {self.st.get('atlanan', 0)}\n" if self.st.get("atlanan") else "")
                      + (f"🤖 ML filtresinin elediği kurulum: {self.st.get('ml_elenen', 0)}\n" if self.st.get("ml_elenen") else "")
-                     + f"📊 {stats_line()}")
+                     + f"📊 {stats_line()}"
+                     + (f"\n🐉 {draco_ozet()} · açık {len(draco)} · yer olmadığı için atlanan "
+                        f"{self.st.get('draco_atlanan', 0)}" if draco or getattr(self.cfg, "mus_draco", False) else ""))
         if self.cfg.model == "mustafa":
             import ders
             o = ders.ozet(self.st.get("ders_ist", {}))
             if o:
                 self.tg.send_sahip(o)
         self.st["atlanan"] = 0
+        self.st["draco_atlanan"] = 0
         self.st["ml_elenen"] = 0
 
     def summary(self) -> str:
@@ -2469,6 +2600,8 @@ def main() -> None:
 
     if args.rapor:
         print(stats_line())
+        if read_trades(draco_dosya()):
+            print(draco_ozet())
         for f, ad in AD.items():
             rows = [r for r in read_trades() if (r.get("formasyon") or "durbun") == f]
             if rows:
@@ -2551,7 +2684,9 @@ def main() -> None:
                 + (f" · alıcı/satıcı dengesi (24s) işlem yönünde > {cfg.mus_denge:g}" if cfg.mus_denge is not None else "")
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic", "ic2") else " · stop bölgenin öbür ucu · ")
-                + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}")
+                + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}"
+                + (f"\n🐉 Draco modu açık (sadece kâğıt): güçlü trendde kutu içi kırılım, stop en az %{100 * DRACO_STOP:g}, "
+                   f"hedef {DRACO_HEDEF:g}R, en fazla {DRACO_ACIK} işlem. {draco_ozet()}" if cfg.mus_draco else ""))
     elif cfg.model == "mtf":
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MTF modeli</b> (altın botlarının mantığı)\n"
                 f"Yön: günlük trend + BTC aynı yönde · giriş: 15m dürbün · stop: son {cfg.mtf_stop_mum} adet "
