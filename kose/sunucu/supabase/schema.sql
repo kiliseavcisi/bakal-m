@@ -98,6 +98,19 @@ begin
 exception when unique_violation then return 'duplicate';
 end $$;
 
+-- Doğrulama kodunu denetle: satır kilitliyken say. Aynı anda gelen denemeler de 5 sınırına takılır.
+-- Dönüş: 'ok:wa' | 'ok:vb' | 'code' | 'tries' | 'expired'
+create or replace function otp_check(p_phone text, p_hash text) returns text language plpgsql as $$
+declare r otp%rowtype;
+begin
+  select * into r from otp where id = (select id from otp where phone = p_phone and created_at >= now() - interval '10 minutes' order by created_at desc, id desc limit 1) for update;
+  if not found or r.used then return 'expired'; end if;
+  if r.tries >= 5 then return 'tries'; end if;
+  if r.code_hash <> p_hash then update otp set tries = tries + 1 where id = r.id; return 'code'; end if;
+  update otp set used = true where id = r.id;
+  return 'ok:' || r.ch;
+end $$;
+
 -- Eski kayıtları temizle (kişisel veriyi gereğinden uzun tutmamak için)
 create or replace function cleanup() returns void language sql as $$
   delete from otp where created_at < now() - interval '2 days';
@@ -106,8 +119,9 @@ create or replace function cleanup() returns void language sql as $$
   delete from messages where at < now() - interval '180 days';
 $$;
 
--- Bu iki fonksiyonu yalnızca sunucu fonksiyonu (service role) çağırabilir, tarayıcı çağıramaz
+-- Bu fonksiyonları yalnızca sunucu fonksiyonu (service role) çağırabilir, tarayıcı çağıramaz
 revoke all on function place_order(text, text, text, text, numeric, text, jsonb, jsonb) from public, anon, authenticated;
+revoke all on function otp_check(text, text) from public, anon, authenticated;
 revoke all on function cleanup() from public, anon, authenticated;
 
 -- Her gece 03:17'de temizlik (pg_cron eklentisi yoksa bu adım atlanır; Database > Extensions'tan açılabilir)

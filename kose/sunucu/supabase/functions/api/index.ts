@@ -146,18 +146,13 @@ async function otpSend(req: Request, b: any) {
 async function otpVerify(req: Request, b: any) {
   const phone = digits(b?.phone), code = digits(b?.code);
   if (!phone || code.length !== 6) return fail(req, "code");
-  const { data } = await db.from("otp").select("*").eq("phone", phone).eq("used", false).gte("created_at", since(10 * 60_000)).order("created_at", { ascending: false }).limit(1);
-  const row = data?.[0];
-  if (!row) return fail(req, "expired");
-  if (row.tries >= 5) return fail(req, "tries", 429);
-  if (row.code_hash !== (await sha(SALT + phone + code))) {
-    await db.from("otp").update({ tries: row.tries + 1 }).eq("id", row.id);
-    return fail(req, "code");
-  }
-  await db.from("otp").update({ used: true }).eq("id", row.id);
+  const { data: res, error } = await db.rpc("otp_check", { p_phone: phone, p_hash: await sha(SALT + phone + code) });
+  if (error) { console.error("otp_check", error); return fail(req, "db", 500); }
+  if (!String(res).startsWith("ok:")) return fail(req, String(res), res === "tries" ? 429 : 400);
+  const ch = String(res).slice(3);
   const token = randToken(), exp = new Date(now() + 90 * 864e5).toISOString();
-  await db.from("verified").insert({ token, phone, ch: row.ch, expires_at: exp });
-  return json(req, { ok: true, token, ch: row.ch, exp });
+  await db.from("verified").insert({ token, phone, ch, expires_at: exp });
+  return json(req, { ok: true, token, ch, exp });
 }
 async function tokenPhone(token: string) {
   if (!token) return null;

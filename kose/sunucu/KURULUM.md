@@ -31,19 +31,18 @@ WhatsApp ve Viber'dan yalnızca biri de yeterlidir. Açık olmayan kanal sitede 
 1. supabase.com → **New project**. Bölge olarak Avrupa'yı seçin (Frankfurt).
 2. **Database → Extensions** → `pg_cron` eklentisini açın (eski kayıtların her gece silinmesi için; açmazsanız da kurulum çalışır).
 3. **SQL Editor** → `kose/sunucu/supabase/schema.sql` dosyasının içeriğini yapıştırıp çalıştırın. Tablolar, indeksler, güvenlik (RLS), siparişi stokla birlikte tek işlemde kaydeden `place_order` fonksiyonu ve gece temizliği kurulur. Tablolara tarayıcıdan doğrudan erişilemez; her şey fonksiyon üzerinden geçer. Dosya tekrar çalıştırılabilir: güncellemeden sonra aynı dosyayı yeniden çalıştırmanız yeterli, veriler silinmez.
-4. Bilgisayarınıza Supabase CLI kurun ve projeye bağlayın:
+4. Supabase CLI ile projeye bağlanın (Node.js yeterli, ayrıca kurulum gerekmez):
 
 ```bash
-npm i -g supabase
-supabase login
+npx supabase login
 cd kose/sunucu
-supabase link --project-ref PROJE-KODU
+npx supabase link --project-ref PROJE-KODU
 ```
 
 5. Fonksiyonu yükleyin (`api` klasöründeki `index.ts` ve `price.ts` birlikte yüklenir; giriş anahtarı istemeden çağrılabilsin diye `--no-verify-jwt`):
 
 ```bash
-supabase functions deploy api --no-verify-jwt
+npx supabase functions deploy api --no-verify-jwt
 ```
 
 Fonksiyon adresi: `https://PROJE-KODU.supabase.co/functions/v1/api`
@@ -53,7 +52,7 @@ Fonksiyon adresi: `https://PROJE-KODU.supabase.co/functions/v1/api`
 Bu değerler **yalnızca Supabase'de** durur. Site koduna, `config.js`'ye ya da Git'e asla yazılmaz.
 
 ```bash
-supabase secrets set \
+npx supabase secrets set \
   ADMIN_KEY="uzun-rastgele-bir-anahtar" \
   OTP_SALT="baska-uzun-rastgele-bir-deger" \
   ALLOWED_ORIGINS="https://tuanasks.com,https://www.tuanasks.com"
@@ -99,7 +98,7 @@ WhatsApp Manager → **Message templates** → her biri **4 dilde** (Arnavutça 
 Sonra anahtarları girin:
 
 ```bash
-supabase secrets set WA_TOKEN="..." WA_PHONE_ID="..."
+npx supabase secrets set WA_TOKEN="..." WA_PHONE_ID="..."
 ```
 
 ## 4. Viber (Infobip)
@@ -108,7 +107,7 @@ supabase secrets set WA_TOKEN="..." WA_PHONE_ID="..."
 2. Onaylanınca:
 
 ```bash
-supabase secrets set INFOBIP_BASE="xxxxx.api.infobip.com" INFOBIP_KEY="..." VIBER_SENDER="Tuanas"
+npx supabase secrets set INFOBIP_BASE="xxxxx.api.infobip.com" INFOBIP_KEY="..." VIBER_SENDER="Tuanas"
 ```
 
 Viber mesajları düz metindir; metinler fonksiyondaki `T` sözlüğünde 4 dilde hazırdır.
@@ -133,7 +132,7 @@ Doğrulama kodu her gönderimde size para yazar. Robotlar binlerce numaraya kod 
 
 1. dash.cloudflare.com → **Turnstile** → **Add widget**. Alan adı olarak sitenizin adresini girin, mod: **Managed**.
 2. Verilen **Site Key** değerini `config.js` içindeki `turnstile` alanına yazın (gizli değildir).
-3. **Secret Key** değerini yalnızca sunucuya girin: `supabase secrets set TURNSTILE_SECRET="..."`
+3. **Secret Key** değerini yalnızca sunucuya girin: `npx supabase secrets set TURNSTILE_SECRET="..."`
 
 ## 6. Deneme
 
@@ -167,4 +166,4 @@ Sipariş takibi (no + son 4 hane) ▶ /track   (yalnızca durum, kişisel bilgi 
 - **Stok:** sipariş ve stok düşümü veritabanında tek işlemde ve kilitli yapılır. Aynı anda gelen iki sipariş son ürünü birlikte alamaz; stok yetmezse sipariş reddedilir.
 - **Deneme-yanılma sınırları:** yanlış yönetim anahtarıyla 15 dakikada 10 denemeden sonra o IP engellenir. Sipariş takibi 15 dakikada 15 yanlış denemeyle sınırlıdır. Öneri formu IP başına saatte 5 kayıt alır.
 - **Kişisel veri süresi:** doğrulama kodları ve IP kayıtları 2 gün, mesaj kayıtları 180 gün sonra her gece silinir (`pg_cron`). Siparişler muhasebe için saklanır.
-- **Panel kullanıcıları** hâlâ tarayıcıda tutulur. Sunucuya erişim `ADMIN_KEY` ile olur; anahtarı yalnızca Sahip ve Yönetici girer. Bir çalışan ayrılırsa anahtarı değiştirin (`supabase secrets set ADMIN_KEY=...`) ve panellere yenisini girin.
+- **Panel kullanıcıları** hâlâ tarayıcıda tutulur. Sunucuya erişim `ADMIN_KEY` ile olur; anahtarı yalnızca Sahip ve Yönetici girer. Bir çalışan ayrılırsa anahtarı değiştirin (`npx supabase secrets set ADMIN_KEY=...`) ve panellere yenisini girin.
