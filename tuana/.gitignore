@@ -1,0 +1,8 @@
+chunk*/
+seg/
+qa/
+*.mp4
+*.wav
+render.log
+video.mp4
+!deliver/*.mp4
