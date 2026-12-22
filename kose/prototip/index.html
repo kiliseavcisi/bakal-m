@@ -835,6 +835,7 @@ textarea:focus{border-color:var(--brand)}
 .fbot .cklk{background:none;border:0;padding:0;margin-left:14px;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit}
 @media (max-width:640px){.ckb{left:12px;right:12px;width:auto;bottom:calc(74px + env(safe-area-inset-bottom,0px))}body.ckopen .wafab{display:none}}
 .wafab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:50;display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 20px 0 16px;border-radius:99px;background:#1f7a4d;color:#fff;text-decoration:none;font-weight:600;font-size:.92rem;box-shadow:0 12px 28px -12px rgba(20,60,40,.6)}
+.wafab[hidden]{display:none}
 .wafab:hover{background:#17663f}
 .wafab:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
 body.nofab .wafab{display:none}
@@ -1191,7 +1192,7 @@ gateT:"Si dëshiron të vazhdosh?",guest:"Vazhdo pa llogari",guestS:"Vetëm emri
 hi:"Përshëndetje, {n}",hiAnon:"Llogaria jote",myOrders:"Porositë e mia",noOrders:"Nuk ke porosi ende.",addrT:"Adresa e ruajtur",noAddr:"Adresa ruhet vetë me porosinë e parë.",logout:"Dil nga llogaria",st:"Në përgatitje",items:"{n} artikuj",items1:"1 artikull",verified:"I verifikuar",
 offerT:"Ruaj të dhënat me një prekje",offerS:"Numri yt u verifikua. Krijo llogari pa fjalëkalim: ndiq porosinë dhe porosit më shpejt herën tjetër.",offerB:"Krijo llogarinë",accCreated:"Llogaria u krijua. Mirë se erdhe!",loggedIn:"Hyre me sukses.",loggedOut:"Dole nga llogaria.",
 f1s:"Tabaka dhuratash të përgatitura me dorë. Dërgesë në 6 vende të Ballkanit.",f2:"Ndihmë",f3:"Kompania",f4:"Kontakt",fl:["Si të porosis","Dërgesa","Kthimet","Pyetjet e shpeshta"],fc:["Rreth nesh","Kushtet e shitjes","Privatësia"],
-helpT:"Ndihmë",helpS:"Tekst shembull. Teksti përfundimtar shkruhet nga paneli i administrimit.",
+helpT:"Ndihmë",helpS:"Përgjigje të shkurtra për porosinë, dërgesën dhe pagesën.",
 faq:[["Si e krijoj tabakanë?","Zgjidh një tabaka, mbush çdo ndarje me atë që do, zgjidh shiritin, etiketën dhe shkruaj mesazhin e kartolinës. Çmimi ndryshon menjëherë sa herë që ndryshon diçka."],["Ku dërgoni?","Me korrier në Kosovë, Shqipëri, Maqedoninë e Veriut, Bosnjë e Hercegovinë, Serbi dhe Mal të Zi. Në Kosovë zakonisht për 1–3 ditë pune, në vendet e tjera për 3–5 ditë pune."],["Si paguaj?","Me para në dorë kur të vjen porosia. Pagesa me kartë vjen së shpejti. Nëse e dërgon si dhuratë, pagesën në dorëzim e bën marrësi."],["Sa zgjat freskia?","Llokumi, frutat e thata dhe arrat qëndrojnë disa javë në vend të freskët. Çokollatat i mban larg nxehtësisë."],["A mund ta shoh tabakanë para dërgesës?","Ky është plan për versionin e ardhshëm: foto e tabakasë para se të niset."]],
 cTray:{rect9:"Tabaka e artë drejtkëndëshe",round7:"Tabaka kristali e rrumbullakët",round4:"Tabaka e vogël kristali"},
 cItem:{sarma:"Llokum rrotull me fëstëk",rose:"Llokum trëndafili",plain:"Llokum klasik",coco:"Llokum me kokos",apricot:"Kajsi të thata",dates:"Hurma",choco:"Topa çokollate",pist:"Fëstëk",almond:"Bajame",walnut:"Arra",hazel:"Lajthi",fig:"Fiq të thatë"},
@@ -1231,7 +1232,7 @@ gateT:"How would you like to continue?",guest:"Continue without an account",gues
 hi:"Hello, {n}",hiAnon:"Your account",myOrders:"My orders",noOrders:"You have no orders yet.",addrT:"Saved address",noAddr:"Your address is saved with your first order.",logout:"Sign out",st:"Being prepared",items:"{n} items",items1:"1 item",verified:"Verified",
 offerT:"Save your details in one tap",offerS:"Your number is verified. Create a password-free account to track this order and check out faster next time.",offerB:"Create account",accCreated:"Account created. Welcome!",loggedIn:"You're signed in.",loggedOut:"You've signed out.",
 f1s:"Gift trays made by hand. Delivery to 6 Balkan countries.",f2:"Help",f3:"Company",f4:"Contact",fl:["How to order","Delivery","Returns","FAQ"],fc:["About us","Terms of sale","Privacy"],
-helpT:"Help",helpS:"Sample text. The final text is written from the admin panel.",
+helpT:"Help",helpS:"Short answers about ordering, delivery and payment.",
 faq:[["How do I build a tray?","Pick a tray, fill each section with what you like, choose the ribbon and tag, and write the card message. The price updates as you go."],["Where do you deliver?","By courier to Kosovo, Albania, North Macedonia, Bosnia and Herzegovina, Serbia and Montenegro. Usually 1–3 working days in Kosovo, 3–5 working days elsewhere."],["How do I pay?","In cash when the order arrives. Card payments are coming soon. If you send it as a gift, the recipient pays on delivery."],["How long does it stay fresh?","Lokum, dried fruit and nuts keep for several weeks in a cool place. Keep chocolates away from heat."],["Can I see the tray before it ships?","That's planned for a future version: a photo of your tray before it leaves."]],
 cTray:{rect9:"Gold rectangular tray",round7:"Round crystal tray",round4:"Small crystal tray"},
 cItem:{sarma:"Pistachio roll lokum",rose:"Rose lokum",plain:"Classic lokum",coco:"Coconut lokum",apricot:"Dried apricots",dates:"Dates",choco:"Chocolate truffles",pist:"Pistachios",almond:"Almonds",walnut:"Walnuts",hazel:"Hazelnuts",fig:"Dried figs"},
@@ -1271,7 +1272,7 @@ gateT:"Nasıl devam etmek istersin?",guest:"Üye olmadan devam et",guestS:"Sadec
 hi:"Merhaba, {n}",hiAnon:"Hesabın",myOrders:"Siparişlerim",noOrders:"Henüz siparişin yok.",addrT:"Kayıtlı adres",noAddr:"Adresin ilk siparişte kendiliğinden kaydedilir.",logout:"Çıkış yap",st:"Hazırlanıyor",items:"{n} ürün",items1:"1 ürün",verified:"Doğrulandı",
 offerT:"Bilgilerini tek dokunuşla kaydet",offerS:"Numaran doğrulandı. Şifresiz bir hesap aç: siparişini takip et, bir dahaki sefere daha hızlı sipariş ver.",offerB:"Hesap oluştur",accCreated:"Hesabın oluşturuldu. Hoş geldin!",loggedIn:"Giriş yaptın.",loggedOut:"Çıkış yaptın.",
 f1s:"Elle hazırlanan hediye tepsileri. 6 Balkan ülkesine teslimat.",f2:"Yardım",f3:"Şirket",f4:"İletişim",fl:["Nasıl sipariş verilir","Teslimat","İadeler","Sık sorulanlar"],fc:["Hakkımızda","Satış koşulları","Gizlilik"],
-helpT:"Yardım",helpS:"Örnek metin. Son metin admin panelinden yazılacak.",
+helpT:"Yardım",helpS:"Sipariş, teslimat ve ödeme hakkında kısa cevaplar.",
 faq:[["Tepsimi nasıl oluştururum?","Bir tepsi seç, her bölmeyi istediğinle doldur, kurdeleyi ve etiketi seç, kart mesajını yaz. Her değişiklikte fiyat anında güncellenir."],["Nereye teslim ediyorsunuz?","Kuryeyle Kosova, Arnavutluk, Kuzey Makedonya, Bosna-Hersek, Sırbistan ve Karadağ'a. Kosova'da genelde 1–3 iş günü, diğer ülkelerde 3–5 iş günü."],["Nasıl öderim?","Sipariş gelince nakit. Kartla ödeme yakında. Hediye olarak gönderirsen kapıda ödemeyi alıcı yapar."],["Ne kadar taze kalır?","Lokum, kuru meyve ve kuruyemiş serin yerde birkaç hafta dayanır. Çikolataları sıcaktan uzak tut."],["Tepsiyi gönderilmeden görebilir miyim?","Sonraki sürüm için planlandı: tepsin yola çıkmadan önce fotoğrafı."]],
 cTray:{rect9:"Altın dikdörtgen tepsi",round7:"Yuvarlak kristal tepsi",round4:"Küçük kristal tepsi"},
 cItem:{sarma:"Fıstıklı sarma lokum",rose:"Gül lokum",plain:"Sade lokum",coco:"Hindistan cevizli lokum",apricot:"Kuru kayısı",dates:"Hurma",choco:"Çikolata topları",pist:"Antep fıstığı",almond:"Badem",walnut:"Ceviz",hazel:"Fındık",fig:"Kuru incir"},
@@ -1311,7 +1312,7 @@ gateT:"Kako želiš da nastaviš?",guest:"Nastavi bez naloga",guestS:"Samo ime, 
 hi:"Zdravo, {n}",hiAnon:"Tvoj nalog",myOrders:"Moje porudžbine",noOrders:"Još nemaš porudžbina.",addrT:"Sačuvana adresa",noAddr:"Adresa se sama čuva uz prvu porudžbinu.",logout:"Odjavi se",st:"U pripremi",items:"{n} stavki",items1:"1 stavka",verified:"Potvrđen",
 offerT:"Sačuvaj podatke jednim dodirom",offerS:"Tvoj broj je potvrđen. Napravi nalog bez lozinke: prati porudžbinu i sledeći put naruči brže.",offerB:"Napravi nalog",accCreated:"Nalog je napravljen. Dobro došao!",loggedIn:"Prijavljen si.",loggedOut:"Odjavio si se.",
 f1s:"Ručno pravljeni poklon poslužavnici. Dostava u 6 zemalja Balkana.",f2:"Pomoć",f3:"Kompanija",f4:"Kontakt",fl:["Kako naručiti","Dostava","Povrat","Česta pitanja"],fc:["O nama","Uslovi prodaje","Privatnost"],
-helpT:"Pomoć",helpS:"Primer teksta. Konačan tekst se piše iz admin panela.",
+helpT:"Pomoć",helpS:"Kratki odgovori o poručivanju, dostavi i plaćanju.",
 faq:[["Kako da napravim poslužavnik?","Izaberi poslužavnik, napuni svaku pregradu po želji, izaberi mašnu i etiketu i napiši poruku za čestitku. Cena se menja odmah."],["Gde dostavljate?","Kurirom na Kosovo, u Albaniju, Severnu Makedoniju, Bosnu i Hercegovinu, Srbiju i Crnu Goru. Na Kosovu obično 1–3 radna dana, u ostalim zemljama 3–5 radnih dana."],["Kako plaćam?","Gotovinom kad porudžbina stigne. Plaćanje karticom stiže uskoro. Ako šalješ kao poklon, pouzećem plaća primalac."],["Koliko dugo ostaje sveže?","Ratluk, suvo voće i orašasti plodovi traju nekoliko nedelja na hladnom mestu. Čokoladu drži dalje od toplote."],["Mogu li da vidim poslužavnik pre slanja?","Planirano za sledeću verziju: fotografija poslužavnika pre nego što krene."]],
 cTray:{rect9:"Zlatni pravougaoni poslužavnik",round7:"Okrugli kristalni poslužavnik",round4:"Mali kristalni poslužavnik"},
 cItem:{sarma:"Rolat ratluk s pistaćima",rose:"Ratluk od ruže",plain:"Klasični ratluk",coco:"Ratluk s kokosom",apricot:"Suve kajsije",dates:"Urme",choco:"Čokoladne kuglice",pist:"Pistaći",almond:"Bademi",walnut:"Orasi",hazel:"Lešnici",fig:"Suve smokve"},
@@ -2441,7 +2442,7 @@ function vHelp(){
   return `<div class="view"><div class="help"><h1>${t("helpT")}</h1><p class="note">${t("helpS")}</p>
     <div class="faq">${L().faq.map(([q,a],i)=>`<details${i===0?" open":""}><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
     <section class="panel bulk" aria-labelledby="h-bulk"><h2 id="h-bulk">${t("bulkT")}</h2><p>${t("bulkS")}</p><a class="btn p" href="${waLink(t("bulkMsg"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a></section>
-    <div class="info" style="margin-top:8px"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div>
+    <div class="info" style="margin-top:8px"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(contacts().join(" · "))}</span></p></div></div>
     <p><a class="btn g" href="${waLink(t("waHi"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a> <a class="btn g" href="#track">${t("trackT")}</a> <a class="btn g" href="#oneri">${t("sugLink")}</a></p></div></div>`;
 }
 
@@ -2580,8 +2581,12 @@ async function syncMine(force){const tk=vtok();if(!API||!tk||tk.test||(!force&&D
 if(API)api("/cfg").then(r=>{if(r&&!r.err&&noOtp!==!!r.noOtp){noOtp=!!r.noOtp;if(hNow()==="#verify"&&S.vf&&!S.vf.busy)vRender()}if(!r||r.err||!r.at)return;if(r.at<=+store.get("cfgAt",0))return;let c=false;
   try{if(r.cfg){localStorage.setItem("urime:cfg",JSON.stringify(r.cfg));c=true}if(r.stock){localStorage.setItem("urime:stock",JSON.stringify(r.stock));c=true}}catch(e){return}
   store.set("cfgAt",r.at);if(!c)return;const a=document.activeElement,busy=/^#(checkout|verify|gate|oneri|b-|bag)/.test(hNow())||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(busy)window.__needReload=true;else location.reload()});
-const waNum=()=>(BRAND.phone||"").replace(/\D/g,"");
-const waLink=txt=>`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
+/* örnek iletişim bilgisi (panelden gerçeği girilene kadar) ziyaretçiye gösterilmez */
+const okTel=()=>{const d=(BRAND.phone||"").replace(/\D/g,"");return d.length>=8&&!/0{6}$/.test(d)},okMail=()=>/@/.test(BRAND.email||"")&&!/\.example$/i.test(BRAND.email);
+const contacts=()=>[okTel()&&BRAND.phone,okMail()&&BRAND.email,BRAND.hours].filter(Boolean);
+const waNum=()=>okTel()?BRAND.phone.replace(/\D/g,""):"";
+function contactFix(){if(okTel())return;document.querySelectorAll('a[href="#nowa"]').forEach(a=>{const b=a.closest(".bulk");if(b)b.remove();else if(a.id==="wafab"){a.hidden=true;a.removeAttribute("href")}else a.remove()})}
+const waLink=txt=>okTel()?`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`:"#nowa";
 const fmtShort=d=>fmtDate(d,true);
 const cutMin=()=>{const m=/^(\d{1,2}):(\d{2})/.exec(BRAND.cutoff||"18:00");return m?+m[1]*60+ +m[2]:18*60};
 const kNow=()=>{try{const f=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Belgrade",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()),g=k=>+f.find(x=>x.type===k).value;return g("hour")*60+g("minute")}catch(e){const d=new Date();return d.getHours()*60+d.getMinutes()}};
@@ -2623,7 +2628,7 @@ function vTrack(){
     ${API?"":`<p class="demo">${t("trackDemo")}</p>`}
     <a class="btn g" href="${waLink(t("waHi"))}" target="_blank" rel="noopener">${iWa}${t("waChat")}</a></div></div>`;
 }
-const polFill=x=>x.replace(/\{(legal|addr|email|phone)\}/g,(m,k)=>esc((k==="legal"?(BRAND.legal||BRAND.name):k==="addr"?(BRAND.addr||"Kosovë"):BRAND[k])||"—"));
+const polFill=x=>(okTel()?x:x.replace(/\s*·\s*\{phone\}/g,"")).replace(/\{(legal|addr|email|phone)\}/g,(m,k)=>esc((k==="legal"?(BRAND.legal||BRAND.name):k==="addr"?(BRAND.addr||"Kosovë"):k==="email"&&!okMail()?"“"+t("sugT")+"” (tuanasks.com)":k==="phone"&&!okTel()?"":BRAND[k])||"—"));
 /* çerez onayı ve ölçüm: yalnızca panelde kimlik girildiyse ve ziyaretçi onay verdiyse yüklenir */
 const TRK={ga:/^G-[A-Z0-9]{4,15}$/i.test(String(BRAND.ga||"").trim())?String(BRAND.ga).trim().toUpperCase():"",px:/^\d{8,20}$/.test(String(BRAND.px||"").trim())?String(BRAND.px).trim():""};
 const trkAny=()=>!!(TRK.ga||TRK.px);
@@ -2664,11 +2669,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-wipe]");if
   ["cart","coupon","fav","orders","user","vtok"].forEach(k=>{try{localStorage.removeItem("urime:"+k)}catch(err){}});S.cart=[];S.fav=[];S.orders=[];S.user=null;S.coupon="";updCount();toast(t("wipeOk"));b.removeAttribute("data-sure");b.textContent=t("wipeB")});
 function vPolicy(sec){
   const H={terms:L().fc[1],privacy:L().fc[2],returns:L().fl[2]};
-  return `<div class="view"><div class="help pol"><h1>${H[sec]}</h1><p class="note">${t("polDraft")}</p>
+  return `<div class="view"><div class="help pol"><h1>${H[sec]}</h1>
     <div class="chips" role="group" aria-label="${esc(t("helpT"))}">${["terms","privacy","returns"].map(k=>`<a class="chip" href="#${k}"${k===sec?' aria-current="page"':""}>${H[k]}</a>`).join("")}</div>
     <ol class="polL">${L().pol[sec].map((x,i)=>`<li>${sec==="privacy"&&i===6&&trkAny()?t("ckOnA")+(TRK.ga?t("ckGaP"):"")+(TRK.px?t("ckPxP"):"")+t("ckOnZ"):polFill(x)}</li>`).join("")}</ol>
     ${sec==="privacy"?`<p><button type="button" class="btn g" data-wipe>${t("wipeB")}</button></p>`:""}
-    <div class="info"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(BRAND.phone)} · ${esc(BRAND.email)} · ${esc(BRAND.hours)}</span></p></div></div></div></div>`;
+    <div class="info"><div>${iChat}<p><b>${t("f4")}</b><span>${esc(contacts().join(" · "))}</span></p></div></div></div></div>`;
 }
 function reorder(no){const o=S.orders.find(x=>x.no===no);if(!o)return;let ok=0;
   for(const i of o.items){const line=i.bag?{bag:clone(i.bag),qty:i.qty}:i.prod?{prod:i.prod,qty:i.qty}:{tpl:i.tpl||null,cfg:clone(i.cfg),qty:i.qty};
@@ -2945,7 +2950,7 @@ function route(opts){
   document.body.classList.toggle("has-cartbar",(h==="cart"&&S.cart.length>0)||(h.startsWith("b-")&&!!S.b)||(h.startsWith("bag")&&!!S.g));
   document.title=title==="__home"?BRAND.name+" · "+SEO().home:seoTitle(h,title)+" · "+BRAND.name;
   seoMeta(h);
-  chrome(cur,tab);relink();
+  chrome(cur,tab);contactFix();relink();
   if(h==="verify")startTimer();
   if(h==="account"||h==="track")syncMine();
   if(h.startsWith("b-")&&S.b)attach3D();
@@ -3010,7 +3015,7 @@ function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(f
   const nav=document.getElementById("catnav");nav.setAttribute("aria-label",t("occT"));
   nav.innerHTML=navHTML(cur);CUR=cur;nav.querySelectorAll(".dd").forEach(x=>{if(x.matches(":hover"))x.classList.add("shut")});
   catSheet(cur);
-  const fab=document.getElementById("wafab");fab.href=waLink(t("waHi"));fab.setAttribute("aria-label",t("waChat"));fab.innerHTML=`${ic(`<path d="M3.5 20.5l1.3-4.6A8.5 8.5 0 1 1 8 19.2z"/><path d="M9 8.6c.2-.6.6-.7 1-.7l.6.1.9 2.1c.1.3 0 .5-.2.7l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.2.5-.3.7-.2l2.1.9.1.6c0 .4-.2.9-.8 1.1-1.6.6-6.6-2.4-7.4-6.6z" fill="currentColor" stroke="none"/>`,26)}<span>${t("waChat")}</span>`;
+  const fab=document.getElementById("wafab");fab.hidden=!okTel();fab.href=waLink(t("waHi"));fab.setAttribute("aria-label",t("waChat"));fab.innerHTML=`${ic(`<path d="M3.5 20.5l1.3-4.6A8.5 8.5 0 1 1 8 19.2z"/><path d="M9 8.6c.2-.6.6-.7 1-.7l.6.1.9 2.1c.1.3 0 .5-.2.7l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.2.5-.3.7-.2l2.1.9.1.6c0 .4-.2.9-.8 1.1-1.6.6-6.6-2.4-7.4-6.6z" fill="currentColor" stroke="none"/>`,26)}<span>${t("waChat")}</span>`;
   const tb=[["home","#home",iHome,t("tabHome")],["shop","#shop",iGrid,t("tabMenu")],["make","#b-new",iPlus,t("tabMake")],["cart","#cart",ibag(22),t("cart")],["acc","#account",iUser,t("tabAcc")]];
   document.getElementById("tabbar").innerHTML=tb.map(([k,href,icn,lb])=>`<a href="${href}"${k==="shop"?' data-cs="menu" aria-haspopup="dialog"':k==="make"?' data-cs="make" aria-haspopup="dialog"':""}${tab===k?' aria-current="page"':""}>${icn}<span>${lb}</span>${k==="cart"?`<span class="n" id="tabN"${count()?"":" hidden"}>${count()}</span>`:""}</a>`).join("");
   updCount();
@@ -3020,7 +3025,7 @@ ${(()=>{const xl=(LAYOUT&&Array.isArray(LAYOUT.footLinks)?LAYOUT.footLinks:[]).f
    const C={shop:it=>`<nav aria-labelledby="fh5"><h2 id="fh5">${layName(it,t("tabShop"))}</h2><ul>${layOn("nav").map(n=>n.id==="make"?`<li><a href="#b-new">${layName(n,t("heroB"))}</a></li>`:n.id==="bag"?`<li><a href="#bag">${layName(n,t("bagB"))}</a></li>`:n.id.startsWith("dept:")&&deptById(n.id.slice(5))&&deptCats(deptById(n.id.slice(5))).length?`<li><a href="#d-${n.id.slice(5)}">${layName(n,esc(deptLabel(deptById(n.id.slice(5)))))}</a></li>`:"").join("")}</ul></nav>`,
     help:it=>`<nav aria-labelledby="fh2"><h2 id="fh2">${layName(it,t("f2"))}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li><li><a href="#oneri">${t("sugLink")}</a></li></ul></nav>`,
     company:it=>`<nav aria-labelledby="fh3"><h2 id="fh3">${layName(it,t("f3"))}</h2><ul>${L_.fc.map((x,i)=>`<li><a href="${["#help","#terms","#privacy"][i]||"#help"}">${x}</a></li>`).join("")}${xl.map(x=>{const hr=safeHref(x.href);return `<li><a href="${esc(hr)}"${extA(hr)}>${layName(x,"Link")}</a></li>`}).join("")}</ul></nav>`,
-    contact:it=>`<div><h2>${layName(it,t("f4"))}</h2><ul><li>${esc(BRAND.phone)}</li><li>${esc(BRAND.email)}</li><li>${esc(BRAND.hours)}</li></ul></div>`};
+    contact:it=>`<div><h2>${layName(it,t("f4"))}</h2><ul>${contacts().map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`};
    return layOn("foot").map(it=>C[it.id]?C[it.id](it):"").join("")})()}`;
   applyBrand();ckRender();trkPage();
 }
@@ -3141,7 +3146,7 @@ document.addEventListener("submit",e=>{
     if(!markBad(bad))return;
     {const x=lack(S.cart);if(x){toast(t("noStock",{x}));return}}
     f.phoneFull=S.user?S.user.phone:fmtPhone(f.pre,f.phone);f.rPhoneFull=f.gift?fmtPhone(f.rPre,f.rPhone):"";
-    if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:BRAND.phone});if(S.user){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
+    if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:okTel()?BRAND.phone:okMail()?BRAND.email:BRAND.name});if(S.user){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
     if(S.coupon){const r=cpCheck(S.coupon,sub(),f.phoneFull);if(r.err){S.coupon="";store.set("coupon","");toast(r.err)}}
     S.draftNo=newOrderNo();S.vf={for:"order",phone:f.phoneFull,ch:(vtok()||{}).ch||"wa",step:"pick",n:0};go("#verify");
   }
