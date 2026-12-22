@@ -97,7 +97,7 @@ class Telegram:
                 log.warning("Telegram: botta webhook vardı (%s), kaldırıldı; /start artık bu programa gelir.",
                             wh["url"].split("/")[2] if "//" in wh["url"] else "?")
             self._api("setMyDescription", description=(
-                "Kripto vadeli paritelerde formasyon kutusu (dürbün, at nalı, doji) içinde alt dilim "
+                "Kripto vadeli paritelerde formasyon (dürbün, at nalı, doji) + alt dilim "
                 "kırılımı kurulumlarını otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
                 "Kâğıt üstünde test, yatırım tavsiyesi değildir. Başlamak için BAŞLAT'a bas."))
             self._api("setMyShortDescription", short_description="Kripto kurulum sinyalleri (kâğıt üstünde test)")
