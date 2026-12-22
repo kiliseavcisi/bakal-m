@@ -35,17 +35,25 @@ def duz(n, bas, adim, fiyat=100.0):
     return [mum(bas + i * adim, fiyat, fiyat + 0.3, fiyat - 0.1, fiyat + 0.2) for i in range(n)]
 
 
-def doji_kurulumu(kapanis=102.0, yon=1):
-    """6h doji (kutu 98-101) + kapanıştan sonraki ikinci 1h mumda kırılım."""
+# (açılış, tepe, dip, kapanış): 98-101 kutusunda tepe 100.5, iğne 98.6, son mum 100.5'i kapanışla kırar
+IC = [(100, 100, 99.5, 99.8), (99.8, 100.1, 99.6, 100), (100, 100.5, 99.9, 100.2), (100.2, 100.2, 99.2, 99.6),
+      (99.6, 99.8, 98.6, 99.6), (99.6, 100.1, 99.1, 100), (100, 100.9, 99.9, 100.8)]
+
+
+def ters_mum(x):
+    return mum(x.time, 199 - x.open, 199 - x.low, 199 - x.high, 199 - x.close, x.volume)
+
+
+def doji_kurulumu(yon=1, ic=IC):
+    """6h doji (kutu 98-101), sonra kutunun içinde 1h kırılım (son mum)."""
     c = duz(30, T0, 6 * H)
     t = T0 + 30 * 6 * H
-    c.append(mum(t, 100, 101, 98, 100.1, 300))
     ta = t + 6 * H
-    alt = duz(40, ta - 40 * H, H)
-    alt.append(mum(ta, 100, 100.5, 99.5, 100.2))
-    k = kapanis if yon > 0 else 97.0
-    alt.append(mum(ta + H, 100.2, max(k, 100.2) + 0.2, min(k, 100.2) - 0.2, k, 300))
-    return c, alt, ta + 2 * H
+    d = mum(t, 100, 101, 98, 100.1, 300)
+    alt = duz(40, ta - 40 * H, H) + [mum(ta + i * H, *x, v=300 if i == len(ic) - 1 else 100) for i, x in enumerate(ic)]
+    if yon < 0:
+        d, alt = ters_mum(d), [ters_mum(x) for x in alt]
+    return c + [d], alt, ta + len(ic) * H
 
 
 class Tg:
@@ -103,26 +111,33 @@ def test_formasyonlar():
     assert (i, ad, yon) == (3, "durbun", -1) and lo == 10 and hi == 12.5
 
 
-def test_doji_kirilim_emir():
+def test_kutu_ici_kirilim_emir():
     c, alt, simdi = doji_kurulumu()
     s, = sade.sinyaller(c, alt, 6 * H, H, simdi + 3000)
-    assert (s["ad"], s["yon"], s["giris"]) == ("doji", 1, 101)
-    assert s["stop"] == pytest.approx(98 - 0.005 * 101)      # formasyonun dibi - %0.5
+    assert (s["ad"], s["yon"], s["giris"], s["alt"], s["ust"]) == ("doji", 1, 100.5, 98, 101)   # giriş kutunun içinde
+    assert s["stop"] == pytest.approx(98.6 - 0.5 * sade.atr(alt, len(alt) - 1))     # son iğnenin ötesi + nefes
     assert s["kutu_hacim"] == pytest.approx(3) and s["kir_hacim"] == pytest.approx(3)
-    c, alt, simdi = doji_kurulumu(yon=-1)
+    c, alt, simdi = doji_kurulumu(-1)
     s, = sade.sinyaller(c, alt, 6 * H, H, simdi + 3000)
-    assert s["yon"] == -1 and s["giris"] == 98 and s["stop"] == pytest.approx(101 + 0.005 * 98)
+    assert s["yon"] == -1 and s["giris"] == pytest.approx(98.5) and s["stop"] > 199 - 98.6
 
 
-def test_kirilim_4_mumun_icinde_ve_iptal():
-    d = [mum(k * 6 * H, *x) for k, x in enumerate([(10, 10.2, 8.8, 9), (9, 9.2, 7.8, 8), (8, 9.2, 7.5, 9), (9, 10.7, 8.9, 10.5)])]
-    f, = sade.formasyonlar(d)
-    ici = [mum(18 * H + i * H, 9, 10.7, 8.9, 10.2 if i >= 3 else 9.5) for i in range(6)]
-    assert sade.kirilim(f, d, ici, 6 * H, H) == (1, 3, 24 * H)      # sinyal formasyon kapanışında
-    ters = [mum(18 * H + i * H, 9, 9.9, 7, 9.5 if i < 6 else 7.2 if i == 6 else 11) for i in range(9)]
-    assert sade.kirilim(f, d, ters, 6 * H, H) is None               # önce kutunun altında kapandı
-    gec = [mum(18 * H + i * H, 9, 9.9, 8, 9.5) for i in range(40)] + [mum(58 * H, 9, 12, 9, 11)]
-    assert sade.kirilim(f, d, gec, 6 * H, H) is None                # 6 üst mum içinde kırılmadı
+def test_seviye_kutu_icinde():
+    """Katalog 24."""
+    c, alt, _ = doji_kurulumu()
+    f = (30, "doji", 0, 98, 101)
+    assert sade.kirilim(f, c, alt, 6 * H, H, 1)[1:] == (100.5, 98.6)
+    assert sade.kirilim((30, "doji", 0, 98, 100.4), c, alt, 6 * H, H, 1) is None        # kırılan tepe kutunun dışında
+    yukarida = [mum(x.time, x.open + 5, x.high + 5, x.low + 5, x.close + 5) if i >= 40 else x for i, x in enumerate(alt)]
+    assert sade.kirilim(f, c, yukarida, 6 * H, H, 1) is None                            # kutuya hiç dönmedi
+
+
+def test_kutu_kirilirsa_iptal_ve_sure():
+    f = (30, "doji", 1, 98, 101)
+    c, alt, _ = doji_kurulumu(ic=IC[:4] + [(99.6, 99.8, 97, 97.5)] + IC[5:])
+    assert sade.kirilim(f, c, alt, 6 * H, H, 1) is None                                 # uzak kenarın altında kapandı
+    c, alt, _ = doji_kurulumu(ic=IC[:6] + [(100, 100.1, 99.5, 100)] * 40 + IC[6:])
+    assert sade.kirilim(f, c, alt, 6 * H, H, 1) is None                                 # 6 üst mum içinde kırılmadı
 
 
 # ---------------------------------------------------------------- hata kataloğu
@@ -134,16 +149,23 @@ def test_kapanmamis_mum():
 def test_gec_sinyal():
     c, alt, simdi = doji_kurulumu()
     assert sade.sinyaller(c, alt, 6 * H, H, simdi + 16 * 60_000) == []     # 6
-    assert sade.sinyaller(c, alt + [mum(simdi, 101.5, 101.6, 100, 100.5)], 6 * H, H, simdi + H) == []
 
 
 def test_stop_sinirlari():
-    c = duz(4, 0, 6 * H)
-    g, s = sade.seviyeler((3, "doji", 0, 99.8, 100.3), c, 1)
-    assert (g - s) / g == pytest.approx(0.02)                               # 14: dar stop genişler
-    genis = [mum(0, 100, 101, 80, 100.1)] + duz(3, 1, 1)
-    assert sade.seviyeler((3, "doji", 0, 99, 101), genis, 1) is None        # %12'den uzak
-    assert sade.seviyeler((3, "doji", 0, 0.0, 0.0), c, 1) is None
+    assert sade.seviyeler(100, 99.8, 0.1, 1) == (100, 99)                    # 14: dar stop %1'e genişler
+    assert sade.seviyeler(100, 100.2, 0.1, -1) == (100, 101)
+    assert sade.seviyeler(100, 87, 1, 1) is None                             # %12'den uzak
+    assert sade.seviyeler(0.0, 0.0, 0.0, 1) is None
+
+
+def test_eski_sonuclar_arsivlenir(tmp_path, monkeypatch):
+    monkeypatch.setattr(sade, "ISLEM", tmp_path / "canli_islemler_sade.csv")
+    assert sade.sonuc_arsivle() == ""
+    sade.ISLEM.write_text("sembol,yon\nA,UP\n", encoding="utf-8")
+    assert "sıfırdan" in sade.sonuc_arsivle() and not sade.ISLEM.exists()    # 25
+    assert len(list(tmp_path.glob("*_eski_*.csv"))) == 1
+    sade.ISLEM.write_text(",".join(sade.ALANLAR) + "\n", encoding="utf-8")
+    assert sade.sonuc_arsivle() == "" and sade.ISLEM.exists()
 
 
 def _kayit(yon=1, giris=100.0, stop=98.0):
@@ -180,7 +202,7 @@ def test_emir_ve_ayni_sinyal_bir_kez(bot, monkeypatch):
     saat(monkeypatch, simdi + 3000)
     bot.tara()
     (key, rec), = bot.st["setups"].items()
-    assert rec["setup"]["extra"]["tps"] == pytest.approx([101 + k * (101 - rec["setup"]["stop"]) for k in (1, 2, 3)])
+    assert rec["setup"]["extra"]["tps"] == pytest.approx([100.5 + k * (100.5 - rec["setup"]["stop"]) for k in (1, 2, 3)])
     assert "AAAUSDT" in bot.tg.m[0] and "doji" in bot.tg.m[0] and "⭐" not in bot.tg.m[0]
     bot.kaydet()
     b2 = sade.Bot(sade.Ayar(), Tg(), sade.durum_oku()[0])                    # 10: yeniden başlatma

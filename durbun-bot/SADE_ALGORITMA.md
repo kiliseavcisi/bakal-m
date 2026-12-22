@@ -2,7 +2,7 @@
 
 Botun varsayılan ve paneldeki tek motoru (`sade.py`). Eski modeller (`canli_test.py`) repoda durur, panelde yoktur.
 
-**Tek cümle:** üst zaman diliminde formasyon → alt zaman diliminde kırılım → kutu kenarına limit emir → stop dibin altı → 3 TP.
+**Tek cümle:** üst zaman diliminde formasyon → fiyat kutuya döner → kutunun içinde alt dilim kırılımı → kırılan seviyeye (kutunun içine) limit → stop içerideki son iğnenin ötesi → 3 TP.
 
 ## Adımlar
 
@@ -10,9 +10,9 @@ Botun varsayılan ve paneldeki tek motoru (`sade.py`). Eski modeller (`canli_tes
 |---|---|---|---|---|
 | A1 | Coin listesi: hacme göre ilk TOP_N vadeli coin, 6 saatte bir yenilenir | Binance | liste | Eski liste kullanılır; hiç yoksa tur atlanır |
 | A2 | Üst dilim formasyonu (4h, 6h, 12h, 1d, 1w), son 7 kapanmış mumda: dürbün (K-K-Y-Y), at nalı (K-Y-K-Y, 4. mum 3.'yü yutar), doji (gövde ≤ %10) | kapanmış mumlar | kutu (alt, üst), yön (doji: yönsüz) | Coin/dilim atlanır, sayılır |
-| A3 | Alt dilim kırılımı (4h→15m, 6h/12h/1d→1h, 1w→4h): formasyondan sonra en çok 6 üst mum içinde ilk kapanış kutunun dışında. Doji'de yönü bu kırılım verir. Dürbün/at nalında kırılım 4. mumun içinde de olabilir | alt mumlar | yön, kırılım mumu | Ters taraftan kapanış → formasyon iptal |
-| A4 | Emir: kırılan kutu kenarına limit. Sinyal en çok 15 dk eski, fiyat hâlâ kenarın doğru tarafında | A3 | giriş fiyatı | Geç / fiyat geri dönmüş → emir yok |
-| A5 | Stop: formasyonun son 4 mumunun ucu ± %0.5; en az %2 (darsa genişletilir), en çok %12 | A2 | stop, 1R | > %12 → emir yok |
+| A3 | Kutu içi kırılım (ChoCh), alt dilimde (4h→15m, 6h/12h/1d→1h, 1w→4h): formasyon kapandıktan sonra en çok 6 üst mum içinde fiyat kutuya değer; kutunun içindeki son swing tepesi (short'ta dibi; iki yanında 2'şer mum) kapanışla kırılır. Doji'de yönü bu kırılım verir | alt mumlar | yön, kırılan seviye, içerideki son iğne | Kutunun uzak kenarı kapanışla kırılırsa formasyon iptal |
+| A4 | Emir: kırılan seviyeye limit (hep kutunun içinde). Sinyal en çok 15 dk eski, fiyat hâlâ seviyenin doğru tarafında | A3 | giriş fiyatı | Geç / fiyat geri dönmüş → emir yok |
+| A5 | Stop: kutuya dönüşten beri en uç iğne + nefes payı (alt dilim ATR14'ün yarısı); en az %1 (darsa genişletilir), en çok %12 | A3 | stop, 1R | > %12 → emir yok |
 | A6 | Hedef: TP1/TP2/TP3 = 1R/2R/3R, her birinde 1/3 kapanır; stop taşınmaz | A5 | seviyeler | – |
 | A7 | ⭐ işareti (eleme): coin ve BTC 4h EMA200'ün işlem yönünde + coin 4h EMA50'den en az %4, günlük EMA50'den en çok %20 uzakta + piyasa ısısı < 0.22 + kutu ve kırılım hacmi ≥ 1.5 | 4h, 1d, 1h mumlar | ⭐ var/yok | Veri yok / bayat → ⭐ yok |
 | A8 | Yer: aynı coinde grup (⭐ / ⭐'sız) başına 1 kayıt, grup başına en çok 20 | açık kayıtlar | emir | Yer yok → atlanır, günlük özette sayılır |
@@ -23,17 +23,17 @@ Botun varsayılan ve paneldeki tek motoru (`sade.py`). Eski modeller (`canli_tes
 
 ## Geçmiş test
 
-200 coin, 2020-2026, 15m yürütme, komisyon %0.1, A1-A9'un aynısı (grup başına en çok 20 kayıt, coin başına 1):
+**Bu giriş (kutu içi, 2026-12-22g) ⭐ elemesiyle birlikte ölçülmedi.** Kural kullanıcının tarifiyle kondu; sonuç kâğıtta izlenecek.
+Bilinenler: benzer kutu içi girişler eski modelde elemesiz 2020-2026'da eksiydi (`ALGORITMA.md` 1. bölüm).
 
-| | 2020-23 işlem | işlem başı | 2024-26 işlem | işlem başı | en büyük düşüş | toplam |
-|---|---|---|---|---|---|---|
-| Çıplak (hepsi) | 6158 | −0.032R (t −1.6) | 4255 | −0.027R (t −1.1) | 392R | −310R |
-| **⭐ (A7)** | 472 | **+0.136R** (t 1.4) | 605 | **+0.231R** (t 2.7) | 46R | **+204R** |
+Önceki giriş (kutudan çıkınca kenara limit, stop formasyonun ucu; 200 coin, komisyon %0.1, grup başına en çok 20 kayıt):
 
-⭐ yıllar (2020→2026): +0.18, +0.32, −0.01, +0.07, 0.00, +0.19, +0.39R. ⭐ işlemlerin %43'ü kârda kapanır, %44'ü hiç TP görmeden stop olur, kalanı bir TP alıp küçük zararla kapanır.
-Eleme eşikleri 2020-23'te başka bir kurguda (Draco, `ALGORITMA.md` D3b) seçildi, burada değiştirilmeden kullanıldı. Hacim şartı ise bu
-testte iki dönem de görülerek eklendi: hacimsiz eleme 20 işlem sınırıyla +0.140R / +0.010R, yani 2024-26 kanıtı hacim şartına bağlı.
-Sınırlar: coin listesi bugünün büyük coinleri; funding ve kayma ayrıca hesaplanmadı. Varsayılan sadece kâğıt.
+| | 2020-23 işlem | işlem başı | 2024-26 işlem | işlem başı |
+|---|---|---|---|---|
+| Çıplak (hepsi) | 6158 | −0.032R (t −1.6) | 4255 | −0.027R (t −1.1) |
+| ⭐ (A7) | 472 | +0.136R (t 1.4) | 605 | +0.231R (t 2.7) |
+
+Bu sayılar yeni giriş için geçerli değildir. ⭐ hacim şartı iki dönem de görülerek eklenmişti.
 
 ## Hata kataloğu
 
@@ -52,9 +52,9 @@ Sınırlar: coin listesi bugünün büyük coinleri; funding ve kayma ayrıca he
 | 11 | Yeniden başlatma | Durum dosyası bozuk | Yedeğe alınır, temiz başlanır, sahibine haber | test_bozuk_durum |
 | 12 | Eşzamanlılık | İki bot aynı klasörde | İşletim sistemi dosya kilidi; ikinci bot başlamaz | test_iki_bot |
 | 13 | Eşzamanlılık | Panel durum dosyasını yarım okur | Atomik yazma | test_guvenli_dosya |
-| 14 | Sayısal | Stop sıfır / ters / aşırı | %2–%12 dışına çıkamaz | test_stop_sinirlari |
+| 14 | Sayısal | Stop sıfır / ters / aşırı | %1–%12 dışına çıkamaz | test_stop_sinirlari |
 | 15 | Sayısal | Aynı mumda stop ve TP | Önce stop sayılır | test_ayni_mumda_once_stop |
-| 16 | Test↔canlı | Bot testten farklı davranır | Bot kodu geçmiş anlarda çalıştırıldı: 40 coinde 2773/2773 kurulum bulundu, ⭐ kararı 2773/2773, sonuç 2465/2467 aynı, 6000 rastgele anda fazladan sinyal 0 | elle tekrar oynatma (2026-12-22) |
+| 16 | Test↔canlı | Bot testten farklı davranır | Bot kodu geçmiş anlarda bağımsız yazılmış ikinci bir kodla karşılaştırıldı: 26 coinde 5044/5044 kurulum aynı, 12581 anda fazladan sinyal 0 (2026-12-22) | elle tekrar oynatma (2026-12-22) |
 | 17 | Test↔canlı | Kâğıt stopu sabit, borsa TP1'de girişe çekiyor | `tur=sade` için cüzdan stopu taşımaz | test_cuzdan_stop_tasimaz |
 | 18 | Kullanıcı | Eski bottan borsada pozisyon kaldı | Açılışta sahibine liste; bot dokunmaz | test_eski_pozisyon_uyarisi |
 | 19 | Kullanıcı | Zararlı bölüm gerçek parayla açılır | Borsaya sadece ⭐ gider | test_borsaya_sadece_yildizli |
@@ -62,3 +62,5 @@ Sınırlar: coin listesi bugünün büyük coinleri; funding ve kayma ayrıca he
 | 21 | Veri | Listeden kalkan coinde açık kayıt | 3 gün veri gelmezse kayıt silinir, sahibine haber; borsa kaydı kapatılır | test_veri_gelmeyen_kayit |
 | 22 | Eşzamanlılık | Borsada süre dolunca kapatma başarısız | `kapat` işareti, her turda yeniden denenir | test_cuzdan_sure_doldu_tekrar_dener |
 | 23 | Kullanıcı | Panelde yanlış ayar | Kaydedilmez, alanın altında yazar | test_panel_ayar_kontrol |
+| 24 | Veri | Formasyondan önceki dip/tepe ya da kutu dışı seviye kırılım sanılır | Seviye kutunun içinde olmalı; kutuya dönmeden kırılım sayılmaz | test_seviye_kutu_icinde |
+| 25 | Kullanıcı | Kural değişti, eski girişin sonuçları yenisiyle toplanır (gerçek hesap şartı yanlış açılır) | Eski sonuç dosyası arşivlenir, sayaç sıfırdan başlar | test_eski_sonuclar_arsivlenir |

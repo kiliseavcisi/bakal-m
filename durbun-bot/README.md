@@ -3,9 +3,9 @@
 Binance USDT vadeli coinlerinde tek bir kurguyu arar, Telegram'a yazar ve kâğıt üstünde takip eder:
 
 1. **Üst zaman diliminde formasyon** (4h, 6h, 12h, 1d, 1w): dürbün, at nalı ya da doji. Formasyon bir kutu verir.
-2. **Alt zaman diliminde kırılım:** 4h için 15m, 6h/12h/1d için 1h, 1w için 4h mumu kutunun dışında kapanır.
-3. **Emir:** kırılan kutu kenarına limit.
-4. **Stop:** formasyonun dibinin (short'ta tepesinin) %0.5 ötesi; en az %2, en çok %12.
+2. **Kutu içi kırılım:** fiyat kutuya döner, alt zaman diliminde (4h için 15m, 6h/12h/1d için 1h, 1w için 4h) kutunun içindeki son tepe/dip kapanışla kırılır.
+3. **Emir:** kırılan seviyeye, yani kutunun içine limit.
+4. **Stop:** kutunun içindeki son iğnenin ötesi, biraz nefes payıyla; en az %1, en çok %12.
 5. **TP:** 1R, 2R, 3R. Her birinde pozisyonun üçte biri kapanır.
 
 Ayrıntı ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md)
@@ -14,14 +14,9 @@ Ayrıntı ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md)
 
 Bot varsayılan olarak bu kurguya uyan her kurulumu alır. Elemeden de geçenleri ⭐ ile işaretler: coin ve BTC işlem yönünde trendde, hareket güçlü ama kaçmamış, kutu ve kırılım hacimli.
 
-Geçmiş test (200 coin, 2020-2026, komisyon dahil):
+Bu girişin geçmiş testi ⭐ ile birlikte henüz yapılmadı, sonuç kâğıtta görülecek. Önceki giriş (kutudan çıkınca kenara limit) ⭐ ile 2020-2026'da artıydı, elemesiz biraz eksiydi; ayrıntı `SADE_ALGORITMA.md`.
 
-| | 2020-23, işlem başı | 2024-26, işlem başı |
-|---|---|---|
-| ⭐ olmayanlar dahil hepsi | −0.03R | −0.03R |
-| Sadece ⭐ | +0.14R (472 işlem) | +0.23R (605 işlem) |
-
-Eleme olmadan kurgu biraz zarar ediyor. Bu yüzden borsaya sadece ⭐ işlemler gider. Panelde ⭐ ve diğerleri ayrı sayılır; ⭐ dışındakileri istemiyorsan Ayarlar → Alınacak işlemler → "Sadece ⭐".
+Borsaya sadece ⭐ işlemler gider. Panelde ⭐ ve diğerleri ayrı sayılır; diğerlerini istemiyorsan Ayarlar → Alınacak işlemler → "Sadece ⭐".
 
 ## Kurulum (Windows)
 
