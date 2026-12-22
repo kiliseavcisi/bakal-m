@@ -62,7 +62,7 @@ npx supabase secrets set \
 
 | Ad | Açıklama |
 |---|---|
-| `ADMIN_KEY` | Panelin sunucuya bağlanma anahtarı. **En az 24 karakter** (daha kısaysa sunucu panel isteklerini reddeder); `openssl rand -hex 32` ile üretin. Panel → Sunucu ve yedek → "Yönetim anahtarı" alanına girilir. |
+| `ADMIN_KEY` | Panelin sunucuya bağlanma anahtarı. **En az 24 karakter** (daha kısaysa sunucu panel isteklerini reddeder); `openssl rand -hex 32` ile üretin. Panelde yalnız ilk hesabı açarken ve "Şifremi unuttum" ekranında istenir. |
 | `OTP_DAILY_MAX` | 24 saatte gönderilebilecek toplam doğrulama kodu. Varsayılan 300. Mesaj faturanızın kötüye kullanımla şişmesini önler. |
 | `TURNSTILE_SECRET` | İsteğe bağlı, **önerilir**. Cloudflare Turnstile gizli anahtarı. Girilirse kod isteyen herkes robot kontrolünden geçer. Aşağıda "Robot koruması" bölümüne bakın. |
 | `OTP_SALT` | Kodların özetini almak için gizli değer. |
@@ -124,7 +124,7 @@ window.TUANAS = { api: "https://PROJE-KODU.supabase.co/functions/v1/api", turnst
 
 Dosyayı yükleyin. Sonra:
 
-1. Panel → **Sunucu ve yedek** → "Yönetim anahtarı" alanına `ADMIN_KEY` değerini girin → **Kaydet ve bağlan**.
+1. Paneli açın → "Panel hesabını oluştur" ekranında `ADMIN_KEY` değerini, kullanıcı adını ve şifreyi girin. Sonraki cihazlarda yalnız kullanıcı adı ve şifre sorulur.
 2. "Bağlı" yazısını ve WhatsApp / Viber durumunu görün.
 3. Sunucu boşsa paneldeki katalog, fiyat ve stok ilk bağlantıda sunucuya yüklenir. Sonraki her değişiklik birkaç saniye içinde siteye yayınlanır.
 

@@ -1692,7 +1692,7 @@ const LANGS=["sq","en","tr","sr"];
 T.sq.fLoc="Kosovë";T.en.fLoc="Kosovo";T.tr.fLoc="Kosova";T.sr.fLoc="Kosovo";
 const isTxt=v=>typeof v==="string"||(Array.isArray(v)&&v.length>0&&v.every(x=>typeof x==="string"));
 const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
-let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 44 000 000",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:false,cutoff:"18:00"};
+let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 49 822 618",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:false,cutoff:"18:00"};
 /* ---- Sayfa düzeni (panelden: menü, ana sayfa bölümleri, alt kısım) ---- */
 let LAYOUT=null;
 const LAY_DEF={nav:["make","bag","dept:gift","dept:sweet","dept:kafe","dept:aktar","dept:occ"],home:["hero","make","dept","best","ready","occ","how","soon","end"],foot:["shop","help","company","contact"]};
@@ -1716,7 +1716,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
   const c=cl(ls("cfg"));if(!c)return;
   try{
     if(c.layout&&typeof c.layout==="object")LAYOUT=c.layout;
-    if(c.brand){BRAND={...BRAND,...c.brand};if(BRAND.name==="Urime")BRAND.name="Tuana's";if(/^#6e1a2a$/i.test(BRAND.color||""))BRAND.color="#5e1424";if(BRAND.email==="info@urime.example")BRAND.email="info@tuanas.example"}
+    if(c.brand){BRAND={...BRAND,...c.brand};if(BRAND.name==="Urime")BRAND.name="Tuana's";if(/0{6}$/.test(String(BRAND.phone||"").replace(/\D/g,"")))BRAND.phone="+383 49 822 618";if(/^#6e1a2a$/i.test(BRAND.color||""))BRAND.color="#5e1424";if(BRAND.email==="info@urime.example")BRAND.email="info@tuanas.example"}
     if(c.trays)for(const k in c.trays){if(!TRAYS[k])continue;if(c.trays[k].base!=null)TRAYS[k].base=+c.trays[k].base;if(c.trays[k].on===false)TRAY_OFF.push(k)}
     if(c.items)for(const k in c.items){if(!(k in ITEMS))continue;const it=c.items[k];if(it.price!=null)ITEMS[k]=+it.price;if(it.on===false)ITEM_OFF.push(k);if(it.n)LANGS.forEach(l=>{if(it.n[l])T[l].cItem[k]=it.n[l]})}
     if(c.trayNames)for(const k in c.trayNames)LANGS.forEach(l=>{if(c.trayNames[k][l])T[l].cTray[k]=c.trayNames[k][l]});

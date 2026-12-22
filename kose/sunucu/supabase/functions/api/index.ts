@@ -2,6 +2,7 @@
 // Supabase Edge Function (Deno). Kurulum: kose/sunucu/KURULUM.md
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type Catalog, cpHash, priceOrder, publicCoupons } from "./price.ts";
+import { can, checkPw, cleanImport, lastOwner, makeToken, newPass, okName, okPass, pub, readToken, ROLES, type User } from "./users.ts";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
@@ -27,7 +28,7 @@ const now = () => Date.now();
 function cors(req: Request) {
   const o = req.headers.get("origin") ?? "";
   const allow = ORIGINS.includes("*") ? "*" : ORIGINS.includes(o) ? o : ORIGINS[0] ?? "";
-  return { "access-control-allow-origin": allow, "access-control-allow-headers": "content-type, x-admin-key, authorization, apikey", "access-control-allow-methods": "GET, POST, OPTIONS", vary: "origin" };
+  return { "access-control-allow-origin": allow, "access-control-allow-headers": "content-type, x-admin-key, x-admin-token, authorization, apikey", "access-control-allow-methods": "GET, POST, OPTIONS", vary: "origin" };
 }
 const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), "content-type": "application/json; charset=utf-8" } });
 const fail = (req: Request, code: string, status = 400) => json(req, { error: code }, status);
@@ -123,6 +124,85 @@ async function body(req: Request) {
   } catch { return null; }
 }
 const since = (ms: number) => new Date(now() - ms).toISOString();
+
+/* ---------- panel hesapları ---------- */
+async function loadUsers(): Promise<User[]> {
+  const { data, error } = await db.from("settings").select("value").eq("key", "users").limit(1);
+  if (error) throw error;
+  return Array.isArray(data?.[0]?.value) ? data![0].value as User[] : [];
+}
+async function saveUsers(U: User[]) {
+  const { error } = await db.from("settings").upsert([{ key: "users", value: U, updated_at: new Date().toISOString() }]);
+  if (error) throw error;
+}
+async function fails(req: Request, kind: string) {
+  const { count } = await db.from("auth_fail").select("id", { count: "exact", head: true }).eq("ip", ip(req)).eq("kind", kind).gte("at", since(15 * 60_000));
+  return count ?? 0;
+}
+async function login(req: Request, b: any) {
+  if (!adminKeyOk) return fail(req, "weak_key", 503);
+  if (await fails(req, "login") >= 8) return fail(req, "rate", 429);
+  const U = await loadUsers();
+  if (!U.length) return fail(req, "no_users", 409);
+  const u = String(b?.u ?? "").trim().toLowerCase(), x = U.find((z) => z.u === u);
+  if (!okPass(b?.p) || !await checkPw(x, b.p)) { await db.from("auth_fail").insert({ ip: ip(req), kind: "login" }); return fail(req, "auth", 401); }
+  x!.last = now();
+  await saveUsers(U);
+  return json(req, await makeToken(ADMIN_KEY, x!, !!b.rem));
+}
+/* İlk hesap ve "şifremi unuttum": ikisi de ADMIN_KEY ister. */
+async function setup(req: Request, b: any) {
+  if (!adminKeyOk) return fail(req, "weak_key", 503);
+  if (await fails(req, "admin") >= 10) return fail(req, "rate", 429);
+  if (!isAdmin(req)) { await db.from("auth_fail").insert({ ip: ip(req), kind: "admin" }); return fail(req, "auth", 401); }
+  const U = await loadUsers();
+  if (b?.users) {
+    if (U.length) return fail(req, "exists", 409);
+    const L = cleanImport(b.users);
+    if (!L.length) return fail(req, "users");
+    await saveUsers(L);
+    const x = L.find((z) => z.u === b.u && z.active);
+    return json(req, x ? await makeToken(ADMIN_KEY, x, false) : { ok: true });
+  }
+  const u = String(b?.u ?? "").trim().toLowerCase();
+  if (!okName(u)) return fail(req, "name");
+  if (!okPass(b?.p)) return fail(req, "pass");
+  let x = U.find((z) => z.u === u);
+  // Var olan bir kurulumda yanlış yazılan ad yeni bir sahip açmasın.
+  if (!x && U.length) return fail(req, "no_user", 404);
+  const pw = await newPass(b.p);
+  if (x) Object.assign(x, pw, { active: true, mustChange: false, last: now() });
+  else { x = { u, name: u, role: "owner", ...pw, active: true, at: now(), last: now() }; U.push(x); }
+  await saveUsers(U);
+  return json(req, await makeToken(ADMIN_KEY, x, false));
+}
+async function usersPost(req: Request, b: any, meU: User | null) {
+  const U = await loadUsers(), u = String(b?.u ?? "").trim().toLowerCase(), x = U.find((z) => z.u === u);
+  if (b?.op === "add") {
+    if (!okName(u)) return fail(req, "name");
+    if (x) return fail(req, "exists", 409);
+    if (!okPass(b.p)) return fail(req, "pass");
+    if (!ROLES.includes(b.role) || U.length >= 30) return fail(req, "role");
+    U.push({ u, name: str(b.name, 60) || u, role: b.role, ...await newPass(b.p), active: true, mustChange: true, at: now() });
+  } else if (!x) return fail(req, "no_user", 404);
+  else if (b.op === "edit") {
+    if (!ROLES.includes(b.role)) return fail(req, "role");
+    if (b.role !== "owner" && lastOwner(U, x)) return fail(req, "last_owner", 409);
+    x.name = str(b.name, 60) || u; x.role = b.role;
+  } else if (b.op === "pw") {
+    if (!okPass(b.p)) return fail(req, "pass");
+    if (meU?.u === u) return fail(req, "self", 409);
+    Object.assign(x, await newPass(b.p), { mustChange: true });
+  } else if (b.op === "toggle") {
+    if (lastOwner(U, x)) return fail(req, "last_owner", 409);
+    x.active = x.active === false;
+  } else if (b.op === "del") {
+    if (lastOwner(U, x)) return fail(req, "last_owner", 409);
+    U.splice(U.indexOf(x), 1);
+  } else return fail(req, "op");
+  await saveUsers(U);
+  return json(req, { users: U.map(pub) });
+}
 
 /* ---------- uç noktalar ---------- */
 async function otpSend(req: Request, b: any) {
@@ -224,7 +304,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   const path = new URL(req.url).pathname.replace(/^.*\/api/, "") || "/";
   try {
-    if (req.method === "GET" && path === "/health") return json(req, { ok: true, wa: waOn(), vb: vbOn(), admin: adminKeyOk, bot: !!TS_SECRET });
+    if (req.method === "GET" && path === "/health") return json(req, { ok: true, wa: waOn(), vb: vbOn(), admin: adminKeyOk, bot: !!TS_SECRET, users: (await loadUsers()).length > 0 });
     if (req.method === "GET" && path === "/cfg") {
       const { data } = await db.from("settings").select("key,value,updated_at").in("key", ["cfg", "stock"]);
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
@@ -236,6 +316,8 @@ Deno.serve(async (req) => {
     if (b === null) return fail(req, "body");
     if (req.method === "POST" && path === "/otp/send") return await otpSend(req, b);
     if (req.method === "POST" && path === "/otp/verify") return await otpVerify(req, b);
+    if (req.method === "POST" && path === "/login") return await login(req, b);
+    if (req.method === "POST" && path === "/setup") return await setup(req, b);
     if (req.method === "POST" && path === "/order") return await orderCreate(req, b);
     if (req.method === "POST" && path === "/my-orders") return await myOrders(req, b);
     if (req.method === "POST" && path === "/track") {
@@ -261,12 +343,32 @@ Deno.serve(async (req) => {
       return json(req, { ok: true });
     }
 
-    /* ---- panel (x-admin-key) ---- */
+    /* ---- panel (x-admin-token ya da x-admin-key) ---- */
     if (path.startsWith("/admin/")) {
       if (!adminKeyOk) return fail(req, "weak_key", 503);
-      const { count: fails } = await db.from("auth_fail").select("id", { count: "exact", head: true }).eq("ip", ip(req)).eq("kind", "admin").gte("at", since(15 * 60_000));
-      if ((fails ?? 0) >= 10) return fail(req, "rate", 429);
-      if (!isAdmin(req)) { await db.from("auth_fail").insert({ ip: ip(req), kind: "admin" }); return fail(req, "auth", 401); }
+      let meU: User | null = null;
+      if (req.headers.get("x-admin-key")) {
+        if (await fails(req, "admin") >= 10) return fail(req, "rate", 429);
+        if (!isAdmin(req)) { await db.from("auth_fail").insert({ ip: ip(req), kind: "admin" }); return fail(req, "auth", 401); }
+      } else {
+        meU = await readToken(ADMIN_KEY, await loadUsers(), req.headers.get("x-admin-token") ?? "");
+        if (!meU) return fail(req, "session", 401);
+        if (meU.mustChange && path !== "/admin/me" && path !== "/admin/password") return fail(req, "must_change", 403);
+        if (!can(meU.role, req.method, path)) return fail(req, "role", 403);
+      }
+      const role = meU?.role ?? "owner";
+      if (req.method === "GET" && path === "/admin/me") return json(req, meU ? pub(meU) : { role });
+      if (req.method === "POST" && path === "/admin/password") {
+        if (!meU) return fail(req, "session", 401);
+        if (await fails(req, "login") >= 8) return fail(req, "rate", 429);
+        if (!okPass(b?.p)) return fail(req, "pass");
+        if (!await checkPw(meU, String(b?.cur ?? ""))) { await db.from("auth_fail").insert({ ip: ip(req), kind: "login" }); return fail(req, "cur"); }
+        const U = await loadUsers(), x = U.find((z) => z.u === meU!.u)!;
+        Object.assign(x, await newPass(b.p), { mustChange: false });
+        await saveUsers(U);
+        return json(req, await makeToken(ADMIN_KEY, x, !!b.rem));
+      }
+      if (path === "/admin/users") return req.method === "GET" ? json(req, { users: (await loadUsers()).map(pub) }) : await usersPost(req, b, meU);
       if (req.method === "GET" && path === "/admin/cfg") {
         const { data } = await db.from("settings").select("key,value,updated_at").in("key", ["cfg", "stock"]);
         const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
@@ -301,6 +403,16 @@ Deno.serve(async (req) => {
       if (req.method === "POST" && path === "/admin/cfg") {
         const rows: { key: string; value: unknown; updated_at: string }[] = [];
         const at = new Date().toISOString();
+        if (role === "orders" || role === "catalog") {
+          // Sipariş sorumlusu yalnız kuponları ve stoğu, katalog sorumlusu kuponlar dışında kalanı değiştirir.
+          const { data } = await db.from("settings").select("key,value").in("key", ["cfg", "catalog"]);
+          const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+          if (role === "orders") {
+            const cp = Array.isArray(b?.cfg?.coupons) ? b.cfg.coupons : m.cfg?.coupons ?? [];
+            b.cfg = { ...(m.cfg ?? {}), coupons: cp };
+            b.catalog = m.catalog;
+          } else if (b?.cfg && typeof b.cfg === "object") b.cfg.coupons = m.cfg?.coupons ?? [];
+        }
         if (b?.cfg && typeof b.cfg === "object") {
           // Bir tarayıcı yanlışlıkla sitedeki (kodu gizlenmiş) kupon listesini gönderirse eski kodları koru.
           if (Array.isArray(b.cfg.coupons) && b.cfg.coupons.some((c: any) => c && !c.code && c.h)) {
@@ -318,7 +430,7 @@ Deno.serve(async (req) => {
         if (!rows.length) return fail(req, "cfg");
         const { error } = await db.from("settings").upsert(rows);
         if (error) return fail(req, "db", 500);
-        return json(req, { ok: true });
+        return json(req, { ok: true, at: Date.parse(at) });
       }
       if (req.method === "GET" && path === "/admin/suggest") {
         const { data } = await db.from("suggestions").select("*").order("created_at", { ascending: false }).limit(300);

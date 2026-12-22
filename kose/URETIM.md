@@ -14,14 +14,14 @@ Bu belge sitenin (index.html) ve yönetim panelinin (admin.html) satışa açıl
 ## 2. Satışa açmadan önce (zorunlu)
 
 1. **Sunucu:** `kose/sunucu/KURULUM.md` adımlarını tamamlayın, `config.js`'ye adresi yazın, panelde "Bağlı" yazısını görün ve kendi numaranızla deneme siparişi verin.
-2. **İletişim numarası:** Panel → Marka ve görünüm → "Telefon / WhatsApp / Viber" alanına mağazanın gerçek numarasını `+383 …` biçiminde yazın (sitedeki "Bize yaz" düğmeleri bu numarayı açar). Şu an örnek numara (+383 44 000 000) duruyor.
+2. **İletişim numarası:** Panel → Marka ve görünüm → "Telefon / WhatsApp / Viber" alanına mağazanın gerçek numarasını `+383 …` biçiminde yazın (sitedeki "Bize yaz" düğmeleri bu numarayı açar). Şu an +383 49 822 618 yazılı.
 3. **WhatsApp şablonları ve Viber göndericisi** onaylanmış olmalı (KURULUM.md 3. ve 4. bölüm).
 4. **Alan adı:** `tuanas.com` gibi bir alan adı alın, statik barındırmaya bağlayın, HTTPS açık olsun.
 5. **Site adresi:** Panel → Marka ve görünüm → "Site adresi" alanına alan adını yazın. Kupon ve kampanya bağlantıları bu adresle oluşur.
 6. **Paylaşım görseli:** `index.html` içindeki `og:image` ve `twitter:image` değerlerini tam adrese çevirin (`https://tuanas.com/og-image.jpg`). Facebook ve WhatsApp önizlemesi tam adres ister.
 7. **robots.txt:** alan adı belli olunca şu satırı ekleyin: `Sitemap: https://tuanas.com/sitemap.xml`. Tek sayfalık site için kısa bir sitemap yeterlidir.
 8. **Google Search Console** ve **Google Business Profile** (Prishtinë adresi, saatler, fotoğraflar) açın. Yerel aramada en büyük etki buradan gelir.
-9. **Panel hesabı:** ilk girişte "Sahip" hesabı oluşur ve bir **kurtarma kodu** gösterilir. Bu kodu kaybetmeyin; şifreyi unutursanız tek yol budur.
+9. **Panel hesabı:** hesaplar sunucudaki veritabanında durur, her cihazdan aynı kullanıcı adı ve şifreyle girilir. İlk hesap bir kez `ADMIN_KEY` ile açılır; şifre unutulursa giriş ekranındaki "Şifremi unuttum" yine `ADMIN_KEY` ister.
 10. **Ürün bilgileri:** gıda ürünlerinde alerjen ve raf ömrü alanlarını doldurun (Panel → Ürünler).
 11. **Fotoğraflar:** gerçek ürün fotoğraflarını panelden yükleyin. Panel fotoğrafları otomatik küçültür.
 12. **Yedek:** Panel → Sunucu ve yedek → "Yedeği indir". Haftada bir indirin.
