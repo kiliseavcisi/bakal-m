@@ -2683,13 +2683,13 @@ function reorder(no){const o=S.orders.find(x=>x.no===no);if(!o)return;let ok=0;
   if(ok){save();updCount();toast(t("againOk"),t("view"),"#cart")}}
 /* ================= 3D tepsi önizlemesi (Three.js r147, ihtiyaç olunca yüklenir) ================= */
 const K3=(()=>{
-  const V="0.147.0",CDN=`https://cdn.jsdelivr.net/npm/three@${V}/`,LOC={"build/three.min.js":"vendor/three/three.min.js","examples/js/controls/OrbitControls.js":"vendor/three/OrbitControls.js","examples/js/environments/RoomEnvironment.js":"vendor/three/RoomEnvironment.js"};
+  const V="0.147.0",LOC={"build/three.min.js":"vendor/three/three.min.js","examples/js/controls/OrbitControls.js":"vendor/three/OrbitControls.js","examples/js/environments/RoomEnvironment.js":"vendor/three/RoomEnvironment.js"};
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const coarse=matchMedia("(pointer: coarse)").matches;
   let loading=null,R=null;
   const api={ready:false};
   const load1=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;if(/^https:/.test(src))s.crossOrigin="anonymous";s.onload=res;s.onerror=()=>{s.remove();rej(new Error("load "+src))};document.head.appendChild(s)});
-  const loadScript=rel=>load1(IMG(LOC[rel])).catch(()=>load1(CDN+rel));
+  const loadScript=rel=>load1(IMG(LOC[rel]));
   api.supported=()=>{try{const c=document.createElement("canvas");return !!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")))}catch(e){return false}};
   api.load=()=>{if(window.THREE&&THREE.OrbitControls&&THREE.RoomEnvironment)return Promise.resolve();
     if(!loading)loading=(window.THREE?Promise.resolve():loadScript("build/three.min.js")).then(()=>Promise.all([loadScript("examples/js/controls/OrbitControls.js"),loadScript("examples/js/environments/RoomEnvironment.js")]));
@@ -2948,7 +2948,7 @@ function route(opts){
   app.innerHTML=html;
   document.body.classList.toggle("nofab",/^(b-|bag|cart|gate|checkout|verify|done|pr-)/.test(h));document.body.classList.toggle("pg-prod",h.startsWith("pr-"));
   document.body.classList.toggle("has-cartbar",(h==="cart"&&S.cart.length>0)||(h.startsWith("b-")&&!!S.b)||(h.startsWith("bag")&&!!S.g));
-  document.title=title==="__home"?BRAND.name+" · "+SEO().home:seoTitle(h,title)+" · "+BRAND.name;
+  document.title=(title==="__home"?BRAND.name+" · "+SEO().home:seoTitle(h,title)+" · "+BRAND.name).replace(/\u00a0/g," ");
   seoMeta(h);
   chrome(cur,tab);contactFix();relink();
   if(h==="verify")startTimer();
@@ -2964,7 +2964,8 @@ const SEOT={
  sr:{home:"Poslužavnici sa slatkišima i poklon kese",loc:"sr_RS",buy:"naruči online",tray:"Poklon tacne",d:"Poslužavnici sa raznim slatkišima, po tvojoj želji. Napuni svoju kesu slatkišima, kafom i suvim voćem. Dostava u 6 zemalja Balkana.",del:"Dostava u 6 zemalja Balkana, plaćanje pouzećem."}};
 const SEO=()=>SEOT[S.lang]||SEOT.sq;
 const isTrayCat=o=>TPL.some(x=>x.occ===o);
-function seoTitle(h,title){if(h.startsWith("c-")&&isTrayCat(h.slice(2)))return SEO().tray+": "+title;if(/^(c-|d-)/.test(h)||(h==="shop"&&!S.q.trim()))return title+", "+SEO().buy;if(h.startsWith("b-")&&S.b&&S.b.tpl)return title+", "+SEO().tray.toLowerCase();return title}
+function seoTitle(h,title){if(h.startsWith("c-")&&isTrayCat(h.slice(2)))return SEO().tray+": "+title;if(/^(c-|d-)/.test(h)||(h==="shop"&&!S.q.trim()))return title+", "+SEO().buy;if(h.startsWith("b-")&&S.b&&S.b.tpl)return title+", "+SEO().tray.toLowerCase();
+  const p=h.startsWith("pr-")&&prodById(h),k=p&&L().cOcc[p.cat];if(k&&(title+k).length<=50)return title+", "+k.toLowerCase();return title}
 function seoMeta(h){try{
   const abs=u=>/^https?:/.test(u)?u:location.origin+"/"+String(u).replace(/^\//,""),base=location.origin+location.pathname.replace(/index\.html$/,"");
   const url=(k,l)=>{const x=pathOf(k,l);return x?location.origin+x:base+(l&&l!=="sq"?"?lang="+l:"")+(k&&k!=="home"?"#"+k:"")};
@@ -2984,6 +2985,8 @@ function seoMeta(h){try{
     ld={"@context":"https://schema.org","@type":"ItemList",name:BRAND.name,itemListElement:PROD.filter(prodVisible).slice(0,40).map((x,i)=>({"@type":"ListItem",position:i+1,url:url(x.id,S.lang),name:pnm(x)}))}}
   else if(h==="bag"||h==="b-new"||/^(help|terms|privacy|returns)$/.test(h)){d=nm+". "+D.d;crumb=[[h,nm]]}
   else miss=!/^(cart|gate|checkout|verify|done|account|favorites|track|oneri|bag-|b-)/.test(h);
+  if(!ld&&/^(c|d)-/.test(h)){const k=h.slice(2),cs=h[0]==="d"&&deptById(k)?deptCats(deptById(k)):[k],it=[...TPL.filter(x=>tplVisible(x)&&cs.includes(x.occ)).map(x=>["b-"+x.id,tplName(x)]),...PROD.filter(x=>prodVisible(x)&&cs.includes(x.cat)).map(x=>[x.id,pnm(x)])];
+    if(it.length)ld={"@context":"https://schema.org","@type":"ItemList",name:nm,numberOfItems:it.length,itemListElement:it.slice(0,40).map(([k,n],i)=>({"@type":"ListItem",position:i+1,url:url(k,S.lang),name:n.replace(/\u00a0/g," ")}))}}
   d=cut(d);
   const meta=(k,v,at)=>{let e=document.head.querySelector(`meta[${at||"property"}="${k}"]`);if(!e){e=document.createElement("meta");e.setAttribute(at||"property",k);document.head.appendChild(e)}e.content=v};
   const link=(rel,hl)=>{const sel=hl?`link[rel="${rel}"][hreflang="${hl}"]`:`link[rel="${rel}"]:not([hreflang])`;let e=document.head.querySelector(sel);if(!e){e=document.createElement("link");e.rel=rel;if(hl)e.hreflang=hl;document.head.appendChild(e)}return e};
