@@ -363,7 +363,8 @@ class Bot:
     def coinler(self) -> list:
         if not self.semboller or time.time() - self.sembol_t > 6 * 3600:
             try:
-                self.semboller = data.binance_universe("USDT", self.a.top_n) or self.semboller
+                yeni = [s for s in data.binance_universe("USDT", self.a.top_n) if not s[:-4].endswith("USD")]   # dolar coinleri
+                self.semboller = yeni or self.semboller
                 self.adim = data.binance_ticks() or self.adim
                 self.sembol_t = time.time()
             except Exception as e:  # noqa: BLE001

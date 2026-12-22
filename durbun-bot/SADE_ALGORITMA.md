@@ -63,4 +63,5 @@ Bu sayılar yeni giriş için geçerli değildir. ⭐ hacim şartı iki dönem d
 | 22 | Eşzamanlılık | Borsada süre dolunca kapatma başarısız | `kapat` işareti, her turda yeniden denenir | test_cuzdan_sure_doldu_tekrar_dener |
 | 23 | Kullanıcı | Panelde yanlış ayar | Kaydedilmez, alanın altında yazar | test_panel_ayar_kontrol |
 | 24 | Veri | Formasyondan önceki dip/tepe ya da kutu dışı seviye kırılım sanılır | Seviye kutunun içinde olmalı; kutuya dönmeden kırılım sayılmaz | test_seviye_kutu_icinde |
+| 26 | Veri | Dolara sabit coin (RWUSD gibi) taranır, anlamsız emir | Adı USD ile biten coinler listeden çıkar | test_dolar_coinleri_yok |
 | 25 | Kullanıcı | Kural değişti, eski girişin sonuçları yenisiyle toplanır (gerçek hesap şartı yanlış açılır) | Eski sonuç dosyası arşivlenir, sayaç sıfırdan başlar | test_eski_sonuclar_arsivlenir |

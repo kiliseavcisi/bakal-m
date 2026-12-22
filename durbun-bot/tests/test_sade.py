@@ -226,6 +226,13 @@ def test_veri_yok_coin_atlanir(bot, monkeypatch):
     assert len(bot.st["setups"]) == 1 and len(bot.tg.s) == 1 and "2/3" in bot.tg.s[0]     # 2, 4
 
 
+def test_dolar_coinleri_yok(bot, monkeypatch):
+    monkeypatch.setattr(data, "binance_universe", lambda q, n: ["BTCUSDT", "RWUSDUSDT"])
+    monkeypatch.setattr(data, "binance_ticks", dict)
+    bot.sembol_t = 0
+    assert bot.coinler() == ["BTCUSDT"]
+
+
 def test_anlik_kopma_tekrar_denenir(bot, monkeypatch):
     c, alt, simdi = doji_kurulumu()
     kaynak(monkeypatch, c, alt)
