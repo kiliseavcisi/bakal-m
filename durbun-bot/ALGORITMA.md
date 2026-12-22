@@ -193,6 +193,14 @@ Yani avantaj kutudan değil bu elemeden geliyor; kutu sinyali aynı trendde rast
 Sınırlar: coin listesi bugünün büyük coinleri (listeden çıkanlar yok), işlemler aynı haftalarda kümelenir, 2024-26 verisine bu
 projede daha önce de bakıldı. Bu yüzden önce kâğıtta doğrulanır: varsayılan kapalı ve sadece kâğıt.
 
+D3 + D3b elemesi ana modelde de denendi, EKLENMEDİ (200 coin, ana modelin fib 0.5 limiti, en az %2 stop, kademeli çıkışı;
+eşikler Draco'dakiyle aynı): elemesiz −0.046R (2020-23) / −0.093R (2024-26); elemeyle −0.180R (88 işlem) / −0.038R (136). Kural ana
+modelin bias + eşit tepe/dip filtreleriyle birlikte 200 coinde 6.5 yılda 18 işlem bırakıyor.
+Neden: kural birkaç günlük trend devamını seçiyor, dar stop bu süreyi taşıyamıyor. Kutusuz, kurala uyan anlarda 1R hedefle işlem
+başı (2020-23 / 2024-26): stop %2 −0.006 / +0.028R, %5 +0.103 / +0.147R, %8 +0.161 / +0.187R, %12 +0.182 / +0.174R.
+Draco'da uzak hedef de EKLENMEDİ: bot tetiğiyle 1R +0.265 / +0.108R (t 2.5 / 1.2) ama stop %28 / %36, 2025 ekside; geniş havuzda
+(kutu hacmi ≥ 1) 2R ve 3R 2024-26'da ekside. İki havuzda ve iki dönemde de t ≥ 2.4 kalan tek ayar stop %12 + hedef 0.25R.
+
 BTC ters yönde ise işlem engellenmez: sadece uyarı verilir, cüzdanda risk yarıya iner.
 
 ## 3. Hata kataloğu
