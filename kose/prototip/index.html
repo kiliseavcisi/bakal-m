@@ -157,6 +157,9 @@ main{min-height:60vh}
 /* Liste */
 .lhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .lhead h1{font-size:clamp(1.6rem,3vw,2.2rem)}
+@media (max-width:640px){.card .im .badge{max-width:calc(100% - 66px);white-space:normal;line-height:1.2;text-wrap:balance}.lhead .cint{font-size:.94rem}}
+.lhead .cint{color:var(--ink,inherit);max-width:64ch;margin-top:8px;line-height:1.55;text-wrap:pretty}
+.lhead>div:first-child{flex:1 1 320px;min-width:0}
 .lhead .cnt{color:var(--muted);font-size:.9rem;margin-top:4px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font-size:.86rem;cursor:pointer;text-decoration:none}
@@ -1151,6 +1154,7 @@ button.chip{cursor:pointer;font:inherit}
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><a href="#cart" id="toastLink" hidden>Shporta</a></div>
 
 <script src="config.js"></script>
+<script src="metinler.js"></script>
 <script>
 (function(){
 /* ================= Metinler (4 dil) ================= */
@@ -1435,6 +1439,8 @@ let TPL=[
  {id:"lindje",occ:"lindje",pop:80,nw:1,cfg:{tray:"round4",slots:["plain","rose","choco","apricot"],rib:"blush",fl:true,tag:"Me dashuri"}},
  {id:"mini",occ:"faleminderit",pop:76,cfg:{tray:"round4",slots:["sarma","almond","apricot","choco"],rib:"champ",fl:false,tag:"Faleminderit"}}
 ];
+/* kategori tanıtım yazıları: metinler.js varsayılan, panelde yazılan (occ[].s) önceliklidir */
+const INTRO=JSON.parse(JSON.stringify(window.TU_INTRO||{})),introOf=o=>((INTRO[o]||{})[S.lang]||"").trim();
 let OCC=["fejese","bajram","ditelindje","lindje","faleminderit"],OCC_DEPT={};
 /* Puanlar yalnızca gerçek müşteri yorumlarından gelir; şimdilik yok. Örnek: {fejese:[4.9,86]} */
 const RATE={};
@@ -1717,7 +1723,7 @@ let TRAY_OFF=[],ITEM_OFF=[],TPL_OFF=[],LOWSTOCK=5;
     if(Array.isArray(c.tags)&&c.tags.length)TAGS=c.tags.filter(Boolean);
     if(c.flower!=null)FLOWER=+c.flower;
     if(Array.isArray(c.occ)&&c.occ.length&&(c.catV||1)<CAT_V){const have=c.occ.map(o=>o.id);OCC.forEach(id=>{if(!have.includes(id))c.occ.push({id,on:true})})}
-    if(Array.isArray(c.occ)&&c.occ.length){OCC=c.occ.filter(o=>o.on!==false).map(o=>o.id);c.occ.forEach(o=>{if(o.dept)OCC_DEPT[o.id]=o.dept});c.occ.forEach(o=>LANGS.forEach(l=>{T[l].cOcc[o.id]=(o.n&&o.n[l])||(o.n&&o.n.sq)||o.id}))}
+    if(Array.isArray(c.occ)&&c.occ.length){OCC=c.occ.filter(o=>o.on!==false).map(o=>o.id);c.occ.forEach(o=>{if(o.dept)OCC_DEPT[o.id]=o.dept;if(o.s&&typeof o.s==="object")INTRO[o.id]={...INTRO[o.id],...o.s}});c.occ.forEach(o=>LANGS.forEach(l=>{T[l].cOcc[o.id]=(o.n&&o.n[l])||(o.n&&o.n.sq)||o.id}))}
     if(Array.isArray(c.tpl)&&c.tpl.length){TPL=c.tpl.map(x=>({id:x.id,occ:x.occ,pop:+x.pop||0,best:x.best?1:0,nw:x.nw?1:0,on:x.on!==false,cfg:x.cfg,img:x.img||null}));
       c.tpl.forEach(x=>LANGS.forEach(l=>{T[l].tpl[x.id]=(x.n&&x.n[l])||(x.n&&x.n.sq)||x.id}));TPL_OFF=TPL.filter(x=>!x.on).map(x=>x.id)}
     if(Array.isArray(c.products)&&(c.catV||1)<CAT_V){const have=c.products.map(x=>x.id);PROD.filter(x=>x.v===CAT_V&&!have.includes(x.id)).forEach(x=>c.products.push(x))}
@@ -2200,7 +2206,7 @@ function vList(occ,dept){
   list.sort((a,b)=>(b.ok-a.ok)||(S.sort==="low"?a.pr-b.pr:S.sort==="high"?b.pr-a.pr:b.pop-a.pop));
   const title=q?t("searchFor",{q:esc(S.q.trim())}):occ?L().cOcc[occ]:dept?esc(deptLabel(dp)):t("allP");
   return `<div class="view" style="gap:0">
-  <div class="lhead"><div><h1>${title}</h1><p class="cnt" aria-live="polite">${tn(pl.length?"resultsP":"results",list.length)}</p></div>
+  <div class="lhead"><div><h1>${title}</h1>${!q&&occ&&introOf(occ)?`<p class="cint">${esc(introOf(occ))}</p>`:""}<p class="cnt" aria-live="polite">${tn(pl.length?"resultsP":"results",list.length)}</p></div>
     <div><label class="sr" for="sort">${t("sort")}</label><select id="sort">
       <option value="pop"${S.sort==="pop"?" selected":""}>${t("sPop")}</option><option value="low"${S.sort==="low"?" selected":""}>${t("sLow")}</option><option value="high"${S.sort==="high"?" selected":""}>${t("sHigh")}</option></select></div></div>
   <div class="chips" role="group" aria-label="${esc(t("occT"))}">${dp&&deptCats(dp).length>1?`<a class="chip" href="#d-${dp.id}"${dept?' aria-current="page"':""}>${t("all")}</a>${deptCats(dp).map(o=>`<a class="chip" href="#c-${o}"${occ===o?' aria-current="page"':""}>${L().cOcc[o]}</a>`).join("")}`:`<a class="chip" href="#shop"${!occ&&!dept?' aria-current="page"':""}>${t("all")}</a>${DEPTS.filter(d=>deptCats(d).length).map(d=>`<a class="chip" href="#d-${d.id}"${dp&&dp.id===d.id?' aria-current="page"':""}>${esc(deptLabel(d))}</a>`).join("")}`}</div>

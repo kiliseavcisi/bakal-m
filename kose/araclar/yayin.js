@@ -60,7 +60,7 @@ const fileOf=p=>p==="/"?"index.html":p.endsWith("/")?p.slice(1)+"index.html":p.s
   for(const f of fs.readdirSync(SRC))if(!["index.html","DENETIM.md","sitemap.xml","manifest.webmanifest"].includes(f))fs.cpSync(path.join(SRC,f),path.join(OUT,f),{recursive:true});
   const css=src.match(/<style>([\s\S]*?)<\/style>/)[1];
   const bi=src.indexOf('<script src="config.js"></script>'),tail=src.slice(bi);
-  const js="window.TU_PATHS="+JSON.stringify(PATHS)+";\n"+[...tail.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join("\n;\n");
+  const js="window.TU_PATHS="+JSON.stringify(PATHS)+";\n"+fs.readFileSync(path.join(SRC,"metinler.js"),"utf8")+"\n"+[...tail.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join("\n;\n");
   const fCss=`assets/tuanas.${hash(css)}.css`,fJs=`assets/tuanas.${hash(js)}.js`;
   fs.mkdirSync(path.join(OUT,"assets"));fs.writeFileSync(path.join(OUT,fCss),css);fs.writeFileSync(path.join(OUT,fJs),js);
   const mf=JSON.parse(fs.readFileSync(path.join(SRC,"manifest.webmanifest"),"utf8"));mf.start_url="/";mf.scope="/";mf.icons.forEach(i=>i.src="/"+i.src);fs.writeFileSync(path.join(OUT,"manifest.webmanifest"),JSON.stringify(mf));
