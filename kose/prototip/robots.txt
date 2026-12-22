@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
-Disallow: /config.js
 
 Sitemap: https://tuanasks.com/sitemap.xml

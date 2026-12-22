@@ -30,7 +30,7 @@
 
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Tuana's</title>
+<title>Tuana's · Dhurata, kafe, çaj dhe erëza</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -2922,7 +2922,7 @@ function route(opts){
   app.innerHTML=html;
   document.body.classList.toggle("nofab",/^(b-|bag|cart|gate|checkout|verify|done|pr-)/.test(h));document.body.classList.toggle("pg-prod",h.startsWith("pr-"));
   document.body.classList.toggle("has-cartbar",(h==="cart"&&S.cart.length>0)||(h.startsWith("b-")&&!!S.b)||(h.startsWith("bag")&&!!S.g));
-  document.title=title==="__home"?BRAND.name:title+" · "+BRAND.name;
+  document.title=title==="__home"?BRAND.name+" · "+({sq:"Dhurata, kafe, çaj dhe erëza",en:"Gifts, coffee, tea and spices",tr:"Hediye, kahve, çay ve baharat",sr:"Pokloni, kafa, čaj i začini"}[S.lang]||""):title+" · "+BRAND.name;
   seoMeta(h);
   chrome(cur,tab);
   if(h==="verify")startTimer();
