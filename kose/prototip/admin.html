@@ -985,7 +985,7 @@ function vBrand(){
     <div class="f"><label for="bcut">Aynı gün Wolt için son sipariş saati</label><input type="time" id="bcut" value="${esc(b.cutoff||"18:00")}"><small>${tx("Bu saatten sonra sitede \"yarın Wolt ile\" yazar; kurye tarihleri de bir gün kayar.")}</small></div></div>
     <small style="color:var(--muted)">Footer'da, yardım sayfasında ve engelli numara mesajında görünür.</small></section>
   </div>
-  ${(()=>{const o={on:true,at:"2026-12-24T11:00:00.000Z",...(CFG.open||{})},d=new Date(o.at),z=n=>String(n).padStart(2,"0"),v=isNaN(d)?"":`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+  ${(()=>{const o={on:true,at:"2026-12-25T11:00:00.000Z",...(CFG.open||{})},d=new Date(o.at),z=n=>String(n).padStart(2,"0"),v=isNaN(d)?"":`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
    return `<section class="card"><h2>${tx("Açılış ekranı")}</h2><p>${tx("Ziyaretçi bu saate kadar yalnızca geri sayımı görür, sipariş veremez. Süre bitince normal site kendiliğinden açılır.")}</p><label class="chk"><input type="checkbox" id="opOn"${o.on!==false?" checked":""}> ${tx("Geri sayım ekranını göster")}</label><div class="f"><label for="opAt">${tx("Açılış tarihi ve saati")}</label><input type="datetime-local" id="opAt" value="${v}"></div><div class="btns"><a class="btn g sm" href="./?onizle=1" target="_blank" rel="noopener">${tx("Siteyi ekransız gör")}</a><a class="btn g sm" href="./?onizle=0" target="_blank" rel="noopener">${tx("Ziyaretçi gibi gör")}</a></div></section>`})()}
   <div class="savebar"><button class="btn g" data-act="brand-reset">Varsayılana döndür</button><button class="btn p" data-act="save-brand">Markayı kaydet</button></div>`;
 }

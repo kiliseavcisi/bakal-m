@@ -2,7 +2,7 @@
 <html lang="tr" translate="no"><head><meta charset="utf-8">
 <meta name="google" content="notranslate">
 <script>/* Açılış ekranı: tarih panelden değişir (Marka ve görünüm). ?onizle=1 bu tarayıcıda siteyi açar, ?onizle=0 geri kapatır. */
-window.TUG=function(){var o={on:true,at:"2026-12-24T11:00:00.000Z"};try{if(localStorage.getItem("urime:gor")==="1")return 0;var c=(JSON.parse(localStorage.getItem("urime:cfg")||"{}")||{}).open;if(c&&typeof c==="object"){if(c.on===false)return 0;if(Date.parse(c.at))o.at=c.at}}catch(e){}window.TUG.at=o.at;return Math.max(0,Date.parse(o.at)-Date.now())};
+window.TUG=function(){var o={on:true,at:"2026-12-25T11:00:00.000Z"};try{if(localStorage.getItem("urime:gor")==="1")return 0;var c=(JSON.parse(localStorage.getItem("urime:cfg")||"{}")||{}).open;if(c&&typeof c==="object"){if(c.on===false)return 0;if(Date.parse(c.at))o.at=c.at}}catch(e){}window.TUG.at=o.at;return Math.max(0,Date.parse(o.at)-Date.now())};
 try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localStorage.setItem("urime:gor","1");if(z==="0")localStorage.removeItem("urime:gor")}catch(e){}if(TUG())document.documentElement.classList.add("gate")</script>
 <script>try{var H={sq:"/",en:"/en/",tr:"/tr/",sr:"/sr/"},P=location.pathname,u=new URLSearchParams(location.search),q=u.get("lang"),s=JSON.parse(localStorage.getItem("urime:lang")||'"sq"');if(H[q]){u.delete("lang");localStorage.setItem("urime:lang",JSON.stringify(q));var r=u.toString();location.replace((P==="/"||P==="/index.html"?H[q]:P)+(r?"?"+r:"")+location.hash)}else if((P==="/"||P==="/index.html")&&H[s]&&s!=="sq")location.replace(H[s]+location.search+location.hash);else localStorage.setItem("urime:lang",'"tr"')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,7 +37,7 @@ try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localSto
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="preload" href="/fonts/onest-400-cebbb5.woff2" as="font" type="font/woff2" crossorigin="">
-<link rel="stylesheet" href="/assets/tuanas.a0adadcb9d.css">
+<link rel="stylesheet" href="/assets/tuanas.167c4e5814.css">
 <script src="/config.js" defer=""></script>
 <script src="/assets/tuanas.50c8d7eb57.js" defer=""></script>
 
@@ -70,15 +70,18 @@ try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localSto
 <section id="gate" hidden=""></section>
 <script>(function(){if(!TUG())return;
 var G=document.getElementById("gate"),lg=document.documentElement.lang.slice(0,2),T={
-sq:["Hapja e madhe","Tabaka me ëmbëlsira dhe çanta dhuratash, sipas dëshirës tënde.","ora",["ditë","orë","minuta","sekonda"],"sq"],
-en:["Grand opening","Sweet trays and gift bags, put together your way.","at",["days","hours","minutes","seconds"],"en-GB"],
-tr:["Büyük açılış","İstediğin gibi hazırlanan tatlı tepsileri ve hediye çantaları.","saat",["gün","saat","dakika","saniye"],"tr-TR"],
-sr:["Veliko otvaranje","Poslužavnici sa slatkišima i poklon kese, po tvojoj želji.","u",["dana","sati","minuta","sekundi"],"sr-Latn"]},t=T[lg]||T.sq;
+sq:["Së shpejti","Tabaka me ëmbëlsira dhe çanta dhuratash, sipas dëshirës tënde.","ora",["ditë","orë","minuta","sekonda"],"sq"],
+en:["Coming soon","Sweet trays and gift bags, put together your way.","at",["days","hours","minutes","seconds"],"en-GB"],
+tr:["Çok yakında","İstediğin gibi hazırlanan tatlı tepsileri ve hediye çantaları.","saat",["gün","saat","dakika","saniye"],"tr-TR"],
+sr:["Uskoro","Poslužavnici sa slatkišima i poklon kese, po tvojoj želji.","u",["dana","sati","minuta","sekundi"],"sr-Latn"]},t=T[lg]||T.sq;
 function p2(n){return String(n).padStart(2,"0")}
 function parts(){var x=Math.ceil(TUG()/1000);return [Math.floor(x/86400),Math.floor(x/3600)%24,Math.floor(x/60)%60,x%60].map(p2).join("")}
-function when(){var d=new Date(TUG.at),z={timeZone:"Europe/Belgrade"},w=new Date(d.toLocaleString("en-US",z)),a=lg==="sq"?["E diel","E hënë","E martë","E mërkurë","E enjte","E premte","E shtunë"][w.getDay()]+", "+w.getDate()+" "+["janar","shkurt","mars","prill","maj","qershor","korrik","gusht","shtator","tetor","nëntor","dhjetor"][w.getMonth()]:d.toLocaleDateString(t[4],Object.assign({weekday:"long",day:"numeric",month:"long"},z));return a.charAt(0).toLocaleUpperCase(t[4])+a.slice(1)+", "+t[2]+" "+d.toLocaleTimeString("en-GB",Object.assign({hour:"2-digit",minute:"2-digit"},z))}
+function when(){var d=new Date(TUG.at),z={timeZone:"Europe/Belgrade"},w=new Date(d.toLocaleString("en-US",z)),h=d.toLocaleTimeString("en-GB",Object.assign({hour:"2-digit",minute:"2-digit"},z));
+if(lg==="en"||lg==="tr"||lg==="sr"){var a=d.toLocaleDateString(t[4],Object.assign({weekday:"long",day:"numeric",month:"long"},z));return lg==="en"?"We open on "+a+" at "+h:lg==="tr"?"Açılış: "+a+", saat "+h:"Otvaranje: "+a+" u "+h}
+return "Hapemi "+["të dielën","të hënën","të martën","të mërkurën","të enjten","të premten","të shtunën"][w.getDay()]+", më "+w.getDate()+" "+["janar","shkurt","mars","prill","maj","qershor","korrik","gusht","shtator","tetor","nëntor","dhjetor"][w.getMonth()]+", në orën "+h}
 var cur=parts(),at=TUG.at,wh=when(),card=function(n){return '<span class="fc"><i class="a">'+n+'</i><i class="b">'+n+'</i><i class="c">'+n+'</i><i class="d">'+n+'</i></span>'};
-G.innerHTML='<div class="g-t"><div class="g-top"><span class="g-logo"><span>Tuana<em>’</em>s</span></span><nav class="g-l" aria-label="Gjuha">'+["sq","en","tr","sr"].map(function(l){return '<a href="?lang='+l+'"'+(l===lg?' aria-current="true"':'')+'>'+l.toUpperCase()+'</a>'}).join("")+'</nav></div><div class="g-m"><h1>'+t[0]+'</h1><p class="g-w">'+wh+'</p><div class="g-n" role="timer" aria-label="'+t[0]+", "+wh+'">'+[0,1,2,3].map(function(i){return '<div class="g-u" aria-hidden="true"><div>'+card(cur[i*2])+card(cur[i*2+1])+'</div><small>'+t[3][i]+'</small></div>'}).join("")+'</div><p class="g-s">'+t[1]+'</p></div></div><div class="g-i"><img src="/img/tepsi-altin.jpg" alt="" width="1000" height="914"></div>';
+var kh=document.getElementById("kmark").innerHTML.replace(/url\(#tl-eo\)/g,"#ead7b0").replace(/url\(#tl-er\)/g,"#dcbf86").replace(/url\(#tl-eg\)/g,"#c39a4b").replace(/<defs>[\s\S]*?<\/defs>/g,"").replace(/url\(#tl-ed\)/g,"#fff3d6");
+G.innerHTML='<nav class="g-l" aria-label="Gjuha">'+["sq","en","tr","sr"].map(function(l){return '<a href="?lang='+l+'"'+(l===lg?' aria-current="true"':'')+'>'+l.toUpperCase()+'</a>'}).join("")+'</nav><div class="g-m"><div class="g-logo"><svg viewBox="4 0 192 294" aria-hidden="true">'+kh+'</svg><span>Tuana<em>’</em>s</span></div><h1>'+t[0]+'</h1><p class="g-w">'+wh+'</p><div class="g-n" role="timer" aria-label="'+t[0]+", "+wh+'">'+[0,1,2,3].map(function(i){return '<div class="g-u" aria-hidden="true"><div>'+card(cur[i*2])+card(cur[i*2+1])+'</div><small>'+t[3][i]+'</small></div>'}).join("")+'</div><p class="g-s">'+t[1]+'</p></div>';
 G.hidden=false;var F=G.querySelectorAll(".fc");
 var iv=setInterval(function(){var left=TUG();if(!left){clearInterval(iv);G.classList.add("out");setTimeout(function(){location.reload()},700);return}
   if(TUG.at!==at){at=TUG.at;G.querySelector(".g-w").textContent=when()}

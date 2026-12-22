@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <script>/* Açılış ekranı: tarih panelden değişir (Marka ve görünüm). ?onizle=1 bu tarayıcıda siteyi açar, ?onizle=0 geri kapatır. */
-window.TUG=function(){var o={on:true,at:"2026-12-24T11:00:00.000Z"};try{if(localStorage.getItem("urime:gor")==="1")return 0;var c=(JSON.parse(localStorage.getItem("urime:cfg")||"{}")||{}).open;if(c&&typeof c==="object"){if(c.on===false)return 0;if(Date.parse(c.at))o.at=c.at}}catch(e){}window.TUG.at=o.at;return Math.max(0,Date.parse(o.at)-Date.now())};
+window.TUG=function(){var o={on:true,at:"2026-12-25T11:00:00.000Z"};try{if(localStorage.getItem("urime:gor")==="1")return 0;var c=(JSON.parse(localStorage.getItem("urime:cfg")||"{}")||{}).open;if(c&&typeof c==="object"){if(c.on===false)return 0;if(Date.parse(c.at))o.at=c.at}}catch(e){}window.TUG.at=o.at;return Math.max(0,Date.parse(o.at)-Date.now())};
 try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localStorage.setItem("urime:gor","1");if(z==="0")localStorage.removeItem("urime:gor")}catch(e){}if(TUG())document.documentElement.classList.add("gate")</script>
 <script>try{var q=new URLSearchParams(location.search).get("lang");if(["sq","en","tr","sr"].indexOf(q)>=0)localStorage.setItem("urime:lang",JSON.stringify(q));var l=JSON.parse(localStorage.getItem("urime:lang")||'"sq"');if(["sq","en","tr","sr"].indexOf(l)>=0)document.documentElement.lang=l==="sr"?"sr-Latn":l}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1094,25 +1094,24 @@ html.gate,html.gate body{height:100%;background:#4f111d}
 html.gate body>*:not(#gate){display:none!important}
 html.gate body>svg{display:block!important;position:absolute}
 #gate[hidden],html:not(.gate) #gate{display:none}
-#gate{position:fixed;inset:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);background:radial-gradient(110% 90% at 20% 30%,#7b2032 0%,#5e1424 48%,#430d18 100%);color:#fff;transition:opacity .6s}
+#gate{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:20px 20px 32px;text-align:center;background:radial-gradient(90% 70% at 50% 42%,#822437 0%,#5e1424 52%,#3f0b16 100%);color:#fff;transition:opacity .6s}
 #gate.out{opacity:0}
-.g-t{display:flex;flex-direction:column;padding:clamp(24px,4vw,56px);min-width:0}
-.g-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
-.g-logo{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-size:1.7rem;font-weight:600;color:#fff;--brand:#fff}
-.g-logo em{font-style:normal;color:#ead7b0}
-.g-l{display:flex;gap:2px}
+.g-l{display:flex;gap:2px;flex:none}
 .g-l a{display:grid;place-items:center;min-width:44px;min-height:44px;color:#ecd3d7;text-decoration:none;font-size:.86rem;font-weight:500;border-radius:999px}
 .g-l a:hover{color:#fff;background:rgba(255,255,255,.1)}
 .g-l a[aria-current]{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#ead7b0;text-decoration-thickness:2px}
 .g-l a:focus-visible{outline:2px solid #ead7b0;outline-offset:-2px}
-.g-m{margin:auto 0;padding:40px 0}
-.g-m h1{font-family:var(--f-display);font-size:clamp(2.9rem,6vw,5.4rem);line-height:1;letter-spacing:-.02em;font-weight:600;margin:0;color:#fff;text-wrap:balance}
-.g-w{margin:18px 0 0;font-size:clamp(1.1rem,1.6vw,1.35rem);color:#ead7b0;font-weight:500}
-.g-n{display:flex;gap:clamp(10px,1.6vw,22px);margin:clamp(28px,4vw,44px) 0 0}
+.g-m{margin:auto;padding:20px 0;display:flex;flex-direction:column;align-items:center;max-width:100%}
+.g-logo{display:grid;justify-items:center;gap:10px;font-family:var(--f-display);font-size:clamp(1.7rem,2.4vw,2.1rem);line-height:1;font-weight:600;color:#fff}
+.g-logo svg{height:clamp(84px,13vh,128px);width:auto;display:block}
+.g-logo em{font-style:normal;color:#ead7b0}
+.g-m h1{font-family:var(--f-display);font-size:clamp(2.8rem,6.4vw,5.6rem);line-height:1.02;letter-spacing:-.02em;font-weight:600;margin:clamp(24px,4.4vh,44px) 0 0;color:#fff;text-wrap:balance}
+.g-w{margin:14px 0 0;font-size:clamp(1.1rem,1.6vw,1.35rem);color:#ead7b0;font-weight:500}
+.g-n{display:flex;justify-content:center;gap:clamp(12px,2.2vw,30px);margin:clamp(26px,4.6vh,46px) 0 0}
 .g-u>div{display:flex;gap:4px}
 .g-u small{display:block;margin-top:10px;font-size:.88rem;color:#ecd3d7;text-align:center}
-.g-s{margin:clamp(24px,3vw,36px) 0 0;font-size:1.05rem;line-height:1.6;color:#f3dfe2;max-width:38ch}
-.fc{--w:clamp(33px,4.1vw,60px);--h:clamp(50px,6.2vw,88px);position:relative;width:var(--w);height:var(--h);perspective:300px;font-weight:600;font-size:clamp(1.9rem,3.7vw,3.4rem);font-variant-numeric:tabular-nums}
+.g-s{margin:clamp(24px,4vh,38px) 0 0;font-size:1.05rem;line-height:1.6;color:#f3dfe2;max-width:36ch;text-wrap:balance}
+.fc{--w:clamp(33px,4.6vw,68px);--h:clamp(50px,6.9vw,100px);position:relative;width:var(--w);height:var(--h);perspective:300px;font-weight:600;font-size:clamp(1.9rem,4.1vw,3.9rem);font-variant-numeric:tabular-nums}
 .fc i{position:absolute;left:0;right:0;height:50%;overflow:hidden;font-style:normal;text-align:center;line-height:var(--h);color:#4f111d;backface-visibility:hidden}
 .fc .a,.fc .c{top:0;background:#fffaf0;border-radius:9px 9px 0 0;border-bottom:1px solid #cdb98f}
 .fc .b,.fc .d{bottom:0;background:#f3e6cb;border-radius:0 0 9px 9px;line-height:0}
@@ -1120,11 +1119,8 @@ html.gate body>svg{display:block!important;position:absolute}
 .fc.go .c{animation:gc .28s ease-in both}.fc.go .d{animation:gd .28s .28s ease-out both}
 @keyframes gc{from{visibility:visible;transform:none}to{visibility:visible;transform:rotateX(-90deg)}}
 @keyframes gd{0%{visibility:visible;transform:rotateX(90deg)}100%{visibility:visible;transform:none}}
-.g-i{position:relative;min-height:0;overflow:hidden}
-.g-i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
-@media(max-width:820px){#gate{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(220px,1fr)}.g-t{padding:18px 20px 0}.g-m{padding:30px 0 28px}.g-n{justify-content:space-between;gap:8px}.g-i img{object-position:50% 62%}}
 @media(max-width:360px){.fc{--w:29px;--h:46px;font-size:1.65rem}}
-@media(max-height:620px) and (min-width:821px){.g-m{padding:16px 0}}
+@media(max-height:680px){.g-logo svg{height:64px}.g-m{padding:8px 0}}
 @media(prefers-reduced-motion:reduce){.fc.go .c,.fc.go .d{animation:none}#gate{transition:none}}
 </style>
 
@@ -1157,15 +1153,18 @@ html.gate body>svg{display:block!important;position:absolute}
 <section id="gate" hidden></section>
 <script>(function(){if(!TUG())return;
 var G=document.getElementById("gate"),lg=document.documentElement.lang.slice(0,2),T={
-sq:["Hapja e madhe","Tabaka me ëmbëlsira dhe çanta dhuratash, sipas dëshirës tënde.","ora",["ditë","orë","minuta","sekonda"],"sq"],
-en:["Grand opening","Sweet trays and gift bags, put together your way.","at",["days","hours","minutes","seconds"],"en-GB"],
-tr:["Büyük açılış","İstediğin gibi hazırlanan tatlı tepsileri ve hediye çantaları.","saat",["gün","saat","dakika","saniye"],"tr-TR"],
-sr:["Veliko otvaranje","Poslužavnici sa slatkišima i poklon kese, po tvojoj želji.","u",["dana","sati","minuta","sekundi"],"sr-Latn"]},t=T[lg]||T.sq;
+sq:["Së shpejti","Tabaka me ëmbëlsira dhe çanta dhuratash, sipas dëshirës tënde.","ora",["ditë","orë","minuta","sekonda"],"sq"],
+en:["Coming soon","Sweet trays and gift bags, put together your way.","at",["days","hours","minutes","seconds"],"en-GB"],
+tr:["Çok yakında","İstediğin gibi hazırlanan tatlı tepsileri ve hediye çantaları.","saat",["gün","saat","dakika","saniye"],"tr-TR"],
+sr:["Uskoro","Poslužavnici sa slatkišima i poklon kese, po tvojoj želji.","u",["dana","sati","minuta","sekundi"],"sr-Latn"]},t=T[lg]||T.sq;
 function p2(n){return String(n).padStart(2,"0")}
 function parts(){var x=Math.ceil(TUG()/1000);return [Math.floor(x/86400),Math.floor(x/3600)%24,Math.floor(x/60)%60,x%60].map(p2).join("")}
-function when(){var d=new Date(TUG.at),z={timeZone:"Europe/Belgrade"},w=new Date(d.toLocaleString("en-US",z)),a=lg==="sq"?["E diel","E hënë","E martë","E mërkurë","E enjte","E premte","E shtunë"][w.getDay()]+", "+w.getDate()+" "+["janar","shkurt","mars","prill","maj","qershor","korrik","gusht","shtator","tetor","nëntor","dhjetor"][w.getMonth()]:d.toLocaleDateString(t[4],Object.assign({weekday:"long",day:"numeric",month:"long"},z));return a.charAt(0).toLocaleUpperCase(t[4])+a.slice(1)+", "+t[2]+" "+d.toLocaleTimeString("en-GB",Object.assign({hour:"2-digit",minute:"2-digit"},z))}
+function when(){var d=new Date(TUG.at),z={timeZone:"Europe/Belgrade"},w=new Date(d.toLocaleString("en-US",z)),h=d.toLocaleTimeString("en-GB",Object.assign({hour:"2-digit",minute:"2-digit"},z));
+if(lg==="en"||lg==="tr"||lg==="sr"){var a=d.toLocaleDateString(t[4],Object.assign({weekday:"long",day:"numeric",month:"long"},z));return lg==="en"?"We open on "+a+" at "+h:lg==="tr"?"Açılış: "+a+", saat "+h:"Otvaranje: "+a+" u "+h}
+return "Hapemi "+["të dielën","të hënën","të martën","të mërkurën","të enjten","të premten","të shtunën"][w.getDay()]+", më "+w.getDate()+" "+["janar","shkurt","mars","prill","maj","qershor","korrik","gusht","shtator","tetor","nëntor","dhjetor"][w.getMonth()]+", në orën "+h}
 var cur=parts(),at=TUG.at,wh=when(),card=function(n){return '<span class="fc"><i class="a">'+n+'</i><i class="b">'+n+'</i><i class="c">'+n+'</i><i class="d">'+n+'</i></span>'};
-G.innerHTML='<div class="g-t"><div class="g-top"><span class="g-logo"><span>Tuana<em>’</em>s</span></span><nav class="g-l" aria-label="Gjuha">'+["sq","en","tr","sr"].map(function(l){return '<a href="?lang='+l+'"'+(l===lg?' aria-current="true"':'')+'>'+l.toUpperCase()+'</a>'}).join("")+'</nav></div><div class="g-m"><h1>'+t[0]+'</h1><p class="g-w">'+wh+'</p><div class="g-n" role="timer" aria-label="'+t[0]+", "+wh+'">'+[0,1,2,3].map(function(i){return '<div class="g-u" aria-hidden="true"><div>'+card(cur[i*2])+card(cur[i*2+1])+'</div><small>'+t[3][i]+'</small></div>'}).join("")+'</div><p class="g-s">'+t[1]+'</p></div></div><div class="g-i"><img src="/img/tepsi-altin.jpg" alt="" width="1000" height="914"></div>';
+var kh=document.getElementById("kmark").innerHTML.replace(/url\(#tl-eo\)/g,"#ead7b0").replace(/url\(#tl-er\)/g,"#dcbf86").replace(/url\(#tl-eg\)/g,"#c39a4b").replace(/<defs>[\s\S]*?<\/defs>/g,"").replace(/url\(#tl-ed\)/g,"#fff3d6");
+G.innerHTML='<nav class="g-l" aria-label="Gjuha">'+["sq","en","tr","sr"].map(function(l){return '<a href="?lang='+l+'"'+(l===lg?' aria-current="true"':'')+'>'+l.toUpperCase()+'</a>'}).join("")+'</nav><div class="g-m"><div class="g-logo"><svg viewBox="4 0 192 294" aria-hidden="true">'+kh+'</svg><span>Tuana<em>’</em>s</span></div><h1>'+t[0]+'</h1><p class="g-w">'+wh+'</p><div class="g-n" role="timer" aria-label="'+t[0]+", "+wh+'">'+[0,1,2,3].map(function(i){return '<div class="g-u" aria-hidden="true"><div>'+card(cur[i*2])+card(cur[i*2+1])+'</div><small>'+t[3][i]+'</small></div>'}).join("")+'</div><p class="g-s">'+t[1]+'</p></div>';
 G.hidden=false;var F=G.querySelectorAll(".fc");
 var iv=setInterval(function(){var left=TUG();if(!left){clearInterval(iv);G.classList.add("out");setTimeout(function(){location.reload()},700);return}
   if(TUG.at!==at){at=TUG.at;G.querySelector(".g-w").textContent=when()}
