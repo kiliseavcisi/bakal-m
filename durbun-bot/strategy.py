@@ -1107,16 +1107,43 @@ def manage_hedefler(s: Setup, candles: Sequence[Candle], p: Params) -> list:
 
 
 # ---------------------------------------------------------------- Draco modu (ALGORITMA.md D1-D8)
-def ema_yonu(m: Sequence[Candle], simdi: int, step: int, n: int = 200):
-    """Son KAPANMIŞ mumun kapanışı EMA(n)'nin üstünde +1, altında -1. < n mum / bayat veri (son mum 2 periyottan
-    eski) / eşitlik → None (fail-closed)."""
+def ema_uzaklik(m: Sequence[Candle], simdi: int, step: int, n: int, en_az: int):
+    """Son KAPANMIŞ mumun kapanışı EMA(n)'den ne kadar uzakta (oran, + üstünde). < en_az mum / bayat veri (son mum
+    2 periyottan eski) / bozuk fiyat → None (fail-closed)."""
     c = [x for x in m if x.time + step <= simdi]
-    if len(c) < n or simdi - (c[-1].time + step) > 2 * step:
+    if len(c) < en_az or simdi - (c[-1].time + step) > 2 * step:
         return None
     e, a = c[0].close, 2 / (n + 1)
     for x in c[1:]:
         e += a * (x.close - e)
-    return 1 if c[-1].close > e else -1 if c[-1].close < e else None
+    return c[-1].close / e - 1 if e > 0 and c[-1].close > 0 else None
+
+
+def sanal_sonuclar(m: Sequence[Candle], simdi: int, up: bool, stop: float = 0.12, hedef: float = 0.35) -> list:
+    """D3b ısısı için bir coinin sanal işlemleri: 1h mumlarda her 4 saatte bir (UTC) açılıştan giriş, son 14 günde girilip
+    son 7 günde kapananların R'leri. Aynı mumda stop önce sayılır; sonuçlanmayan işlem sayılmaz."""
+    saat = 3_600_000
+    q = simdi // saat * saat
+    c = [x for x in m if x.time + saat <= q]
+    out, d = [], 1 if up else -1
+    for i, x in enumerate(c):
+        if x.time // saat % 4 or x.time <= q - 336 * saat or x.open <= 0:
+            continue
+        s, h = x.open * (1 - d * stop), x.open * (1 + d * stop * hedef)
+        for y in c[i:]:
+            r = (-1.0 if ((y.low <= s) if up else (y.high >= s)) else
+                 hedef if ((y.high >= h) if up else (y.low <= h)) else None)
+            if r is not None:
+                if y.time + saat > q - 168 * saat:
+                    out.append(r)
+                break
+    return out
+
+
+def piyasa_isisi(mumlar: dict, simdi: int, up: bool, en_az: int = 500):
+    """Bütün coinlerin sanal işlemlerinin ortalama R'si. Yüksek = o yönde herkes kazandı, hareket kaçmış. < en_az → None."""
+    r = [x for m in mumlar.values() for x in sanal_sonuclar(m, simdi, up)]
+    return sum(r) / len(r) if len(r) >= en_az else None
 
 
 def draco_yer(acik, symbol: str, up: bool, en_cok: int = 25, ayni: int = 2, fark: int = 7) -> str:

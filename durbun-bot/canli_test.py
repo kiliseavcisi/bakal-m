@@ -39,7 +39,7 @@ from pattern import bosaltilmis_bolge, detect, detect_nal, doji_formasyonlari, e
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, supurme_entry, guclu_entry, guclu_mum, ema_trend, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, kalan_kapat, kar_seviyeleri, market_entry, advance_test_entry,
-                      new_setup, risk_pct, rover_genislik, rover_rejim, rover_tetik, rover_kutu, atr14, kutu_hacmi, ema_yonu, draco_yer, draco_stop)
+                      new_setup, risk_pct, rover_genislik, rover_rejim, rover_tetik, rover_kutu, atr14, kutu_hacmi, ema_uzaklik, piyasa_isisi, draco_yer, draco_stop)
 from structure import structure_events
 
 log = logging.getLogger("canli")
@@ -56,11 +56,14 @@ ROVER_MIN_COIN = 50                      # genişlik için en az geçerli coin
 # Draco modu (ALGORITMA.md D1-D8, katalog 101-112): varsayılan kapalı, sadece kâğıt işlem
 DRACO_ACIK, DRACO_AYNI, DRACO_FARK = 25, 2, 7   # toplam / coin+yön başına / |long - short|
 DRACO_STOP, DRACO_STOP_MAX = 0.12, 0.15         # stop en az %12; doğal stop %15'i aşarsa işlem yok
-DRACO_HEDEF = 0.35                              # R; tek hedef, tamamı kapanır
+DRACO_HEDEF = 0.25                              # R; tek hedef, tamamı kapanır
+DRACO_BASABAS = round(100 * (1 + 0.001 / DRACO_STOP) / (1 + DRACO_HEDEF))   # başabaş isabet %'si (komisyon dahil)
+DRACO_4H_EN_AZ, DRACO_1D_EN_COK = 0.04, 0.20    # D3b: 4h EMA50'den en az, günlük EMA50'den en çok uzaklık
+DRACO_ISI = 0.22                                # D3b: piyasa ısısı bunun altında olmalı
 DRACO_HACIM = 1.5                               # kutu ve kırılım mumu hacmi
 DRACO_GEC_MS = 15 * 60_000                      # tetik kapanışından en geç 15 dk sonra girilir
 DRACO_GUN = 14                                  # en uzun tutma
-SURUM = "2026-12-22d · Mehmet modeli (Draco modu eklendi: varsayılan KAPALI, sadece kâğıt, stop en az %2, kurulum grafiği: formasyonlar, kırılım, giriş, stop izi, doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-22e · Mehmet modeli (Draco modu: kaçmış fiyat ve ısınmış piyasa elenir, hedef 0.25R; varsayılan KAPALI, sadece kâğıt, stop en az %2, kurulum grafiği: formasyonlar, kırılım, giriş, stop izi, doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -503,8 +506,9 @@ class Cfg:
             # Varsayılan KAPALI; açılırsa sadece kâğıt işlem (cüzdana emir gitmez). Açmak için MUSTAFA_ROVER=1.
             self.mus_rover = os.getenv("MUSTAFA_ROVER", "0").strip() == "1"
             # Draco modu (2026-12-22d, ALGORITMA.md D1-D8): az stop / yüksek isabet. Kutu içi kırılım + güçlü trend,
-            # stop en az %12, hedef 0.35R, en fazla 25 açık, coin+yön 2, yön farkı 7. 200 coin 2020-26: isabet
-            # %74.7 / %73.1, işlem başı +0.014R / -0.006R = başabaş. Varsayılan KAPALI, sadece kâğıt.
+            # stop en az %12, hedef 0.25R, en fazla 25 açık, coin+yön 2, yön farkı 7. 2026-12-22e: D3b elemesi (4h EMA50'den
+            # >= %4, günlük EMA50'den < %20 uzakta, piyasa ısısı < 0.22). 200 coin, 2020-23 / 2024-26: isabet
+            # %85.9 / %86.9, stop %11.4 / %12.2, işlem başı +0.087R / +0.082R. Varsayılan KAPALI, sadece kâğıt.
             self.mus_draco = os.getenv("MUSTAFA_DRACO", "0").strip() == "1"
             # 2026-12-11 karşılaştırma testi (40 coin, 5m veri, 2025-01..2026-12, trend + hacim + denge, ic2 + fib 0.618, iz):
             # 30m tek kutu 15m confirme ile en iyi grup (+0.40R, 8 çeyreğin 7'si artı, iki yılda da artı) -> eklendi.
@@ -618,7 +622,7 @@ def draco_ozet() -> str:
     rs, n = [float(r["r"]) for r in rows], len(rows)
     st = sum(r["sonuc"] == STOP for r in rows)
     return (f"Draco (kâğıt): {n} işlem · isabet %{100 * sum(r > 0 for r in rs) / n:.0f} · stop %{100 * st / n:.0f} · "
-            f"toplam {sum(rs):+.2f}R (başabaş için ~%75 isabet gerekir)")
+            f"toplam {sum(rs):+.2f}R (başabaş için ~%{DRACO_BASABAS} isabet gerekir)")
 
 
 def read_trades(dosya: Path | None = None) -> list[dict]:
@@ -891,7 +895,9 @@ def msg_draco(rec: dict, s: Setup) -> str:
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.entry:.1f} · Hedef 🟢 {px(s.target)}$ ({rec['hedef_r']:g}R, tamamı kapanır)\n"
             f"Trend: coin ve BTC 4h EMA200 {'üstünde' if s.up else 'altında'}, coinlerin %{100 * rec.get('genislik', 0):.0f} kadarı "
             f"1h EMA200 {'üstünde' if s.up else 'altında'}\n"
-            f"Geniş stop: 1 stop yaklaşık 3 kazancı siler. Borsaya emir gitmez.\n"
+            f"Uzaklık: 4h EMA50 %{100 * rec.get('uzak4h', 0):.1f}, günlük EMA50 %{100 * rec.get('uzak1d', 0):.1f} · "
+            f"piyasa ısısı {rec.get('isi', 0):.2f} (sınır {DRACO_ISI:g})\n"
+            f"Geniş stop: 1 stop yaklaşık {1 / rec['hedef_r']:.0f} kazancı siler. Borsaya emir gitmez.\n"
             f"{tv(rec['symbol'])} · <i>kâğıt üstünde test, yatırım tavsiyesi değildir</i>")
 
 
@@ -1403,27 +1409,32 @@ class Live:
 
         def al(s):
             try:
-                return s, [c.close for c in data.fetch_artimli(s, "1h", 250)]
+                return s, data.fetch_artimli(s, "1h", 350)   # 14 gün + pay (ısı); EMA200 için de yeter
             except Exception as e:  # noqa: BLE001
                 log.debug("%s 1h (genişlik) alınamadı: %s", s, e)
                 return s, []
         with ThreadPoolExecutor(self.cfg.workers) as ex:
             kap = dict(ex.map(al, list(syms)))
-        g = rover_genislik(kap, min_coin=ROVER_MIN_COIN)
+        g = rover_genislik({s: [c.close for c in m] for s, m in kap.items()}, min_coin=ROVER_MIN_COIN)
         if g is None:
             log.warning("Piyasa genişliği hesaplanamadı (geçerli coin < %d), rover/Draco kurulumu yok", ROVER_MIN_COIN)
         else:
             log.info("Piyasa genişliği %.2f (EMA200 altı) → %s", g, rover_rejim(g) or "işlem yok")
+        if getattr(self.cfg, "mus_draco", False):   # D3b: piyasa ısısı (hesaplanamazsa None → Draco işlem açmaz)
+            self._isi_ob = (kova, {y: piyasa_isisi(kap, now_ms(), y == "UP") for y in ("UP", "DOWN")})
+            log.info("Piyasa ısısı (sınır %g): %s", DRACO_ISI, ", ".join(
+                f"{y} {'?' if v is None else format(v, '.2f')}" for y, v in self._isi_ob[1].items()))
         self._gen_ob = (kova, g) if g is not None else None   # başarısızsa sonraki turda tekrar dene
         return g
 
-    def _ema_yonu(self, symbol: str):
-        """D3: 4h kapanış EMA200'ün hangi tarafında (+1/-1). Veri yok / az / bayat → None."""
+    def _ema_uzak(self, symbol: str, tf: str, n: int, en_az: int, d: int) -> float:
+        """D3/D3b: kapanışın EMA(n)'den işlem yönündeki uzaklığı (d = +1/-1). Veri yok / az / bayat → nan (şart sağlanmaz)."""
         try:
-            return ema_yonu(data.fetch_artimli(symbol, "4h", 600), now_ms(), data.INTERVAL_MS["4h"])
+            u = ema_uzaklik(data.fetch_artimli(symbol, tf, 300 if tf == "1d" else 600), now_ms(), data.INTERVAL_MS[tf], n, en_az)
         except Exception as e:  # noqa: BLE001
-            log.debug("%s 4h (Draco trendi) alınamadı: %s", symbol, e)
-            return None
+            log.debug("%s %s (Draco trendi) alınamadı: %s", symbol, tf, e)
+            u = None
+        return float("nan") if u is None else d * u
 
     def _draco_dene(self, key: str, rec: dict, s: Setup, m: list, tt: int | None, ltf_ms: int) -> bool:
         """D1-D6: kutu kurulumunun kırılımından bağımsız bir kâğıt işlem açar. Şüphede işlem yok; ana kurulumu etkilemez."""
@@ -1443,7 +1454,16 @@ class Live:
         if gen is None or simdi // 3_600_000 - kova > 1 or rover_rejim(gen) != s.direction:
             return False
         d = 1 if up else -1
-        if self._ema_yonu("BTCUSDT") != d or self._ema_yonu(sym) != d:
+        # nan ile her karşılaştırma False: veri yoksa işlem yok
+        if not (self._ema_uzak("BTCUSDT", "4h", 200, 200, d) > 0 and self._ema_uzak(sym, "4h", 200, 200, d) > 0):
+            return False
+        # D3b: trend yürüyor ama fiyat kaçmamış, piyasa ısınmamış
+        isi_kova, isi = getattr(self, "_isi_ob", None) or (0, {})
+        isi = isi.get(s.direction) if simdi // 3_600_000 - isi_kova <= 1 else None
+        u4, u1 = self._ema_uzak(sym, "4h", 50, 200, d), self._ema_uzak(sym, "1d", 50, 32, d)
+        if isi is None or not (isi < DRACO_ISI and u4 >= DRACO_4H_EN_AZ and u1 < DRACO_1D_EN_COK):
+            log.info("%s: Draco elendi (ısı %s, 4h EMA50 %%%.1f, günlük EMA50 %%%.1f)", dkey,
+                     "?" if isi is None else f"{isi:.2f}", 100 * u4, 100 * u1)
             return False
         # D4: portföy sınırı (sadece Draco işlemleri sayılır)
         acik = [(r["symbol"], r["setup"]["direction"] == "UP") for r in self.st["setups"].values()
@@ -1471,7 +1491,8 @@ class Live:
         yeni = {"symbol": sym, "htf": rec["htf"], "ltf": "15m", "formasyon": "draco", "tfler": rec.get("tfler", rec["htf"]),
                 "tur": "draco", "kutu": rec.get("formasyon"), "ltf_tetik": rec["ltf"], "kirilim": s.extra.get("kirilim"),
                 "hedef_r": DRACO_HEDEF, "ta": tt, "durbun": rec.get("durbun", tt),
-                "genislik": round(1 - gen if up else gen, 2), "notified": ["emir"],
+                "genislik": round(1 - gen if up else gen, 2), "isi": round(isi, 3), "uzak4h": round(u4, 4),
+                "uzak1d": round(u1, 4), "notified": ["emir"],
                 # 1m takipte girişten sonraki mumlar; 15m takipte girişin içinde olduğu mum da izlenir
                 "last": m1[-1].time if self.cfg.yonetim_1m else simdi - simdi % 900_000 - 1, "setup": to_dict(n)}
         self.st["setups"][dkey] = yeni
@@ -2685,7 +2706,7 @@ def main() -> None:
                 + f" · stop en az %{100 * cfg.min_risk:g}" + (" (darsa genişletilir)" if cfg.p.min_stop else "")
                 + (" · stop bölgedeki en uç iğnenin ötesi · " if cfg.mus_giris in ("kenar", "ic", "ic2") else " · stop bölgenin öbür ucu · ")
                 + f"TP {'/'.join(f'{r:g}R' for r in cfg.p.hedefler)}, TP1'de stop girişe\n📊 {stats_line()}"
-                + (f"\n🐉 Draco modu açık (sadece kâğıt): güçlü trendde kutu içi kırılım, stop en az %{100 * DRACO_STOP:g}, "
+                + (f"\n🐉 Draco modu açık (sadece kâğıt): güçlü trendde kutu içi kırılım, kaçmış fiyat elenir, stop en az %{100 * DRACO_STOP:g}, "
                    f"hedef {DRACO_HEDEF:g}R, en fazla {DRACO_ACIK} işlem. {draco_ozet()}" if cfg.mus_draco else ""))
     elif cfg.model == "mtf":
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MTF modeli</b> (altın botlarının mantığı)\n"
