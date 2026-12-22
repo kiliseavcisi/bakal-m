@@ -75,7 +75,7 @@ create index if not exists auth_fail_idx on auth_fail (ip, kind, at desc);
 -- Siparişi kaydet + stoğu düş: tek işlemde ve stok satırı kilitliyken.
 -- Aynı anda gelen iki sipariş aynı son ürünü alamaz. Dönüş: 'ok' | 'duplicate' | 'stock:<ürün>'
 create or replace function place_order(p_no text, p_phone text, p_ch text, p_lang text, p_total numeric, p_coupon text, p_data jsonb, p_take jsonb)
-returns text language plpgsql as $$
+returns text language plpgsql set search_path = public as $$
 declare st jsonb; k text; id text; n int; have numeric;
 begin
   if exists (select 1 from orders where no = p_no) then return 'duplicate'; end if;
@@ -100,7 +100,7 @@ end $$;
 
 -- Doğrulama kodunu denetle: satır kilitliyken say. Aynı anda gelen denemeler de 5 sınırına takılır.
 -- Dönüş: 'ok:wa' | 'ok:vb' | 'code' | 'tries' | 'expired'
-create or replace function otp_check(p_phone text, p_hash text) returns text language plpgsql as $$
+create or replace function otp_check(p_phone text, p_hash text) returns text language plpgsql set search_path = public as $$
 declare r otp%rowtype;
 begin
   select * into r from otp where id = (select id from otp where phone = p_phone and created_at >= now() - interval '10 minutes' order by created_at desc, id desc limit 1) for update;
@@ -112,7 +112,7 @@ begin
 end $$;
 
 -- Eski kayıtları temizle (kişisel veriyi gereğinden uzun tutmamak için)
-create or replace function cleanup() returns void language sql as $$
+create or replace function cleanup() returns void language sql set search_path = public as $$
   delete from otp where created_at < now() - interval '2 days';
   delete from verified where expires_at < now();
   delete from auth_fail where at < now() - interval '2 days';
@@ -141,3 +141,10 @@ alter table messages enable row level security;
 alter table auth_fail enable row level security;
 -- Ek güvence: tarayıcı anahtarlarıyla (anon / authenticated) hiçbir tabloya erişilemez
 revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+-- Sunucu fonksiyonunun yetkileri (yeni Supabase projelerinde kendiliğinden verilmeyebilir)
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on function place_order(text, text, text, text, numeric, text, jsonb, jsonb), otp_check(text, text), cleanup() to service_role;
