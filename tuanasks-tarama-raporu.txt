@@ -123,3 +123,43 @@ ONCELIK SIRASI
 3. S1: Product/Offer semasi (en buyuk SEO kazanci).
 4. G3: CORS'u kendi etki alaniniza daraltin.
 5. S2, S3, G5-G7 ve kalan dusukler.
+
+==================================================
+DUZELTME NOTU VE YAPILANLAR (kaynak kod incelendikten sonra)
+==================================================
+Rapordaki bazi maddeler kaynak koda bakinca yanlis cikti:
+- S1 (Product semasi yok): YANLIS. Canli sayfada Product + Offer semasi JS ile
+  olusuyor (ornek: fiyat 15 EUR, InStock). Googlebot JS'i calistirdigi icin gorur.
+  Hazir HTML'de offers'in olmamasi bilincli bir karar (fiyat eskimesin diye).
+- S3 (tekrarlayan baslik): Sorun degil. "Sumak 100 g" Arnavutca, Turkce ve Sirpca
+  sayfalarda ayni kelime; farkli dil surumleri, hreflang ile bagli.
+- S5 (lastmod hep ayni gun): Sorun degil. yayin.js sayfa icerigi degisince
+  tarihi gunceller; hepsi bugun cunku site bugun yeniden uretilmis.
+- G1 (bridge.js): Kaynak kodda YOK. Siteye barindirma/arac tarafindan eklenmis.
+
+Koda yapilan duzeltmeler (kose/ klasoru):
+- Baslik ve aciklamadaki &nbsp; (kirilmaz bosluk) normal bosluga cevrildi.
+- Kategori ve bolum sayfalarina ItemList semasi eklendi.
+- /img/* icin 30 gunluk onbellek eklendi (_headers).
+- CSP'den kullanilmayan cdn.jsdelivr.net izni kaldirildi (3D kutuphane yerelden
+  yukleniyor; jsdelivr yalnizca yedekti).
+- Ana yazi tipi (Onest) ve baslik yazi tipi (Playfair) icin preload eklendi.
+Not: Bu degisiklikler canli siteye ancak yeniden yayinlayinca (node
+kose/araclar/yayin.js ... ardindan yukleme) yansir.
+
+Kodla cozulemeyenler (sizin yapmaniz gerekenler):
+1. bridge.js: Barindirma panelinde / eklentilerde kimin ekledigini bulun.
+2. Turnstile: Cloudflare'de site anahtari alin, config.js icindeki turnstile
+   alanina ve sunucuya TURNSTILE_SECRET olarak girin.
+3. CORS: Supabase'de ALLOWED_ORIGINS gizli degerini https://tuanasks.com yapin
+   (bos birakilinca "*" donuyor, index.ts satir 11).
+4. security.txt: Iletisim e-postanizi verirseniz .well-known/security.txt eklerim.
+5. CSP 'unsafe-inline': /admin ayni politikayi paylasiyor; sertlestirmek icin
+   admin'i ayri alt alan adina tasimak veya barindirmada yola ozel CSP
+   dogrulamak gerekir. Test edilmeden degistirmedim.
+6. Ince kategori sayfalari: /kategori/dhurata gibi bazi sayfalarda 30-45 kelime
+   var. Panelden kategori tanitim yazilarini 4 dilde doldurun.
+7. GA4 / Meta piksel kimligi: Panel > Marka bolumunden girin.
+8. Admin paneli guvenligi: YAYIN.md'ye gore 24+ karakter anahtar, IP engeli ve
+   panel kullanicilari sunucuda mevcut; canli ortamda gercekten acik olduklarini
+   dogrulayin.

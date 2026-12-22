@@ -2948,7 +2948,7 @@ function route(opts){
   app.innerHTML=html;
   document.body.classList.toggle("nofab",/^(b-|bag|cart|gate|checkout|verify|done|pr-)/.test(h));document.body.classList.toggle("pg-prod",h.startsWith("pr-"));
   document.body.classList.toggle("has-cartbar",(h==="cart"&&S.cart.length>0)||(h.startsWith("b-")&&!!S.b)||(h.startsWith("bag")&&!!S.g));
-  document.title=title==="__home"?BRAND.name+" · "+SEO().home:seoTitle(h,title)+" · "+BRAND.name;
+  document.title=(title==="__home"?BRAND.name+" · "+SEO().home:seoTitle(h,title)+" · "+BRAND.name).replace(/\u00a0/g," ");
   seoMeta(h);
   chrome(cur,tab);contactFix();relink();
   if(h==="verify")startTimer();
@@ -2970,6 +2970,7 @@ function seoMeta(h){try{
   const url=(k,l)=>{const x=pathOf(k,l);return x?location.origin+x:base+(l&&l!=="sq"?"?lang="+l:"")+(k&&k!=="home"?"#"+k:"")};
   const cut=x=>{x=x.replace(/\s+/g," ").trim();if(x.length<=158)return x;x=x.slice(0,157);return x.slice(0,x.lastIndexOf(" ")).replace(/[,.;:·]+$/,"")+"…"};
   const D=SEO(),nm=document.title.replace(/ · [^·]*$/,"");let d=D.d,ld=null,crumb=[],img="og-image.jpg",miss=false;
+  const il=a=>({"@context":"https://schema.org","@type":"ItemList",name:nm,itemListElement:a.slice(0,40).map((x,i)=>({"@type":"ListItem",position:i+1,url:url(x.id,S.lang),name:pnm(x)}))});
   const pp=h.startsWith("pr-")?prodById(h):null,tp=h.startsWith("b-")&&S.b&&S.b.tpl?tplById(S.b.tpl):null;
   const lst=(ts,ps)=>[...ts.map(tplName),...ps.slice().sort((a,b)=>(b.pop||0)-(a.pop||0)).map(pnm)];
   const fit=(head,names)=>{let o=head+": ",n=0;for(const x of names){if((o+x+". "+D.del).length>156)break;o+=(n++?", ":"")+x}return n?o+". "+D.del:head+". "+D.del};
@@ -2978,13 +2979,13 @@ function seoMeta(h){try{
     ld={"@context":"https://schema.org","@type":"Product",name:pnm(pp),description:pdesc(pp)||pnm(pp),sku:pp.id,url:url(h,S.lang),...(img==="og-image.jpg"?{}:{image:abs(img)}),category:L().cOcc[pp.cat],brand:{"@type":"Brand",name:BRAND.name},
       offers:{"@type":"Offer",url:url(h,S.lang),price:String(pp.price),priceCurrency:"EUR",itemCondition:"https://schema.org/NewCondition",availability:"https://schema.org/"+(prodInStock(pp)?"InStock":"OutOfStock")}}}
   else if(tp){d=fit(L().tpl[tp.id],[...new Set(tp.cfg.slots.filter(Boolean))].map(k=>L().cItem[k]).filter(Boolean));crumb=[["c-"+tp.occ,L().cOcc[tp.occ]],[h,tplName(tp)]];if(tp.img&&!/^data:/.test(tp.img))img=tp.img}
-  else if(h.startsWith("c-")&&OCC.includes(h.slice(2))){const o=h.slice(2);d=fit(nm,lst(TPL.filter(x=>tplVisible(x)&&x.occ===o),PROD.filter(x=>prodVisible(x)&&x.cat===o)));crumb=[["shop",t("allP")],[h,L().cOcc[o]]]}
-  else if(h.startsWith("d-")&&deptById(h.slice(2))){const dp=deptById(h.slice(2)),cs=deptCats(dp);d=fit(nm,cs.map(o=>L().cOcc[o]));crumb=[["shop",t("allP")],[h,deptLabel(dp)]]}
+  else if(h.startsWith("c-")&&OCC.includes(h.slice(2))){const o=h.slice(2);d=fit(nm,lst(TPL.filter(x=>tplVisible(x)&&x.occ===o),PROD.filter(x=>prodVisible(x)&&x.cat===o)));crumb=[["shop",t("allP")],[h,L().cOcc[o]]];ld=il(PROD.filter(x=>prodVisible(x)&&x.cat===o))}
+  else if(h.startsWith("d-")&&deptById(h.slice(2))){const dp=deptById(h.slice(2)),cs=deptCats(dp);d=fit(nm,cs.map(o=>L().cOcc[o]));crumb=[["shop",t("allP")],[h,deptLabel(dp)]];ld=il(PROD.filter(x=>prodVisible(x)&&cs.includes(x.cat)))}
   else if(h==="home"||h==="shop"||h===""){if(h==="shop"){d=fit(nm,OCC.filter(o=>!isTrayCat(o)&&occCount(o)).map(o=>L().cOcc[o]));crumb=[["shop",t("allP")]]}
     ld={"@context":"https://schema.org","@type":"ItemList",name:BRAND.name,itemListElement:PROD.filter(prodVisible).slice(0,40).map((x,i)=>({"@type":"ListItem",position:i+1,url:url(x.id,S.lang),name:pnm(x)}))}}
   else if(h==="bag"||h==="b-new"||/^(help|terms|privacy|returns)$/.test(h)){d=nm+". "+D.d;crumb=[[h,nm]]}
   else miss=!/^(cart|gate|checkout|verify|done|account|favorites|track|oneri|bag-|b-)/.test(h);
-  d=cut(d);
+  d=cut(d).replace(/\u00a0/g," ");
   const meta=(k,v,at)=>{let e=document.head.querySelector(`meta[${at||"property"}="${k}"]`);if(!e){e=document.createElement("meta");e.setAttribute(at||"property",k);document.head.appendChild(e)}e.content=v};
   const link=(rel,hl)=>{const sel=hl?`link[rel="${rel}"][hreflang="${hl}"]`:`link[rel="${rel}"]:not([hreflang])`;let e=document.head.querySelector(sel);if(!e){e=document.createElement("link");e.rel=rel;if(hl)e.hreflang=hl;document.head.appendChild(e)}return e};
   const page=PATHS?(pathOf(h)?h:"home"):"home";
