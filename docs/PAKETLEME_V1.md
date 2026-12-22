@@ -8,7 +8,7 @@ Hedef: muhasebeci **Muhasebe.exe**'ye çift tıklar, kurulum/PATH/Node gerekmez.
 | E1 | Windows `.exe` yok | Taşınabilir paket üretilir (`desktop/scripts/paketle.mjs`), zip olarak teslim |
 | E2 | Tesseract dil dosyaları (sqi/tur) yönetici izni ister | `eng/sqi/tur.traineddata` pakete gömülür, `TESSDATA_PREFIX` ile verilir (kurulum klasörüne yazmak gerekmez) |
 | E3 | Tesseract programı kendisi | Pakete **gömülmez** (Windows ikilisi buradan indirilemez/doğrulanamaz); yoksa OCR "elle giriş"e düşer, rehberde 1 komut |
-| E4 | Mobil APK | Bu ortamda üretilemez (Android SDK / Expo hesabı yok). `eas.json` hazırlanır; derleme komutu rehberde |
+| E4 | Mobil APK | Bu ortamda yerel derlendi (2026-12-22, §5); `eas.json` yedek yol |
 | E5 | Tek sayfa başlangıç rehberi yok | `BASLA.md` (kök) |
 | E6 | İmza yok | SmartScreen uyarısı rehberde; imzalama V2 |
 
@@ -72,3 +72,8 @@ Yapılan: `paketle.mjs` sertifika verilirse imzalar, verilmezse imzasız üretir
 | Debug anahtarının mağazada kullanılması | belge: mağaza için kendi keystore'unuz (V2) | — |
 | Fazla izin | `aapt` çıktısı denetlenir | izin listesi |
 | Gerçek telefonda denenmedi | açıkça belirtilir | — |
+| `usesCleartextTraffic` app.json'da düz anahtar olarak yok sayılır → APK sunucuya hiç bağlanamaz | `expo-build-properties` eklentisi | `aapt dump xmltree` ile bayrak denetlenir (yapıldı) |
+| Gereksiz izin (mikrofon, ekran üstü, biyometrik) | `blockedPermissions` | `aapt dump badging` (yapıldı) |
+| Debug anahtarı herkese açık şablon anahtarıdır | yalnız elden/yan yükleme; dağıtım öncesi kendi keystore'unuz (V2) | — |
+
+**Derleme (yeniden üretmek için):** JDK 17, Android SDK `platforms;android-37.0`, `build-tools;37.0.0`, `ndk;27.1.12297006`, `cmake;3.22.1`; ağda `dl.google.com`, `repo.reactnative.dev`. `cd mobile && npx expo prebuild -p android --clean && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`. Yalnız 64-bit ARM telefonlar (arm64-v8a).

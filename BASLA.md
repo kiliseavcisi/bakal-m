@@ -12,12 +12,12 @@ Panel → Müşteriler → firmayı seç → **Hesap oluştur** → kullanıcı 
 Telefonun bağlanacağı adres: menü → **Telefon → Telefon bağlantı adresi** (örn. `192.168.1.20:3000`).
 
 ## 3) Müşteri — telefon
-Geliştirme/deneme: telefonda **Expo Go** → `cd mobile && npm install && npx expo start` → QR okut (telefon ve bilgisayar aynı Wi-Fi).
-Kurulabilir APK: `mobile/README.md` (Expo hesabıyla).
+**Android:** `muhasebe-fatura.apk` dosyasını telefona atıp açın, "bilinmeyen kaynaklardan yüklemeye" izin verin (64-bit telefon; Play Protect uyarabilir).
+Alternatif (iPhone/deneme): telefonda **Expo Go** → `cd mobile && npm install && npx expo start` → QR okut (telefon ve bilgisayar aynı Wi-Fi).
 Uygulamada: sunucu adresi → kullanıcı adı + parola → **Fatura çek**. İnternet yoksa fotoğraf telefonda bekler, bağlantı gelince gider.
 
 ## Geliştirici: paketi yeniden üret
 `cd desktop && npm install && node scripts/paketle.mjs` → `desktop/dist/Muhasebe-win-x64.zip` (+ `.sha256`). Ayrıntı: `docs/PAKETLEME_V1.md`.
 
 ## Doğrulanmayanlar (dürüst liste)
-Windows'ta ve gerçek telefonda çalıştırma denenmedi (burada yalnız Linux). Paketin klasör düzeni Linux Electron ile, boşluklu/Türkçe yolda doğrulandı (giriş, tohum veri, OCR çalıştı).
+Windows'ta ve gerçek telefonda çalıştırma denenmedi (burada yalnız Linux; APK derlendi ve dosya olarak denetlendi, telefonda açılmadı). Windows paketi imzasız. Paketin klasör düzeni Linux Electron ile, boşluklu/Türkçe yolda doğrulandı (giriş, tohum veri, OCR çalıştı).

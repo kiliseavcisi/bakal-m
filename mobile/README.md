@@ -16,6 +16,7 @@ Telefon uygulaması: sunucu adresi → kullanıcı adı + parola (muhasebeci ver
 - **Doğrulanmadı:** gerçek telefon/emülatör, kamera izni akışı, Expo Go ile LAN bağlantısı. İlk gerçek denemede bildirin.
 - HTTP (şifresiz) yerel ağ için açıktır; mağaza sürümünde HTTPS gerekir (bkz. docs/V2_NOTLAR.md).
 
-## Telefona kurulabilir APK (Expo hesabı gerekir, bu ortamda üretilemedi)
+## Telefona kurulabilir APK
+Yerel derleme adımları: `docs/PAKETLEME_V1.md` §5. Alternatif bulut derlemesi (Expo hesabı gerekir):
 `npm i -g eas-cli`, `eas login`, `cd mobile`, `eas build -p android --profile preview` → bitince indirme bağlantısı verir; APK'yı telefona atıp kurun.
 Not: sunucu HTTP (şifresiz) çalıştığı için `app.json` yerel ağda HTTP'ye izin verir; mağaza yayını için HTTPS gerekir (docs/V2_NOTLAR.md).
