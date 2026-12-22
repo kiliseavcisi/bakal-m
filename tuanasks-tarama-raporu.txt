@@ -1,0 +1,125 @@
+TUANASKS.COM - ILK DENETIMDEN SONRA YENIDEN TARAMA
+Tarih: 22 Aralik 2026
+Yontem: Yalnizca herkese acik sayfalar ve normal GET istekleri. Saldiri, sifre
+denemesi ya da yuk testi yapilmadi. Sitemap'teki 240 URL'nin tamami tarandi.
+
+==================================================
+ILK DENETIMDEN BERI DUZELENLER (cok iyi is)
+==================================================
+- Tek sayfa uygulama artik gercek URL'lere ve onceden uretilmis HTML'e sahip
+  (/produkte/..., /kategori/..., /en/, /tr/, /sr/). Sayfa basina 450-660 kelime.
+- Dil surumleri ayri klasorlerde. Her birinde dogru <html lang>, baslik,
+  aciklama, og:locale ve kendine isaret eden canonical var.
+- Sitemap 4 URL'den 240 URL'ye cikti. Hepsi 200 donuyor, canonical hepsinde
+  kendi adresi, noindex yok, hreflang karsilikli.
+- Ana sayfada tek h1. Satir ici JS/CSS ayri dosyalara cikarildi (ana sayfa
+  376 KB -> 93 KB; brotli ile 11 KB). JS/CSS 1 yil immutable onbellekli.
+- www -> www'suz 301 yonlendirmesi var. http -> https 301 var.
+- /favicon.ico (5 KB), llms.txt, og:locale:alternate, twitter:description eklendi.
+- robots.txt artik /admin.html'i ilan etmiyor. /admin noindex,nofollow.
+- Gorsellerde bos alt yok; urun gorsellerinin alt metni urun adiyla.
+- Cerez onayi (tuanas_consent), /privatesia ve /kushtet sayfalari mevcut.
+- TLS 1.3, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy,
+  COOP ve kapsamli CSP var. .git, .env, yedek dosya gibi yollar 404 donuyor.
+
+==================================================
+GUVENLIK
+==================================================
+
+G1 [ORTA] /.webmcp/bridge.js - bilinmeyen betik
+   - Ana sayfaya yeni bir <script src="/.webmcp/bridge.js"
+     data-packs="mcp-server-client"> eklenmis (41 KB, CBOR/MCP istemci kodu).
+   - Ilk taramada yoktu. Sizin eklediginizden emin degilseniz bulun: bir
+     barindirma/arac eklentisi enjekte etmis olabilir. Kullanmiyorsaniz kaldirin.
+   - Ayni etki alanindan geldigi icin CSP engellemiyor.
+
+G2 [ORTA] Yonetim paneli herkese acik adreste
+   - /admin 200 donuyor (360 KB), noindex ama erisilebilir. API, yonetim icin
+     x-admin-key / x-admin-token basliklarini kabul ediyor.
+   - Panelin kimlik dogrulamasinin gucunu test etmedim. Kontrol edin: uzun ve
+     rastgele anahtar, hatali denemede kilitleme / hiz siniri, mumkunse Cloudflare
+     Access veya IP kisitlamasi.
+
+G3 [ORTA] API CORS her kaynaga acik
+   - ubprodgudxblejbijjtg.supabase.co/functions/v1/api, Access-Control-Allow-
+     Origin: * donuyor ve yonetim basliklarini izin listesine almis.
+   - Cerez degil baslik kullanildigi icin risk sinirli, ama yalnizca
+     https://tuanasks.com kaynagina izin vermek daha guvenli.
+
+G4 [ORTA] Turnstile (bot korumasi) kapali
+   - /config.js icinde turnstile: "" bos. Dogrulama kodu isteklerinde bot
+     korumasi yok; kotuye kullanim SMS/e-posta maliyeti yaratabilir.
+   - Sunucu tarafinda hiz siniri yoksa en azindan Turnstile'i acin.
+
+G5 [DUSUK] CSP script-src 'unsafe-inline'
+   - Ana sayfada 3 satir ici betik kaldi (523, 490 ve 3866 karakter).
+     Bunlari dosyaya tasiyip nonce/hash kullanirsaniz 'unsafe-inline' kalkar.
+   - style-src de 'unsafe-inline' iceriyor.
+
+G6 [DUSUK] Kullanilmayan harici kaynaklara CSP izni
+   - cdn.jsdelivr.net, googletagmanager, connect.facebook.net izinli ama sayfada
+     kullanilmiyor (GA/piksel kimligi yok). Kullanmiyorsaniz izin listesinden
+     cikarin. Ayrica harici betik eklerseniz Subresource Integrity kullanin.
+
+G7 [DUSUK] Diger
+   - /.well-known/security.txt yok (guvenlik aciklarini bildirme adresi).
+   - HSTS'te preload yok (max-age 1 yil, includeSubDomains var).
+   - /config.js'te Supabase proje adresi gorunuyor. Gizli degil; yine de
+     Supabase tarafinda RLS (satir duzeyi guvenlik) acik olmali. Kontrol edin.
+   - Yonetim anahtarlari tarayici localStorage'inda tutuluyorsa XSS'e karsi
+     korumasizdir. Bundle'da esc() ile kacirma var, innerHTML 32 yerde
+     kullaniliyor: her birinde veri esc() ile geciyor mu gozden gecirin.
+
+==================================================
+SEO
+==================================================
+
+S1 [YUKSEK] Product / Offer semasi hala yok
+   - 240 sayfada sadece Store, BreadcrumbList, ItemList ve ListItem var.
+   - Urun sayfalari icin Product (name, image, description, sku, brand) ve
+     Offer (price, priceCurrency EUR, availability, url) ekleyin. Google'da
+     fiyat ve stok gostermek icin gerekli.
+   - Not: Fiyat/stok JS ile canli yuklendigi icin HTML'de yoksa, schema'ya da
+     yazilamiyor. Fiyati onceden uretilmis HTML'e de yazin.
+
+S2 [ORTA] <title> icinde ham &nbsp; varlik kodu
+   - Ornek: "Hurma Medjool&nbsp;400&nbsp;g · Tuana's". Tarayici cozer ama
+     bazi araclar ve botlar bozuk gorebilir. Normal bosluk kullanin.
+
+S3 [ORTA] Tekrarlayan basliklar
+   - "Sumak 100 g · Tuana's" 3 sayfada, "Kardamom 50 g · Tuana's" 2 sayfada
+     ayni. Dil ya da varyanta gore ayirt edin (ornegin cesit/ulke ekleyin).
+
+S4 [DUSUK] ItemList yalnizca 8 sayfada
+   - Kategori sayfalarinin hepsinde ItemList olsun.
+
+S5 [DUSUK] Sitemap lastmod hepsi ayni gun
+   - Gercek degisiklik tarihini yazin; bugunun tarihini her yere basmak
+     Google'in lastmod'a guvenini azaltir.
+
+S6 [DUSUK] Gorsel onbellegi
+   - /img/*.webp icin Cache-Control: max-age=0, must-revalidate. Dosya adina
+     hash eklenmis degilse 1 ay, eklenmisse 1 yil immutable verin.
+
+S7 [BILGI] Takip kodu yok
+   - Sayfada GA4 / GTM / Meta piksel kimligi bulunamadi. Reklam ve donusum
+     olcumu icin bir tane kurmadan once cerez onayiyla baglayin (altyapi var).
+
+==================================================
+HIZ VE ERISILEBILIRLIK
+==================================================
+- Ana sayfa brotli 11 KB, JS 110 KB, CSS 18 KB, TTFB 0,2 sn. Iyi.
+- Yazi tipleri kendi sunucunuzda, font-display tanimli. Iyi.
+- Atla (skip) baglantisi, aria-label ve role kullanimi var.
+- prefers-reduced-motion destegi bulunamadi: animasyonu olan kullanicilar icin
+  @media (prefers-reduced-motion: reduce) ekleyin.
+- <link rel="preload"> yok: hero gorseli ve ana yazi tipi icin ekleyin.
+
+==================================================
+ONCELIK SIRASI
+==================================================
+1. G1: bridge.js kimin eklediyse dogrulayin, gerekmiyorsa kaldirin.
+2. G2 + G4: yonetim paneli korumasi ve Turnstile.
+3. S1: Product/Offer semasi (en buyuk SEO kazanci).
+4. G3: CORS'u kendi etki alaniniza daraltin.
+5. S2, S3, G5-G7 ve kalan dusukler.
