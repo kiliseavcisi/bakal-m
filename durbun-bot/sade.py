@@ -1,10 +1,13 @@
-"""Sade kurgu motoru: üst zaman diliminde formasyon → alt zaman diliminde kırılım → kutu kenarına limit emir → stop → 3 TP.
+"""Sade kurgu motoru: üst zaman diliminde formasyon → kutunun içinde alt dilim kırılımı → onay hareketinin fib 0.5'ine limit →
+stop içerideki son iğnenin ötesi → 3 TP.
 
 Kurallar ve hata kataloğu: SADE_ALGORITMA.md (A1-A10). Çalıştırma: DurbunBot.exe / PANEL.bat / BASLAT.bat
 """
 from __future__ import annotations
 
+import bisect
 import csv as csvmod
+import itertools
 import json
 import logging
 import os
@@ -19,7 +22,7 @@ from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 from strategy import ema_uzaklik, piyasa_isisi
 
-SURUM = "2026-12-22i · Sade kurgu"
+SURUM = "2026-12-22j · Sade kurgu"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -32,7 +35,9 @@ KAP = 6                  # kırılım formasyondan sonra en çok kaç üst mum b
 EMIR_MUM = 10            # limit emir kaç üst mum geçerli
 GUN = 20                 # işlem en uzun kaç gün açık kalır
 GEC_MS = 15 * 60_000     # sinyal en çok bu kadar eski olabilir
-STOP_PAY, STOP_AZ, STOP_COK = 0.005, 0.02, 0.12
+NEFES, STOP_AZ, STOP_COK = 0.5, 0.01, 0.12   # nefes: alt dilim ATR14 katı
+FIB = 0.5                # giriş: onay hareketinin (son iğne → kırılım ucu) bu geri çekilmesi
+W = 2                    # swing tepe/dip: iki yanında bu kadar mum
 DOLUM_PAY = 0.0005       # fiyat kenarı %0.05 geçince dolmuş sayılır
 KOMISYON = 0.001         # gidiş-dönüş
 MAX_KAYIT = 20           # grup (⭐ / ⭐'sız) başına emir + açık işlem
@@ -43,7 +48,7 @@ ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzd
            "periyot", "formasyon", "yildiz", "key", "kurgu"]
 
 
-KURGU = "kutuya_giris"
+KURGU = "kutu_ici_fib05_buyuk"
 
 
 def now_ms() -> int:
@@ -78,36 +83,51 @@ def formasyonlar(c) -> list[tuple]:
     return out
 
 
-def kirilim(f: tuple, c, alt, ust_ms: int, alt_ms: int):
-    """A3: formasyondan sonraki ilk alt dilim kapanışı kutunun dışında → (yön, kırılım indisi, sinyal zamanı) ya da None."""
-    i, _, yon, lo, hi = f
+def kirilim(f: tuple, c, alt, ust_ms: int, alt_ms: int, y: int):
+    """A3: y yönünde kutu içi kırılım → (kırılım indisi, içerideki en uç iğne, iğneden sonraki en uç fiyat) ya da None."""
+    i, _, _, lo, hi = f
     ta = c[i].time + ust_ms
-    bas = ta if yon == 0 else ta - ust_ms
-    son = bas + KAP * ust_ms
-    for j, x in enumerate(alt):
-        if x.time < bas:
-            continue
-        if x.time > son:
+    a = bisect.bisect_left(alt, ta, key=lambda x: x.time)
+    ic = lambda x: lo < x <= hi if y > 0 else lo <= x < hi                    # noqa: E731
+    uc = lambda x: x.high if y > 0 else x.low                                  # noqa: E731
+    seviye = igne = tepe = None
+    for j in range(a, len(alt)):
+        x = alt[j]
+        if x.time > ta + KAP * ust_ms:
             return None
-        kap = x.time + alt_ms
-        y = 1 if x.close > hi and yon >= 0 else -1 if x.close < lo and yon <= 0 else 0
-        if y:
-            return y, j, max(kap, ta)
-        if kap > ta and ((yon > 0 and x.close < lo) or (yon < 0 and x.close > hi)):
-            return None   # ters taraftan kapandı: formasyon bitti
+        dip = x.low if y > 0 else x.high
+        yeni = False
+        if y * (dip - (hi if y > 0 else lo)) <= 0:          # kutuya değdi
+            if igne is None or y * (dip - igne) < 0:
+                yeni, igne, tepe = True, dip, x.close                   # iğne mumunun tepesi iğneden önce olabilir: kapanış alınır
+        if y * (x.close - (lo if y > 0 else hi)) < 0:
+            return None                                     # uzak kenar kapanışla kırıldı: formasyon bitti
+        if igne is None:
+            continue
+        if not yeni:
+            tepe = max(tepe, x.high) if y > 0 else min(tepe, x.low)
+        k = j - W
+        if k - W >= max(0, a - 8):
+            s = uc(alt[k])
+            if all(y * (s - uc(alt[k - m])) >= 0 and y * (s - uc(alt[k + m])) > 0 for m in range(1, W + 1)):
+                seviye = s if ic(s) else None
+        if seviye is not None and y * (x.close - seviye) > 0:
+            return j, igne, tepe
     return None
 
 
-def seviyeler(f: tuple, c, y: int):
-    """A4-A5: (giriş, stop) ya da None (stop çok uzak / fiyat bozuk)."""
-    i, _, _, lo, hi = f
-    w = c[i - 3:i + 1]
-    giris = hi if y > 0 else lo
-    uc = min(x.low for x in w) if y > 0 else max(x.high for x in w)
-    if giris <= 0:
+def atr(alt, j: int, n: int = 14) -> float:
+    r = [max(x.high, p.close) - min(x.low, p.close) for p, x in itertools.pairwise(alt[max(0, j - n):j + 1])]
+    return sum(r) / len(r) if r else 0.0
+
+
+def seviyeler(igne: float, tepe: float, lo: float, hi: float, oynak: float, y: int):
+    """A4-A5: (giriş, stop) ya da None (fib seviyesi kutunun dışında / stop çok uzak / fiyat bozuk)."""
+    seviye = tepe - FIB * (tepe - igne)
+    if seviye <= 0 or not lo <= seviye <= hi:
         return None
-    risk = max(y * (giris - uc) + STOP_PAY * giris, STOP_AZ * giris)
-    return None if risk > STOP_COK * giris else (giris, giris - y * risk)
+    risk = max(y * (seviye - igne) + NEFES * oynak, STOP_AZ * seviye)
+    return None if risk > STOP_COK * seviye else (seviye, seviye - y * risk)
 
 
 def _oran(x: float, once: list) -> float:
@@ -131,22 +151,39 @@ def sinyaller(c, alt, ust_ms: int, alt_ms: int, simdi: int) -> list[dict]:
     c = [x for x in c if x.time + ust_ms <= simdi]
     alt = [x for x in alt if x.time + alt_ms <= simdi]
     out = []
-    if not alt:
+    if len(alt) < 15:
         return out
     for f in formasyonlar(c):
         if c[f[0]].time + (KAP + 2) * ust_ms < simdi:
             continue
-        k = kirilim(f, c, alt, ust_ms, alt_ms)
-        if not k or not 0 <= simdi - k[2] < GEC_MS:
-            continue
-        y, j, t = k
-        s = seviyeler(f, c, y)
-        if not s or y * (alt[-1].close - s[0]) <= 0:
-            continue
-        kh, bh = hacimler(f, c, alt, j)
-        out.append({"ad": f[1], "yon": y, "giris": s[0], "stop": s[1], "alt": f[3], "ust": f[4], "t": t,
-                    "form_t": c[f[0]].time, "kutu_hacim": round(kh, 2), "kir_hacim": round(bh, 2)})
+        for y in ((1, -1) if f[2] == 0 else (f[2],)):       # doji yönsüz: yönü kırılım verir
+            k = kirilim(f, c, alt, ust_ms, alt_ms, y)
+            if not k or not 0 <= simdi - (alt[k[0]].time + alt_ms) < GEC_MS:
+                continue
+            j, igne, tepe = k
+            s = seviyeler(igne, tepe, f[3], f[4], atr(alt, j), y)
+            if not s or y * (alt[-1].close - s[0]) <= 0:
+                continue
+            kh, bh = hacimler(f, c, alt, j)
+            out.append({"ad": f[1], "yon": y, "giris": s[0], "stop": s[1], "alt": f[3], "ust": f[4], "t": alt[j].time + alt_ms,
+                        "form_t": c[f[0]].time, "kutu_hacim": round(kh, 2), "kir_hacim": round(bh, 2)})
     return out
+
+
+def buyuk_yon(c, alt, ust_ms: int, alt_ms: int, simdi: int, fiyat: float):
+    """A3b: fiyatı kapsayan geçerli kutunun yönü: +1/-1, daha kırılmadıysa 0, böyle bir kutu yoksa None."""
+    c = [x for x in c if x.time + ust_ms <= simdi]
+    alt = [x for x in alt if x.time + alt_ms <= simdi]
+    for f in sorted(formasyonlar(c), key=lambda f: (f[0], abs(f[2])), reverse=True):      # en yeni kutu önce
+        i, _, yon, lo, hi = f
+        ta = c[i].time + ust_ms
+        if ta + KAP * ust_ms < simdi or not lo <= fiyat <= hi:
+            continue
+        if yon and any(x.time >= ta and yon * (x.close - (lo if yon > 0 else hi)) < 0 for x in alt):
+            continue                                        # uzak kenarı kırılmış: kutu bozuldu
+        k = [(r[0], y) for y in ((yon,) if yon else (1, -1)) if (r := kirilim(f, c, alt, ust_ms, alt_ms, y))]
+        return min(k)[1] if k else 0
+    return None
 
 
 def ilerlet(s: dict, m, adim: int) -> list[tuple]:
@@ -439,8 +476,23 @@ class Bot:
                 for tf in dilim}
 
     def _coin_tara(self, sym: str, veri: dict) -> int:
-        return sum(self._emir(sym, tf, k) for tf, (c, alt) in veri.items()
-                   for k in sinyaller(c, alt, data.INTERVAL_MS[tf], data.INTERVAL_MS[ALT[tf]], now_ms()))
+        n = 0
+        for tf, (c, alt) in sorted(veri.items(), key=lambda x: -data.INTERVAL_MS[x[0]]):
+            for k in sinyaller(c, alt, data.INTERVAL_MS[tf], data.INTERVAL_MS[ALT[tf]], now_ms()):
+                if self._buyuk_izin(sym, tf, k):
+                    n += self._emir(sym, tf, k)
+        return n
+
+    def _buyuk_izin(self, sym: str, tf: str, k: dict) -> bool:
+        """A3b: en büyük kutu baz. Veri hatası yukarı fırlar: emir verilmez."""
+        for b in sorted((x for x in self.a.tfs if data.INTERVAL_MS[x] > data.INTERVAL_MS[tf]), key=lambda x: -data.INTERVAL_MS[x]):
+            c, alt = self._mumlar(sym, [b])[b]
+            y = buyuk_yon(c, alt, data.INTERVAL_MS[b], data.INTERVAL_MS[ALT[b]], now_ms(), k["giris"])
+            if y is not None:
+                if y != k["yon"]:
+                    log.info("%s %s sinyali alınmadı: %s kutusu %s", sym, tf, b, "ters yönde" if y else "daha yön vermedi")
+                return y == k["yon"]
+        return True
 
     def _emir(self, sym: str, tf: str, k: dict) -> int:
         key = f"{sym}|{tf}|{k['ad']}|{k['yon']}|{k['form_t']}"
@@ -544,8 +596,8 @@ class Bot:
         r = abs(s["H"] - s["stop"]) / s["H"]
         tp = " / ".join(self.f(sym, x) for x in s["extra"]["tps"])
         yazi = (f"📝 <b>{sym}</b> {'🟢 LONG' if y > 0 else '🔴 SHORT'}{' ⭐' if rec['yildiz'] else ''}\n"
-                f"{rec['htf']} {AD[rec['formasyon']]} → {ALT[rec['htf']]} kırılım\n"
-                f"Giriş (limit, kutuya girince): <code>{self.f(sym, s['H'])}</code>\n"
+                f"{rec['htf']} {AD[rec['formasyon']]} → {ALT[rec['htf']]} kutu içi kırılım\n"
+                f"Giriş (limit, fib {FIB:g}): <code>{self.f(sym, s['H'])}</code>\n"
                 f"Stop: <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 f"TP: <code>{tp}</code> (her birinde 1/3)\n"
                 f"Emir geçerli: {self.a.saat(s['extra']['biter'])}")
@@ -652,8 +704,8 @@ def main() -> None:
             tg.send_sahip(f"ℹ️ Eski sürümün borsada takip ettiği coinler: {e}. Yeni bot bunlara dokunmaz, Binance'ten kontrol et.")
     tg.tanitim_ayarla()
     tg.send_sahip(b.cuzdan.durum() + (" · borsaya sadece ⭐ işlemler gider" if b.cuzdan.acik else ""))
-    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n{', '.join(a.tfs)} dürbün / at nalı / doji → alt dilimde kırılım → kutu kenarına limit → "
-            f"stop dibin altı → TP {'/'.join(f'{x:g}R' for x in a.tps)}\n"
+    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n{', '.join(a.tfs)} dürbün / at nalı / doji → fiyat kutuya döner → içeride alt dilim kırılımı → "
+            f"onay hareketinin fib {FIB:g} seviyesine limit → stop içerideki son iğnenin ötesi → TP {'/'.join(f'{x:g}R' for x in a.tps)}\n"
             f"{'Sadece ⭐ işlemler' if a.yildizli else 'Bütün işlemler (⭐ = elemeden geçen)'} · kâğıt üstünde\n📊 {ozet(islemler())}")
     while True:
         try:
