@@ -51,6 +51,11 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   coin/yön/yıl/riskle rastgele giriş −0.01…−0.08R. Bias + doji + eşit seviye filtreleriyle (5m doji yerine 15m..1d, denge
   yok): ≥1.5 −0.162R (441; 2020-23 −0.18, 2024-26 −0.15). Giriş kutunun ortası olursa ≥1.5 −0.072R (3504). Hacim şartı
   sonucu artıya çevirmiyor → GERÇEK PARA YOK, kâğıtta izlenir. Test giriş kodu canlı kodla 2100/2100 aynı.
+- **BOS (2026-12-22, kullanıcı kararı; aynı 201 coin testi, kutu hacmi ≥1.5):** filtresiz: yalnız ChoCh −0.100R (n=5095),
+  ChoCh ya da BOS −0.110R (6849), yalnız BOS −0.106R (5230), ChoCh sonra BOS şart −0.109R (3701), BOS bacağı son
+  salınımdan −0.097R (7517). Filtrelerle: yalnız ChoCh −0.162R (441), ikisi −0.106R (555; BOS girişleri +0.013R n=292,
+  t 0.2 = gürültü), yalnız BOS −0.035R (440, t −0.5). Kutunun kendi TF'sinde son yapı BOS ve aynı yönde olması da
+  artıya çevirmiyor (−0.067R, n=765). BOS işlem sayısını artırıyor, kural hâlâ zararda → kâğıtta kalır.
 - Dolum gerçekçiliği (2026-12-18): limit fiyatın seviyeyi %0.05 geçmesi şartıyla 106 işlem +0.35R (değince dolar
   sayılınca +0.41R), %0.1 şartıyla +0.21R. Önceki R sonuçları bu kadar iyimser.
 
@@ -62,7 +67,7 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
 | 3 | Tek kutu ara: dürbün + at nalı (30m…1w, taze). İki kutunun çakışması ARANMAZ. Kutu hacimli olmalı (H1–H3) | HTF mumlar | Kutu (üst/alt) | Kutu yok / hacimsiz → bekle |
 | 4 | Likidite: bölgede ≥2 taze eşit tepe/dip | 5m…1d | sayı | Veri yok veya <2 → emir yok |
 | 5 | 5m taze doji şartı | 5m | var/yok | Veri yok veya yok → emir yok |
-| 6 | ChoCh kutunun İÇİNDE (LTF eşlemesi) | LTF mumlar | kırılım | Kutu dışı kırılım → geçersiz |
+| 6 | ChoCh ya da BOS kutunun İÇİNDE (LTF eşlemesi, H4–H4b) | LTF mumlar | kırılım | Kutu dışı kırılım → geçersiz |
 | 7 | Hacim ≥1.5×, denge > 0 | 15m | geçti/kaldı | Kaldı → emir yok |
 | 8 | Giriş fib 0.5 limit, seviye kutunun içinde olmalı; stop uç ±%0.1 (min %1, max %12) | ChoCh bacağı | emir planı | Seviye kutu dışı → sonraki kırılım beklenir; stop sınır dışı → emir yok |
 | 9 | Emir + stop borsaya (cüzdan açıksa) | plan | emir id'leri | Stop konamazsa → uyarı + tekrar, pozisyon korumasız kalmaz |
@@ -77,8 +82,10 @@ Tek hacimli kutu kuralı (2026-12-22, kullanıcı kararı; çakışma kuralı ka
 | H2 | Kutu hacmi = formasyonun 4 mumunun ort. hacmi / önceki 20 mumun ort. hacmi | aynı mumlar | oran | 20 mum yok, hacim 0 ya da bozuk → oran yok |
 | H3 | Oran ≥ MUSTAFA_KUTU_HACIM (1.5) ise kurulum açılır; 0 = şart kapalı | oran | tek kutu kurulumu | Oran yok / düşük → kurulum yok |
 | H4 | Fiyat kutuya döner, kırılan dip/tepe kutunun İÇİNDE ve kapanışla kırılır (ChoCh) | LTF mumlar | kırılım | Uzak kenar kapanışla kırılırsa iptal |
+| H4b | BOS da kırılım sayılır (MUSTAFA_KIRILIM=ikisi): kutudaki uçtan SONRA oluşan, kutunun içindeki son dip/tepe (2+2 mum) kapanışla ilk kez kırılır. Aynı mumda ChoCh varsa ChoCh sayılır. choch / bos = yalnız biri | LTF mumlar | kırılım + türü | Pivot yok / kutu dışı / önceki mum zaten kırmış → BOS sayılmaz |
 | H5 | Fib 0.5 = kutudaki uç ile kırılıma kadarki karşı ucun ortası; bu seviye kutunun içinde olmalı | kırılım bacağı | limit seviyesi | Kutu dışında → o kırılım sayılmaz, süre içinde yenisi beklenir |
 | H6 | Diğer filtreler, stop, dolum ve kademeli kâr aynen (adım 2, 4–7, 9–11) | — | emir | Biri eksik → emir yok |
+| H6b | Kırılım kabul edilince kuralı (fib, fib_ici, kırılım türü) kurulumla saklanır; dolana kadar hep o kuralla hesaplanır | — | sabit giriş/stop | Kayıtta kural yoksa (eski sürüm emri) kayıtlı fib + yalnız ChoCh |
 | H7 | Güncelleme: emri verilmemiş eski çakışma kurulumları silinir; hacmi bilinmeyen/yetersiz tek kutular silinip yeniden taranır | kayıtlı durum | temiz liste | Açık işlem ve verilmiş emirlere dokunulmaz |
 
 Süpürme girişi (MUSTAFA_SUPURME=1, varsayılan kapalı), kutu akışına paralel:
@@ -210,6 +217,10 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 77 | Yeniden başlatma | Güncelleme açık işlemi / verilmiş emri siler | Pozisyonda ya da "emir" bildirilmişse dokunulmaz | test_hacimli_kutu::test_acik_isleme_dokunulmaz | ✅ |
 | 78 | Ayar | Eski .env'deki MUSTAFA_FIB=0.618 / MUSTAFA_FORMASYON=durbun yeni kuralı ezer | ayar_goc 20261222 bir kez çevirir; sonradan bilerek seçilen korunur | test_ayar_goc::test_hacimli_kutu_gocu | ✅ |
 | 79 | Kullanıcı hatası | Hacim/fib ayarı harf, virgül ya da aralık dışı → bot açılmaz | sayi(): varsayılana döner, uyarı yazar; panel aralığı denetler | test_hacimli_kutu::test_ayarlar | ✅ |
+| 81 | Sayısal | Aynı BOS seviyesi her mumda yeniden "kırıldı" sayılır, geç giriş olur | Önceki kapanış seviyenin berisinde olmalı (ilk kırılım) | test_bos::test_bos_sadece_ilk_kirilim | ✅ |
+| 82 | Veri | Seri başında pivot penceresi eksi sıraya düşer, yanlış pivot | Pivot sırası ≥ 2 şartı | test_bos::test_bos_seri_basi | ✅ |
+| 83 | Ayar | MUSTAFA_KIRILIM yanlış yazılır | Uyarı + "ikisi" | test_bos::test_ayar | ✅ |
+| 84 | Yeniden başlatma | Ayar/sürüm değişince verilmiş, dolmamış emrin girişi yeni kurala göre kayar; borsadaki emirle uyuşmaz | Kural kurulumda saklanır (_kural_sabitle) | test_bos::test_verilmis_emrin_kurali_degismez | ✅ |
 | 80 | Test↔canlı | Kural 2020-2026 testinde zararda (kutu hacmi ≥1.5: 5095 işlem −0.10R; filtrelerle 441 işlem −0.16R) | Kâğıt üstünde izlenir, CUZDAN_MOD kapalı/demo kalır | uzun test (scratch), otomatik test yok | ⚠️ kural zararda |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
@@ -220,4 +231,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (145 test).
+`python -m pytest -q tests` (152 test).

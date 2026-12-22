@@ -319,6 +319,7 @@ def arayuz() -> None:
         ("MUSTAFA_YON", "Yön (Mustafa)", "", ["ikisi", "short", "long"]),
         ("MUSTAFA_HACIM", "Hacim şartı (kırılım mumu / ortalama, 0 = kapalı)", "", None),
         ("MUSTAFA_GIRIS", "Giriş (ic = ChoCh kutunun içinde / ic2 = kutuya iten swing kırılımı, kutu dışı da olur / kenar / aralik)", "", ["ic", "ic2", "kenar", "aralik"]),
+        ("MUSTAFA_KIRILIM", "Kutunun içindeki kırılım: ikisi (ChoCh ya da BOS, varsayılan) / choch / bos", "", ["ikisi", "choch", "bos"]),
         ("MUSTAFA_KUTU_HACIM", "Kutu hacmi şartı (formasyonun 4 mumu / önceki 20 mum ortalaması, 0 = kapalı)", "", None),
         ("MUSTAFA_TREND", "Trend şartı: serbest (sadece coin trendi, BTC ters ise uyarı) / ikisi (BTC+coin) / coin (BTC tersse güçlü denge şart) / 0 (yok)", "", ["serbest", "ikisi", "coin", "0"]),
         ("MUSTAFA_CIKIS", "Çıkış: kademe (1x ve 2x formasyon boyu ve 5R hedefte 1/3 kâr al, arada kayan stop) / iz (sadece kayan stop) / mustafa (TP 1/2/3R)", "", ["kademe", "iz", "mustafa"]),
@@ -346,7 +347,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.5", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun,nal", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_KUTU_HACIM": "1.5", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_SUPURME": "0", "MUSTAFA_GUCLU": "0", "MUSTAFA_ROVER": "0", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.5", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun,nal", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_KUTU_HACIM": "1.5", "MUSTAFA_KIRILIM": "ikisi", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_SUPURME": "0", "MUSTAFA_GUCLU": "0", "MUSTAFA_ROVER": "0", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     alan_w: dict[str, ttk.Widget] = {}
     alan_sira: dict[str, int] = {}

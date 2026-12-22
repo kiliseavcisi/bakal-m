@@ -52,7 +52,7 @@ ROVER_HEDEF = (0.5, 1.0, 1.5, 2.0)       # çeyrek kapama, stop girişe çekilme
 ROVER_TEST_MUM = 2                       # limit 2 adet 15m mumu (30 dk) bekler
 ROVER_GEC_MS = 30 * 60_000               # kapanışı 30 dk'dan eski tetik alınmaz
 ROVER_MIN_COIN = 50                      # genişlik için en az geçerli coin
-SURUM = "2026-12-22 · Mehmet modeli (çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-22 · Mehmet modeli (BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -446,6 +446,11 @@ class Cfg:
             # 2026-12-22: kullanıcı kararıyla 0.5 ve limit seviyesi kutunun içinde olmak zorunda (H5)
             self.p.mus_fib = sayi(os.getenv("MUSTAFA_FIB", "0.5"), 0.5, 0.0, 0.9)
             self.p.fib_ici = self.mus_giris == "ic"
+            # BOS da kırılım sayılır (H4b, 2026-12-22 kullanıcı kararı): ikisi | choch | bos
+            self.p.kirilim = os.getenv("MUSTAFA_KIRILIM", "ikisi").strip().lower()
+            if self.p.kirilim not in ("ikisi", "choch", "bos"):
+                log.warning("MUSTAFA_KIRILIM '%s' geçersiz, 'ikisi' kullanılıyor", self.p.kirilim)
+                self.p.kirilim = "ikisi"
             # stop onay bacağının bu fib seviyesinin ötesinde (0 = bölgedeki uç). 0.5: tek +0.031 / çakışma +0.061R
             self.p.mus_fib_stop = float(os.getenv("MUSTAFA_FIB_STOP", "0"))
             # kurulum = tek formasyon kutusu (iki kutunun çakışması kuralı 2026-12-22'de kaldırıldı)
@@ -924,6 +929,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                else "▫️ Bölgede taze at nalı seviyesi yok (daha zayıf kurulum)\n" if rec.get("nal_seviye") == [] else "")
             + ("" if cfg.p.exit == "yarim" else f"TP1 gelince stopu girişe çek, her TP'de 1/{len(cfg.p.hedefler)} kapat\n") +
             f"\n{label(rec)} · {rec.get('ltf', '15m')} kapanış {px(s.extra.get('kirilan', s.H))}$ {'üstünde' if s.up else 'altında'} geldi"
+            + (f" · {s.extra['kirilim']}" if s.extra.get("kirilim") else "")
             + (f" (hacim {rec['hacim']:g}x)" if rec.get("hacim") else "")
             + (f" · 🤖 ML puanı {rec['ml']}/100" if rec.get("ml") is not None else "") + "\n"
             f"⏱ {24 * data.INTERVAL_MS.get(rec.get('ltf', '15m'), 900_000) // 3_600_000} saat içinde dolmazsa emri sil (iptal mesajı da gelir).\n"
@@ -1791,6 +1797,16 @@ class Live:
         onbellek[(symbol, ltf)] = (kova, m)
         return m
 
+    @staticmethod
+    def _kural_sabitle(rec: dict, p: Params) -> None:
+        """H6b: kırılımı kabul edilmiş kurulum, ayar ya da sürüm değişse de kabul edildiği kuralla hesaplanır
+        (giriş/stop kaymaz, borsadaki emirle uyuşur). Eski sürüm kaydında kural yok: kayıtlı fib + yalnız ChoCh."""
+        if rec.get("tur") or "tetik" not in rec["notified"]:
+            return
+        fib = (rec["setup"].get("extra") or {}).get("fib", 0.0)
+        k = rec.get("kural") or {"mus_fib": fib, "fib_ici": False, "kirilim": "choch"}
+        p.mus_fib, p.fib_ici, p.kirilim = k["mus_fib"], k["fib_ici"], k["kirilim"]
+
     def _kutu_kurali_eski(self, key: str, rec: dict) -> bool:
         """H7: emri verilmemiş eski kural kurulumunu siler. Çakışma çifti tamamen gider; hacmi bilinmeyen ya da
         yetersiz tek kutunun 'görüldü' kaydı da silinir ki tarama onu hacmiyle yeniden değerlendirsin."""
@@ -1813,6 +1829,8 @@ class Live:
         p = cfg.params(rec["ltf"], rec.get("htf", ""))
         if rec.get("tur") == "rover":   # R7: kendi çıkışı (0.5/1/1.5/2R çeyrek, BE yok)
             p.exit, p.hedefler, p.hedef_be = "mustafa", ROVER_HEDEF, False
+        if cfg.model == "mustafa":
+            self._kural_sabitle(rec, p)
         s = from_dict(rec["setup"])
         ltf_ms = data.INTERVAL_MS[rec["ltf"]]
 
@@ -1889,6 +1907,7 @@ class Live:
                             del self.st["setups"][key]
                             return
                     rec["notified"].append("tetik")
+                    rec["kural"] = {"mus_fib": p.mus_fib, "fib_ici": p.fib_ici, "kirilim": p.kirilim}
                     if not guc:   # güçlü mum kutu kurulumlarının "coinde hareket kullanıldı" kilidine girmez
                         self.st["mus_tetik"][tkey] = tt
                     self._mus_ilk_kullanildi(key, rec)
@@ -2411,8 +2430,8 @@ def main() -> None:
                 + (" · bölgede taze doji kutusu şart" if cfg.mus_doji > 0 else "")
                 + {"sart": " · bölgede taze at nalı seviyesi şart", "isaret": " · at nalı seviyesi mesajda gösterilir"}.get(cfg.mus_nal_seviye, "")
                 + " → bölgeye dönüş → "
-                + ("fiyat bölgeye girer, ChoCh kutunun içinde: bölgedeki tepeden/dipten önceki, bölgenin içindeki son "
-                   "dip/tepe kapanışla kırılınca "
+                + ("fiyat bölgeye girer, " + {"ikisi": "ChoCh ya da BOS", "bos": "BOS"}.get(cfg.p.kirilim, "ChoCh") + " kutunun içinde: "
+                   "bölgenin içindeki son dip/tepe kapanışla kırılınca "
                    + (f"onay hareketinin {cfg.p.mus_fib:g} Fibonacci geri çekilmesine limit (kutunun içinde)\n" if cfg.p.mus_fib > 0
                       else "o seviyeye pullback limiti\n") if cfg.mus_giris == "ic" else
                    "fiyat bölgeye girer, bölgedeki tepeden/dipten önceki son dip/tepe (fiyatı bölgeye iten swing) "

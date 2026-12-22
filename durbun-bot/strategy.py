@@ -54,6 +54,7 @@ class Params:
     #                            bu Fibonacci geri çekilmesinde (Mustafa'nın "perfect entry"si: 0.5 / 0.618)
     mus_fib_stop: float = 0.0  # >0 (ic/ic2): stop, onay bacağının bu Fibonacci seviyesinin ötesinde (ör. 0.5)
     fib_ici: bool = False      # ic + mus_fib: limit seviyesi kutunun içinde değilse kırılım sayılmaz (H5)
+    kirilim: str = "choch"     # ic/ic2 tetiği: choch | bos (uçtan sonraki pivot kırılır) | ikisi (H4b)
     fib: float = 0.0  # >0: giriş, onay hareketinin bu Fibonacci geri çekilmesinde (ör. 0.618); stop hareketin dibinde
     hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
     hedef_be: bool = True   # manage_hedefler: ilk hedefte stop girişe çekilsin mi (rover: False)
@@ -746,9 +747,19 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
             if (m[pp].high >= max(x.high for x in w)) if up else (m[pp].low <= min(x.low for x in w)):
                 piv = m[pp].high if up else m[pp].low
                 break
-        if piv is None or (icerde and ((piv > yakin) if up else (piv < yakin))):  # ic: kırılan seviye bölgenin içinde
-            continue
-        if (c.close > piv) if up else (c.close < piv):
+        def gecerli(x):   # ic: kırılan seviye bölgenin içinde ve kapanışla kırılmış
+            return not (icerde and ((x > yakin) if up else (x < yakin))) and ((c.close > x) if up else (c.close < x))
+        tur = "ChoCh" if p.kirilim != "bos" and piv is not None and gecerli(piv) else None
+        if tur is None and p.kirilim != "choch":
+            # BOS: uçtan SONRA oluşan son pivot ilk kez kapanışla kırılır (önceki kapanış berisinde)
+            for pp in range(q - pivot, max(iuc, pivot - 1), -1):
+                w = m[pp - pivot:pp + pivot + 1]
+                if (m[pp].high >= max(x.high for x in w)) if up else (m[pp].low <= min(x.low for x in w)):
+                    x = m[pp].high if up else m[pp].low
+                    if gecerli(x) and ((m[q - 1].close <= x) if up else (m[q - 1].close >= x)):
+                        piv, tur = x, "BOS"
+                    break
+        if tur:
             stop = uc * (0.999 if up else 1.001)
             if p.mus_fib > 0 or p.mus_fib_stop > 0:
                 # onay bacağı: fib 1 = bölgedeki uç, fib 0 = kırılım mumuna kadarki karşı uç
@@ -775,6 +786,7 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
                 stop, risk = _genislet(p, piv, stop, up)
                 s.H = piv
                 s.extra["tetik"] = c.time
+                s.extra["kirilim"] = tur
                 s.extra["uc"] = uc
                 ort = [x.volume for x in m[max(0, q - 20):q]]
                 if ort and sum(ort) > 0:  # uç (likiditenin alındığı) mumun hacmi / kırılımdan önceki 20 mum ortalaması
