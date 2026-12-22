@@ -2396,7 +2396,7 @@ function vDone(){
     <p>${t(o.gift?"doneSGift":"doneS",{t:eur(o.total)})}</p></div>
     <div class="recap">
       ${o.unv?`<section class="sentb" aria-labelledby="h-wa"><h2 id="h-wa" tabindex="-1">${t("nvDT")}</h2><p>${t("nvDS",{p:esc(o.phone).replace(/ /g,"\u00a0")})}</p></section>`:`<section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="vb"?iVb:iWa}${t("dMsgT",{ch:chName(o.ch)})}</h2><p>${t("dMsgS",{p:esc(o.phone).replace(/ /g,"\u00a0"),ch:chName(o.ch)})}</p></div>${o.test?`<p class="demo">${t("vTestDone")}</p>`:""}</section>`}
-      ${!S.user?`<section class="offer" aria-labelledby="h-offer"><h2 id="h-offer">${t("offerT")}</h2><p>${t("offerS")}</p><button class="btn p" type="button" data-mkacc>${t("offerB")}</button></section>`:""}
+      ${!S.user&&!o.unv?`<section class="offer" aria-labelledby="h-offer"><h2 id="h-offer">${t("offerT")}</h2><p>${t("offerS")}</p><button class="btn p" type="button" data-mkacc>${t("offerB")}</button></section>`:""}
       <section aria-labelledby="h-next"><h2 id="h-next">${t("nextT")}</h2><ol class="next">${L().nx.map((x,i)=>`<li>${o.unv&&!i?t("nvNx"):x}</li>`).join("")}</ol></section>
       <section aria-labelledby="h-to"><h2 id="h-to">${t("deliverTo")}</h2><p>${esc(o.gift?o.rName:o.name)}<br>${esc(o.addr)}, ${esc(o.city)}, ${L().cCountry[o.country]}<br>${esc(o.gift?o.rPhone:o.phone)}</p><p class="cnt" style="margin-top:8px">${whenText(o)}</p></section>
       <section aria-labelledby="h-items"><h2 id="h-items">${t("summary")}</h2>${orderMini(o.items)}
