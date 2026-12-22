@@ -66,7 +66,7 @@ a{color:var(--mavi);text-decoration:none}
 <a class="atla" href="#ana">İçeriğe geç</a>
 <div id="giris" class="giris gizli">
   <h1><span aria-hidden="true">🔭 </span>Dürbün Bot</h1>
-  <p style="color:var(--soluk)">Mehmet modeli işlemleri. Şifreyi botun sahibinden al.</p>
+  <p style="color:var(--soluk)">Bot işlemleri. Şifreyi botun sahibinden al.</p>
   <form id="gform"><label for="sifre" class="sr">Şifre</label><input id="sifre" name="sifre" type="password" placeholder="Şifre…" autocomplete="current-password" spellcheck="false" required>
   <button id="gbtn" type="submit" style="width:100%">Giriş Yap</button></form>
   <p id="ghata" class="neg" role="alert" aria-live="polite"></p>
@@ -96,10 +96,10 @@ a{color:var(--mavi);text-decoration:none}
   <h2>Açık pozisyonlar ve limit emirler</h2>
   <div id="acik" class="liste"></div>
 
-  <div id="mlBolum"><h2>Makine öğrenmesi</h2>
+  <div id="mlBolum"><h2>⭐ ve diğerleri</h2>
   <div class="kartlar">
-    <div class="k"><div class="e">ML'nin aldığı</div><div class="d" id="ml_a">-</div></div>
-    <div class="k"><div class="e">ML'nin elediği (izlendi)</div><div class="d" id="ml_e">-</div></div>
+    <div class="k"><div class="e">⭐ Elemeden geçen</div><div class="d" id="ml_a">-</div></div>
+    <div class="k"><div class="e">Diğer</div><div class="d" id="ml_e">-</div></div>
   </div></div>
 
   <h2>Kapanan işlemler</h2>
@@ -201,7 +201,7 @@ function ciz() {
       <table><tr><td>Giriş</td><td>${fiyat(a.giris)}</td></tr><tr><td>Stop</td><td class="neg">${fiyat(a.stop)}</td></tr>
       ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}
       ${a.iz ? `<tr><td>Hedef</td><td>iz süren stop${a.trail > 0 ? " · +" + a.trail + "R kilitli" : a.trail === 0 ? " · stop girişte" : ""}</td></tr>` : ""}</table>
-      <div class="alt">${esc(a.kurulum)}${String(a.kurulum || "").includes("+") ? " çakışma" : " kutu"}${a.fib ? " · fib " + esc(a.fib) : ""}${a.ml != null ? " · 🤖 ML " + esc(a.ml) : ""}${a.hacim ? " · hacim " + esc(a.hacim) + "x" : ""} · ${tarih(a.zaman)}</div>
+      <div class="alt">${esc(a.kurulum)}${String(a.kurulum || "").includes("+") ? " çakışma" : ""}${a.fib ? " · fib " + esc(a.fib) : ""}${a.ml != null ? " · 🤖 ML " + esc(a.ml) : ""}${a.hacim ? " · hacim " + esc(a.hacim) + "x" : ""} · ${tarih(a.zaman)}</div>
     </div>`).join("") : '<div class="bos">Şu an açık pozisyon veya bekleyen emir yok.</div>';
   tabloCiz(); egriCiz();
 }

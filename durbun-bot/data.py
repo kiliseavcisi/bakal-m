@@ -151,7 +151,7 @@ def _vadeli_dene(f_fut, f_spot):
         _PIYASA[0] = "spot"
     return f_spot()
 
-STABLES = {"USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "EUR", "EURI", "AEUR",
+STABLES = {"RLUSD", "U", "USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "EUR", "EURI", "AEUR",
            "USDE", "XUSD", "USD1", "BFUSD", "PAXG", "WBTC", "WBETH"}
 
 # Hisse/endeks token'ları (Binance TradFi vadelileri ve spottaki ...B hisse token'ları). HISSE_HARIC=1 (varsayılan)

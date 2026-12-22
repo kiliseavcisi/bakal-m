@@ -49,10 +49,10 @@ def csv(name: str, default: str = "") -> list[str]:
 ABONE_FILE = HERE / "aboneler.json"
 OFFSET_FILE = HERE / "telegram_offset.json"
 KARSILAMA = (
-    "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) Mehmet modeline (formasyon kutusu çakışması + kırılım) dayalı "
-    "kurulumları otomatik tarar ve <b>kâğıt üstünde</b> test eder.\n\n"
+    "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) formasyon (dürbün, at nalı, doji) + kırılım "
+    "kurulumlarını otomatik tarar ve <b>kâğıt üstünde</b> test eder.\n\n"
     "Gelecek mesajlar:\n"
-    "📝 limit emir (giriş, stop, TP1/2/3, ML puanı)\n"
+    "📝 limit emir (giriş, stop, TP1/2/3; ⭐ = elemeden geçen)\n"
     "🎯 emir doldu · 🎉 TP · ✅/❌ sonuç\n"
     "❎ emri sil (dolmadı)\n"
     "🗓 her gece günlük özet\n\n"
@@ -97,8 +97,8 @@ class Telegram:
                 log.warning("Telegram: botta webhook vardı (%s), kaldırıldı; /start artık bu programa gelir.",
                             wh["url"].split("/")[2] if "//" in wh["url"] else "?")
             self._api("setMyDescription", description=(
-                "Kripto vadeli paritelerde Mehmet modeliyle (formasyon kutusu çakışması + "
-                "kırılım + pullback) kurulumları otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
+                "Kripto vadeli paritelerde formasyon (dürbün, at nalı, doji) + alt dilim "
+                "kırılımı kurulumlarını otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
                 "Kâğıt üstünde test, yatırım tavsiyesi değildir. Başlamak için BAŞLAT'a bas."))
             self._api("setMyShortDescription", short_description="Kripto kurulum sinyalleri (kâğıt üstünde test)")
             self._api("setMyCommands", commands=[

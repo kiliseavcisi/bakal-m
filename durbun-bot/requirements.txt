@@ -6,4 +6,5 @@ tzdata  # Windows saat dilimi
 # pandas>=2.0
 # pyarrow>=14
 matplotlib  # kurulum grafiği (yoksa bot yazıyla devam eder)
-lightgbm  # Mustafa modelinin makine öğrenmesi filtresi
+# Eski modellerin makine öğrenmesi filtresi (ESKI_MODELLER.md) için:
+# lightgbm

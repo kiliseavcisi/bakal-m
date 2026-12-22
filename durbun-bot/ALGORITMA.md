@@ -1,5 +1,7 @@
 # Mehmet modeli (MODEL=mustafa) — Algoritma ve Hata Kataloğu
 
+> **Eski model.** Botun varsayılan motoru artık `sade.py`, belgesi [SADE_ALGORITMA.md](SADE_ALGORITMA.md).
+
 Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tutar.
 
 ## 1. Amaç ve ölçüt

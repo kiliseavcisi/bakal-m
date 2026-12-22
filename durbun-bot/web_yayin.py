@@ -2,7 +2,7 @@
 
 .env:  WEB_URL=https://SITEN.netlify.app   WEB_ANAHTAR=<Netlify'daki BOT_ANAHTAR ile aynı>
 Her dakika (arka planda) özet gönderilir: kartlar, açık/bekleyen işlemler, son 500 kapanan işlem,
-ML karşılaştırması. Bakiye / cüzdan bilgisi GÖNDERİLMEZ.
+⭐ / diğer karşılaştırması. Bakiye / cüzdan bilgisi GÖNDERİLMEZ.
 """
 from __future__ import annotations
 
@@ -36,47 +36,33 @@ def _f(x, v=0.0) -> float:
         return v
 
 
-def anlik(st: dict, surum: str = "", hedefler=(1, 2, 3)) -> dict:
-    islem = _csv("canli_islemler_mustafa.csv")
-    golge = _csv("canli_golge_mustafa.csv")
+def anlik(st: dict, surum: str = "") -> dict:
+    """Sayfanın verisi. "ml" alanı sayfada ⭐ / diğer karşılaştırması olarak görünür (alan adı eski sayfayla uyum için)."""
+    islem = _csv("canli_islemler_sade.csv")
     acik = []
     for rec in (st.get("setups") or {}).values():
         s = rec.get("setup") or {}
-        if rec.get("golge") or rec.get("tur") == "draco" or s.get("stage") not in ASAMA:
+        if s.get("stage") not in ASAMA:
             continue
-        up = s.get("direction") == "UP"
-        giris = _f(s.get("entry")) or _f(s.get("H"))
-        stop = _f(s.get("stop"))
-        risk = abs(giris - stop)
-        trail = (s.get("extra") or {}).get("trail")
-        cik = os.getenv("MUSTAFA_CIKIS", "kademe").strip().lower()
-        iz = cik in ("iz", "kademe")
-        if iz and trail is not None and trail > -1:   # iz süren stop: güncel stop seviyesi
-            stop = giris + (1 if up else -1) * trail * risk
-        acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if up else "SHORT", "durum": ASAMA[s["stage"]],
-                     "giris": giris, "stop": stop,
-                     "tp": [giris + (1 if up else -1) * k * risk for k in
-                            list((s.get("extra") or {}).get("kar_seviye") or (1, 2)) + [float(os.getenv("SON_R", "5"))]]
-                     if cik == "kademe" else
-                     [] if iz else [giris + (1 if up else -1) * k * risk for k in hedefler],
-                     "kurulum": rec.get("tfler") or rec.get("htf") or "", "ml": rec.get("ml"),
-                     "hacim": rec.get("hacim"), "iz": iz, "trail": trail,
-                     "fib": (s.get("extra") or {}).get("fib"),
-                     "zaman": s.get("entry_time") or (s.get("extra") or {}).get("tetik") or 0})
+        ex = s.get("extra") or {}
+        acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if s.get("direction") == "UP" else "SHORT",
+                     "durum": ASAMA[s["stage"]], "giris": _f(s.get("H")), "stop": _f(s.get("stop")), "tp": ex.get("tps") or [],
+                     "kurulum": ("⭐ " if rec.get("yildiz") else "") + str(rec.get("htf") or ""),
+                     "zaman": s.get("entry_time") or ex.get("tetik") or 0})
     kapali = [{"sembol": r.get("sembol"), "yon": "LONG" if r.get("yon") == "UP" else "SHORT",
-               "sonuc": r.get("sonuc"), "r": round(_f(r.get("r")), 3), "giris": _f(r.get("giris")),
-               "stop": _f(r.get("stop")), "kurulum": r.get("periyot") or "", "ml": r.get("ml") or None,
+               "sonuc": r.get("sonuc"), "r": round(_f(r.get("r")), 3), "giris": _f(r.get("giris")), "stop": _f(r.get("stop")),
+               "kurulum": ("⭐ " if r.get("yildiz") == "1" else "") + str(r.get("periyot") or ""),
                "giris_zamani": r.get("giris_zamani"), "cikis_zamani": r.get("cikis_zamani")} for r in islem[-500:]]
     rs = [_f(r.get("r")) for r in islem]
-    rg = [_f(r.get("r")) for r in golge]
+    y, d = ([_f(r.get("r")) for r in islem if (r.get("yildiz") == "1") == z] for z in (True, False))
     return {
-        "t": int(time.time()), "surum": surum, "model": "Mehmet modeli",
+        "t": int(time.time()), "surum": surum, "model": "Sade kurgu",
         "ozet": {"islem": len(rs), "toplam_r": round(sum(rs), 2),
                  "kar_orani": round(sum(r > 0 for r in rs) / len(rs), 3) if rs else None,
                  "ort_r": round(sum(rs) / len(rs), 3) if rs else None,
                  "acik": sum(a["durum"] == "pozisyon" for a in acik), "emir": sum(a["durum"] == "limit" for a in acik)},
-        "ml": {"alinan_n": len(rs), "alinan_ort": round(sum(rs) / len(rs), 3) if rs else None,
-               "elenen_n": len(rg), "elenen_ort": round(sum(rg) / len(rg), 3) if rg else None},
+        "ml": {"alinan_n": len(y), "alinan_ort": round(sum(y) / len(y), 3) if y else None,
+               "elenen_n": len(d), "elenen_ort": round(sum(d) / len(d), 3) if d else None},
         "acik": sorted(acik, key=lambda a: (a["durum"] != "pozisyon", -(a["zaman"] or 0))),
         "kapali": kapali,
     }

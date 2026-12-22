@@ -547,7 +547,8 @@ class Uygulayici:
             else:
                 kr = []
             self.k[key] = {"sym": sym, "up": up, "giris": giris, "stop": stop, "tps": tps, "adet": _yaz(adet), "kar_r": kr,
-                           "oid": r["orderId"], "faz": "emir", "t": int(time.time()), "be": False}
+                           "oid": r["orderId"], "faz": "emir", "t": int(time.time()), "be": False,
+                           "sabit": rec.get("tur") == "sade"}   # sade kurgu: TP1'de stop taşınmaz
             self._sahip(f"🏦 <b>{sym}</b> {'LONG' if up else 'SHORT'} limit emir borsada · {_yaz(adet)} adet @ "
                         f"{self.b.fiyat_yuvarla(sym, giris)} · risk ≈ {risk_usdt:,.2f} USDT ({MOD_AD[self.mod]})"
                         + (f" · BTC ters: risk ×{carpan:g}" if carpan != 1 else "")
@@ -575,9 +576,11 @@ class Uygulayici:
 
     def sure_doldu(self, key: str) -> None:
         k = self.k.get(key)
-        if not k or not self._hazirla():
+        if not k:
             return
-        self._kapat(key, k, "süre doldu")
+        k["kapat"] = "süre doldu"   # başarısız olursa tick her turda yeniden dener
+        if self._hazirla():
+            self._kapat(key, k, k["kapat"])
 
     def _kapat(self, key, k, neden) -> None:
         """Önce pozisyonu piyasadan kapat (reduceOnly), sonra kalan emirleri sil: kapatma başarısız olursa
@@ -745,6 +748,9 @@ class Uygulayici:
             return
         for key, k in list(self.k.items()):
             try:
+                if k.get("kapat"):
+                    self._kapat(key, k, k["kapat"])
+                    continue
                 if k["faz"] == "emir":
                     q = self.b.emir(k["sym"], k["oid"])
                     if q["status"] == "PARTIALLY_FILLED" and not k.get("stop_id"):
@@ -793,7 +799,7 @@ class Uygulayici:
                     if k.get("kar_bekleyen") and k.get("kar_deneme", 0) < 5:
                         self._kar_emirleri(key, k)
                     self._iz_takip(key, k, setups)
-                elif not k["be"] and float(k.get("tp1_adet", 0)) > 0 and \
+                elif not k.get("sabit") and not k["be"] and float(k.get("tp1_adet", 0)) > 0 and \
                         amt <= float(k["adet"]) - 0.5 * float(k["tp1_adet"]):
                     # TP1 doldu: stop girişe
                     if k.get("stop_id"):

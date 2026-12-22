@@ -12,7 +12,7 @@ set PY=python
   exit /b 1
 )
 echo Gerekli paket kuruluyor, bekleyin...
-%PY% -m pip install --quiet --disable-pip-version-check requests tzdata lightgbm matplotlib
+%PY% -m pip install --quiet --disable-pip-version-check requests tzdata matplotlib
 %PY% kurulum.py
 echo.
 pause

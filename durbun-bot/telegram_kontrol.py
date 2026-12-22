@@ -40,10 +40,10 @@ def rapor() -> list[str]:
         if fark < 180:
             print(f"✅ /start'ı dinleyen pencere çalışıyor ({d.get('kim')}, {int(fark)} sn önce)")
         else:
-            print(f"❌ Dinleyen pencere {int(fark // 60)} dk'dır sessiz. BASLAT_MUSTAFA.bat açık mı?")
+            print(f"❌ Dinleyen pencere {int(fark // 60)} dk'dır sessiz. Bot çalışıyor mu?")
     except (FileNotFoundError, json.JSONDecodeError):
         print("❌ Henüz hiçbir pencere /start dinlemedi. Bot yeni sürüm değil ya da çalışmıyor:")
-        print("   son sürümü indirip BASLAT_MUSTAFA.bat ile yeniden başlat.")
+        print("   son sürümü indirip DurbunBot.exe'yi yeniden oluştur ve başlat.")
     sifre = os.getenv("ABONE_SIFRE", "").strip()
     print("🔒 Şifre: " + (f"var → arkadaşın '/start {sifre}' yazmalı" if sifre else "yok → '/start' yeterli"))
     liste = aboneler()

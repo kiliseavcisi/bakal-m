@@ -7,7 +7,7 @@ set -euo pipefail
 
 DAL="${DAL:-ccr-d745af46-qu42aj}"
 DIZIN="${DIZIN:-$HOME/bakal-m}"
-MODELLER="${MODELLER:-mustafa kalite kutu mtf}"
+MODELLER="${MODELLER:-sade}"
 KULLANICI="$(id -un)"
 BOT="$DIZIN/durbun-bot"
 
@@ -41,16 +41,15 @@ fi
 echo "==> 5/5 Servisler kuruluyor (sunucu yeniden açılsa da kendiliğinden çalışır)..."
 sudo tee /etc/systemd/system/durbun@.service >/dev/null <<UNIT
 [Unit]
-Description=Durbun bot - %i modeli
+Description=Durbun bot (%i)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 User=$KULLANICI
 WorkingDirectory=$BOT
-Environment=MODEL=%i
 Environment=PYTHONUNBUFFERED=1
-ExecStart=$BOT/.venv/bin/python canli_test.py
+ExecStart=$BOT/.venv/bin/python sade.py
 Restart=always
 RestartSec=30
 
@@ -66,12 +65,12 @@ SH
 sudo tee /usr/local/bin/bot-rapor >/dev/null <<SH
 #!/usr/bin/env bash
 cd "$BOT"
-for m in $MODELLER; do echo "== \${m^^} modeli"; MODEL=\$m .venv/bin/python canli_test.py --rapor; echo; done
+for m in $MODELLER; do .venv/bin/python sade.py --rapor; done
 SH
 sudo tee /usr/local/bin/bot-log >/dev/null <<SH
 #!/usr/bin/env bash
-# kullanım: bot-log mustafa   (çıkmak için Ctrl+C)
-journalctl -u "durbun@\${1:-mustafa}" -n 50 -f
+# kullanım: bot-log   (çıkmak için Ctrl+C)
+journalctl -u "durbun@\${1:-sade}" -n 50 -f
 SH
 sudo tee /usr/local/bin/bot-guncelle >/dev/null <<SH
 #!/usr/bin/env bash
@@ -84,6 +83,8 @@ SH
 sudo chmod +x /usr/local/bin/bot-durum /usr/local/bin/bot-rapor /usr/local/bin/bot-log /usr/local/bin/bot-guncelle /usr/local/bin/bot-durdur
 
 sudo systemctl daemon-reload
+# eski sürümün servisleri aynı Telegram botunu kullanır: kapat
+for m in mustafa kalite kutu mtf; do sudo systemctl disable -q --now "durbun@$m" 2>/dev/null || true; done
 for m in $MODELLER; do
   sudo systemctl enable -q "durbun@$m"
   sudo systemctl restart "durbun@$m"
@@ -93,11 +94,11 @@ echo
 echo "================ KURULUM TAMAM ================"
 bot-durum
 echo
-echo "Telegram'a her model için 'Canlı kâğıt üstünde test başladı' mesajı gelmeli."
+echo "Telegram'a 'Bot başladı' mesajı gelmeli."
 echo "Kısa komutlar:"
-echo "  bot-durum      -> modeller çalışıyor mu"
+echo "  bot-durum      -> bot çalışıyor mu"
 echo "  bot-rapor      -> sonuçlar"
-echo "  bot-log mustafa-> canlı kayıt (Ctrl+C ile çık)"
+echo "  bot-log        -> canlı kayıt (Ctrl+C ile çık)"
 echo "  bot-guncelle   -> yeni sürümü indir ve yeniden başlat"
 echo "  bot-durdur     -> hepsini durdur"
 echo "Ayarlar: nano $BOT/.env  (değiştirdikten sonra: bot-guncelle)"

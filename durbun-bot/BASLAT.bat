@@ -10,7 +10,7 @@ if not exist .env (
 )
 echo Bot calisiyor. Bu pencereyi KAPATMAYIN. Durdurmak icin pencereyi kapatin.
 echo.
-%PY% canli_test.py
+%PY% sade.py
 echo.
 echo Bot durdu.
 pause
