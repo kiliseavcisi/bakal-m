@@ -1659,6 +1659,11 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
   noPass:"Bez lozinke: prijavljuješ se kodom koji stiže na WhatsApp ili Viber.",sendCode:"Nastavi",verified:"Potvrđen broj",waConf:"Broj potvrđuješ kodom na WhatsApp-u ili Viberu",
   trackDemo:"Možeš pratiti porudžbine date ovim brojem."}]
 ].forEach(([l,o])=>Object.assign(T[l],o));
+[["sq",{nvT:"Përfundo porosinë",nvS:"Do të të telefonojmë në {p} për ta konfirmuar. Kontrollo që numri është i saktë.",nvLT:"Hyrja hapet së shpejti",nvLS:"Mund të porosisësh pa llogari dhe ta gjurmosh me numrin e porosisë.",nvDT:"Do të të telefonojmë",nvDS:"Porosia u mor. Do të telefonojmë në {p} për ta konfirmuar.",nvNx:"Të telefonojmë dhe e konfirmojmë porosinë.",eOrdRate:"Ka shumë porosi në pritje nga ky numër ose rrjet. Provo më vonë."}],
+ ["en",{nvT:"Finish your order",nvS:"We'll call you on {p} to confirm it. Please check the number is right.",nvLT:"Sign-in opens soon",nvLS:"You can order without an account and track it with your order number.",nvDT:"We'll call you",nvDS:"We have your order. We'll call {p} to confirm it.",nvNx:"We call you and confirm the order.",eOrdRate:"There are too many pending orders from this number or network. Try again later."}],
+ ["tr",{nvT:"Siparişini tamamla",nvS:"Onaylamak için {p} numarasını arayacağız. Numaranın doğru olduğunu kontrol et.",nvLT:"Giriş yakında açılıyor",nvLS:"Hesapsız sipariş verebilir, siparişini numarasıyla takip edebilirsin.",nvDT:"Seni arayacağız",nvDS:"Siparişini aldık. Onaylamak için {p} numarasını arayacağız.",nvNx:"Seni arayıp siparişini onaylıyoruz.",eOrdRate:"Bu numaradan ya da ağdan bekleyen çok sipariş var. Daha sonra dene."}],
+ ["sr",{nvT:"Završi porudžbinu",nvS:"Pozvaćemo te na {p} da je potvrdimo. Proveri da li je broj tačan.",nvLT:"Prijava se uskoro otvara",nvLS:"Možeš naručiti bez naloga i pratiti porudžbinu pomoću njenog broja.",nvDT:"Pozvaćemo te",nvDS:"Primili smo porudžbinu. Pozvaćemo {p} da je potvrdimo.",nvNx:"Zovemo te i potvrđujemo porudžbinu.",eOrdRate:"Previše porudžbina na čekanju sa ovog broja ili mreže. Pokušaj kasnije."}]
+].forEach(([l,o])=>Object.assign(T[l],o));
 T.sq.nx[0]="E konfirmojmë porosinë dhe të shkruajmë me WhatsApp ose Viber.";T.en.nx[0]="We confirm your order and message you on WhatsApp or Viber.";T.tr.nx[0]="Siparişini onaylayıp sana WhatsApp ya da Viber'dan yazıyoruz.";T.sr.nx[0]="Potvrđujemo porudžbinu i javljamo ti se preko WhatsApp-a ili Vibera.";
 let COUPONS=[];
 T.sq.alAsk="Për alergjenët na shkruani para porosisë.";T.en.alAsk="Please message us about allergens before ordering.";T.tr.alAsk="Alerjenler için sipariş öncesi bize yazın.";T.sr.alAsk="Za alergene nam pišite pre porudžbine.";T.sq.haveAcc="Ke llogari?";T.en.haveAcc="Have an account?";T.tr.haveAcc="Hesabın var mı?";T.sr.haveAcc="Imaš nalog?";
@@ -2390,9 +2395,9 @@ function vDone(){
     <p>${t("ordNo")}</p><span class="ordno">${o.no}</span>
     <p>${t(o.gift?"doneSGift":"doneS",{t:eur(o.total)})}</p></div>
     <div class="recap">
-      <section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="vb"?iVb:iWa}${t("dMsgT",{ch:chName(o.ch)})}</h2><p>${t("dMsgS",{p:esc(o.phone).replace(/ /g,"\u00a0"),ch:chName(o.ch)})}</p></div>${o.test?`<p class="demo">${t("vTestDone")}</p>`:""}</section>
+      ${o.unv?`<section class="sentb" aria-labelledby="h-wa"><h2 id="h-wa" tabindex="-1">${t("nvDT")}</h2><p>${t("nvDS",{p:esc(o.phone).replace(/ /g,"\u00a0")})}</p></section>`:`<section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="vb"?iVb:iWa}${t("dMsgT",{ch:chName(o.ch)})}</h2><p>${t("dMsgS",{p:esc(o.phone).replace(/ /g,"\u00a0"),ch:chName(o.ch)})}</p></div>${o.test?`<p class="demo">${t("vTestDone")}</p>`:""}</section>`}
       ${!S.user?`<section class="offer" aria-labelledby="h-offer"><h2 id="h-offer">${t("offerT")}</h2><p>${t("offerS")}</p><button class="btn p" type="button" data-mkacc>${t("offerB")}</button></section>`:""}
-      <section aria-labelledby="h-next"><h2 id="h-next">${t("nextT")}</h2><ol class="next">${L().nx.map(x=>`<li>${x}</li>`).join("")}</ol></section>
+      <section aria-labelledby="h-next"><h2 id="h-next">${t("nextT")}</h2><ol class="next">${L().nx.map((x,i)=>`<li>${o.unv&&!i?t("nvNx"):x}</li>`).join("")}</ol></section>
       <section aria-labelledby="h-to"><h2 id="h-to">${t("deliverTo")}</h2><p>${esc(o.gift?o.rName:o.name)}<br>${esc(o.addr)}, ${esc(o.city)}, ${L().cCountry[o.country]}<br>${esc(o.gift?o.rPhone:o.phone)}</p><p class="cnt" style="margin-top:8px">${whenText(o)}</p></section>
       <section aria-labelledby="h-items"><h2 id="h-items">${t("summary")}</h2>${orderMini(o.items)}
         <div class="row" style="margin-top:12px"><span>${t("ship")}</span><span${o.ship?"":' class="good"'}>${o.ship?eur(o.ship):t("free")}</span></div><div class="row t"><span>${t("total")}</span><span>${eur(o.total)}</span></div></section>
@@ -2464,6 +2469,9 @@ function vVerify(){const v=S.vf,isO=v.for==="order",o=isO?draftOrder():null,ph=e
   const err=v.err?`<p class="warn" role="alert" id="vErr" tabindex="-1">${esc(v.err)}</p>`:"";let body;
   if(tk)body=`<div class="okc">${iShield}</div><h1>${t("vReadyT")}</h1><p>${t("vReadyS",{p:ph,ch:chName(tk.ch)})}</p>${tk.test?`<p class="demo">${t("vTestDone")}</p>`:""}${err}
     <button class="btn p w" type="button" id="vPlace"${dis}>${v.busy?t("vBusy"):t("vPlace",{t:eur(o.total)})}</button>`;
+  else if(API&&noOtp)body=isO?`<div class="okc">${iShield}</div><h1>${t("nvT")}</h1><p>${t("nvS",{p:ph})}</p>${err}
+    <button class="btn p w" type="button" id="vPlace"${dis}>${v.busy?t("vBusy"):t("vPlace",{t:eur(o.total)})}</button>`
+    :`<div class="okc">${iShield}</div><h1>${t("nvLT")}</h1><p>${t("nvLS")}</p><div class="hbtns"><a class="btn p" href="${S.cart.length?"#checkout":"#home"}">${t(S.cart.length?"guest":"home")}</a><a class="btn g" href="#track">${t("trackT")}</a></div>`;
   else if(v.step!=="code")body=`<div class="okc">${iShield}</div><h1>${t(isO?"verT":"vLoginT")}</h1><p>${t("vPickS",{p:ph})}</p>${err}
     <div class="sendbtns"><button class="btn sendch wa p" type="button" data-och="wa"${dis}>${iWa}${v.busy&&v.ch==="wa"?t("vBusy"):t("vByWa")}</button><button class="btn sendch vb" type="button" data-och="vb"${dis}>${iVb}${v.busy&&v.ch==="vb"?t("vBusy"):t("vByVb")}</button></div>
     ${isO?`<p class="cnt">${t("vPickN")}</p>`:""}`;
@@ -2503,6 +2511,7 @@ document.addEventListener("submit",e=>{if(e.target.id!=="sugf")return;e.preventD
 
 /* ================= Sunucu: doğrulama kodu, sipariş, ayarlar ================= */
 const API=((window.TUANAS&&window.TUANAS.api)||"").replace(/\/+$/,"");
+let noOtp=false; /* sunucuda mesaj kanalı yoksa sipariş kodsuz alınır, mağaza arayıp onaylar */
 const RESEND_S=60,dg=x=>String(x||"").replace(/\D/g,"");
 async function api(path,body,ms){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||15000);
   try{const r=await fetch(API+path,{method:body?"POST":"GET",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined,signal:ac.signal});
@@ -2521,6 +2530,7 @@ const vRender=sel=>{route({keepFocus:true});const el=sel&&document.querySelector
 async function sendOtp(ch){const v=S.vf;if(!v||v.busy)return;v.ch=ch==="vb"?"vb":"wa";v.err="";v.busy=true;vRender();
   let r;if(API){const ts=await tsToken();r=await api("/otp/send",{phone:dg(v.phone),ch:v.ch,lang:S.lang,ts})}else{v.demoCode=String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,"0");r={ok:true}}
   if(S.vf!==v)return;v.busy=false;
+  if(r.noOtp){noOtp=true;vRender();return}
   if(r.err){v.err=otpErr(r.err,v.ch);if(r.err==="wait"&&v.step==="code"){vRender("#otp");return}vRender("#vErr");return}
   v.step="code";v.sentAt=Date.now();v.typed="";v.demo=API?"":v.demoCode;vRender("#otp");if(v.n++)toast(t("resent"))}
 async function checkOtp(code){const v=S.vf;if(!v||v.busy)return;v.typed=code;
@@ -2535,15 +2545,15 @@ async function checkOtp(code){const v=S.vf;if(!v||v.busy)return;v.typed=code;
 function finishLogin(v){const known=S.user&&dg(S.user.phone)===dg(v.phone)?S.user:null,prev=S.orders.filter(o=>dg(o.phone)===dg(v.phone)).pop();
   S.user=known||{phone:v.phone,name:v.name||(prev?prev.name:""),addr:prev?prev.addr:"",city:prev?prev.city:"",country:prev?prev.country:"XK"};if(v.name)S.user.name=v.name;
   S.vf=null;save();toast(t("loggedIn"));syncMine(true);const to=v.after||"#account";if(location.hash===to)route();else location.replace(to)}
-async function submitOrder(){const v=S.vf;if(!v||v.busy)return;const tk=vtokFor(v.phone);if(!tk){v.step="pick";vRender();return}
+async function submitOrder(){const v=S.vf;if(!v||v.busy)return;const tk=vtokFor(v.phone)||(API&&noOtp?{ch:"wa",token:"",unv:true}:null);if(!tk){v.step="pick";vRender();return}
   {const x=lack(S.cart);if(x){toast(t("noStock",{x}));return}}
-  const o={...draftOrder(),ch:tk.ch,test:!!tk.test};
-  if(API&&!tk.test){v.busy=true;v.err="";vRender();const r=await api("/order",{token:tk.token,order:o},20000);if(S.vf!==v)return;v.busy=false;
-    if(r.err==="unverified"){store.set("vtok",null);v.step="pick";v.err=t("eReverify");vRender("#vErr");return}
+  const o={...draftOrder(),ch:tk.ch,test:!!tk.test};if(tk.unv)o.unv=true;
+  if(API&&!tk.test){v.busy=true;v.err="";vRender();const ts=tk.unv?await tsToken():"",r=await api("/order",{token:tk.token,order:o,ts},20000);if(S.vf!==v)return;v.busy=false;
+    if(r.err==="unverified"){noOtp=false;store.set("vtok",null);v.step="pick";v.err=t("eReverify");vRender("#vErr");return}
     if(r.err==="coupon"){S.coupon="";store.set("coupon","");v.err=t("eCoupon");vRender("#vErr");return}
     if(r.err==="stock"){const p=prodById(r.info);v.err=t("noStock",{x:p?pnm(p):(L().cItem[r.info]||L().cTray[r.info]||r.info||"")});vRender("#vErr");return}
     if(r.err==="price"||r.err==="gone"){v.err=t(r.err==="price"?"ePrice":"eGone");window.__needReload=true;vRender("#vErr");return}
-    if(r.err&&r.err!=="duplicate"){v.err=t(r.err==="net"?"eNet":"ordFail");vRender("#vErr");return}}
+    if(r.err&&r.err!=="duplicate"){v.err=t(r.err==="net"?"eNet":r.err==="rate"?"eOrdRate":r.err==="bot"?"eBot":"ordFail");vRender("#vErr");return}}
   placeOrder(o)}
 /* müşterinin siparişleri: durumları sunucudan al */
 let mineAt=0;
@@ -2553,7 +2563,7 @@ async function syncMine(force){const tk=vtok();if(!API||!tk||tk.test||(!force&&D
     if(ix<0){S.orders.push({...so,items:Array.isArray(so.items)?so.items:[]});ch=true}else if(S.orders[ix].status!==so.status){S.orders[ix].status=so.status;ch=true}}
   if(ch){S.orders.sort((a,b)=>(+new Date(a.at))-(+new Date(b.at)));store.set("orders",S.orders);if(/^#(account|track)/.test(location.hash))route({keepFocus:true})}}
 /* yönetimden yayınlanan ayar ve stok */
-if(API)api("/cfg").then(r=>{if(!r||r.err||!r.at)return;if(r.at<=+store.get("cfgAt",0))return;let c=false;
+if(API)api("/cfg").then(r=>{if(r&&!r.err&&noOtp!==!!r.noOtp){noOtp=!!r.noOtp;if(location.hash==="#verify"&&S.vf&&!S.vf.busy)vRender()}if(!r||r.err||!r.at)return;if(r.at<=+store.get("cfgAt",0))return;let c=false;
   try{if(r.cfg){localStorage.setItem("urime:cfg",JSON.stringify(r.cfg));c=true}if(r.stock){localStorage.setItem("urime:stock",JSON.stringify(r.stock));c=true}}catch(e){return}
   store.set("cfgAt",r.at);if(!c)return;const a=document.activeElement,busy=/^#(checkout|verify|gate|oneri|b-|bag)/.test(location.hash)||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(busy)window.__needReload=true;else location.reload()});
 const waNum=()=>(BRAND.phone||"").replace(/\D/g,"");

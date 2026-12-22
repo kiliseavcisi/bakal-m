@@ -19,6 +19,8 @@ const STATUSES = ["pending", "change", "confirmed", "preparing", "shipped", "del
 
 const waOn = () => !!(WA.token && WA.phoneId);
 const vbOn = () => !!(VB.base && VB.key && VB.sender);
+// Hiç mesaj kanalı yokken sipariş kodsuz alınır ve "numara doğrulanmadı" diye işaretlenir. WhatsApp ya da Viber bağlanınca kod kendiliğinden zorunlu olur.
+const otpOn = () => waOn() || vbOn() || env("OTP_REQUIRED") === "1";
 const digits = (p: unknown) => String(p ?? "").replace(/\D/g, "");
 const now = () => Date.now();
 
@@ -126,6 +128,7 @@ const since = (ms: number) => new Date(now() - ms).toISOString();
 async function otpSend(req: Request, b: any) {
   const phone = digits(b?.phone), ch = b?.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(b?.lang) ? b.lang : "sq";
   if (phone.length < 8 || phone.length > 15) return fail(req, "phone");
+  if (!otpOn()) return json(req, { error: "channel_off", noOtp: true }, 503);
   if (ch === "wa" && !waOn()) return fail(req, "channel_off", 503);
   if (ch === "vb" && !vbOn()) return fail(req, "channel_off", 503);
   const { count: perPhone } = await db.from("otp").select("id", { count: "exact", head: true }).eq("phone", phone).gte("created_at", since(10 * 60_000));
@@ -160,15 +163,31 @@ async function tokenPhone(token: string) {
   return data?.[0] ?? null;
 }
 async function orderCreate(req: Request, b: any) {
-  const v = await tokenPhone(String(b?.token ?? ""));
+  const known = await tokenPhone(String(b?.token ?? ""));
   const o = b?.order;
-  if (!v) return fail(req, "unverified", 401);
+  if (!known && otpOn()) return fail(req, "unverified", 401);
+  const v = known ?? { phone: digits(o?.phone) };
   if (!o || typeof o !== "object" || !/^KS-[\w-]{4,24}$/.test(o.no ?? "") || !Array.isArray(o.items) || !o.items.length || o.items.length > 40) return fail(req, "order");
   if (JSON.stringify(o).length > 60_000) return fail(req, "order");
   if (digits(o.phone) !== v.phone) return fail(req, "phone_mismatch", 403);
   const ch = o.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(o.lang) ? o.lang : "sq";
   const coupon = str(o.coupon, 40).toUpperCase();
   const cat = await catalog();
+  if (!known) {
+    // Kodsuz sipariş: fiyat kataloğu şart, numara ve IP başına sınır var.
+    if (v.phone.length < 8 || v.phone.length > 15) return fail(req, "phone");
+    if (!cat) return fail(req, "setup", 503);
+    const n = async (q: any) => (await q).count ?? 0;
+    const head = { count: "exact" as const, head: true };
+    const [perPhone, perIp, all] = await Promise.all([
+      n(db.from("orders").select("no", head).eq("phone", v.phone).eq("status", "pending").gte("created_at", since(24 * 3600_000))),
+      n(db.from("auth_fail").select("id", head).eq("ip", ip(req)).eq("kind", "order").gte("at", since(60 * 60_000))),
+      n(db.from("auth_fail").select("id", head).eq("kind", "order").gte("at", since(60 * 60_000))),
+    ]);
+    if (perPhone >= 3 || perIp >= 10 || all >= 120) return fail(req, "rate", 429);
+    if (!(await turnstileOk(req, b?.ts))) return fail(req, "bot", 403);
+    await db.from("auth_fail").insert({ ip: ip(req), kind: "order" });
+  }
   let total = Number(o.total), take: unknown = null, priced: Record<string, unknown> = {};
   if (cat) {
     const live = ["pending", "change", "confirmed", "preparing", "shipped", "delivered"];
@@ -186,12 +205,12 @@ async function orderCreate(req: Request, b: any) {
     total = p.total; take = p.take;
     priced = { sub: p.sub, disc: p.disc, ship: p.ship, total: p.total, items: o.items.map((i: any, k: number) => ({ ...i, price: p.lines[k] })) };
   } else if (!(total > 0 && total < 5000)) return fail(req, "total");
-  const data = { ...o, ...priced, coupon, ch, lang, status: "pending", at: Date.parse(o.at) ? o.at : now(), verified: true };
+  const data = { ...o, ...priced, coupon, ch, lang, status: "pending", at: now(), verified: !!known };
   const { data: res, error } = await db.rpc("place_order", { p_no: o.no, p_phone: v.phone, p_ch: ch, p_lang: lang, p_total: total, p_coupon: coupon || null, p_data: data, p_take: take });
   if (error) { console.error("place_order", error); return fail(req, "db", 500); }
   if (res === "duplicate") return fail(req, "duplicate", 409);
   if (typeof res === "string" && res.startsWith("stock:")) return json(req, { error: "stock", info: res.slice(6) }, 409);
-  await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no }, "received");
+  if (known) await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no }, "received");
   return json(req, { ok: true, no: o.no, total });
 }
 async function myOrders(req: Request, b: any) {
@@ -211,7 +230,7 @@ Deno.serve(async (req) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
       const at = Math.max(0, ...(data ?? []).map((r) => Date.parse(r.updated_at)));
       const cfg = m.cfg && typeof m.cfg === "object" ? { ...m.cfg, coupons: publicCoupons(m.cfg.coupons) } : null;
-      return json(req, { cfg, stock: m.stock ?? null, at });
+      return json(req, { cfg, stock: m.stock ?? null, at, noOtp: !otpOn() });
     }
     const b = req.method === "POST" ? await body(req) : {};
     if (b === null) return fail(req, "body");
