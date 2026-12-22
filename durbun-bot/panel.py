@@ -339,8 +339,8 @@ def arayuz() -> None:
         ("MUSTAFA_FORMASYON", "Kutu türleri: dürbün, at nalı, doji (varsayılan hepsi)", "", ["durbun,nal,doji", "durbun,nal", "durbun,doji", "durbun", "nal", "doji"]),
         ("MUSTAFA_TETIK_SAAT", "Bölgeye dokunduktan sonra kırılım için en fazla bekleme (saat)", "", ["96", "48", "24"]),
         ("MUSTAFA_DENGE", "Alıcı/satıcı dengesi (24 saat) işlem yönünde bundan büyük olmalı (0) / kapali", "", ["0", "0.02", "kapali"]),
-        ("MUSTAFA_MIN_RISK", "En küçük stop mesafesi (0.01 = %1)", "", None),
-        ("MUSTAFA_STOP_GENISLET", "Dar stop %1'e genişletilsin (1) / kurulum atlansın (0)", "", ["1", "0"]),
+        ("MUSTAFA_MIN_RISK", "En küçük stop mesafesi (0.02 = %2)", "", None),
+        ("MUSTAFA_STOP_GENISLET", "Dar stop en küçük mesafeye genişletilsin (1) / kurulum atlansın (0)", "", ["1", "0"]),
         ("DERS", "Stop olan işlemden 24 saat sonra ders mesajı (1 açık / 0 kapalı)", "", ["1", "0"]),
         ("HISSE_HARIC", "Hisse token'ları taranmasın (1) / taransın (0)", "", ["1", "0"]),
         ("MUSTAFA_ML", "Makine öğrenmesi filtresi (1 açık / 0 kapalı)", "", ["1", "0"]),
@@ -349,7 +349,7 @@ def arayuz() -> None:
         ("WEB_URL", "Web sayfası adresi (Netlify, ör. https://xxx.netlify.app)", "", None),
         ("WEB_ANAHTAR", "Web bot anahtarı (Netlify'daki BOT_ANAHTAR)", "gizli", None),
     ]
-    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.5", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun,nal,doji", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_KUTU_HACIM": "1.5", "MUSTAFA_KIRILIM": "ikisi", "MUSTAFA_DONUS_DOJI": "isaret", "GRAFIK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_SUPURME": "0", "MUSTAFA_GUCLU": "0", "MUSTAFA_ROVER": "0", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.01", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
+    VARSAYILAN = {"TOP_N": "200", "MUSTAFA_YON": "ikisi", "MUSTAFA_HACIM": "1.5", "MUSTAFA_ML": "1", "MUSTAFA_GIRIS": "ic", "MUSTAFA_FIB": "0.5", "MUSTAFA_TETIK_SAAT": "96", "NAL_TANIM": "kb", "MUSTAFA_FORMASYON": "durbun,nal,doji", "MUSTAFA_DOJI": "0.1", "MUSTAFA_ESIT": "2", "MUSTAFA_UC_HACIM": "0", "MUSTAFA_DOJI_ZORUNLU": "5m", "MUSTAFA_NAL_SEVIYE": "isaret", "MUSTAFA_KUTU_HACIM": "1.5", "MUSTAFA_KIRILIM": "ikisi", "MUSTAFA_DONUS_DOJI": "isaret", "GRAFIK": "1", "MUSTAFA_TREND": "serbest", "MUSTAFA_BIAS": "yapi15", "MUSTAFA_SUPURME": "0", "MUSTAFA_GUCLU": "0", "MUSTAFA_ROVER": "0", "MUSTAFA_DENGE": "0", "MUSTAFA_CIKIS": "kademe", "MUSTAFA_MIN_RISK": "0.02", "MUSTAFA_STOP_GENISLET": "1", "HISSE_HARIC": "1", "DERS": "1", "RISK_YUZDE": "1"}
     girdiler: dict[str, tk.StringVar] = {}
     alan_w: dict[str, ttk.Widget] = {}
     alan_sira: dict[str, int] = {}

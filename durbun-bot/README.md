@@ -367,6 +367,9 @@ aynı test, bot filtreleri açık:**
 
 Filtresiz hepsi eksi (−0.04..−0.09R). Tarifin kendisi filtrelerle artı, ama botun mevcut ayarları daha iyi; değişiklik yapılmadı.
 
+**Stop en az %2 (2026-12-22):** `MUSTAFA_MIN_RISK` 0.01 → 0.02. 200 coin 2020-26: stop oranı %68 → %57, −0.100R → −0.076R; canlı
+filtrelerle 80 coin 2025-26: %70 → %56, −0.125R → +0.018R (sıfırdan ayırt edilemez, kâr kanıtı değil). Ayrıntı: `ALGORITMA.md` H8.
+
 **Kurulum grafiği (2026-12-22):** Her limit emirde ve her kapanışta Telegram'a resim gelir: kutuyu yapan formasyon mumları ve
 hacmi, kutuda test edilmemiş diğer formasyonlar, dönüş mumu, ChoCh/BOS, fib, giriş, stop, hedefler, stopun izi. Altında "neden girdi"
 yazısı. `GRAFIK=0` kapatır. matplotlib gerekir (`KURULUM.bat` kurar; exe için `EXE_OLUSTUR.bat` yeniden çalıştırılır), yoksa yazı gider.

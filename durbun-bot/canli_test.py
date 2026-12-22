@@ -53,7 +53,7 @@ ROVER_HEDEF = (0.5, 1.0, 1.5, 2.0)       # çeyrek kapama, stop girişe çekilme
 ROVER_TEST_MUM = 2                       # limit 2 adet 15m mumu (30 dk) bekler
 ROVER_GEC_MS = 30 * 60_000               # kapanışı 30 dk'dan eski tetik alınmaz
 ROVER_MIN_COIN = 50                      # genişlik için en az geçerli coin
-SURUM = "2026-12-22 · Mehmet modeli (kurulum grafiği: formasyonlar, kırılım, giriş, stop izi, doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-22 · Mehmet modeli (stop en az %2, kurulum grafiği: formasyonlar, kırılım, giriş, stop izi, doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -374,8 +374,10 @@ class Cfg:
             self.p.stop_kapanis = 0
             # en küçük stop mesafesi: 2-5 Aralık tekrar oynatmasında (146 coin) stopu %1'in altındaki işlemler
             # -0.45R/işlem, %1 ve üstü +0.04R; 100 coin geri testte de dar stopta komisyon tek başına ~0.2R
-            self.min_risk = float(os.getenv("MUSTAFA_MIN_RISK", "0.01"))
-            # stop bundan darsa kurulum atlanmaz, stop %1'e genişletilir (MUSTAFA_STOP_GENISLET=0: atlanır).
+            # 2026-12-22c: %1 → %2 (stop çalışması, ALGORITMA H8): 200 coin 2020-26 stop %68 → %57, −0.100R → −0.076R;
+            # canlı filtrelerle 80 coin 2025-26 stop %70 → %56, −0.125R → +0.018R (istatistiksel olarak sıfır).
+            self.min_risk = sayi(os.getenv("MUSTAFA_MIN_RISK", "0.02"), 0.02, 0.0, 0.05)
+            # stop bundan darsa kurulum atlanmaz, stop MUSTAFA_MIN_RISK'e genişletilir (MUSTAFA_STOP_GENISLET=0: atlanır).
             # Geri test (100 coin, trend + hacim filtreli): genişletilen işlemler ~0R (rastgele -0.11R); işlem sayısı
             # ~3 katı. JTO 04.12 short (stop %0.48) bu sayede alınır.
             if os.getenv("MUSTAFA_STOP_GENISLET", "1") == "1":
@@ -1820,6 +1822,12 @@ class Live:
         fib = (rec["setup"].get("extra") or {}).get("fib", 0.0)
         k = rec.get("kural") or {"mus_fib": fib, "fib_ici": False, "kirilim": "choch"}
         p.mus_fib, p.fib_ici, p.kirilim = k["mus_fib"], k["fib_ici"], k["kirilim"]
+        if "min_stop" in k:
+            p.min_stop = k["min_stop"]
+        else:   # 2026-12-22c öncesi emir: kayıtlı stop neyse o kalır (genişletilmişse oranı kayıttan çıkar)
+            h, st = rec["setup"].get("H") or 0.0, rec["setup"].get("stop") or 0.0
+            genis = (rec["setup"].get("extra") or {}).get("genis")
+            p.min_stop = abs(h - st) / h / 1.0001 if genis and h > 0 and st > 0 else 0.0
 
     def _kutu_kurali_eski(self, key: str, rec: dict) -> bool:
         """H7: emri verilmemiş eski kural kurulumunu siler. Çakışma çifti tamamen gider; hacmi bilinmeyen ya da
@@ -1921,7 +1929,7 @@ class Live:
                             del self.st["setups"][key]
                             return
                     rec["notified"].append("tetik")
-                    rec["kural"] = {"mus_fib": p.mus_fib, "fib_ici": p.fib_ici, "kirilim": p.kirilim}
+                    rec["kural"] = {"mus_fib": p.mus_fib, "fib_ici": p.fib_ici, "kirilim": p.kirilim, "min_stop": p.min_stop}
                     if not guc:   # güçlü mum kutu kurulumlarının "coinde hareket kullanıldı" kilidine girmez
                         self.st["mus_tetik"][tkey] = tt
                     self._mus_ilk_kullanildi(key, rec)
@@ -2394,7 +2402,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261222b"
+AYAR_GOC = "20261222c"
 _GOC_NOTU: list = []
 
 
@@ -2425,7 +2433,9 @@ def ayar_goc() -> None:
                ("20261222", "MUSTAFA_FIB", ("0.618",), "0.5", None),
                ("20261222", "MUSTAFA_FORMASYON", ("durbun",), "durbun,nal", None),
                # 2026-12-22b: doji kutuları da aranır
-               ("20261222b", "MUSTAFA_FORMASYON", ("durbun,nal",), "durbun,nal,doji", None)]
+               ("20261222b", "MUSTAFA_FORMASYON", ("durbun,nal",), "durbun,nal,doji", None),
+               # 2026-12-22c: stop en az %2 (stop çalışması)
+               ("20261222c", "MUSTAFA_MIN_RISK", ("0.01",), "0.02", None)]
     satirlar = yol.read_text(encoding="utf-8").splitlines()
     for surum, ad, eskiler, yeni, kaynak in adimlar:
         if once >= surum or (kaynak and once not in kaynak):

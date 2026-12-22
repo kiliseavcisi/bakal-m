@@ -60,6 +60,13 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   coin 2025-26: doji'siz −0.223R (n=210), doji'li −0.125R (400), doji kutuları tek başına −0.074R (207). 200 coin 2020-26,
   filtresiz: −0.110R (6849) → −0.101R (11066), doji kutuları −0.090R (4603); filtrelerle (15m..1d doji) −0.106R (555) →
   −0.055R (1429). Rastgele giriş −0.03…−0.08R. Kayıp küçülüyor, artıya geçmiyor → kâğıtta kalır.
+- **Stop çalışması (2026-12-22, H8):** aynı sinyaller, değişen tek şey stop yeri / çıkış. 200 coin 2020-26 filtresiz (n≈11-16 bin):
+  şimdiki (en az %1) stop %68, −0.100R; en az %2 → %57, −0.076R (2020-23 −0.049, 2024-26 −0.096; iki dönemde de daha iyi);
+  en az %3 → %50, −0.064R; kutunun ötesi → %59, −0.087R; uç+1 ATR → %62, −0.095R; kapanışla stop → %64, −0.126R;
+  1R'de girişe çekme → %72, −0.104R; yakın hedef 0.5/1/2R → %36 ama −0.114R (kazançlar küçülür). Yaklaşık filtrelerle
+  1422 işlem −0.049R → %2'de 1806 işlem −0.037R. Birebir canlı filtre (80 coin 2025-26): %70 / −0.125R (399) → %56 / +0.018R
+  (518, t 0.2). Aynı risk ve çıkışla rastgele girişte de stop oranı aynı düşer (%67 → %56): düşüş giriş seçiminden değil stop
+  mesafesinden gelir. Komisyon %1 stopta 0.10R, %2 stopta 0.05R; R'deki iyileşme bununla uyumlu. Sistem hâlâ kanıtlı kârda değil.
 - **Dönüş mumu doji (H4c):** kutudaki ucu yapan mum doji ise 200 coin 2020-26 +0.024R (n=813, t 0.4), değilse −0.128R (6036);
   doji kutularında +0.003R (742) / −0.093R (4768); 5m veride +0.004R (176) / −0.114R (1049). Dört ayrı kesitte aynı yön ama
   seviye başa baş, kâr değil. Varsayılan: sadece mesajda işaret.
@@ -95,6 +102,7 @@ Tek hacimli kutu kuralı (2026-12-22, kullanıcı kararı; çakışma kuralı ka
 | H5 | Fib 0.5 = kutudaki uç ile kırılıma kadarki karşı ucun ortası; bu seviye kutunun içinde olmalı | kırılım bacağı | limit seviyesi | Kutu dışında → o kırılım sayılmaz, süre içinde yenisi beklenir |
 | H6 | Diğer filtreler, stop, dolum ve kademeli kâr aynen (adım 2, 4–7, 9–11) | — | emir | Biri eksik → emir yok |
 | H6b | Kırılım kabul edilince kuralı (fib, fib_ici, kırılım türü) kurulumla saklanır; dolana kadar hep o kuralla hesaplanır | — | sabit giriş/stop | Kayıtta kural yoksa (eski sürüm emri) kayıtlı fib + yalnız ChoCh |
+| H8 | Stop = dönüş ucunun %0.1 ötesi; girişe %2'den (MUSTAFA_MIN_RISK) yakınsa %2'ye genişletilir, %12'den uzaksa kurulum yok. Oran kabul edilen kurulumla saklanır (H6b) | uç, giriş | stop | Ayar okunamazsa %2 |
 | H7 | Güncelleme: emri verilmemiş eski çakışma kurulumları silinir; hacmi bilinmeyen/yetersiz tek kutular silinip yeniden taranır | kayıtlı durum | temiz liste | Açık işlem ve verilmiş emirlere dokunulmaz |
 
 Kurulum grafiği (GRAFIK=1, varsayılan açık; grafik.py), emir akışını hiç bekletmez:
@@ -256,6 +264,8 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 96 | Test↔canlı | Resimde kırılımdan SONRA doğan formasyon "neden" gibi görünür | Sadece kırılım anına kadar doğanlar listelenir | test_grafik::test_gelecek_formasyon_yok | ✅ |
 | 97 | Sayısal | Resimdeki iz basamakları botun gerçek stopundan farklı | Basamaklar manage_yarim ile aynı formül, testte karşılaştırılır | test_grafik::test_iz_basamaklari | ✅ |
 | 98 | Veri | Az mum, düz fiyat, dolmamış/bozuk mum çizimi çökertir | Alt sınırlar; çizilemiyorsa None | test_grafik::test_az_ve_duz_mum | ✅ |
+| 99 | Yeniden başlatma | En az stop ayarı değişince borsadaki eski emrin stopu bottan ayrışır | Oran kurulumla saklanır; eski kayıtta kayıtlı stop korunur | test_stop_mesafesi::test_verilmis_emrin_stopu_degismez | ✅ |
+| 100 | Ayar | MUSTAFA_MIN_RISK bozuk / "2" (yüzde sanılmış) yazılır | 0–0.05 dışı → uyarı + 0.02 | test_stop_mesafesi::test_ayar | ✅ |
 | 80 | Test↔canlı | Kural 2020-2026 testinde zararda (kutu hacmi ≥1.5: 5095 işlem −0.10R; filtrelerle 441 işlem −0.16R) | Kâğıt üstünde izlenir, CUZDAN_MOD kapalı/demo kalır | uzun test (scratch), otomatik test yok | ⚠️ kural zararda |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
@@ -266,4 +276,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (179 test).
+`python -m pytest -q tests` (188 test).
