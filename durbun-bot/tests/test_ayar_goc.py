@@ -54,6 +54,6 @@ def test_yapi15_sonrasi_bilincli_bosyapi_korunur(tmp_path, monkeypatch):
 
 def test_hacimli_kutu_gocu(tmp_path, monkeypatch):
     s = _calistir(tmp_path, monkeypatch, "MUSTAFA_FIB=0.618\nMUSTAFA_FORMASYON=durbun\nAYAR_GOC=20261218\n", once="20261218")
-    assert s["MUSTAFA_FIB"] == "0.5" and s["MUSTAFA_FORMASYON"] == "durbun,nal"
+    assert s["MUSTAFA_FIB"] == "0.5" and s["MUSTAFA_FORMASYON"] == "durbun,nal,doji"
     s = _calistir(tmp_path, monkeypatch, f"MUSTAFA_FIB=0.618\nAYAR_GOC={ct.AYAR_GOC}\n", once=ct.AYAR_GOC)
     assert s["MUSTAFA_FIB"] == "0.618"            # sonradan bilerek seçilen korunur

@@ -788,6 +788,8 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
                 s.extra["tetik"] = c.time
                 s.extra["kirilim"] = tur
                 s.extra["uc"] = uc
+                rg = m[iuc].high - m[iuc].low   # H4c: dönüş mumu doji mi
+                s.extra["uc_doji"] = bool(rg > 0 and abs(m[iuc].close - m[iuc].open) <= 0.1 * rg)
                 ort = [x.volume for x in m[max(0, q - 20):q]]
                 if ort and sum(ort) > 0:  # uç (likiditenin alındığı) mumun hacmi / kırılımdan önceki 20 mum ortalaması
                     s.extra["uc_hacim"] = round(m[iuc].volume / (sum(ort) / len(ort)), 3)

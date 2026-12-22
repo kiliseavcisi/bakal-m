@@ -75,7 +75,7 @@ def _tara(monkeypatch, kutu_v, esik=1.5, forms=("durbun", "nal"), ad="durbun", t
     monkeypatch.setattr(ct, "detect_nal", lambda w, **k: sig if ad == "nal" and son(w) else None)
     monkeypatch.setattr(ct, "nal_box", lambda s: (100.0, 102.0))
     self = NS(cfg=NS(mus_tfs=list(tfs), strict=False, nal_tanim="kb", mus_tek_tfs=list(tfs), directions={"UP", "DOWN"},
-                     formasyonlar=list(forms), mus_kutu_hacim=esik, mus_conf="orantili"),
+                     formasyonlar=list(forms), mus_doji=0.1, mus_kutu_hacim=esik, mus_conf="orantili"),
               st={"seen": {}, "setups": {}}, _lock=threading.RLock(), _errors=[],
               _scan_supurme=lambda s: 0, _scan_guclu=lambda s: 0, _scan_rover=lambda s, f: 0)
     n = ct.Live._scan_mustafa(self, "XUSDT")[0]
@@ -137,7 +137,7 @@ def test_ayarlar(monkeypatch):
     for k in ("MUSTAFA_FIB", "MUSTAFA_KUTU_HACIM", "MUSTAFA_FORMASYON", "MUSTAFA_GIRIS"):
         monkeypatch.delenv(k, raising=False)
     c = ct.Cfg()
-    assert (c.p.mus_fib, c.mus_kutu_hacim, c.p.fib_ici) == (0.5, 1.5, True) and c.formasyonlar == ["durbun", "nal"]
+    assert (c.p.mus_fib, c.mus_kutu_hacim, c.p.fib_ici) == (0.5, 1.5, True) and c.formasyonlar == ["durbun", "nal", "doji"]
     assert c.params("15m", "1h").fib_ici and c.params("15m", "1h").mus_fib == 0.5
     monkeypatch.setenv("MUSTAFA_FIB", "abc")
     monkeypatch.setenv("MUSTAFA_KUTU_HACIM", "-3")

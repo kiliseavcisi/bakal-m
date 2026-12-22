@@ -56,6 +56,13 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
   salınımdan −0.097R (7517). Filtrelerle: yalnız ChoCh −0.162R (441), ikisi −0.106R (555; BOS girişleri +0.013R n=292,
   t 0.2 = gürültü), yalnız BOS −0.035R (440, t −0.5). Kutunun kendi TF'sinde son yapı BOS ve aynı yönde olması da
   artıya çevirmiyor (−0.067R, n=765). BOS işlem sayısını artırıyor, kural hâlâ zararda → kâğıtta kalır.
+- **Doji kutuları (2026-12-22, kullanıcı kararı; kutu hacmi ≥1.5, ChoCh ya da BOS):** botun birebir filtreleri, 5m veri, 80
+  coin 2025-26: doji'siz −0.223R (n=210), doji'li −0.125R (400), doji kutuları tek başına −0.074R (207). 200 coin 2020-26,
+  filtresiz: −0.110R (6849) → −0.101R (11066), doji kutuları −0.090R (4603); filtrelerle (15m..1d doji) −0.106R (555) →
+  −0.055R (1429). Rastgele giriş −0.03…−0.08R. Kayıp küçülüyor, artıya geçmiyor → kâğıtta kalır.
+- **Dönüş mumu doji (H4c):** kutudaki ucu yapan mum doji ise 200 coin 2020-26 +0.024R (n=813, t 0.4), değilse −0.128R (6036);
+  doji kutularında +0.003R (742) / −0.093R (4768); 5m veride +0.004R (176) / −0.114R (1049). Dört ayrı kesitte aynı yön ama
+  seviye başa baş, kâr değil. Varsayılan: sadece mesajda işaret.
 - Dolum gerçekçiliği (2026-12-18): limit fiyatın seviyeyi %0.05 geçmesi şartıyla 106 işlem +0.35R (değince dolar
   sayılınca +0.41R), %0.1 şartıyla +0.21R. Önceki R sonuçları bu kadar iyimser.
 
@@ -64,7 +71,7 @@ Kural ayrıntıları ve sayılar: `FORMUL.md`. Bu belge akışı ve hataları tu
 |---|---|---|---|---|
 | 1 | Coin listesi + mumları çek (artımlı önbellek) | Binance klines | Kapanmış mumlar | Veri yok → o coin bu tur atlanır |
 | 2 | Yön (bias = yapi15): 15m'de son kırılan pivot (2+2 mum, kapanışla) yönü. Formasyon düşüş diyorsa short, yükseliş diyorsa long | 15m (son 300 mum) | long / short / yok | Veri yok veya kırılım yok → işlem yok |
-| 3 | Tek kutu ara: dürbün + at nalı (30m…1w, taze). İki kutunun çakışması ARANMAZ. Kutu hacimli olmalı (H1–H3) | HTF mumlar | Kutu (üst/alt) | Kutu yok / hacimsiz → bekle |
+| 3 | Tek kutu ara: dürbün + at nalı + doji (30m…1w, taze). İki kutunun çakışması ARANMAZ. Kutu hacimli olmalı (H1–H3) | HTF mumlar | Kutu (üst/alt) | Kutu yok / hacimsiz → bekle |
 | 4 | Likidite: bölgede ≥2 taze eşit tepe/dip | 5m…1d | sayı | Veri yok veya <2 → emir yok |
 | 5 | 5m taze doji şartı | 5m | var/yok | Veri yok veya yok → emir yok |
 | 6 | ChoCh ya da BOS kutunun İÇİNDE (LTF eşlemesi, H4–H4b) | LTF mumlar | kırılım | Kutu dışı kırılım → geçersiz |
@@ -78,11 +85,13 @@ Tek hacimli kutu kuralı (2026-12-22, kullanıcı kararı; çakışma kuralı ka
 
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
-| H1 | Formasyon: dürbün ve at nalı, her TF ayrı (MUSTAFA_FORMASYON=durbun,nal) | HTF kapanmış mumlar | kutu + yön | Formasyon yok → bekle |
+| H1 | Formasyon: dürbün, at nalı ve doji (H1b), her TF ayrı (MUSTAFA_FORMASYON=durbun,nal,doji) | HTF kapanmış mumlar | kutu + yön | Formasyon yok → bekle |
+| H1b | Doji kutusu: gövde ≤ menzilin %10'u (MUSTAFA_DOJI > 0 ise o oran); kutu iğneden iğneye; yön = sonraki 12 mumda kutunun dışına ilk kapanış (üstü long, altı short); kutu o kapanışta doğar. Hacim = doji mumu / önceki 20 mum | HTF kapanmış mumlar | kutu + yön | 12 mumda kırılmazsa / menzil 0 / hacim yok → kutu yok |
 | H2 | Kutu hacmi = formasyonun 4 mumunun ort. hacmi / önceki 20 mumun ort. hacmi | aynı mumlar | oran | 20 mum yok, hacim 0 ya da bozuk → oran yok |
 | H3 | Oran ≥ MUSTAFA_KUTU_HACIM (1.5) ise kurulum açılır; 0 = şart kapalı | oran | tek kutu kurulumu | Oran yok / düşük → kurulum yok |
 | H4 | Fiyat kutuya döner, kırılan dip/tepe kutunun İÇİNDE ve kapanışla kırılır (ChoCh) | LTF mumlar | kırılım | Uzak kenar kapanışla kırılırsa iptal |
 | H4b | BOS da kırılım sayılır (MUSTAFA_KIRILIM=ikisi): kutudaki uçtan SONRA oluşan, kutunun içindeki son dip/tepe (2+2 mum) kapanışla ilk kez kırılır. Aynı mumda ChoCh varsa ChoCh sayılır. choch / bos = yalnız biri | LTF mumlar | kırılım + türü | Pivot yok / kutu dışı / önceki mum zaten kırmış → BOS sayılmaz |
+| H4c | Dönüş mumu (kutudaki en uç iğneyi yapan LTF mumu) doji mi (gövde ≤ menzilin %10'u). MUSTAFA_DONUS_DOJI=isaret: mesajda yazar; sart: değilse emir yok; 0: bakılmaz | LTF mumlar | evet/hayır | Bilinmiyor + sart → emir yok |
 | H5 | Fib 0.5 = kutudaki uç ile kırılıma kadarki karşı ucun ortası; bu seviye kutunun içinde olmalı | kırılım bacağı | limit seviyesi | Kutu dışında → o kırılım sayılmaz, süre içinde yenisi beklenir |
 | H6 | Diğer filtreler, stop, dolum ve kademeli kâr aynen (adım 2, 4–7, 9–11) | — | emir | Biri eksik → emir yok |
 | H6b | Kırılım kabul edilince kuralı (fib, fib_ici, kırılım türü) kurulumla saklanır; dolana kadar hep o kuralla hesaplanır | — | sabit giriş/stop | Kayıtta kural yoksa (eski sürüm emri) kayıtlı fib + yalnız ChoCh |
@@ -221,6 +230,13 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 82 | Veri | Seri başında pivot penceresi eksi sıraya düşer, yanlış pivot | Pivot sırası ≥ 2 şartı | test_bos::test_bos_seri_basi | ✅ |
 | 83 | Ayar | MUSTAFA_KIRILIM yanlış yazılır | Uyarı + "ikisi" | test_bos::test_ayar | ✅ |
 | 84 | Yeniden başlatma | Ayar/sürüm değişince verilmiş, dolmamış emrin girişi yeni kurala göre kayar; borsadaki emirle uyuşmaz | Kural kurulumda saklanır (_kural_sabitle) | test_bos::test_verilmis_emrin_kurali_degismez | ✅ |
+| 85 | Veri | Doji kutusu yönü belli olmadan (dışına kapanış gelmeden) ya da gelecek mumla açılır | Oluşum = kırılım mumunun kapanışı; kırılım yoksa kutu yok | test_doji_kutu::test_yon_ve_olusum, ::test_kirilmayan_doji_yok | ✅ |
+| 86 | Eşzamanlılık | Aynı kapanışta aynı TF'de doji ve dürbün: tek anahtar biri diğerini siler | Doji anahtarı/ilk kaydı ayrı (":doji") | test_doji_kutu::test_ayni_anda_durbun_ve_doji | ✅ |
+| 87 | Veri | Fiyatı hiç oynamayan coin (menzil 0) ya da hacimsiz mum doji sanılır | menzil > 0 ve hacim oranı şart | test_doji_kutu::test_bozuk_mumlar | ✅ |
+| 88 | Test↔canlı | Doji kutuları kapalı/ayrı test edilen rover girişini değiştirir | Rover'a doji kutusu verilmez | test_doji_kutu::test_rover_doji_gormez | ✅ |
+| 89 | Ayar | Eski .env'de MUSTAFA_FORMASYON=durbun,nal → doji hiç aranmaz; başka modellerde "doji" yazılır | ayar_goc 20261222b bir kez çevirir; diğer modeller doji'yi yok sayar | test_doji_kutu::test_ayar, ::test_ayar_goc | ✅ |
+| 90 | Veri | Dönüş mumu bilgisi yokken "sart" açık: şart sağlandı sanılır | Bilgi yok = doji değil → emir yok | test_doji_kutu::test_donus_doji_sarti | ✅ |
+| 91 | Ayar | MUSTAFA_DONUS_DOJI yanlış yazılır | Uyarı + "isaret" | test_doji_kutu::test_donus_doji_ayari | ✅ |
 | 80 | Test↔canlı | Kural 2020-2026 testinde zararda (kutu hacmi ≥1.5: 5095 işlem −0.10R; filtrelerle 441 işlem −0.16R) | Kâğıt üstünde izlenir, CUZDAN_MOD kapalı/demo kalır | uzun test (scratch), otomatik test yok | ⚠️ kural zararda |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
@@ -231,4 +247,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (152 test).
+`python -m pytest -q tests` (162 test).

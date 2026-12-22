@@ -165,6 +165,12 @@ def doji_kutulari(candles: Sequence[Candle], tf_ms: int, oran: float = 0.1, iler
     Yön: sonraki `ileri` mumda ilk kapanış kutunun üstündeyse "UP" (geri dönüşte long bölgesi),
     altındaysa "DOWN". Oluşum zamanı = o kırılım mumunun kapanışı.
     Dönüş: [(oluşum_ms, yön, alt, üst), ...]"""
+    return [x[:4] for x in doji_formasyonlari(candles, tf_ms, oran, ileri)]
+
+
+def doji_formasyonlari(candles: Sequence[Candle], tf_ms: int, oran: float = 0.1, ileri: int = 12) -> list:
+    """doji_kutulari + doji mumunun hacmi: [(oluşum_ms, yön, alt, üst, hacim_oranı), ...]. hacim_oranı = doji mumu /
+    önceki 20 mum ortalaması; hesaplanamıyorsa None (H1b)."""
     out = []
     for i, c in enumerate(candles):
         rg = c.high - c.low
@@ -173,7 +179,10 @@ def doji_kutulari(candles: Sequence[Candle], tf_ms: int, oran: float = 0.1, iler
         for k in range(i + 1, min(i + 1 + ileri, len(candles))):
             q = candles[k]
             if q.close > c.high or q.close < c.low:
-                out.append((q.time + tf_ms, "UP" if q.close > c.high else "DOWN", c.low, c.high))
+                ort = sum(x.volume for x in candles[i - 20:i]) / 20 if i >= 20 else 0
+                h = c.volume / ort if ort > 0 else None
+                out.append((q.time + tf_ms, "UP" if q.close > c.high else "DOWN", c.low, c.high,
+                            h if h is not None and 0 <= h < float("inf") else None))
                 break
     return out
 
