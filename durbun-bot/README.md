@@ -243,6 +243,10 @@ Geri test: `python backtest.py VERI --fib 0.618 --exit mustafa`
 
 ## Mustafa modeli (`MODEL=mustafa`, BASLAT_MUSTAFA.bat): çakışma + kırılım
 
+> **2026-12-22 güncel kural:** çakışma kaldırıldı. Kurulum = tek hacimli dürbün/at nalı kutusu (`MUSTAFA_KUTU_HACIM=1.5`),
+> kırılım ve fib 0.5 girişi kutunun içinde. 2020-2026 testinde zararda (−0.10R/işlem): sadece kâğıt üstünde. Güncel akış
+> `ALGORITMA.md` H1–H7; aşağıdaki çakışma anlatımı eski kuralın kaydıdır.
+
 Mustafa'nın paylaştığı kurulumlardan (ör. BCH 15mmeq): üst zaman dilimlerindeki formasyonların üst üste bindiği bölgeden dönüş ve aralık kırılımında pullback.
 
 1. 30m, 1h, 2h, 4h, 6h, 12h, 1d ve 1w'de dürbün / at nalı (`MUSTAFA_TFS`; 45m isteğe bağlı eklenebilir, 15 dakikalık mumlardan üretilir; son sistemde 45m 21 işlem +0.05R olduğu için varsayılandan çıkarıldı). Farklı iki zaman diliminde, 72 saat içinde oluşmuş aynı yönlü iki formasyonun kutuları kesişirse bölge kurulur.

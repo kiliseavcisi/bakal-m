@@ -9,7 +9,8 @@ import canli_test as ct  # noqa: E402
 def _calistir(tmp_path, monkeypatch, icerik, once=None):
     (tmp_path / ".env").write_text(icerik, encoding="utf-8")
     monkeypatch.setattr(ct, "HERE", tmp_path)
-    for k in ("AYAR_GOC", "MUSTAFA_GIRIS", "MUSTAFA_BIAS", "MUSTAFA_UC_HACIM", "MUSTAFA_CIKIS"):
+    for k in ("AYAR_GOC", "MUSTAFA_GIRIS", "MUSTAFA_BIAS", "MUSTAFA_UC_HACIM", "MUSTAFA_CIKIS",
+              "MUSTAFA_FIB", "MUSTAFA_FORMASYON"):
         monkeypatch.delenv(k, raising=False)
     if once:
         monkeypatch.setenv("AYAR_GOC", once)
@@ -49,3 +50,10 @@ def test_bosyapi_yapi15e_gecer(tmp_path, monkeypatch):
 def test_yapi15_sonrasi_bilincli_bosyapi_korunur(tmp_path, monkeypatch):
     s = _calistir(tmp_path, monkeypatch, f"MUSTAFA_BIAS=bosyapi\nAYAR_GOC={ct.AYAR_GOC}\n", once=ct.AYAR_GOC)
     assert s["MUSTAFA_BIAS"] == "bosyapi"
+
+
+def test_hacimli_kutu_gocu(tmp_path, monkeypatch):
+    s = _calistir(tmp_path, monkeypatch, "MUSTAFA_FIB=0.618\nMUSTAFA_FORMASYON=durbun\nAYAR_GOC=20261218\n", once="20261218")
+    assert s["MUSTAFA_FIB"] == "0.5" and s["MUSTAFA_FORMASYON"] == "durbun,nal"
+    s = _calistir(tmp_path, monkeypatch, f"MUSTAFA_FIB=0.618\nAYAR_GOC={ct.AYAR_GOC}\n", once=ct.AYAR_GOC)
+    assert s["MUSTAFA_FIB"] == "0.618"            # sonradan bilerek seçilen korunur

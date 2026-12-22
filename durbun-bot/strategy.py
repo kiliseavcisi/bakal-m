@@ -19,6 +19,7 @@ Kurallar (yükseliş; düşüş tam tersi):
 from __future__ import annotations
 
 import bisect
+import math
 from dataclasses import dataclass, field
 from typing import List, Optional, Sequence
 
@@ -52,6 +53,7 @@ class Params:
     mus_fib: float = 0.0       # >0 (ic/ic2): limit, onay bacağının (bölgedeki uç -> kırılım mumuna kadarki karşı uç)
     #                            bu Fibonacci geri çekilmesinde (Mustafa'nın "perfect entry"si: 0.5 / 0.618)
     mus_fib_stop: float = 0.0  # >0 (ic/ic2): stop, onay bacağının bu Fibonacci seviyesinin ötesinde (ör. 0.5)
+    fib_ici: bool = False      # ic + mus_fib: limit seviyesi kutunun içinde değilse kırılım sayılmaz (H5)
     fib: float = 0.0  # >0: giriş, onay hareketinin bu Fibonacci geri çekilmesinde (ör. 0.618); stop hareketin dibinde
     hedefler: tuple = (1.0, 2.0, 3.0)  # exit="mustafa": eşit parçalarla kapanan hedefler (R); TP1'de stop girişe
     hedef_be: bool = True   # manage_hedefler: ilk hedefte stop girişe çekilsin mi (rover: False)
@@ -613,6 +615,15 @@ def rover_kutu(forms, t: int, fiyat: float, yon: str, tfs=("30m", "1h", "2h", "4
     return None
 
 
+def kutu_hacmi(c: Sequence[Candle], i: int) -> float | None:
+    """H2: c[i] ile biten 4 mumluk formasyonun ort. hacmi / önceki 20 mumun ort. hacmi. Hesaplanamıyorsa None."""
+    if i < 23 or i >= len(c):
+        return None
+    once = sum(x.volume for x in c[i - 23:i - 3]) / 20
+    oran = sum(x.volume for x in c[i - 3:i + 1]) / 4 / once if once > 0 else float("nan")
+    return oran if math.isfinite(oran) else None
+
+
 def _genislet(p: Params, seviye: float, stop: float, up: bool) -> tuple[float, float]:
     """Stop min_stop'tan darsa girişten min_stop uzağa genişletilir (JTO 0.212 / %0.48 örneği). (stop, risk) döner."""
     risk = (seviye - stop) if up else (stop - seviye)
@@ -744,8 +755,11 @@ def _ic_entry(s: Setup, m: Sequence[Candle], p: Params, dokunus_ms: int, tetik_m
                 bas = max(x.high for x in m[iuc:q + 1]) if up else min(x.low for x in m[iuc:q + 1])
                 fseviye = (lambda f: bas - f * (bas - uc)) if up else (lambda f: bas + f * (uc - bas))
                 if p.mus_fib > 0:
+                    fg = fseviye(p.mus_fib)
+                    if p.fib_ici and not min(yakin, uzak) <= fg <= max(yakin, uzak):
+                        continue   # H5: giriş kutunun dışında kalıyor, yeni kırılım beklenir
                     s.extra["kirilan"] = piv
-                    piv = fseviye(p.mus_fib)
+                    piv = fg
                     s.extra["fib"] = p.mus_fib
                 if p.mus_fib_stop > 0:
                     fs = fseviye(p.mus_fib_stop) * (0.999 if up else 1.001)

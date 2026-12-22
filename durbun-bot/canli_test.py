@@ -38,7 +38,7 @@ from pattern import bosaltilmis_bolge, detect, detect_nal, esit_seviyeler, nal_b
 from strategy import (ACTIVE, CHOCH_BEKLENIYOR, GERI_TEST_BEKLENIYOR, GERI_TEST_YOK, HEDEF, KUTU_BEKLENIYOR, POZISYONDA,
                       STOP, SURE, Params, cakisma_entry, supurme_entry, guclu_entry, guclu_mum, ema_trend, kutu_entry, kutu_kenarlari, mtf_entry, Setup, advance_to_entry, box_setup, close_trade, manage_hedefler, manage_kademeli,
                       manage_position, manage_trail, manage_yarim, kalan_kapat, kar_seviyeleri, market_entry, advance_test_entry,
-                      new_setup, risk_pct, rover_genislik, rover_rejim, rover_tetik, rover_kutu, atr14)
+                      new_setup, risk_pct, rover_genislik, rover_rejim, rover_tetik, rover_kutu, atr14, kutu_hacmi)
 from structure import structure_events
 
 log = logging.getLogger("canli")
@@ -52,7 +52,7 @@ ROVER_HEDEF = (0.5, 1.0, 1.5, 2.0)       # çeyrek kapama, stop girişe çekilme
 ROVER_TEST_MUM = 2                       # limit 2 adet 15m mumu (30 dk) bekler
 ROVER_GEC_MS = 30 * 60_000               # kapanışı 30 dk'dan eski tetik alınmaz
 ROVER_MIN_COIN = 50                      # genişlik için en az geçerli coin
-SURUM = "2026-12-20 · Mehmet modeli (rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), sadece dürbün + taze doji, cüzdan stop koruması, swing kırılımı + fib 0.618 girişi, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-22 · Mehmet modeli (çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -205,7 +205,7 @@ class Cfg:
         self.mus_hacim = 0.0
         self.mus_ml = False
         self.mus_giris = "aralik"
-        self.mus_tek = False
+        self.mus_kutu_hacim = 0.0
         self.mus_tek_tfs: list = []
         self.mus_tetik_saat = 96
         self.mus_btc_long = False
@@ -443,11 +443,14 @@ class Cfg:
             # ama kurulumların sadece %19'unda dolar (toplam R 4'te 1); fib 0.5 +0.066 / +0.109R, %39 dolar.
             # Yarısı kırılımda yarısı fibte: tek +0.041 / çakışma +0.082R. 2026-12-07c: kullanıcı isteğiyle varsayılan
             # 0.618 (Mustafa'nın tarifi); MUSTAFA_FIB=0 eski davranış (kırılan seviyeye limit, toplam R daha yüksek).
-            self.p.mus_fib = float(os.getenv("MUSTAFA_FIB", "0.618"))
+            # 2026-12-22: kullanıcı kararıyla 0.5 ve limit seviyesi kutunun içinde olmak zorunda (H5)
+            self.p.mus_fib = sayi(os.getenv("MUSTAFA_FIB", "0.5"), 0.5, 0.0, 0.9)
+            self.p.fib_ici = self.mus_giris == "ic"
             # stop onay bacağının bu fib seviyesinin ötesinde (0 = bölgedeki uç). 0.5: tek +0.031 / çakışma +0.061R
             self.p.mus_fib_stop = float(os.getenv("MUSTAFA_FIB_STOP", "0"))
-            # tek formasyon kutusu da kurulum sayılır (iki kutu çakışması şartı yok); hangi TF kutuları
-            self.mus_tek = os.getenv("MUSTAFA_TEK", "1") == "1"
+            # kurulum = tek formasyon kutusu (iki kutunun çakışması kuralı 2026-12-22'de kaldırıldı)
+            # kutu hacmi (H2-H3, 2026-12-22): formasyonun 4 mumu / önceki 20 mum ortalaması en az bu kadar; 0 = kapalı
+            self.mus_kutu_hacim = sayi(os.getenv("MUSTAFA_KUTU_HACIM", "1.5"), 1.5, 0.0, 20.0)
             # likidite süpürme girişi (2026-12-19, Mustafa'nın işlemlerinden çıkarıldı): eşit dip/tepe süpürülüp
             # fiyat seviyenin berisinde kapanınca seviyeye limit, stop süpürme ucunun ötesi. kutu_tf:onay_tf
             # Kapsam: girişine fiyat gelen 120 işlemin 91'inde girişte 15m/1h eşit seviye süpürmesi var.
@@ -494,10 +497,11 @@ class Cfg:
             self.mus_conf = os.getenv("MUSTAFA_CONF", "orantili").lower()  # 📌 plan mesajları (200 coinde günde ~35)
             self.htfs = ["15m"]
             self.ltf_map["15m"] = "15m"
-            # MUSTAFA_FORMASYON=durbun (varsayılan): sadece dürbün. Geri test, taze doji şartıyla: eski 40 coin dürbün
+            # MUSTAFA_FORMASYON=durbun: sadece dürbün. Geri test, taze doji şartıyla: eski 40 coin dürbün
             # +0.50R / dürbün+at nalı +0.44R; görülmemiş yeni 40 coin +0.09R / +0.01R. At nalı iki sette de ortalamayı düşürüyor.
             # "durbun,nal" ile at nalı da taranır.
-            self.formasyonlar = [f for f in csv("MUSTAFA_FORMASYON", "durbun") if f in AD] or ["durbun"]
+            # 2026-12-22: varsayılan ikisi de (kullanıcı kararı); ayar artık taramada gerçekten uygulanıyor.
+            self.formasyonlar = [f for f in csv("MUSTAFA_FORMASYON", "durbun,nal") if f in AD] or ["durbun", "nal"]
 
     def kutu_bekle(self, htf: str) -> int:
         """Kutuya dönüş için beklenen üst-TF mum sayısı (1d: 10 gün, 1w: 6 hafta, diğerleri 12 mum)."""
@@ -895,7 +899,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                if rec.get("tur") == "guclu" else
                f"Giriş {px(s.H)}$ (süpürülen eşit {'dip' if s.up else 'tepe'} seviyesine geri test)\n"
                if rec.get("tur") == "supurme" else
-               f"Giriş {px(s.H)}$ (onay hareketinin {s.extra['fib']:g} Fibonacci geri çekilmesi, perfect entry)\n"
+               f"Giriş {px(s.H)}$ (onay hareketinin {s.extra['fib']:g} Fibonacci geri çekilmesi, kutunun içinde)\n"
                if s.extra.get("fib") else f"Giriş {px(s.H)}$ (kırılan seviyeye pullback)\n") +
             f"Stop 🔴 {px(s.stop)}$ %{100 * risk / s.H:.2f} "
             + (f"(güçlü mumun {'dibinin altı' if s.up else 'tepesinin üstü'})\n" if rec.get("tur") == "guclu" else
@@ -912,6 +916,7 @@ def msg_mustafa_emir(rec: dict, s: Setup, cfg: "Cfg") -> str:
                f"({rec['denge']:+.2f})\n" if rec.get("denge") is not None else "")
             + (f"🧭 Bias (yol): {BIAS_AD.get(rec['bias'][1], rec['bias'][1])} → "
                f"{'LONG' if rec['bias'][0] > 0 else 'SHORT'}\n" if rec.get("bias") and rec["bias"][0] else "")
+            + (f"📊 Kutu hacmi ortalamanın {rec['kutu_hacim']:.1f} katı\n" if rec.get("kutu_hacim") else "")
             + (f"✳️ Bölgede taze doji: {', '.join(rec['doji'])}\n" if rec.get("doji") else "")
             + (f"💧 Likidite (taze eşit {'dip' if s.up else 'tepe'}): {', '.join(rec['esit'])}"
                + (f" · uç mum hacmi {s.extra['uc_hacim']:.1f}x" if s.extra.get("uc_hacim") else "") + "\n" if rec.get("esit") else "")
@@ -1256,8 +1261,7 @@ class Live:
         return 1, 0, 0
 
     def _scan_mustafa(self, symbol: str):
-        """Mustafa modeli: son 120 saatte farklı TF'lerde oluşan aynı yönlü iki formasyonun kutuları
-        kesişiyorsa (72 saat içinde) bölge kurulumu açılır. Coin başına tek kurulum."""
+        """Mustafa modeli: son oluşan hacimli dürbün / at nalı kutularının her biri tek başına kurulumdur (H1-H3)."""
         # Not: bekleyen kurulumlar yeni bölge aramayı ENGELLEMEZ (her bölge ayrı izlenir; aynı hareketin
         # iki kez sayılması mus_tetik ile önlenir). Eskiden engelliyordu: uzun bekleyen bir 1h-confirmeli
         # kurulum coinin taramasını günlerce durduruyordu (HBAR 02.12 kaçırıldı).
@@ -1272,7 +1276,7 @@ class Live:
                     hc = topla(m15, step)
                 else:
                     step = data.INTERVAL_MS[tf]
-                    hc = data.fetch_artimli(symbol, tf, max(30, min(250, 120 * 3_600_000 // step + 8)))
+                    hc = data.fetch_artimli(symbol, tf, max(60, min(250, 120 * 3_600_000 // step + 8)))
                 for i in range(3, len(hc)):
                     w = hc[i - 3:i + 1]
                     for ad, sig in (("durbun", detect(w, strict_wicks=self.cfg.strict)), ("nal", detect_nal(w, tanim=self.cfg.nal_tanim))):
@@ -1285,67 +1289,41 @@ class Live:
                             a_, u_ = (lo, sig.line) if sig.direction == "UP" else (sig.line, hi)
                         ort = (sum(q.volume for q in hc[i - 23:i - 3]) / 20) if i >= 23 else 0
                         hv = (hc[i].volume / ort) if ort > 0 else float("nan")  # formasyon mumu hacmi / önceki 20
-                        forms.append((w[-1].time + step, tf, sig.direction, a_, u_, ad, hv))
+                        forms.append((w[-1].time + step, tf, sig.direction, a_, u_, ad, hv, kutu_hacmi(hc, i)))
         except Exception as e:
             with self._lock:
                 self._errors.append(f"{symbol} mustafa: {str(e)[:120]}")
             return 0, 0, 0
-        forms.sort()
+        forms.sort(key=lambda f: f[:6])
         simdi = now_ms()
         yeni = 0
         with self._lock:
             mt = self.st.setdefault("mus_tetik", {})
             kullanilan = self.st.setdefault("mus_kullanilan", {})
-            for a in range(len(forms)):
-                ta, tfa, da, la, ua, fa, hva = forms[a]
-                for b in range(a + 1, len(forms)):
-                    tb, tfb, db, lb, ub, fb, hvb = forms[b]
-                    if tb - ta > 72 * 3_600_000:
-                        break
-                    if tfb == tfa or db != da or da not in self.cfg.directions:
-                        continue
-                    zl, zu = max(la, lb), min(ua, ub)
-                    cf = mus_conf_tf(tfa, tfb, self.cfg.mus_conf)
-                    # geri testle aynı: son tetikten önce kurulan bölgeler geçersiz; bir kez tetiklenmiş
-                    # formasyon (çiftin ilki) başka çiftlerde tekrar kullanılmaz (aynı hareket iki kez sayılmasın)
-                    if (zu <= zl or simdi - tb > 192 * data.INTERVAL_MS[cf] or tb <= mt.get(symbol, 0)
-                            or f"{symbol}:{tfa}:{ta}" in kullanilan):
-                        continue
-                    key = f"mus:{symbol}:{tb}:{tfa}:{tfb}"
-                    if key in self.st["seen"]:
-                        continue
-                    self.st["seen"][key] = tb
-                    up = da == "UP"
-                    s = Setup(direction=da, htf_step=900_000, start=tb, invalid=zl if up else zu,
-                              height=zu - zl, line=zu if up else zl)
-                    self.st["setups"][key] = {
-                        "symbol": symbol, "htf": f"{tfa}+{tfb}", "ltf": cf, "formasyon": fb, "tfler": f"{tfa}+{tfb}",
-                        "ilk": f"{symbol}:{tfa}:{ta}", "ta": ta, "hv_a": hva, "hv_b": hvb,
-                        "durbun": tb, "notified": [], "last": 0, "setup": to_dict(s)}
-                    log.info("MUSTAFA %s %s bölge %s-%s (%s+%s)", symbol, da, fmt(zl), fmt(zu), tfa, tfb)
-                    yeni += 1
-            # tek formasyon kutusu (çakışma şartı yok, MUSTAFA_TEK=1): Mustafa'nın OP örneği gibi tek bir kutu
-            if self.cfg.mus_tek:
-                for ta, tfa, da, la, ua, fa, hva in forms:
-                    if tfa not in self.cfg.mus_tek_tfs or da not in self.cfg.directions or ua <= la:
-                        continue
-                    cf = mus_conf_tf(tfa, tfa, self.cfg.mus_conf)
-                    if (simdi - ta > 192 * data.INTERVAL_MS[cf] or ta <= mt.get(symbol, 0)
-                            or f"{symbol}:{tfa}:{ta}" in kullanilan):
-                        continue
-                    key = f"mus:{symbol}:{ta}:{tfa}"
-                    if key in self.st["seen"]:
-                        continue
-                    self.st["seen"][key] = ta
-                    up = da == "UP"
-                    s = Setup(direction=da, htf_step=900_000, start=ta, invalid=la if up else ua,
-                              height=ua - la, line=ua if up else la)
-                    self.st["setups"][key] = {
-                        "symbol": symbol, "htf": tfa, "ltf": cf, "formasyon": fa, "tfler": tfa,
-                        "ilk": f"{symbol}:{tfa}:{ta}", "ta": ta, "hv_a": hva, "hv_b": hva,
-                        "durbun": ta, "notified": [], "last": 0, "setup": to_dict(s)}
-                    log.info("MUSTAFA %s %s tek kutu %s-%s (%s)", symbol, da, fmt(la), fmt(ua), tfa)
-                    yeni += 1
+            # tek hacimli kutu (H1-H3; iki kutunun çakışması aranmaz)
+            for ta, tfa, da, la, ua, fa, hva, khv in forms:
+                if (tfa not in self.cfg.mus_tek_tfs or da not in self.cfg.directions or ua <= la
+                        or fa not in self.cfg.formasyonlar):
+                    continue
+                if self.cfg.mus_kutu_hacim > 0 and (khv is None or khv < self.cfg.mus_kutu_hacim):
+                    continue   # hacimsiz ya da hacmi bilinmeyen kutu (katalog 73)
+                cf = mus_conf_tf(tfa, tfa, self.cfg.mus_conf)
+                if (simdi - ta > 192 * data.INTERVAL_MS[cf] or ta <= mt.get(symbol, 0)
+                        or f"{symbol}:{tfa}:{ta}" in kullanilan):
+                    continue
+                key = f"mus:{symbol}:{ta}:{tfa}"
+                if key in self.st["seen"]:
+                    continue
+                self.st["seen"][key] = ta
+                up = da == "UP"
+                s = Setup(direction=da, htf_step=900_000, start=ta, invalid=la if up else ua,
+                          height=ua - la, line=ua if up else la)
+                self.st["setups"][key] = {
+                    "symbol": symbol, "htf": tfa, "ltf": cf, "formasyon": fa, "tfler": tfa,
+                    "ilk": f"{symbol}:{tfa}:{ta}", "ta": ta, "hv_a": hva, "hv_b": hva, "kutu_hacim": khv,
+                    "durbun": ta, "notified": [], "last": 0, "setup": to_dict(s)}
+                log.info("MUSTAFA %s %s tek kutu %s-%s (%s)", symbol, da, fmt(la), fmt(ua), tfa)
+                yeni += 1
         return yeni + self._scan_supurme(symbol) + self._scan_guclu(symbol) + self._scan_rover(symbol, forms), 0, 0
 
     def _genislik_hesapla(self, syms) -> float | None:
@@ -1813,8 +1791,25 @@ class Live:
         onbellek[(symbol, ltf)] = (kova, m)
         return m
 
+    def _kutu_kurali_eski(self, key: str, rec: dict) -> bool:
+        """H7: emri verilmemiş eski kural kurulumunu siler. Çakışma çifti tamamen gider; hacmi bilinmeyen ya da
+        yetersiz tek kutunun 'görüldü' kaydı da silinir ki tarama onu hacmiyle yeniden değerlendirsin."""
+        if rec.get("tur") or "emir" in rec["notified"] or rec["setup"].get("stage") == POZISYONDA:
+            return False
+        esik = self.cfg.mus_kutu_hacim
+        cift = "+" in rec.get("tfler", "")
+        if not cift and (esik <= 0 or (rec.get("kutu_hacim") or 0) >= esik):
+            return False
+        if not cift:
+            self.st["seen"].pop(key, None)
+        del self.st["setups"][key]
+        log.info("%s: eski kural kurulumu (%s) silindi", key, "çakışma" if cift else "kutu hacmi yok/düşük")
+        return True
+
     def _step(self, key: str, rec: dict, m: list, m1: list | None = None) -> None:
         cfg = self.cfg
+        if cfg.model == "mustafa" and self._kutu_kurali_eski(key, rec):
+            return
         p = cfg.params(rec["ltf"], rec.get("htf", ""))
         if rec.get("tur") == "rover":   # R7: kendi çıkışı (0.5/1/1.5/2R çeyrek, BE yok)
             p.exit, p.hedefler, p.hedef_be = "mustafa", ROVER_HEDEF, False
@@ -2293,7 +2288,7 @@ def _dosyalar() -> None:
     TRADES_FILE = HERE / f"canli_islemler{ek}.csv"
 
 
-AYAR_GOC = "20261218"
+AYAR_GOC = "20261222"
 _GOC_NOTU: list = []
 
 
@@ -2319,7 +2314,10 @@ def ayar_goc() -> None:
                # 2026-12-15b: çıkış kademeli kâr (1R ve 2R'de 1/3 kâr al, kalan kayan stop); eski varsayılan iz
                ("20261215b", "MUSTAFA_CIKIS", ("iz",), "kademe", None),
                # 2026-12-18: bias 15m yapı (Mustafa'nın yönü); eski varsayılan bosyapi
-               ("20261218", "MUSTAFA_BIAS", ("bosyapi",), "yapi15", None)]
+               ("20261218", "MUSTAFA_BIAS", ("bosyapi",), "yapi15", None),
+               # 2026-12-22: tek hacimli kutu kuralı: fib 0.5, dürbün + at nalı
+               ("20261222", "MUSTAFA_FIB", ("0.618",), "0.5", None),
+               ("20261222", "MUSTAFA_FORMASYON", ("durbun",), "durbun,nal", None)]
     satirlar = yol.read_text(encoding="utf-8").splitlines()
     for surum, ad, eskiler, yeni, kaynak in adimlar:
         if once >= surum or (kaynak and once not in kaynak):
@@ -2408,15 +2406,14 @@ def main() -> None:
             ml_txt = ("🤖 Makine öğrenmesi filtresi: kapalı (Mustafa girişi için yeniden eğitilene kadar)\n"
                       if cfg.mus_giris in ("kenar", "ic", "ic2") else "🤖 Makine öğrenmesi filtresi: kapalı (MUSTAFA_ML=0)\n")
         tg.send(f"🧪 Canlı kâğıt üstünde test başladı · <b>MEHMET modeli</b> (dürbün + doji + kırılım) · sürüm {SURUM}\n" + ml_txt +
-                (f"Tek {'/'.join(AD[f] for f in cfg.formasyonlar)} kutusu ({', '.join(cfg.mus_tek_tfs)}) veya "
-                 if cfg.mus_tek else "") +
-                f"{', '.join(cfg.mus_tfs)} kutularının çakıştığı bölge"
+                f"{'/'.join(AD[f] for f in cfg.formasyonlar)} kutusu ({', '.join(cfg.mus_tek_tfs)})"
+                + (f" · kutu hacmi ortalamanın en az {cfg.mus_kutu_hacim:g} katı" if cfg.mus_kutu_hacim > 0 else "")
                 + (" · bölgede taze doji kutusu şart" if cfg.mus_doji > 0 else "")
                 + {"sart": " · bölgede taze at nalı seviyesi şart", "isaret": " · at nalı seviyesi mesajda gösterilir"}.get(cfg.mus_nal_seviye, "")
                 + " → bölgeye dönüş → "
                 + ("fiyat bölgeye girer, ChoCh kutunun içinde: bölgedeki tepeden/dipten önceki, bölgenin içindeki son "
                    "dip/tepe kapanışla kırılınca "
-                   + (f"onay hareketinin {cfg.p.mus_fib:g} Fibonacci geri çekilmesine limit\n" if cfg.p.mus_fib > 0
+                   + (f"onay hareketinin {cfg.p.mus_fib:g} Fibonacci geri çekilmesine limit (kutunun içinde)\n" if cfg.p.mus_fib > 0
                       else "o seviyeye pullback limiti\n") if cfg.mus_giris == "ic" else
                    "fiyat bölgeye girer, bölgedeki tepeden/dipten önceki son dip/tepe (fiyatı bölgeye iten swing) "
                    + (f"kapanışla kırılınca onay hareketinin {cfg.p.mus_fib:g} Fibonacci geri çekilmesine limit\n"
