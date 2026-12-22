@@ -77,7 +77,7 @@ const fileOf=p=>p==="/"?"index.html":p.endsWith("/")?p.slice(1)+"index.html":p.s
   const dates=rd("tarihler.json",{}),today=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Belgrade"}),nd={},rep=[],errs=[];
   const work=async()=>{for(let j;(j=jobs.shift());){const [k,l,p]=j;
     const c=await ctxFor((r,q)=>r.request().resourceType()==="document"?r.fulfill({body:SH[l],contentType:MIME.html}):/^(image|font)$/.test(r.request().resourceType())||q.startsWith("/vendor/")?r.abort():send(r,path.join(OUT,q)));/* 3B ve görseller çizim için gerekmez */
-    await c.addInitScript(l=>localStorage.setItem("urime:lang",JSON.stringify(l)),l);
+    await c.addInitScript(l=>{localStorage.setItem("urime:lang",JSON.stringify(l));localStorage.setItem("urime:gor","1")/* açılış ekranı hazır sayfaya yazılmasın */},l);
     const pg=await c.newPage();pg.on("pageerror",e=>errs.push(p+": "+e.message));
     await pg.goto(SITE+p,{waitUntil:"domcontentloaded"});await pg.waitForFunction(()=>document.querySelector("#app h1")&&!document.querySelector("#app .loading"));
     const r=await pg.evaluate(k=>{
@@ -113,6 +113,7 @@ const fileOf=p=>p==="/"?"index.html":p.endsWith("/")?p.slice(1)+"index.html":p.s
   fs.writeFileSync(hf,H1);console.log("CSP özet:",HS.size,"| en uzun satır:",uz);
   const sec=new Date(Date.now()+31536e6).toISOString().slice(0,10);fs.mkdirSync(path.join(OUT,".well-known"),{recursive:true});
   fs.writeFileSync(path.join(OUT,".well-known/security.txt"),`Contact: ${SITE}/ndihme\nExpires: ${sec}T00:00:00.000Z\nPreferred-Languages: sq, en, tr\nCanonical: ${SITE}/.well-known/security.txt\n`);
+  fs.writeFileSync(path.join(OUT,".assetsignore"),".tuanas-yayin\n.assetsignore\n");
   fs.writeFileSync(path.join(OUT,".tuanas-yayin"),JSON.stringify(rep));
   const dup=f=>{const m={};rep.forEach(r=>(m[r[f]]=m[r[f]]||[]).push(r.p));return Object.entries(m).filter(e=>e[1].length>1)};
   console.log(rep.length,"sayfa | JS hatası",errs.length,errs.slice(0,3),"| h1≠1:",rep.filter(r=>r.h1!==1).map(r=>r.p),"| aynı başlık:",dup("title"),"| aynı açıklama:",dup("desc"),"| başlık>65:",rep.filter(r=>r.title.length>65).map(r=>r.title),"| açıklama>160:",rep.filter(r=>r.desc.length>160).length,"| noindex:",rep.filter(r=>/noindex/.test(r.robots)).map(r=>r.p));
