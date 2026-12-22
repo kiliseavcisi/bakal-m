@@ -1,0 +1,122 @@
+TUANASKS.COM - SEO EKSIKLERI
+Denetim tarihi: 22 Aralik 2026
+Kapsam: ana sayfa, robots.txt, sitemap.xml, sunucu basliklari.
+Not: Urun sayfalari ayri adres olmadigi icin tek tek incelenemedi (madde 2).
+
+==================================================
+KRITIK (siralamayi dogrudan engelliyor)
+==================================================
+
+1. Tum site tek sayfa ve icerik JavaScript ile cizilyor
+   - Ham HTML'de yalnizca 49 gorunur kelime var: baslik, kisa aciklama ve
+     "aktivizo JavaScript" uyarisi.
+   - Urunler, kategoriler ve menu tarayicida olusuyor.
+   - Sorun: Google JS'i calistirir ama yavas ve eksik indeksler. Bing, Yandex
+     ve yapay zeka botlari cogunlukla icerigi hic gormez.
+   - Cozum: Kategori ve urun sayfalari icin onceden uretilmis (statik ya da
+     sunucuda olusturulan) HTML.
+
+2. Urun ve kategoriler icin ayri adres yok
+   - Yonlendirme #shop, #b-..., #c-... gibi hash adresleriyle yapiliyor.
+     Google # sonrasini ayri sayfa saymaz.
+   - Sonuc: "kafe", "caj", "ereza", "tabaka dhuratash" aramalari icin
+     hedeflenebilecek tek sayfa ana sayfa.
+   - Cozum: /kafe, /caj, /tabaka-dhuratash gibi gercek adresler.
+
+3. Dil surumleri yanlis kurulmus
+   - ?lang=en, ?lang=tr, ?lang=sr adreslerinin ham HTML'i Arnavutca sayfayla
+     ayni: <html lang="sq">, baslik, aciklama, og:locale ve canonical hepsinde
+     ayni.
+   - Dil JS ile sonradan degisiyor.
+   - Canonical hepsini ana sayfaya yonlendirdigi icin hreflang ile celisiyor.
+   - Sitemap 4 URL listeliyor (/, ?lang=en, ?lang=tr, ?lang=sr) ve hepsi ayni
+     ham icerigi veriyor.
+   - Cozum: /en/, /tr/, /sr/ gibi gercek dil klasorleri. Her birinde
+     cevrilmis baslik, aciklama, lang degeri ve kendine isaret eden canonical.
+
+4. Ham HTML'de baslik yapisi bozuk
+   - Sablon metinleri (${t("bagT")}, ${esc(pnm(p))}) 23 h1, 38 h2 ve 2 h3 olarak
+     sayiliyor.
+   - JS calisinca sorun buyuk olcude kalkar, ama tarayicida gercek h1 sayisini
+     kontrol edin: sayfada tek h1 olmali.
+
+==================================================
+ONEMLI
+==================================================
+
+5. www.tuanasks.com yonlendirmiyor
+   - www adresi 200 donuyor, yonlendirme yok.
+   - Canonical dogru oldugu icin zarar sinirli, ama www'dan www'suz adrese
+     301 yonlendirme eklenmeli.
+
+6. Sayfa cok agir
+   - Ana sayfa 376 KB. Bunun yaklasik 282 KB'i satir ici JavaScript, 77 KB'i
+     satir ici CSS.
+   - Satir ici kod onbellege alinmiyor, her ziyarette yeniden iniyor.
+   - Cozum: JS ve CSS'i ayri dosyalara bolup uzun sureli onbellek vermek.
+
+7. Sitemap yetersiz
+   - Yalnizca 4 URL var, hepsi ayni sayfanin dil varyanti.
+   - Urun ve kategori sayfalari yok.
+   - Hepsine ayni gun lastmod basilmis. Gercek degisiklik tarihini kullanin.
+
+8. Urun semasi yok
+   - Yalnizca Store JSON-LD'si var ve dogru kurulmus.
+   - Urunler icin Product (fiyat, stok, gorsel), Offer ve BreadcrumbList yok.
+   - Bunlar Google'da fiyatli sonuc gosterimi icin gerekli.
+
+9. Sosyal paylasim etiketleri eksik
+   - og:locale dil surumleriyle uyumsuz (hepsi sq_AL).
+   - og:locale:alternate etiketleri yok.
+   - twitter:description hic tanimlanmamis.
+
+10. Gorsellerde alt metin zayif
+    - Yedi gorsel sablonundan uc'unde alt="" var (logo, hero ve bazi urun
+      gorselleri).
+    - Urun gorsellerine urun adini iceren alt metin verin.
+    - Hero gorseli dekoratifse bos alt dogru, anlam tasiyorsa doldurun.
+
+==================================================
+KUCUK
+==================================================
+
+11. /favicon.ico 404 donuyor
+    - SVG favicon var ve tanimli, ama bazi tarayicilar ve botlar /favicon.ico
+      ariyor. Bir .ico ekleyin.
+
+12. /admin.html robots.txt'te acikca yazili
+    - Kapatmak istediginiz sayfayi herkese ilan ediyor.
+    - Yonetim sayfasini robots.txt yerine kimlik dogrulamayla koruyun.
+    - Su an 307 yonlendirme donuyor, bu iyi bir isaret.
+
+13. llms.txt yok
+    - Zorunlu degil, ama yapay zeka aramalarinda gorunmek istiyorsaniz
+      eklemeye deger.
+
+14. Meta aciklama sabit
+    - Her sayfa icin ayri olmali.
+    - Su an dil ne olursa olsun Arnavutca.
+
+==================================================
+ZATEN DOGRU OLANLAR
+==================================================
+- HTTPS ve HSTS
+- Brotli sikistirma
+- 1 yil immutable onbellek (yazi tipleri)
+- Canonical etiketi
+- max-image-preview:large
+- Open Graph gorseli (1200x630)
+- Apple ikonu ve manifest
+- Store semasi
+- hreflang etiketleri (sadece URL'leri yanlis)
+- robots.txt icinde sitemap bildirimi
+- Dogru 404 yaniti
+
+==================================================
+ONCELIK SIRASI
+==================================================
+1. Hash yerine gercek URL'ler ve onceden uretilmis HTML (madde 1, 2).
+   Bunlar cozulmeden geri kalan islerin etkisi sinirli kalir.
+2. Dil surumlerini ayri klasorlere tasima (madde 3).
+3. Product semasi ve sitemap'in genisletilmesi (madde 8, 7).
+4. www yonlendirmesi, JS/CSS'in ayrilmasi, favicon.ico (madde 5, 6, 11).
