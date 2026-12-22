@@ -21,6 +21,7 @@ import csv as csvmod
 import json
 import logging
 import os
+import queue
 import sys
 import threading
 import time
@@ -52,7 +53,7 @@ ROVER_HEDEF = (0.5, 1.0, 1.5, 2.0)       # çeyrek kapama, stop girişe çekilme
 ROVER_TEST_MUM = 2                       # limit 2 adet 15m mumu (30 dk) bekler
 ROVER_GEC_MS = 30 * 60_000               # kapanışı 30 dk'dan eski tetik alınmaz
 ROVER_MIN_COIN = 50                      # genişlik için en az geçerli coin
-SURUM = "2026-12-22 · Mehmet modeli (doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
+SURUM = "2026-12-22 · Mehmet modeli (kurulum grafiği: formasyonlar, kırılım, giriş, stop izi, doji kutuları da aranır, BOS da kırılım sayılır, çakışma kuralı kaldırıldı: tek hacimli dürbün/at nalı kutusu, kırılım ve fib 0.5 girişi kutunun içinde, rover girişi eklendi, varsayılan KAPALI ve sadece kâğıt: 2020-2026 testte −0.024R, güçlü 4h mumu varsayılan KAPALI: 7 yıl/200 coinde −0.02R, güçlü 4h mumu girişi: coin + BTC 4h trendi yönünde, mumun ortasına limit, süpürme girişi eklendi, varsayılan kapalı, bias: 15m yapı, likidite + 5m doji şartı, 45m kutu yok, ChoCh kutunun içinde, cüzdan hata korumaları + /acil, BTC ters yarım risk, bias: günlük boşaltılmış bölge + 4h yapı, at nalı seviyesi, 1w tek kutu, BTC'den bağımsız yön (sadece uyarı), taze doji, cüzdan stop koruması, iz süren stop, tek kutu, coin trendi, alıcı/satıcı dengesi, stop dersi, stop ≥%1, dar stop genişletilir) + cüzdan"  # başlangıç mesajında görünür: hangi sürümün çalıştığını anlamak için
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)  # exe: kendi klasörü
 # kutu modeli ayrı dosyalarla çalışır: kalite modeliyle aynı anda iki pencerede çalıştırılabilir
 MODEL_ADI = os.getenv("MODEL", "").strip().lower().replace("mehmet", "mustafa")
@@ -457,6 +458,7 @@ class Cfg:
             if self.p.kirilim not in ("ikisi", "choch", "bos"):
                 log.warning("MUSTAFA_KIRILIM '%s' geçersiz, 'ikisi' kullanılıyor", self.p.kirilim)
                 self.p.kirilim = "ikisi"
+            self.grafik = os.getenv("GRAFIK", "1").strip() == "1"   # kurulum grafiği (C1-C6)
             # stop onay bacağının bu fib seviyesinin ötesinde (0 = bölgedeki uç). 0.5: tek +0.031 / çakışma +0.061R
             self.p.mus_fib_stop = float(os.getenv("MUSTAFA_FIB_STOP", "0"))
             # kurulum = tek formasyon kutusu (iki kutunun çakışması kuralı 2026-12-22'de kaldırıldı)
@@ -2030,6 +2032,7 @@ class Live:
                     if getattr(self, "cuzdan", None) and rec.get("tur") != "rover":   # rover: sadece kâğıt (katalog 70)
                         s.extra["tps"] = [s.H + (1 if s.up else -1) * r * abs(s.H - s.stop) for r in cfg.p.hedefler]
                         self.cuzdan.emir_ver(key, rec, s)
+                    self._grafik(rec, s, m)
             elif p.model == "mtf":
                 base.stop = s.stop
                 s = mtf_entry(base, m, p)
@@ -2116,6 +2119,8 @@ class Live:
                     del self.st["setups"][key]
                     return
                 self.tg.send(msg_entry(rec, s, cfg) + boyut_satiri(s, cfg))
+                if not rec.get("grafik"):   # emir aynı mumda doldu: emir mesajı ve resmi hiç gitmemişti
+                    self._grafik(rec, s, m)
                 # pozisyon takibi girişten itibaren: açılış girişlerinde giriş mumunun kendisi de izlenir
                 rec["last"] = s.entry_time - 1 if acilis else s.entry_time + ltf_ms - 1
                 if p.entry == "limit":
@@ -2175,10 +2180,76 @@ class Live:
                 self.cuzdan.sure_doldu(key)
             self._record(rec, s)
             self.tg.send(msg_result(rec, s, cfg))
+            self._grafik(rec, s, m)
             self._ders_kaydet(rec, s)
             del self.st["setups"][key]
             return
         rec["setup"] = to_dict(s)
+
+    def _grafik(self, rec: dict, s: Setup, m: list) -> None:
+        """C1: kurulumun kopyasını çizim kuyruğuna koyar. Beklemez, hata fırlatmaz (katalog 93, 95)."""
+        try:
+            if not getattr(self.cfg, "grafik", False) or rec.get("golge") or rec.get("tur") or not s.extra.get("tetik"):
+                return
+            set_tick(rec["symbol"])
+            dok = s.extra.get("dokunus") or s.extra["tetik"]
+            ob = dict(self.__dict__.get("_mum_onbellek", {}))
+            is_ = {"rec": dict(rec), "s": from_dict(json.loads(json.dumps(to_dict(s)))), "m": list(m), "tg": self.tg,
+                   "hane": _decimals(s.entry or s.H), "hazir": {k[1]: v for k, v in ob.items() if k[0] == rec["symbol"] and k[2] == dok}}
+            if "_grafik_kuyruk" not in self.__dict__:
+                self._grafik_kuyruk = queue.Queue(maxsize=20)
+                threading.Thread(target=self._grafik_isci, daemon=True, name="grafik").start()
+            self._grafik_kuyruk.put_nowait(is_)
+            rec["grafik"] = 1
+        except queue.Full:
+            log.warning("%s: grafik kuyruğu dolu, resim atlandı", rec.get("symbol"))
+        except Exception as e:  # noqa: BLE001
+            log.warning("%s: grafik hazırlanamadı (%s)", rec.get("symbol"), e)
+
+    def _grafik_isci(self) -> None:
+        while True:
+            is_ = self._grafik_kuyruk.get()
+            try:
+                self._grafik_yap(**is_)
+            except Exception as e:  # noqa: BLE001
+                log.warning("%s: grafik çizilemedi (%s: %s)", is_["rec"].get("symbol"), type(e).__name__, str(e)[:120])
+            finally:
+                self._grafik_kuyruk.task_done()
+
+    def _grafik_yap(self, rec, s, m, tg, hane, hazir) -> None:
+        """C2-C6: formasyonları topla, çiz, gönder. Resim olmazsa açıklama yazı olarak gider."""
+        import grafik
+        cfg, ex = self.cfg, s.extra
+        dok, ms_ = ex.get("dokunus") or ex["tetik"], {**data.INTERVAL_MS, "45m": 2_700_000}
+        ayar = {"formasyon_tfs": list(cfg.mus_tfs), "doji_tfs": list(cfg.mus_doji_tfs), "esit_tfs": list(cfg.mus_esit_tfs),
+                "nal_tfs": list(cfg.mus_nal_tfs), "doji": cfg.mus_doji, "nal": cfg.nal_tanim, "strict": cfg.strict}
+        tfs = sorted({rec["htf"], *(x for k in ("formasyon_tfs", "doji_tfs", "esit_tfs", "nal_tfs") for x in ayar[k])}, key=ms_.get)
+        mum, eksik = {}, []
+        for tf in tfs:
+            try:
+                c = hazir.get(tf)
+                if c is None and tf == "45m":
+                    c = topla(data.fetch_binance(rec["symbol"], "15m", limit=1000, end=dok), ms_["45m"])
+                elif c is None:
+                    c = data.fetch_binance(rec["symbol"], tf, limit=1000, end=dok)
+                mum[tf] = [q for q in c if q.time + ms_[tf] <= dok + ms_[rec["ltf"]]]   # sonradan doğan yok (katalog 96)
+            except Exception as e:  # noqa: BLE001
+                log.debug("%s %s grafik verisi yok: %s", rec["symbol"], tf, e)
+                eksik.append(tf)
+        ad = rec.get("formasyon", "durbun")
+        ek = grafik.ek_formasyonlar(mum, ms_, s.up, *ex["bolge"], dok, ms_[rec["ltf"]], ayar, (ad, rec["htf"], s.start)) \
+            if ex.get("bolge") else []
+        v = grafik.veri(rec, s, cfg.p, m, mum.get(rec["htf"], []), ek, eksik, ms_, cfg.when, hane,
+                        ex.get("kar_seviye") or kar_seviyeleri(s, cfg.p), cfg.kutu_gun)
+        if v is None:
+            return
+        yazi, png = grafik.aciklama(v), None
+        try:
+            png = grafik.ciz(v)
+        except Exception as e:  # noqa: BLE001
+            log.warning("%s: çizim hatası (%s: %s)", rec["symbol"], type(e).__name__, str(e)[:120])
+        if not (png and hasattr(tg, "send_photo") and tg.send_photo(png, yazi)):
+            tg.send(yazi)
 
     def _ders_kaydet(self, rec: dict, s: Setup) -> None:
         """Gerçek (gölge olmayan) işlemin BTC yönü istatistiği; stop olduysa DERS_SAAT sonra incelenmek üzere sıraya."""

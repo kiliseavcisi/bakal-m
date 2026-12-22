@@ -3,5 +3,5 @@ chcp 65001 >nul
 cd /d "%~dp0"
 set PY=python
 %PY% --version >nul 2>&1 || set PY=py
-%PY% -c "import lightgbm" >nul 2>&1 || %PY% -m pip install --quiet --disable-pip-version-check lightgbm
+%PY% -c "import lightgbm, matplotlib" >nul 2>&1 || %PY% -m pip install --quiet --disable-pip-version-check lightgbm matplotlib
 start "" %PY%w panel.py 2>nul || %PY% panel.py

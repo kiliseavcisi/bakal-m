@@ -367,6 +367,10 @@ aynı test, bot filtreleri açık:**
 
 Filtresiz hepsi eksi (−0.04..−0.09R). Tarifin kendisi filtrelerle artı, ama botun mevcut ayarları daha iyi; değişiklik yapılmadı.
 
+**Kurulum grafiği (2026-12-22):** Her limit emirde ve her kapanışta Telegram'a resim gelir: kutuyu yapan formasyon mumları ve
+hacmi, kutuda test edilmemiş diğer formasyonlar, dönüş mumu, ChoCh/BOS, fib, giriş, stop, hedefler, stopun izi. Altında "neden girdi"
+yazısı. `GRAFIK=0` kapatır. matplotlib gerekir (`KURULUM.bat` kurar; exe için `EXE_OLUSTUR.bat` yeniden çalıştırılır), yoksa yazı gider.
+
 **Taze doji şartı (2026-12-11):** Formasyon kutuları doji kutularıyla birlikte değerlendirilir
 (dürbün+doji, doji+at nalı). Doji = gövdesi menzilin en fazla %10'u olan mum; kutu = iğneden iğneye; yön = dojiden sonraki
 ilk kapanışın kutuyu kırdığı taraf (yukarı kırdıysa geri dönüşte long bölgesi). Şart: bölgeye dokunulduğunda bölgeyle

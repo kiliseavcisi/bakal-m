@@ -5,4 +5,5 @@ tzdata  # Windows saat dilimi
 # Geri test (backtest.py) için:
 # pandas>=2.0
 # pyarrow>=14
+matplotlib  # kurulum grafiği (yoksa bot yazıyla devam eder)
 lightgbm  # Mustafa modelinin makine öğrenmesi filtresi

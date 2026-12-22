@@ -217,6 +217,29 @@ class Telegram:
                         else:
                             time.sleep(3 * (deneme + 1))
 
+    def send_photo(self, png: bytes, yazi: str = "") -> int:
+        """Resim gönderir (yazı en çok 1024 karakter). Kaç sohbete ulaştığını döndürür, hata fırlatmaz."""
+        ulasan = 0
+        for cid in self.hedefler():
+            for deneme in range(2):
+                try:
+                    r = requests.post(f"{self.base}/sendPhoto", data={"chat_id": cid, "caption": yazi, "parse_mode": "HTML"},
+                                      files={"photo": ("kurulum.png", png, "image/png")}, timeout=40)
+                    if r.status_code == 429 and deneme == 0:
+                        time.sleep(min(int(r.json().get("parameters", {}).get("retry_after", 5)) + 1, 60))
+                        continue
+                    if r.ok:
+                        ulasan += 1
+                    else:
+                        log.warning("Telegram resmi almadı (%s): %s", cid, r.text[:120])
+                    break
+                except Exception as e:  # noqa: BLE001
+                    if deneme:   # hata metninde token'lı adres olabilir: sadece türü yazılır
+                        log.warning("Resim gönderilemedi (%s): %s", cid, type(e).__name__)
+                    else:
+                        time.sleep(3)
+        return ulasan
+
     def print_chat_ids(self) -> None:
         r = requests.get(f"{self.base}/getUpdates", timeout=15)
         r.raise_for_status()

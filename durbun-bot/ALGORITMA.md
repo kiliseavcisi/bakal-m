@@ -97,6 +97,17 @@ Tek hacimli kutu kuralı (2026-12-22, kullanıcı kararı; çakışma kuralı ka
 | H6b | Kırılım kabul edilince kuralı (fib, fib_ici, kırılım türü) kurulumla saklanır; dolana kadar hep o kuralla hesaplanır | — | sabit giriş/stop | Kayıtta kural yoksa (eski sürüm emri) kayıtlı fib + yalnız ChoCh |
 | H7 | Güncelleme: emri verilmemiş eski çakışma kurulumları silinir; hacmi bilinmeyen/yetersiz tek kutular silinip yeniden taranır | kayıtlı durum | temiz liste | Açık işlem ve verilmiş emirlere dokunulmaz |
 
+Kurulum grafiği (GRAFIK=1, varsayılan açık; grafik.py), emir akışını hiç bekletmez:
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| C1 | Emir mesajı ve cüzdan emri gittikten SONRA kurulumun kopyası kuyruğa konur (tek işçi, en çok 20 iş) | kurulum + mumlar | iş | Kuyruk dolu → resim atlanır, emir etkilenmez |
+| C2 | Bölgede kırılımdan önce doğmuş bütün formasyonlar (test edilmemiş, aynı yönlü) toplanır: dürbün, at nalı, doji kutuları (her TF), eşit tepe/dip, at nalı seviyesi | tarama mumları | liste | Bir TF alınamazsa o TF eksik, resimde yazar |
+| C3 | Üst grafik: kutunun kendi zaman dilimi, formasyon mumları 1-4 numaralı, hacmi ve önceki 20 mum ortalaması | HTF mumları | çizim | Formasyon mumları pencerede yoksa üst grafik boş, not düşülür |
+| C4 | Alt grafik: dokunuş, uç, kırılan dip/tepe (ChoCh/BOS), fib 0/0.5/1, giriş, stop, hedefler, stopun izleyeceği basamaklar | onay TF mumları | çizim | Mum yetersiz → resim yok, yazılı mesaj zaten gitti |
+| C5 | Resmin altındaki yazı (en çok 1024 karakter): ne buldu, neden girdi (her şart değeriyle), diğer formasyonlar, yol ve iz | kayıt | yazı | Bilinmeyen değer yazılmaz, tahmin edilmez; resim gitmezse yazı tek başına gider |
+| C6 | İşlem kapanınca aynı grafik gerçek mumlarla: giriş, stopun gerçek basamakları, çıkış, sonuç R | sonuç | resim | Aynı |
+
 Süpürme girişi (MUSTAFA_SUPURME=1, varsayılan kapalı), kutu akışına paralel:
 
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
@@ -237,6 +248,14 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 | 89 | Ayar | Eski .env'de MUSTAFA_FORMASYON=durbun,nal → doji hiç aranmaz; başka modellerde "doji" yazılır | ayar_goc 20261222b bir kez çevirir; diğer modeller doji'yi yok sayar | test_doji_kutu::test_ayar, ::test_ayar_goc | ✅ |
 | 90 | Veri | Dönüş mumu bilgisi yokken "sart" açık: şart sağlandı sanılır | Bilgi yok = doji değil → emir yok | test_doji_kutu::test_donus_doji_sarti | ✅ |
 | 91 | Ayar | MUSTAFA_DONUS_DOJI yanlış yazılır | Uyarı + "isaret" | test_doji_kutu::test_donus_doji_ayari | ✅ |
+| 92 | Kurulum | matplotlib yok (eski exe) → bot çöker | İçe aktarma korumalı; bir kez uyarı, yazılı mesaj sürer | test_grafik::test_matplotlib_yok | ✅ |
+| 92b | Veri | Aynı iğneli iki mumdan doji olmayanı işaretlenir | Gövde ≤ %10 şartı da aranır | test_grafik::test_doji_yeri_govdeye_bakar | ✅ |
+| 93 | Eşzamanlılık | Çizim/gönderim emri geciktirir ya da ana döngüyü çökertir | Emirden sonra, ayrı işçi, bütün hatalar yakalanır | test_grafik::test_hata_emri_etkilemez | ✅ |
+| 94 | Ağ / limit | Telegram resmi reddeder, 429, ağ kopar | 429'da bekle, 2 deneme, sonra vazgeç; hata fırlatmaz | test_grafik::test_resim_gonderimi | ✅ |
+| 95 | Eşzamanlılık | Çok sinyalde kuyruk ve bellek şişer | En çok 20 bekleyen iş | test_grafik::test_kuyruk_siniri | ✅ |
+| 96 | Test↔canlı | Resimde kırılımdan SONRA doğan formasyon "neden" gibi görünür | Sadece kırılım anına kadar doğanlar listelenir | test_grafik::test_gelecek_formasyon_yok | ✅ |
+| 97 | Sayısal | Resimdeki iz basamakları botun gerçek stopundan farklı | Basamaklar manage_yarim ile aynı formül, testte karşılaştırılır | test_grafik::test_iz_basamaklari | ✅ |
+| 98 | Veri | Az mum, düz fiyat, dolmamış/bozuk mum çizimi çökertir | Alt sınırlar; çizilemiyorsa None | test_grafik::test_az_ve_duz_mum | ✅ |
 | 80 | Test↔canlı | Kural 2020-2026 testinde zararda (kutu hacmi ≥1.5: 5095 işlem −0.10R; filtrelerle 441 işlem −0.16R) | Kâğıt üstünde izlenir, CUZDAN_MOD kapalı/demo kalır | uzun test (scratch), otomatik test yok | ⚠️ kural zararda |
 | 23 | Ağ | fapi / Telegram bu geliştirme ortamından erişilemiyor | Kullanıcı bilgisayarında Demo ile doğrulanır | — | ❌ doğrulanmadı |
 
@@ -247,4 +266,4 @@ Durum: ✅ önlem + test · ⚠️ önlem var, test yok · ❌ eksik
 - Stop konamıyorsa → sahibe uyarı + tekrar deneme.
 
 ## 5. Test
-`python -m pytest -q tests` (162 test).
+`python -m pytest -q tests` (179 test).
