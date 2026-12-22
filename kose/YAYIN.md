@@ -172,3 +172,15 @@ Test: 4 sipariş senaryosunda (tepsi + çanta + ürün, 3 kupon türü, Wolt/kur
 | CSP | Yalnızca googletagmanager.com, google-analytics.com, connect.facebook.net ve facebook.com açıldı |
 
 Yapılacak: Google Analytics'te mülk aç ve veri akışı olarak `https://tuanasks.com` ekle. Meta Etkinlik Yöneticisi'nde Pixel oluştur. İki kimliği panelde Marka sayfasına yaz ve sunucuya yayınla.
+
+## Yayın paketi (ürün, kategori ve dil sayfaları)
+
+`kose/prototip` kaynaktır, doğrudan yüklenmez. Paketi üretici çıkarır:
+
+```
+node kose/araclar/yayin.js <boş klasör>
+```
+
+- Her ürün, kategori, tepsi ve bilgi sayfası için 4 dilde içeriği hazır HTML, `sitemap.xml`, `llms.txt`, `404.html` ve ayrı kod/stil dosyaları üretir.
+- Panelden yayınlanan ürünleri canlı sunucudan okur. **Panelde ürün ya da kategori eklenince veya adı değişince yeniden üretip yükleyin.** Fiyat ve stok için gerekmez, onlar canlı gelir.
+- `sluglar.json` verilen adresleri saklar, silmeyin: adresler değişirse Google'daki sıralama kaybolur.
