@@ -1,0 +1,314 @@
+{
+ "pr-llokum": {
+  "sq": "/produkte/kuti-llokumi-te-perzier-500-g",
+  "en": "/en/products/mixed-lokum-box-500-g",
+  "tr": "/tr/urunler/karisik-lokum-kutusu-500-g",
+  "sr": "/sr/proizvodi/kutija-mesanog-ratluka-500-g"
+ },
+ "pr-hurma": {
+  "sq": "/produkte/hurma-medjool-400-g",
+  "en": "/en/products/medjool-dates-400-g",
+  "tr": "/tr/urunler/medjool-hurma-400-g",
+  "sr": "/sr/proizvodi/medjool-urme-400-g"
+ },
+ "pr-lule": {
+  "sq": "/produkte/buqete-me-lule-te-thata",
+  "en": "/en/products/dried-flower-bouquet",
+  "tr": "/tr/urunler/kuru-cicek-buketi",
+  "sr": "/sr/proizvodi/buket-suvog-cveca"
+ },
+ "pr-hurci-beyaz": {
+  "sq": "/produkte/hurci-hurma-me-cokollate-te-bardhe-250-g",
+  "en": "/en/products/hurci-white-chocolate-dates-250-g",
+  "tr": "/tr/urunler/hurci-beyaz-cikolatali-hurma-250-g",
+  "sr": "/sr/proizvodi/hurci-urme-u-beloj-cokoladi-250-g"
+ },
+ "pr-hurci-bitter": {
+  "sq": "/produkte/hurci-hurma-me-cokollate-bitter-250-g",
+  "en": "/en/products/hurci-dark-chocolate-dates-250-g",
+  "tr": "/tr/urunler/hurci-bitter-cikolatali-hurma-250-g",
+  "sr": "/sr/proizvodi/hurci-urme-u-crnoj-cokoladi-250-g"
+ },
+ "pr-hurci-frambuaz": {
+  "sq": "/produkte/hurci-hurma-me-cokollate-mjedre-250-g",
+  "en": "/en/products/hurci-raspberry-chocolate-dates-250-g",
+  "tr": "/tr/urunler/hurci-frambuaz-cikolatali-hurma-250-g",
+  "sr": "/sr/proizvodi/hurci-urme-u-cokoladi-s-malinom-250-g"
+ },
+ "pr-hurci-sutlu": {
+  "sq": "/produkte/hurci-hurma-me-cokollate-qumeshti-250-g",
+  "en": "/en/products/hurci-milk-chocolate-dates-250-g",
+  "tr": "/tr/urunler/hurci-sutlu-cikolatali-hurma-250-g",
+  "sr": "/sr/proizvodi/hurci-urme-u-mlecnoj-cokoladi-250-g"
+ },
+ "pr-kafe-turke": {
+  "sq": "/produkte/kafe-turke-e-bluar-250-g",
+  "en": "/en/products/turkish-coffee-ground-250-g",
+  "tr": "/tr/urunler/turk-kahvesi-250-g",
+  "sr": "/sr/proizvodi/turska-kafa-mlevena-250-g"
+ },
+ "pr-kafe-dibek": {
+  "sq": "/produkte/kafe-dibek-250-g",
+  "en": "/en/products/dibek-coffee-250-g",
+  "tr": "/tr/urunler/dibek-kahvesi-250-g",
+  "sr": "/sr/proizvodi/dibek-kafa-250-g"
+ },
+ "pr-kafe-menengic": {
+  "sq": "/produkte/kafe-menengic-250-g",
+  "en": "/en/products/menengic-terebinth-coffee-250-g",
+  "tr": "/tr/urunler/menengic-kahvesi-250-g",
+  "sr": "/sr/proizvodi/menengic-kafa-250-g"
+ },
+ "pr-kafe-espresso": {
+  "sq": "/produkte/kafe-espresso-ne-kokrra-500-g",
+  "en": "/en/products/espresso-beans-500-g",
+  "tr": "/tr/urunler/cekirdek-espresso-500-g",
+  "sr": "/sr/proizvodi/espreso-u-zrnu-500-g"
+ },
+ "pr-caj-zi": {
+  "sq": "/produkte/caj-i-zi-rize-500-g",
+  "en": "/en/products/rize-black-tea-500-g",
+  "tr": "/tr/urunler/rize-siyah-cay-500-g",
+  "sr": "/sr/proizvodi/rize-crni-caj-500-g"
+ },
+ "pr-caj-mali": {
+  "sq": "/produkte/caj-mali-100-g",
+  "en": "/en/products/mountain-tea-100-g",
+  "tr": "/tr/urunler/dag-cayi-100-g",
+  "sr": "/sr/proizvodi/planinski-caj-100-g"
+ },
+ "pr-caj-kamomil": {
+  "sq": "/produkte/caj-kamomili-50-g",
+  "en": "/en/products/chamomile-tea-50-g",
+  "tr": "/tr/urunler/papatya-cayi-50-g",
+  "sr": "/sr/proizvodi/caj-od-kamilice-50-g"
+ },
+ "pr-caj-molle": {
+  "sq": "/produkte/caj-molle-250-g",
+  "en": "/en/products/apple-tea-250-g",
+  "tr": "/tr/urunler/elma-cayi-250-g",
+  "sr": "/sr/proizvodi/caj-od-jabuke-250-g"
+ },
+ "pr-erz-spec": {
+  "sq": "/produkte/spec-i-grire-pul-biber-100-g",
+  "en": "/en/products/chili-flakes-pul-biber-100-g",
+  "tr": "/tr/urunler/pul-biber-100-g",
+  "sr": "/sr/proizvodi/ljuta-paprika-u-listicima-100-g"
+ },
+ "pr-erz-kanelle": {
+  "sq": "/produkte/kanelle-ne-shkopinj-100-g",
+  "en": "/en/products/cinnamon-sticks-100-g",
+  "tr": "/tr/urunler/cubuk-tarcin-100-g",
+  "sr": "/sr/proizvodi/cimet-u-stapicima-100-g"
+ },
+ "pr-erz-sumak": {
+  "sq": "/produkte/sumak-100-g",
+  "en": "/en/products/sumac-100-g",
+  "tr": "/tr/urunler/sumak-100-g",
+  "sr": "/sr/proizvodi/sumak-100-g"
+ },
+ "pr-erz-qimnon": {
+  "sq": "/produkte/qimnon-i-bluar-100-g",
+  "en": "/en/products/ground-cumin-100-g",
+  "tr": "/tr/urunler/toz-kimyon-100-g",
+  "sr": "/sr/proizvodi/mleveni-kim-100-g"
+ },
+ "pr-erz-kardamom": {
+  "sq": "/produkte/kardamom-50-g",
+  "en": "/en/products/cardamom-50-g",
+  "tr": "/tr/urunler/kakule-50-g",
+  "sr": "/sr/proizvodi/kardamom-50-g"
+ },
+ "pr-bim-trendafil": {
+  "sq": "/produkte/gonxhe-trendafili-te-thata-50-g",
+  "en": "/en/products/dried-rosebuds-50-g",
+  "tr": "/tr/urunler/kuru-gul-goncasi-50-g",
+  "sr": "/sr/proizvodi/suvi-pupoljci-ruze-50-g"
+ },
+ "pr-bim-livando": {
+  "sq": "/produkte/livando-e-thate-50-g",
+  "en": "/en/products/dried-lavender-50-g",
+  "tr": "/tr/urunler/kuru-lavanta-50-g",
+  "sr": "/sr/proizvodi/suva-lavanda-50-g"
+ },
+ "pr-bim-mjalte": {
+  "sq": "/produkte/mjalte-lulesh-450-g",
+  "en": "/en/products/wildflower-honey-450-g",
+  "tr": "/tr/urunler/cicek-bali-450-g",
+  "sr": "/sr/proizvodi/livadski-med-450-g"
+ },
+ "pr-bim-cerek": {
+  "sq": "/produkte/fara-te-zeza-corek-otu-100-g",
+  "en": "/en/products/nigella-seeds-100-g",
+  "tr": "/tr/urunler/corek-otu-100-g",
+  "sr": "/sr/proizvodi/crni-kim-100-g"
+ },
+ "pr-fr-kajsi": {
+  "sq": "/produkte/kajsi-te-thata-250-g",
+  "en": "/en/products/dried-apricots-250-g",
+  "tr": "/tr/urunler/kuru-kayisi-250-g",
+  "sr": "/sr/proizvodi/suve-kajsije-250-g"
+ },
+ "pr-fr-fik": {
+  "sq": "/produkte/fiq-te-thate-250-g",
+  "en": "/en/products/dried-figs-250-g",
+  "tr": "/tr/urunler/kuru-incir-250-g",
+  "sr": "/sr/proizvodi/suve-smokve-250-g"
+ },
+ "pr-fr-bajame": {
+  "sq": "/produkte/bajame-te-pjekura-250-g",
+  "en": "/en/products/roasted-almonds-250-g",
+  "tr": "/tr/urunler/kavrulmus-badem-250-g",
+  "sr": "/sr/proizvodi/przeni-bademi-250-g"
+ },
+ "pr-fr-fstek": {
+  "sq": "/produkte/festek-antep-250-g",
+  "en": "/en/products/antep-pistachios-250-g",
+  "tr": "/tr/urunler/antep-fistigi-250-g",
+  "sr": "/sr/proizvodi/antep-pistaci-250-g"
+ },
+ "pr-fr-arra": {
+  "sq": "/produkte/arra-pa-levozhge-250-g",
+  "en": "/en/products/walnut-kernels-250-g",
+  "tr": "/tr/urunler/ic-ceviz-250-g",
+  "sr": "/sr/proizvodi/ocisceni-orasi-250-g"
+ },
+ "c-fejese": {
+  "sq": "/kategori/fejese",
+  "en": "/en/category/engagement",
+  "tr": "/tr/kategori/nisan",
+  "sr": "/sr/kategorija/veridba"
+ },
+ "c-bajram": {
+  "sq": "/kategori/bajram",
+  "en": "/en/category/eid",
+  "tr": "/tr/kategori/bayram",
+  "sr": "/sr/kategorija/bajram"
+ },
+ "c-ditelindje": {
+  "sq": "/kategori/ditelindje",
+  "en": "/en/category/birthday",
+  "tr": "/tr/kategori/dogum-gunu",
+  "sr": "/sr/kategorija/rodjendan"
+ },
+ "c-lindje": {
+  "sq": "/kategori/lindje",
+  "en": "/en/category/new-baby",
+  "tr": "/tr/kategori/yeni-bebek",
+  "sr": "/sr/kategorija/nova-beba"
+ },
+ "c-faleminderit": {
+  "sq": "/kategori/faleminderit",
+  "en": "/en/category/thank-you",
+  "tr": "/tr/kategori/tesekkur",
+  "sr": "/sr/kategorija/hvala"
+ },
+ "c-kutite": {
+  "sq": "/kategori/kuti-dhuratash",
+  "en": "/en/category/gift-boxes",
+  "tr": "/tr/kategori/hediye-kutulari",
+  "sr": "/sr/kategorija/poklon-kutije"
+ },
+ "c-embelsira": {
+  "sq": "/kategori/cokollata-dhe-embelsira",
+  "en": "/en/category/chocolate-sweets",
+  "tr": "/tr/kategori/cikolata-ve-tatlilar",
+  "sr": "/sr/kategorija/cokolada-i-slatkisi"
+ },
+ "c-kafe": {
+  "sq": "/kategori/kafe",
+  "en": "/en/category/coffee",
+  "tr": "/tr/kategori/kahve",
+  "sr": "/sr/kategorija/kafa"
+ },
+ "c-caj": {
+  "sq": "/kategori/caj",
+  "en": "/en/category/tea",
+  "tr": "/tr/kategori/cay",
+  "sr": "/sr/kategorija/caj"
+ },
+ "c-erza": {
+  "sq": "/kategori/ereza",
+  "en": "/en/category/spices",
+  "tr": "/tr/kategori/baharat",
+  "sr": "/sr/kategorija/zacini"
+ },
+ "c-bimet": {
+  "sq": "/kategori/bime-natyrale",
+  "en": "/en/category/herbs-natural",
+  "tr": "/tr/kategori/aktar-dogal",
+  "sr": "/sr/kategorija/bilje-i-prirodno"
+ },
+ "c-frutat": {
+  "sq": "/kategori/fruta-te-thata-arra",
+  "en": "/en/category/dried-fruit-nuts",
+  "tr": "/tr/kategori/kuru-meyve-kuruyemis",
+  "sr": "/sr/kategorija/suvo-voce-i-orasasti-plodovi"
+ },
+ "d-gift": {
+  "sq": "/kategori/dhurata",
+  "en": "/en/category/gifts",
+  "tr": "/tr/kategori/hediye",
+  "sr": "/sr/kategorija/pokloni"
+ },
+ "d-sweet": {
+  "sq": "/kategori/embelsira",
+  "en": "/en/category/sweets",
+  "tr": "/tr/kategori/tatlilar",
+  "sr": "/sr/kategorija/slatkisi"
+ },
+ "d-kafe": {
+  "sq": "/kategori/kafe-caj",
+  "en": "/en/category/coffee-tea",
+  "tr": "/tr/kategori/kahve-cay",
+  "sr": "/sr/kategorija/kafa-i-caj"
+ },
+ "d-aktar": {
+  "sq": "/kategori/ereza-bime",
+  "en": "/en/category/spices-herbs",
+  "tr": "/tr/kategori/baharat-aktar",
+  "sr": "/sr/kategorija/zacini-i-bilje"
+ },
+ "d-occ": {
+  "sq": "/kategori/rastet",
+  "en": "/en/category/occasions",
+  "tr": "/tr/kategori/ozel-gunler",
+  "sr": "/sr/kategorija/prilike"
+ },
+ "b-fejese": {
+  "sq": "/tabaka/tabaka-e-fejeses",
+  "en": "/en/gift-trays/engagement-tray",
+  "tr": "/tr/hediye-tepsileri/nisan-tepsisi",
+  "sr": "/sr/poklon-tacne/posluzavnik-za-veridbu"
+ },
+ "b-bajram": {
+  "sq": "/tabaka/tabaka-e-bajramit",
+  "en": "/en/gift-trays/eid-tray",
+  "tr": "/tr/hediye-tepsileri/bayram-tepsisi",
+  "sr": "/sr/poklon-tacne/bajramski-posluzavnik"
+ },
+ "b-faleminderit": {
+  "sq": "/tabaka/faleminderit-kristal",
+  "en": "/en/gift-trays/thank-you-crystal",
+  "tr": "/tr/hediye-tepsileri/tesekkurler-kristal",
+  "sr": "/sr/poklon-tacne/hvala-kristal"
+ },
+ "b-ditelindje": {
+  "sq": "/tabaka/gezuar-ditelindjen",
+  "en": "/en/gift-trays/happy-birthday",
+  "tr": "/tr/hediye-tepsileri/mutlu-yillar",
+  "sr": "/sr/poklon-tacne/srecan-rodjendan"
+ },
+ "b-lindje": {
+  "sq": "/tabaka/mire-se-erdhe-bebe",
+  "en": "/en/gift-trays/welcome-baby",
+  "tr": "/tr/hediye-tepsileri/hos-geldin-bebek",
+  "sr": "/sr/poklon-tacne/dobro-dosla-bebo"
+ },
+ "b-mini": {
+  "sq": "/tabaka/faleminderit-e-vogel",
+  "en": "/en/gift-trays/thank-you-small",
+  "tr": "/tr/hediye-tepsileri/tesekkurler-kucuk",
+  "sr": "/sr/poklon-tacne/hvala-mali"
+ }
+}
