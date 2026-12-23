@@ -4,5 +4,5 @@ window.TUANAS = window.TUANAS || {
   api: "https://ubprodgudxblejbijjtg.supabase.co/functions/v1/api",
   /* Cloudflare Turnstile site anahtarı (isteğe bağlı, önerilir): doğrulama kodu isteklerini robotlara karşı korur.
      Doluysa sunucuda TURNSTILE_SECRET de girilmeli. Kurulum: kose/sunucu/KURULUM.md */
-  turnstile: ""
+  turnstile: "0x4AAAAAAG9qCVES111IdwH7"
 };
