@@ -269,6 +269,10 @@ form.co{display:grid;gap:18px}
 .faq summary::after{content:"+";color:var(--brand);font-size:1.3rem;line-height:1}
 .faq details[open] summary::after{content:"−"}
 .faq details p{padding-bottom:18px;color:var(--muted);max-width:65ch}
+.clong{max-width:760px;margin-top:56px;display:grid;gap:12px}
+.clong h2{font-size:clamp(1.25rem,2.2vw,1.6rem)}
+.clong>p{max-width:65ch;line-height:1.6;text-wrap:pretty}
+.clong .faq{margin-top:10px}
 ::selection{background:#cfe0fb;color:var(--ink)}
 input,textarea{caret-color:var(--brand)}
 @media (max-width:640px){.recap{grid-template-columns:minmax(0,1fr)}}

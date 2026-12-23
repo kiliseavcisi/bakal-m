@@ -307,6 +307,10 @@ form.co{display:grid;gap:18px}
 .faq summary::after{content:"+";color:var(--brand);font-size:1.3rem;line-height:1}
 .faq details[open] summary::after{content:"−"}
 .faq details p{padding-bottom:18px;color:var(--muted);max-width:65ch}
+.clong{max-width:760px;margin-top:56px;display:grid;gap:12px}
+.clong h2{font-size:clamp(1.25rem,2.2vw,1.6rem)}
+.clong>p{max-width:65ch;line-height:1.6;text-wrap:pretty}
+.clong .faq{margin-top:10px}
 ::selection{background:#cfe0fb;color:var(--ink)}
 input,textarea{caret-color:var(--brand)}
 @media (max-width:640px){.recap{grid-template-columns:minmax(0,1fr)}}
@@ -2254,6 +2258,7 @@ function vHome(){
   return `<div class="view home">${layOn("home").map(x=>SEC[x.id]?SEC[x.id]():"").join("")}</div>`;
 }
 const nrm=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ı/g,"i").replace(/đ/g,"dj");
+const longOf=o=>{const x=((window.TU_LONG||{})[o]||{})[S.lang];return x?`<section class="clong" aria-labelledby="h-long"><h2 id="h-long">${esc(x.h)}</h2>${x.p.map(p=>`<p>${esc(p)}</p>`).join("")}<div class="faq">${x.q.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div></section>`:""};
 function vList(occ,dept){
   const dp=dept?deptById(dept):occ?deptById(deptOf(occ)):null,dc=dept?deptCats(dp):null;
   let tl=TPL.filter(x=>tplVisible(x)&&(!occ||x.occ===occ)&&(!dc||dc.includes(x.occ))),pl=PROD.filter(x=>prodVisible(x)&&(!occ||x.cat===occ)&&(!dc||dc.includes(x.cat)));
@@ -2269,6 +2274,7 @@ function vList(occ,dept){
       <option value="pop"${S.sort==="pop"?" selected":""}>${t("sPop")}</option><option value="low"${S.sort==="low"?" selected":""}>${t("sLow")}</option><option value="high"${S.sort==="high"?" selected":""}>${t("sHigh")}</option></select></div></div>
   <div class="chips" role="group" aria-label="${esc(t("occT"))}">${dp&&deptCats(dp).length>1?`<a class="chip" href="#d-${dp.id}"${dept?' aria-current="page"':""}>${t("all")}</a>${deptCats(dp).map(o=>`<a class="chip" href="#c-${o}"${occ===o?' aria-current="page"':""}>${L().cOcc[o]}</a>`).join("")}`:`<a class="chip" href="#shop"${!occ&&!dept?' aria-current="page"':""}>${t("all")}</a>${DEPTS.filter(d=>deptCats(d).length).map(d=>`<a class="chip" href="#d-${d.id}"${dp&&dp.id===d.id?' aria-current="page"':""}>${esc(deptLabel(d))}</a>`).join("")}`}</div>
   ${list.length?`<div class="grid">${list.map(e=>e.k==="t"?card(e.x):pcard(e.x)).join("")}${tl.length||(!occ&&!dept)?`<a class="card mk" href="#b-new"><span class="mk-in">${iPlus}<b>${t("heroB")}</b><span>${t("bTpl")}</span></span></a>`:pl.some(p=>BAG_CATS.includes(p.cat))?`<a class="card mk" href="#bag"><span class="mk-in">${ibag(26)}<b>${t("bagB")}</b><span>${t("bagCardS")}</span></span></a>`:""}</div>`:`<p class="emptyres">${t("noRes")}</p>`}
+  ${!q&&occ&&pl.length?longOf(occ):""}
   </div>`;
 }
 function bInit(key){
