@@ -216,7 +216,10 @@ form.co{display:grid;gap:18px}
 .otpf{display:grid;gap:12px;width:100%;max-width:360px;margin:6px auto 0}
 .otp1{width:100%;height:64px;text-align:center;font-size:1.7rem;letter-spacing:.42em;padding-left:.42em;font-family:var(--f-display);font-variant-numeric:tabular-nums;border:1px solid #b3a197;border-radius:12px;background:#fff;color:var(--ink)}
 .otp1:focus{border-color:var(--brand);outline:3px solid color-mix(in srgb,var(--brand) 22%,transparent);outline-offset:1px}
-.otp1[aria-invalid=true]{border-color:#a3261b}
+.mail1{width:100%;height:54px;padding:0 16px;font-size:1.06rem;border:1px solid #b3a197;border-radius:12px;background:#fff;color:var(--ink)}
+.mail1:focus{border-color:var(--brand);outline:3px solid color-mix(in srgb,var(--brand) 22%,transparent);outline-offset:1px}
+.mailf label{text-align:left;font-weight:600}.mailad{overflow-wrap:anywhere}
+.mail1[aria-invalid=true],.otp1[aria-invalid=true]{border-color:#a3261b}
 .vlinks{display:flex;gap:6px 18px;justify-content:center;flex-wrap:wrap}
 .sendv .warn{margin:0}
 .otp{display:flex;gap:10px;justify-content:center}
@@ -352,8 +355,8 @@ input,textarea{caret-color:var(--brand)}
   .steps li:not([aria-current]) .st-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 .soc{display:flex;gap:8px;margin-top:14px}
-.soc a{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--brand);transition:background .18s,color .18s}
-.soc a:hover{background:var(--brand);color:#fff}
+footer .soc a{display:flex;align-items:center;justify-content:center;padding:0;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--brand);transition:background .18s,color .18s}
+footer .soc a:hover{background:var(--brand);color:#fff}
 footer{border-top:1px solid var(--line);background:var(--ice-2);font-size:.88rem;color:var(--muted)}
 .fgrid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:24px;padding-block:40px}
 .fgrid h2{font-size:.95rem;color:var(--ink);margin-bottom:10px}

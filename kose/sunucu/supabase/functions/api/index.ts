@@ -11,6 +11,8 @@ const ADMIN_KEY = env("ADMIN_KEY");
 const ORIGINS = env("ALLOWED_ORIGINS", "*").split(",").map((s) => s.trim()).filter(Boolean);
 const WA = { token: env("WA_TOKEN"), phoneId: env("WA_PHONE_ID"), tplOtp: env("WA_TPL_OTP", "otp_code"), tplStatus: env("WA_TPL_STATUS", "order_update"), ver: env("WA_API_VERSION", "v21.0") };
 const VB = { base: env("INFOBIP_BASE"), key: env("INFOBIP_KEY"), sender: env("VIBER_SENDER") };
+// E-posta (Resend). Anahtar girilince durum mesajları e-postayla gider; kod, settings tablosunda mail_otp = true olunca zorunlu olur.
+const EM = { key: env("RESEND_API_KEY"), from: env("MAIL_FROM", "Tuana's <porosi@tuanasks.com>"), reply: env("MAIL_REPLY") };
 const SALT = env("OTP_SALT", ADMIN_KEY || "tuanas");
 const OTP_DAILY_MAX = Number(env("OTP_DAILY_MAX", "300")) || 300; // tüm numaralar için 24 saatte en çok kod (mesaj faturasını korur)
 const TS_SECRET = env("TURNSTILE_SECRET"); // doluysa kod istemek için Cloudflare Turnstile doğrulaması zorunlu
@@ -20,9 +22,23 @@ const STATUSES = ["pending", "change", "confirmed", "preparing", "shipped", "del
 
 const waOn = () => !!(WA.token && WA.phoneId);
 const vbOn = () => !!(VB.base && VB.key && VB.sender);
+const emOn = () => !!EM.key;
 // Kod zorunlu değilken sipariş kodsuz alınır ve "numara doğrulanmadı" diye işaretlenir.
 // WhatsApp bağlanınca önce yalnız durum mesajları gider; kod şablonu onaylanıp denenince WA_OTP=1 ile kod da zorunlu olur.
-const otpOn = () => (waOn() && env("WA_OTP") === "1") || vbOn() || env("OTP_REQUIRED") === "1";
+const phoneOtp = () => (waOn() && env("WA_OTP") === "1") || vbOn() || env("OTP_REQUIRED") === "1";
+// E-posta servisi aksarsa (son 30 dakikadaki son iki kod gönderilemediyse) satış durmasın diye sipariş kodsuz alınır.
+async function mailOtp() {
+  if (!emOn()) return false;
+  const [flag, last] = await Promise.all([
+    db.from("settings").select("value").eq("key", "mail_otp").limit(1),
+    db.from("messages").select("ok").eq("ch", "em").eq("kind", "otp").gte("at", since(30 * 60_000)).order("at", { ascending: false }).limit(2),
+  ]);
+  if (flag.data?.[0]?.value !== true) return false;
+  const m = last.data ?? [];
+  return !(m.length === 2 && m.every((x: any) => !x.ok));
+}
+const otpOn = async () => phoneOtp() || await mailOtp();
+const okEmail = (v: unknown) => { const e = String(v ?? "").trim().toLowerCase(); return e.length <= 120 && /^[^\s@<>,;:"'()\\]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) ? e : ""; };
 const digits = (p: unknown) => String(p ?? "").replace(/\D/g, "");
 const now = () => Date.now();
 
@@ -43,10 +59,10 @@ const randToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map((x) 
 
 /* ---------- mesaj metinleri ---------- */
 const T: Record<string, Record<string, string>> = {
-  sq: { otp: "Kodi yt i verifikimit për Tuana's: {c}. Mos ia jep askujt.", received: "Porosia {no} u mor. Do të të shkruajmë sapo ta konfirmojmë.", confirmed: "Porosia {no} u konfirmua. Faleminderit që zgjodhe Tuana's!", preparing: "Po e përgatisim porosinë {no}.", shipped: "Porosia {no} është nisur dhe po vjen te ti.", delivered: "Porosia {no} u dorëzua. Shpresojmë të të pëlqejë!", cancelled: "Porosia {no} u anulua. Na shkruaj nëse ke pyetje.", change: "Për porosinë {no} do të të telefonojmë shpejt.", refused: "Porosia {no} nuk u pranua në dorëzim.", hi: "Përshëndetje {n}," },
-  en: { otp: "Your Tuana's verification code: {c}. Don't share it with anyone.", received: "Order {no} received. We'll message you as soon as it's confirmed.", confirmed: "Order {no} is confirmed. Thank you for choosing Tuana's!", preparing: "We're preparing order {no}.", shipped: "Order {no} is on its way to you.", delivered: "Order {no} was delivered. We hope you love it!", cancelled: "Order {no} was cancelled. Write to us if you have questions.", change: "We'll call you shortly about order {no}.", refused: "Order {no} was not accepted on delivery.", hi: "Hi {n}," },
-  tr: { otp: "Tuana's doğrulama kodun: {c}. Kimseyle paylaşma.", received: "{no} numaralı siparişin alındı. Onaylar onaylamaz sana yazacağız.", confirmed: "{no} numaralı siparişin onaylandı. Tuana's'ı seçtiğin için teşekkürler!", preparing: "{no} numaralı siparişini hazırlıyoruz.", shipped: "{no} numaralı siparişin yola çıktı.", delivered: "{no} numaralı siparişin teslim edildi. Beğenmeni umuyoruz!", cancelled: "{no} numaralı siparişin iptal edildi. Sorun olursa bize yaz.", change: "{no} numaralı siparişin için seni birazdan arayacağız.", refused: "{no} numaralı sipariş teslimde kabul edilmedi.", hi: "Merhaba {n}," },
-  sr: { otp: "Tvoj Tuana's kod za potvrdu: {c}. Ne deli ga ni sa kim.", received: "Porudžbina {no} je primljena. Javićemo ti čim je potvrdimo.", confirmed: "Porudžbina {no} je potvrđena. Hvala što si izabrao Tuana's!", preparing: "Pripremamo porudžbinu {no}.", shipped: "Porudžbina {no} je krenula ka tebi.", delivered: "Porudžbina {no} je isporučena. Nadamo se da ti se dopada!", cancelled: "Porudžbina {no} je otkazana. Piši nam ako imaš pitanja.", change: "Uskoro ćemo te pozvati u vezi porudžbine {no}.", refused: "Porudžbina {no} nije preuzeta.", hi: "Zdravo {n}," },
+  sq: { otpSub: "Kodi yt Tuana's: {c}", otpMail: "Ky është kodi yt për Tuana's. Vlen 10 minuta. Nëse nuk e kërkove ti, mos e merr parasysh këtë mesazh.", otp: "Kodi yt i verifikimit për Tuana's: {c}. Mos ia jep askujt.", received: "Porosia {no} u mor. Do të të shkruajmë sapo ta konfirmojmë.", confirmed: "Porosia {no} u konfirmua. Faleminderit që zgjodhe Tuana's!", preparing: "Po e përgatisim porosinë {no}.", shipped: "Porosia {no} është nisur dhe po vjen te ti.", delivered: "Porosia {no} u dorëzua. Shpresojmë të të pëlqejë!", cancelled: "Porosia {no} u anulua. Na shkruaj nëse ke pyetje.", change: "Për porosinë {no} do të të telefonojmë shpejt.", refused: "Porosia {no} nuk u pranua në dorëzim.", hi: "Përshëndetje {n}," },
+  en: { otpSub: "Your Tuana's code: {c}", otpMail: "This is your Tuana's code. It works for 10 minutes. If you didn't ask for it, you can ignore this message.", otp: "Your Tuana's verification code: {c}. Don't share it with anyone.", received: "Order {no} received. We'll message you as soon as it's confirmed.", confirmed: "Order {no} is confirmed. Thank you for choosing Tuana's!", preparing: "We're preparing order {no}.", shipped: "Order {no} is on its way to you.", delivered: "Order {no} was delivered. We hope you love it!", cancelled: "Order {no} was cancelled. Write to us if you have questions.", change: "We'll call you shortly about order {no}.", refused: "Order {no} was not accepted on delivery.", hi: "Hi {n}," },
+  tr: { otpSub: "Tuana's kodun: {c}", otpMail: "Tuana's kodun aşağıda. 10 dakika geçerli. Bu kodu sen istemediysen mesajı dikkate alma.", otp: "Tuana's doğrulama kodun: {c}. Kimseyle paylaşma.", received: "{no} numaralı siparişin alındı. Onaylar onaylamaz sana yazacağız.", confirmed: "{no} numaralı siparişin onaylandı. Tuana's'ı seçtiğin için teşekkürler!", preparing: "{no} numaralı siparişini hazırlıyoruz.", shipped: "{no} numaralı siparişin yola çıktı.", delivered: "{no} numaralı siparişin teslim edildi. Beğenmeni umuyoruz!", cancelled: "{no} numaralı siparişin iptal edildi. Sorun olursa bize yaz.", change: "{no} numaralı siparişin için seni birazdan arayacağız.", refused: "{no} numaralı sipariş teslimde kabul edilmedi.", hi: "Merhaba {n}," },
+  sr: { otpSub: "Tvoj Tuana's kod: {c}", otpMail: "Ovo je tvoj kod za Tuana's. Važi 10 minuta. Ako ga nisi tražio, zanemari ovu poruku.", otp: "Tvoj Tuana's kod za potvrdu: {c}. Ne deli ga ni sa kim.", received: "Porudžbina {no} je primljena. Javićemo ti čim je potvrdimo.", confirmed: "Porudžbina {no} je potvrđena. Hvala što si izabrao Tuana's!", preparing: "Pripremamo porudžbinu {no}.", shipped: "Porudžbina {no} je krenula ka tebi.", delivered: "Porudžbina {no} je isporučena. Nadamo se da ti se dopada!", cancelled: "Porudžbina {no} je otkazana. Piši nam ako imaš pitanja.", change: "Uskoro ćemo te pozvati u vezi porudžbine {no}.", refused: "Porudžbina {no} nije preuzeta.", hi: "Zdravo {n}," },
 };
 const tr = (lang: string, k: string, v: Record<string, string>) => {
   let s = (T[lang] ?? T.sq)[k] ?? T.sq[k] ?? k;
@@ -76,15 +92,33 @@ async function sendVB(to: string, text: string) {
   const t = await r.text();
   return { ok: r.ok, info: t.slice(0, 300) };
 }
-async function logMsg(phone: string, ch: string, kind: string, res: { ok: boolean; info: string }) {
-  await db.from("messages").insert({ phone: digits(phone), ch, kind, ok: res.ok, info: res.info });
+const escH = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+async function sendEM(to: string, subject: string, text: string, big = "") {
+  const html = `<div style="background:#f7f1ea;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#3a2a26"><div style="max-width:460px;margin:0 auto;background:#ffffff;border-radius:14px;padding:28px"><div style="font-family:Georgia,serif;font-size:26px;color:#5e1424;margin-bottom:16px">Tuana's</div><p style="font-size:16px;line-height:1.5;margin:0">${escH(text)}</p>${big ? `<p style="font-size:34px;letter-spacing:8px;font-weight:bold;color:#5e1424;margin:22px 0 0">${escH(big)}</p>` : ""}<p style="font-size:13px;margin:26px 0 0"><a href="https://tuanasks.com" style="color:#5e1424">tuanasks.com</a></p></div></div>`;
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${EM.key}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: EM.from, to: [to], subject, text: text + (big ? "\n\n" + big : "") + "\n\nhttps://tuanasks.com", html, ...(EM.reply ? { reply_to: EM.reply } : {}) }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const t = await r.text();
+    return { ok: r.ok, info: t.slice(0, 300) };
+  } catch (e) { return { ok: false, info: String(e).slice(0, 300) }; }
 }
-async function sendStatus(o: { phone: string; ch: string; lang: string; first?: string; no: string }, status: string) {
+async function logMsg(phone: string, ch: string, kind: string, res: { ok: boolean; info: string }) {
+  await db.from("messages").insert({ phone: phone.includes("@") ? phone : digits(phone), ch, kind, ok: res.ok, info: res.info });
+}
+async function sendStatus(o: { phone: string; ch: string; lang: string; first?: string; no: string; email?: string }, status: string) {
   const lang = LANGS.includes(o.lang) ? o.lang : "sq";
   const line = tr(lang, status, { no: o.no });
   const name = o.first || "";
   let res;
-  if (o.ch === "vb" && vbOn()) res = await sendVB(o.phone, tr(lang, "hi", { n: name }) + " " + line);
+  if (o.ch === "em") {
+    if (status === "preparing") return false; // günlük e-posta hakkını korur
+    if (!emOn() || !okEmail(o.email)) return false;
+    res = await sendEM(okEmail(o.email), `Tuana's · ${o.no}`, tr(lang, "hi", { n: name }) + " " + line);
+  } else if (o.ch === "vb" && vbOn()) res = await sendVB(o.phone, tr(lang, "hi", { n: name }) + " " + line);
   else if (waOn()) res = await sendWA(o.phone, WA.tplStatus, lang, [name || "-", o.no, line]);
   else res = { ok: false, info: "no channel configured" };
   await logMsg(o.phone, o.ch, "status:" + status, res);
@@ -207,9 +241,13 @@ async function usersPost(req: Request, b: any, meU: User | null) {
 
 /* ---------- uç noktalar ---------- */
 async function otpSend(req: Request, b: any) {
-  const phone = digits(b?.phone), ch = b?.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(b?.lang) ? b.lang : "sq";
-  if (phone.length < 8 || phone.length > 15) return fail(req, "phone");
-  if (!otpOn()) return json(req, { error: "channel_off", noOtp: true }, 503);
+  const ch = b?.ch === "em" ? "em" : b?.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(b?.lang) ? b.lang : "sq";
+  // E-posta kanalında "phone" sütununda e-posta adresi durur: doğrulanan şey odur.
+  const phone = ch === "em" ? okEmail(b?.email) : digits(b?.phone);
+  if (ch === "em" ? !phone : phone.length < 8 || phone.length > 15) return fail(req, ch === "em" ? "email" : "phone");
+  if (!(await otpOn())) return json(req, { error: "channel_off", noOtp: true }, 503);
+  if (ch === "em" && !emOn()) return fail(req, "channel_off", 503);
+  if (ch !== "em" && !phoneOtp()) return json(req, { error: "channel_off", mail: true }, 503);
   if (ch === "wa" && !waOn()) return fail(req, "channel_off", 503);
   if (ch === "vb" && !vbOn()) return fail(req, "channel_off", 503);
   const { count: perPhone } = await db.from("otp").select("id", { count: "exact", head: true }).eq("phone", phone).gte("created_at", since(10 * 60_000));
@@ -221,14 +259,14 @@ async function otpSend(req: Request, b: any) {
   const { data: last } = await db.from("otp").select("created_at").eq("phone", phone).order("created_at", { ascending: false }).limit(1);
   if (last?.[0] && now() - Date.parse(last[0].created_at) < 55_000) return fail(req, "wait", 429);
   const code = randCode();
-  const res = ch === "wa" ? await sendWA(phone, WA.tplOtp, lang, [code], code) : await sendVB(phone, tr(lang, "otp", { c: code }));
+  const res = ch === "em" ? await sendEM(phone, tr(lang, "otpSub", { c: code }), tr(lang, "otpMail", {}), code) : ch === "wa" ? await sendWA(phone, WA.tplOtp, lang, [code], code) : await sendVB(phone, tr(lang, "otp", { c: code }));
   await logMsg(phone, ch, "otp", res);
-  if (!res.ok) return fail(req, "send_failed", 502);
+  if (!res.ok) return json(req, { error: "send_failed", noOtp: !(await otpOn()) }, 502);
   await db.from("otp").insert({ phone, ch, code_hash: await sha(SALT + phone + code), ip: ip(req) });
   return json(req, { ok: true, resendIn: 60 });
 }
 async function otpVerify(req: Request, b: any) {
-  const phone = digits(b?.phone), code = digits(b?.code);
+  const phone = b?.email ? okEmail(b.email) : digits(b?.phone), code = digits(b?.code);
   if (!phone || code.length !== 6) return fail(req, "code");
   const { data: res, error } = await db.rpc("otp_check", { p_phone: phone, p_hash: await sha(SALT + phone + code) });
   if (error) { console.error("otp_check", error); return fail(req, "db", 500); }
@@ -246,12 +284,17 @@ async function tokenPhone(token: string) {
 async function orderCreate(req: Request, b: any) {
   const known = await tokenPhone(String(b?.token ?? ""));
   const o = b?.order;
-  if (!known && otpOn()) return fail(req, "unverified", 401);
-  const v = known ?? { phone: digits(o?.phone) };
+  if (!known && await otpOn()) return json(req, { error: "unverified", mail: !phoneOtp() }, 401);
+  const byMail = known?.ch === "em", v = { phone: known && !byMail ? known.phone : digits(o?.phone) };
   if (!o || typeof o !== "object" || !/^KS-[\w-]{4,24}$/.test(o.no ?? "") || !Array.isArray(o.items) || !o.items.length || o.items.length > 40) return fail(req, "order");
   if (JSON.stringify(o).length > 60_000) return fail(req, "order");
   if (digits(o.phone) !== v.phone) return fail(req, "phone_mismatch", 403);
-  const ch = o.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(o.lang) ? o.lang : "sq";
+  if (byMail && (v.phone.length < 8 || v.phone.length > 15)) return fail(req, "phone");
+  if (byMail) {
+    const { count } = await db.from("orders").select("no", { count: "exact", head: true }).eq("data->>email", known.phone).eq("status", "pending").gte("created_at", since(24 * 3600_000));
+    if ((count ?? 0) >= 5) return fail(req, "rate", 429);
+  }
+  const ch = byMail ? "em" : o.ch === "vb" ? "vb" : "wa", lang = LANGS.includes(o.lang) ? o.lang : "sq";
   const coupon = str(o.coupon, 40).toUpperCase();
   const cat = await catalog();
   if (!known) {
@@ -286,32 +329,34 @@ async function orderCreate(req: Request, b: any) {
     total = p.total; take = p.take;
     priced = { sub: p.sub, disc: p.disc, ship: p.ship, total: p.total, items: o.items.map((i: any, k: number) => ({ ...i, price: p.lines[k] })) };
   } else if (!(total > 0 && total < 5000)) return fail(req, "total");
-  const data = { ...o, ...priced, coupon, ch, lang, status: "pending", at: now(), verified: !!known };
+  const data = { ...o, ...priced, coupon, ch, lang, status: "pending", at: now(), verified: !!known, email: byMail ? known.phone : undefined };
   const { data: res, error } = await db.rpc("place_order", { p_no: o.no, p_phone: v.phone, p_ch: ch, p_lang: lang, p_total: total, p_coupon: coupon || null, p_data: data, p_take: take });
   if (error) { console.error("place_order", error); return fail(req, "db", 500); }
   if (res === "duplicate") return fail(req, "duplicate", 409);
   if (typeof res === "string" && res.startsWith("stock:")) return json(req, { error: "stock", info: res.slice(6) }, 409);
-  if (known) await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no }, "received");
+  if (known) await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no, email: byMail ? known.phone : "" }, "received");
   return json(req, { ok: true, no: o.no, total });
 }
 async function myOrders(req: Request, b: any) {
   const v = await tokenPhone(String(b?.token ?? ""));
   if (!v) return fail(req, "unverified", 401);
-  const { data } = await db.from("orders").select("no,status,updated_at,data").eq("phone", v.phone).order("created_at", { ascending: false }).limit(50);
-  return json(req, { orders: (data ?? []).filter((r) => digits(r.data?.phone) === v.phone).map((r) => ({ ...r.data, status: r.status })) });
+  const byMail = v.ch === "em";
+  const { data } = await db.from("orders").select("no,status,updated_at,data").eq(byMail ? "data->>email" : "phone", v.phone).order("created_at", { ascending: false }).limit(50);
+  return json(req, { orders: (data ?? []).filter((r) => byMail ? r.data?.email === v.phone && r.data?.verified === true : digits(r.data?.phone) === v.phone).map((r) => ({ ...r.data, status: r.status })) });
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   const path = new URL(req.url).pathname.replace(/^.*\/api/, "") || "/";
   try {
-    if (req.method === "GET" && path === "/health") return json(req, { ok: true, wa: waOn(), vb: vbOn(), admin: adminKeyOk, bot: !!TS_SECRET, users: (await loadUsers()).length > 0 });
+    if (req.method === "GET" && path === "/health") return json(req, { ok: true, wa: waOn(), vb: vbOn(), em: emOn(), emOtp: await mailOtp(), admin: adminKeyOk, bot: !!TS_SECRET, users: (await loadUsers()).length > 0 });
     if (req.method === "GET" && path === "/cfg") {
       const { data } = await db.from("settings").select("key,value,updated_at").in("key", ["cfg", "stock"]);
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
       const at = Math.max(0, ...(data ?? []).map((r) => Date.parse(r.updated_at)));
       const cfg = m.cfg && typeof m.cfg === "object" ? { ...m.cfg, coupons: publicCoupons(m.cfg.coupons) } : null;
-      return json(req, { cfg, stock: m.stock ?? null, at, noOtp: !otpOn() });
+      const mail = !phoneOtp() && await mailOtp();
+      return json(req, { cfg, stock: m.stock ?? null, at, noOtp: !phoneOtp() && !mail, mail });
     }
     const b = req.method === "POST" ? await body(req) : {};
     if (b === null) return fail(req, "body");
@@ -392,7 +437,7 @@ Deno.serve(async (req) => {
         const d = { ...row.data, status: b.status };
         await db.from("orders").update({ status: b.status, data: d, updated_at: new Date().toISOString() }).eq("no", b.no);
         let sent = false;
-        if (b.notify !== false && ["confirmed", "preparing", "shipped", "delivered", "cancelled", "change"].includes(b.status)) sent = await sendStatus({ phone: row.phone, ch: row.ch, lang: row.lang, first: d.first, no: row.no }, b.status);
+        if (b.notify !== false && ["confirmed", "preparing", "shipped", "delivered", "cancelled", "change"].includes(b.status)) sent = await sendStatus({ phone: row.phone, ch: row.ch, lang: row.lang, first: d.first, no: row.no, email: d.email }, b.status);
         return json(req, { ok: true, sent });
       }
       if (req.method === "POST" && path === "/admin/order") {

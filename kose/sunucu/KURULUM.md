@@ -67,6 +67,9 @@ npx supabase secrets set \
 | `TURNSTILE_SECRET` | İsteğe bağlı, **önerilir**. Cloudflare Turnstile gizli anahtarı. Girilirse kod isteyen herkes robot kontrolünden geçer. Aşağıda "Robot koruması" bölümüne bakın. |
 | `OTP_SALT` | Kodların özetini almak için gizli değer. |
 | `ALLOWED_ORIGINS` | Sitenin adres(ler)i, virgülle. Başka sitelerin sunucuyu kullanmasını engeller. |
+| `RESEND_API_KEY` | E-posta servisi (resend.com) anahtarı, yalnız gönderme izniyle. Girilince sipariş haberleri e-postayla gider. |
+| `MAIL_FROM` | Gönderen adres. Varsayılan `Tuana's <porosi@tuanasks.com>`. Alan adı Resend'de doğrulanmış olmalı. |
+| `MAIL_REPLY` | İsteğe bağlı. Müşterinin yanıtlarının gideceği adres. |
 | `WA_TOKEN` | Meta'dan alınan kalıcı erişim anahtarı (System User token). |
 | `WA_PHONE_ID` | WhatsApp numarasının "Phone number ID" değeri. |
 | `WA_OTP` | `1` yazılırsa sipariş için WhatsApp kodu zorunlu olur. Boşken yalnız durum mesajları gider. |
@@ -78,6 +81,14 @@ npx supabase secrets set \
 | `VIBER_SENDER` | Infobip'te onaylanan Viber gönderici adı. |
 
 Rastgele anahtar üretmek için: `openssl rand -hex 32`
+
+### E-posta koduyla sipariş
+
+1. Resend'de `tuanasks.com` alan adını ekleyin, verdiği kayıtları Cloudflare DNS'e girin, "Verified" olmasını bekleyin.
+2. `RESEND_API_KEY` değerini Supabase gizli değerlerine ekleyin.
+3. Kodu zorunlu yapmak için SQL: `insert into settings (key, value) values ('mail_otp', 'true') on conflict (key) do update set value = 'true';` Kapatmak için `false` yazın.
+
+E-posta servisi üst üste iki kod gönderemezse sipariş 30 dakika boyunca kodsuz alınır, satış durmaz. Ücretsiz planda günde 100, ayda 3.000 e-posta hakkı vardır (sipariş başına yaklaşık 5).
 
 ## 3. WhatsApp şablonları (Meta)
 

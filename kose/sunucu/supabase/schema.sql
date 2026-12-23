@@ -4,13 +4,16 @@
 create table if not exists otp (
   id bigserial primary key,
   phone text not null,
-  ch text not null check (ch in ('wa','vb')),
+  ch text not null check (ch in ('wa','vb','em')),
   code_hash text not null,
   ip text,
   tries int not null default 0,
   used boolean not null default false,
   created_at timestamptz not null default now()
 );
+-- Eski kurulumlarda e-posta kanalını ekler ('em' satırlarında phone sütunu e-posta adresini tutar)
+alter table otp drop constraint if exists otp_ch_check;
+alter table otp add constraint otp_ch_check check (ch in ('wa','vb','em'));
 create index if not exists otp_phone_idx on otp (phone, created_at desc);
 create index if not exists otp_ip_idx on otp (ip, created_at desc);
 
