@@ -20,8 +20,9 @@ const STATUSES = ["pending", "change", "confirmed", "preparing", "shipped", "del
 
 const waOn = () => !!(WA.token && WA.phoneId);
 const vbOn = () => !!(VB.base && VB.key && VB.sender);
-// Hiç mesaj kanalı yokken sipariş kodsuz alınır ve "numara doğrulanmadı" diye işaretlenir. WhatsApp ya da Viber bağlanınca kod kendiliğinden zorunlu olur.
-const otpOn = () => waOn() || vbOn() || env("OTP_REQUIRED") === "1";
+// Kod zorunlu değilken sipariş kodsuz alınır ve "numara doğrulanmadı" diye işaretlenir.
+// WhatsApp bağlanınca önce yalnız durum mesajları gider; kod şablonu onaylanıp denenince WA_OTP=1 ile kod da zorunlu olur.
+const otpOn = () => (waOn() && env("WA_OTP") === "1") || vbOn() || env("OTP_REQUIRED") === "1";
 const digits = (p: unknown) => String(p ?? "").replace(/\D/g, "");
 const now = () => Date.now();
 

@@ -22,7 +22,7 @@ Bağlanana kadar site **test modunda** çalışır: kod ekranda gösterilir, mes
 
 WhatsApp ve Viber'dan yalnızca biri de yeterlidir. Açık olmayan kanal sitede "şu an çalışmıyor, diğerini dene" uyarısı verir.
 
-> **Mesaj kanalı bağlanmadan da satış yapılır:** Sunucuda ne WhatsApp ne Viber bilgisi varsa sipariş kodsuz alınır ve panelde "numara doğrulanmadı, arayın" diye görünür (numara başına günde 3 bekleyen, IP başına saatte 10 sipariş sınırı). WhatsApp ya da Viber bilgisi girildiği an kod kendiliğinden zorunlu olur. Kodsuz siparişi tamamen kapatmak için `OTP_REQUIRED=1` girin.
+> **Mesaj kanalı bağlanmadan da satış yapılır:** Sunucuda ne WhatsApp ne Viber bilgisi varsa sipariş kodsuz alınır ve panelde "numara doğrulanmadı, arayın" diye görünür (numara başına günde 3 bekleyen, IP başına saatte 10 sipariş sınırı). WhatsApp bağlanınca durum mesajları gitmeye başlar, kod ise ancak `WA_OTP=1` girilince zorunlu olur (önce kod şablonunun onaylandığını deneyin). Viber bilgisi girildiği an kod zorunlu olur. Kodsuz siparişi tamamen kapatmak için `OTP_REQUIRED=1` girin.
 
 > **Not:** Mağazanın WhatsApp Business **uygulamasında** kullandığı numara, Cloud API'ye aynı anda bağlanamaz. Cloud API için ayrı bir numara alın ya da numarayı API'ye taşıyın.
 
@@ -69,6 +69,7 @@ npx supabase secrets set \
 | `ALLOWED_ORIGINS` | Sitenin adres(ler)i, virgülle. Başka sitelerin sunucuyu kullanmasını engeller. |
 | `WA_TOKEN` | Meta'dan alınan kalıcı erişim anahtarı (System User token). |
 | `WA_PHONE_ID` | WhatsApp numarasının "Phone number ID" değeri. |
+| `WA_OTP` | `1` yazılırsa sipariş için WhatsApp kodu zorunlu olur. Boşken yalnız durum mesajları gider. |
 | `WA_TPL_OTP` | Kod şablonunun adı. Varsayılan `otp_code`. |
 | `WA_TPL_STATUS` | Durum şablonunun adı. Varsayılan `order_update`. |
 | `WA_API_VERSION` | Graph API sürümü. Varsayılan `v21.0`. |
