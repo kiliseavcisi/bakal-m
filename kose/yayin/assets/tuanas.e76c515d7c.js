@@ -596,7 +596,7 @@ const bagValid=g=>!!(g&&BAGS[g.size]&&Array.isArray(g.items)&&g.items.length>=1&
 ].forEach(([l,o])=>Object.assign(T[l],o));
 T.sq.nx[0]="E konfirmojmë porosinë dhe të shkruajmë me WhatsApp ose Viber.";T.en.nx[0]="We confirm your order and message you on WhatsApp or Viber.";T.tr.nx[0]="Siparişini onaylayıp sana WhatsApp ya da Viber'dan yazıyoruz.";T.sr.nx[0]="Potvrđujemo porudžbinu i javljamo ti se preko WhatsApp-a ili Vibera.";
 /* e-posta ile doğrulama metinleri: sunucu e-posta kanalını açınca WhatsApp/Viber metinlerinin yerine geçer */
-for(const [l,o] of Object.entries({"sq":{"vMailL":"Email-i","vMailB":"Dërgo kodin","vMailE":"Shkruaj një email të saktë.","vMailC":"Ndrysho email-in","vMailH":"Këtu të dërgojmë kodin dhe lajmet e porosisë."},"en":{"vMailL":"Email","vMailB":"Send the code","vMailE":"Enter a valid email address.","vMailC":"Change email","vMailH":"We send your code and order updates here."},"tr":{"vMailL":"E-posta","vMailB":"Kodu gönder","vMailE":"Geçerli bir e-posta adresi yaz.","vMailC":"E-postayı değiştir","vMailH":"Sipariş kodunu ve haberleri buraya göndeririz."},"sr":{"vMailL":"Imejl","vMailB":"Pošalji kod","vMailE":"Upiši ispravnu imejl adresu.","vMailC":"Promeni imejl","vMailH":"Ovde šaljemo kod i vesti o porudžbini."}}))Object.assign(T[l],o);
+for(const [l,o] of Object.entries({"sq":{"vMailL":"Email-i","vMailB":"Dërgo kodin","vMailE":"Shkruaj një email të saktë.","vMailC":"Ndrysho email-in","vMailH":"Këtu të dërgojmë kodin dhe lajmet e porosisë. Llogaria hapet vetë me këtë email.","acS":"Shkruaj email-in që përdore për porosinë dhe të dërgojmë një kod. Nëse nuk ke porositur ende, llogaria hapet vetë me porosinë e parë.","acOk":"Llogaria jote është gati.","acGo":"Shiko porositë e tua"},"en":{"vMailL":"Email","vMailB":"Send the code","vMailE":"Enter a valid email address.","vMailC":"Change email","vMailH":"We send your code and order updates here. Your account opens with this email.","acS":"Enter the email you ordered with and we'll send you a code. New here? Your account opens by itself with your first order.","acOk":"Your account is ready.","acGo":"See your orders"},"tr":{"vMailL":"E-posta","vMailB":"Kodu gönder","vMailE":"Geçerli bir e-posta adresi yaz.","vMailC":"E-postayı değiştir","vMailH":"Sipariş kodunu ve haberleri buraya göndeririz. Hesabın da bu adresle kendiliğinden açılır.","acS":"Siparişte kullandığın e-postayı yaz, sana kod gönderelim. Henüz sipariş vermediysen hesabın ilk siparişinle kendiliğinden açılır.","acOk":"Hesabın hazır.","acGo":"Siparişlerini gör"},"sr":{"vMailL":"Imejl","vMailB":"Pošalji kod","vMailE":"Upiši ispravnu imejl adresu.","vMailC":"Promeni imejl","vMailH":"Ovde šaljemo kod i vesti o porudžbini. Nalog se otvara sam sa ovim imejlom.","acS":"Upiši imejl sa kojim si poručio i poslaćemo ti kod. Ako još nisi poručio, nalog se otvara sam sa prvom porudžbinom.","acOk":"Tvoj nalog je spreman.","acGo":"Pogledaj porudžbine"}}))Object.assign(T[l],o);
 const MAIL_T={"sq":{"verT":"Konfirmo email-in","vPickS":"Të dërgojmë një kod 6-shifror. Në të njëjtin email të njoftojmë edhe kur porosia konfirmohet dhe niset.","vCodeS":"Dërguam një kod 6-shifror te {p}. Nëse nuk e sheh, kontrollo edhe dosjen Spam.","vReadyT":"Email-i yt është i konfirmuar","vReadyS":"Lajmet e porosisë do të vijnë te {p}.","dMsgT":"Lajmet vijnë me email","dMsgS":"Kur e konfirmojmë porosinë dhe kur niset, të shkruajmë te {p}.","noPass":"Pa fjalëkalim: hyn me një kod që të vjen me email.","verified":"I konfirmuar","waConf":"Porosinë e konfirmon me një kod që të vjen me email","phoneH":"Na duhet për dërgesën.","eOff":"Email-i nuk punon tani. Provo pas pak.","eSend":"Kodi nuk u dërgua. Kontrollo adresën e email-it.","eReverify":"Konfirmo email-in edhe një herë.","nx":"E konfirmojmë porosinë dhe të shkruajmë me email."},"en":{"verT":"Confirm your email","vPickS":"We'll send you a 6-digit code. We use the same email to tell you when your order is confirmed and on its way.","vCodeS":"We sent a 6-digit code to {p}. If you don't see it, check your spam folder.","vReadyT":"Your email is confirmed","vReadyS":"Order updates will arrive at {p}.","dMsgT":"Updates come by email","dMsgS":"We'll write to {p} when your order is confirmed and when it's on its way.","noPass":"No password: you sign in with a code sent to your email.","verified":"Confirmed","waConf":"You confirm your order with a code sent to your email","phoneH":"We need it for the delivery.","eOff":"Email isn't working right now. Try again shortly.","eSend":"We couldn't send the code. Please check your email address.","eReverify":"Please confirm your email once more.","nx":"We confirm your order and email you."},"tr":{"verT":"E-postanı onayla","vPickS":"Sana 6 haneli bir kod göndereceğiz. Siparişin onaylandığında ve yola çıktığında da aynı adrese yazacağız.","vCodeS":"{p} adresine 6 haneli bir kod gönderdik. Göremezsen spam klasörüne de bak.","vReadyT":"E-postan onaylı","vReadyS":"Sipariş haberleri {p} adresine gelecek.","dMsgT":"Haberler e-postayla gelecek","dMsgS":"Siparişini onayladığımızda ve yola çıktığında {p} adresine yazacağız.","noPass":"Şifre yok: e-postana gelen kodla giriş yaparsın.","verified":"Onaylı","waConf":"Siparişini e-postana gelen kodla onaylarsın","phoneH":"Teslimat için gerekli.","eOff":"E-posta şu an çalışmıyor. Biraz sonra dene.","eSend":"Kod gönderilemedi. E-posta adresini kontrol et.","eReverify":"E-postanı bir kez daha onayla.","nx":"Siparişini onaylayıp sana e-postayla yazıyoruz."},"sr":{"verT":"Potvrdi imejl","vPickS":"Poslaćemo ti šestocifreni kod. Na isti imejl javljamo i kad je porudžbina potvrđena i poslata.","vCodeS":"Poslali smo šestocifreni kod na {p}. Ako ga ne vidiš, proveri i spam.","vReadyT":"Imejl je potvrđen","vReadyS":"Vesti o porudžbini stižu na {p}.","dMsgT":"Vesti stižu imejlom","dMsgS":"Pišemo ti na {p} kad potvrdimo porudžbinu i kad krene.","noPass":"Bez lozinke: prijavljuješ se kodom koji stiže na imejl.","verified":"Potvrđeno","waConf":"Porudžbinu potvrđuješ kodom koji stiže na imejl","phoneH":"Potreban nam je za dostavu.","eOff":"Imejl trenutno ne radi. Pokušaj malo kasnije.","eSend":"Kod nije poslat. Proveri imejl adresu.","eReverify":"Potvrdi imejl još jednom.","nx":"Potvrđujemo porudžbinu i javljamo ti se imejlom."}};
 let COUPONS=[];
 T.sq.alAsk="Për alergjenët na shkruaj para porosisë.";T.en.alAsk="Please message us about allergens before ordering.";T.tr.alAsk="Alerjenler için sipariş öncesi bize yazın.";T.sr.alAsk="Za alergene nam pišite pre porudžbine.";T.sq.haveAcc="Ke llogari?";T.en.haveAcc="Have an account?";T.tr.haveAcc="Hesabın var mı?";T.sr.haveAcc="Imaš nalog?";
@@ -1270,6 +1270,10 @@ function vCart(){
 }
 function vGate(ctx){
   const reg=S.gateTab==="register",u=S.form;
+  if(askMail())return `<div class="view"><div class="gate"><h1>${t("accLoginT")}</h1><p class="gs">${t("acS")}</p>
+    <form id="amf" class="co" novalidate>${fld("amail",t("vMailL"),`<input id="amail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" required value="${esc(store.get("mail","")||"")}" aria-describedby="e-amail">`,"",t("vMailE"))}
+      <button class="btn p w" type="submit">${t("vMailB")}</button></form>
+    <p class="secure">${iShield}${t("noPass")}</p></div></div>`;
   return `<div class="view"><div class="gate">
     ${ctx==="checkout"?steps(2):""}
     <h1>${ctx==="checkout"?t("gateT"):t("accLoginT")}</h1>
@@ -1285,14 +1289,15 @@ function vGate(ctx){
 }
 function vCheckout(){
   const f=S.form,u=S.user;
-  if(u){if(!f.name)f.name=u.name||"";if(!f.addr&&u.addr){f.addr=u.addr;f.city=u.city;f.country=u.country||"XK"}}
+  if(u){if(!f.name)f.name=u.name||"";if(!f.addr&&u.addr){f.addr=u.addr;f.city=u.city;f.country=u.country||"XK"}
+    if(!lockPh()&&!f.phone&&u.phone){const P=PH.find(x=>u.phone.startsWith(x.p+" "));if(P){f.pre=P.c;f.phone=u.phone.slice(P.p.length+1)}}}
   const m=method(),s=sub(),tot=totalNow(),xk=f.country==="XK",inWolt=xk&&WOLT_CITIES.includes(f.city);
   if(m==="wolt")fixWolt(f);
-  return `<div class="view"><div class="two"><div>${steps(2)}<h1>${t("whereT")}</h1>${u?"":`<p class="cnt haveacc">${t("haveAcc")} <a href="#gate" data-gatego>${t("login")}</a></p>`}
+  return `<div class="view"><div class="two"><div>${steps(2)}<h1>${t("whereT")}</h1>${u||askMail()?"":`<p class="cnt haveacc">${t("haveAcc")} <a href="#gate" data-gatego>${t("login")}</a></p>`}
   <form class="co" id="co" novalidate>
     <fieldset class="grp"><legend>${t("youT")}</legend>
     ${fld("name",t("name"),`<input id="name" autocomplete="name" required value="${esc(f.name)}" aria-describedby="e-name">`,"",t("errName"))}
-    ${u?`<div class="fld"><span class="lbl">${t("phone")}</span><div class="verified"><b>${esc(u.phone)}</b><span>${iCheck}${t("verified")}</span></div></div>`
+    ${lockPh()?`<div class="fld"><span class="lbl">${t("phone")}</span><div class="verified"><b>${esc(u.phone)}</b><span>${iCheck}${t("verified")}</span></div></div>`
        :fld("phone",t("phone"),phoneInput("phone",f.pre,f.phone,"h-phone e-phone"),t("phoneH"),t("errPhone"))}
     ${askMail()?fld("email",t("vMailL"),`<input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" required value="${esc(f.email||(vtok()||{}).email||store.get("mail","")||"")}" aria-describedby="h-email e-email">`,t("vMailH"),t("vMailE")):""}
     <label class="check"><input type="checkbox" id="gift"${f.gift?" checked":""}><span>${iGift}${t("isGift")}</span></label>
@@ -1339,7 +1344,7 @@ function vDone(){
     <p>${t("ordNo")}</p><span class="ordno">${o.no}</span>
     <p>${t(o.gift?"doneSGift":"doneS",{t:eur(o.total)})}</p></div>
     <div class="recap">
-      ${o.unv?`<section class="sentb" aria-labelledby="h-wa"><h2 id="h-wa" tabindex="-1">${t("nvDT")}</h2><p>${t("nvDS",{p:esc(o.phone).replace(/ /g,"\u00a0")})}</p></section>`:`<section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="em"?iMail:o.ch==="vb"?iVb:iWa}${t("dMsgT",{ch:chName(o.ch)})}</h2><p>${t("dMsgS",{p:o.ch==="em"?`<b class="mailad">${esc(o.email)}</b>`:esc(o.phone).replace(/ /g,"\u00a0"),ch:chName(o.ch)})}</p></div>${o.test?`<p class="demo">${t("vTestDone")}</p>`:""}</section>`}
+      ${o.unv?`<section class="sentb" aria-labelledby="h-wa"><h2 id="h-wa" tabindex="-1">${t("nvDT")}</h2><p>${t("nvDS",{p:esc(o.phone).replace(/ /g,"\u00a0")})}</p></section>`:`<section class="wa sentb" aria-labelledby="h-wa"><div class="wa-top"><h2 id="h-wa" tabindex="-1">${o.ch==="em"?iMail:o.ch==="vb"?iVb:iWa}${t("dMsgT",{ch:chName(o.ch)})}</h2><p>${t("dMsgS",{p:o.ch==="em"?`<b class="mailad">${esc(o.email)}</b>`:esc(o.phone).replace(/ /g,"\u00a0"),ch:chName(o.ch)})}</p>${o.ch==="em"&&S.user?`<p>${t("acOk")} <a href="#account">${t("acGo")}</a></p>`:""}</div>${o.test?`<p class="demo">${t("vTestDone")}</p>`:""}</section>`}
       ${!S.user&&!o.unv?`<section class="offer" aria-labelledby="h-offer"><h2 id="h-offer">${t("offerT")}</h2><p>${t("offerS")}</p><button class="btn p" type="button" data-mkacc>${t("offerB")}</button></section>`:""}
       <section aria-labelledby="h-next"><h2 id="h-next">${t("nextT")}</h2><ol class="next">${L().nx.map((x,i)=>`<li>${o.unv&&!i?t("nvNx"):x}</li>`).join("")}</ol></section>
       <section aria-labelledby="h-to"><h2 id="h-to">${t("deliverTo")}</h2><p>${esc(o.gift?o.rName:o.name)}<br>${esc(o.addr)}, ${esc(o.city)}, ${L().cCountry[o.country]}<br>${esc(o.gift?o.rPhone:o.phone)}</p><p class="cnt" style="margin-top:8px">${whenText(o)}</p></section>
@@ -1350,9 +1355,9 @@ function vDone(){
 }
 function vAccount(){
   const u=S.user; if(!u) return vGate("account");
-  const vm=(vtok()||{}).email,mine=S.orders.filter(o=>o.phone===u.phone||vm&&o.email===vm);
+  const vm=(vtok()||{}).email,mine=S.orders.filter(o=>u.phone&&o.phone===u.phone||vm&&o.email===vm);
   return `<div class="view"><div class="acc">
-    <div class="acc-h"><div><h1>${u.name?t("hi",{n:esc(u.name.split(/\s+/)[0])}):t("hiAnon")}</h1><p class="cnt">${esc(u.phone)} · <span class="good">${t("verified")}</span></p></div>
+    <div class="acc-h"><div><h1>${u.name?t("hi",{n:esc(u.name.split(/\s+/)[0])}):t("hiAnon")}</h1><p class="cnt">${esc(u.email||u.phone)} · <span class="good">${t("verified")}</span></p></div>
       <button class="btn g" type="button" data-logout>${t("logout")}</button></div>
     <section class="panel" aria-labelledby="h-ord"><h2 id="h-ord">${t("myOrders")}</h2>
       ${mine.length?mine.slice().reverse().map(o=>`<div class="ord"><b>${o.no}</b>${stPill(o)}<span class="cnt">${fmtDate(new Date(o.at))} · ${tn("items",o.items.reduce((a,i)=>a+i.qty,0))}${o.gift?" · "+esc(o.rName):""}</span><b style="justify-self:end;font-variant-numeric:tabular-nums">${eur(o.total)}</b><span class="ord-a"><a class="linkbtn" href="#track" data-trk="${o.no}">${t("trackT")}</a><button class="btn g sm" type="button" data-again="${o.no}">${t("again")}</button></span></div>`).join(""):`<p class="cnt">${t("noOrders")}</p>`}
@@ -1406,7 +1411,7 @@ function itemsTxtX(o){return o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur(
 function newOrderNo(){const d=new Date(),r=[...crypto.getRandomValues(new Uint8Array(3))].map(b=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b%32]).join("");return "KS-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+r}
 function draftOrder(){const f=S.form,s=sub(),m=method();if(m==="wolt")fixWolt(f);
   const r=cpNow(),sh=r&&r.ship?0:shipCost(s),d=r?r.d:0;
-  return {no:S.draftNo||newOrderNo(),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:S.user?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
+  return {no:S.draftNo||newOrderNo(),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:lockPh()?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
     country:f.country,city:f.city,addr:f.addr,note:f.note||"",method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i)})),
     sub:s,coupon:r?r.c.code:"",disc:d,ship:sh,total:Math.max(0,s-d)+sh,status:"pending",lang:S.lang}}
 function vVerify(){const v=S.vf,isO=v.for==="order",o=isO?draftOrder():null,tk=isO&&vtokFor(v.phone,v.email),ph=tk&&tk.ch==="em"||v.step==="code"&&v.ch==="em"?`<b class="mailad">${esc(tk?tk.email:v.email)}</b>`:esc(v.phone).replace(/ /g,"\u00a0"),dis=v.busy?" disabled":"";
@@ -1416,7 +1421,7 @@ function vVerify(){const v=S.vf,isO=v.for==="order",o=isO?draftOrder():null,tk=i
   else if(API&&noOtp)body=isO?`<div class="okc">${iShield}</div><h1>${t("nvT")}</h1><p>${t("nvS",{p:ph})}</p>${err}
     <button class="btn p w" type="button" id="vPlace"${dis}>${v.busy?t("vBusy"):t("vPlace",{t:eur(o.total)})}</button>`
     :`<div class="okc">${iShield}</div><h1>${t("nvLT")}</h1><p>${t("nvLS")}</p><div class="hbtns"><a class="btn p" href="${S.cart.length?"#checkout":"#home"}">${t(S.cart.length?"guest":"home")}</a><a class="btn g" href="#track">${t("trackT")}</a></div>`;
-  else if(mailOn&&v.step!=="code"&&v.auto&&v.busy)body=`<div class="okc">${iMail}</div><h1>${t("verT")}</h1><p role="status"><b class="mailad">${esc(v.email)}</b><br>${t("vBusy")}</p>`;
+  else if(mailOn&&v.step!=="code"&&v.auto&&v.busy)body=`<div class="okc">${iMail}</div><h1>${t(isO?"verT":"vLoginT")}</h1><p role="status"><b class="mailad">${esc(v.email)}</b><br>${t("vBusy")}</p>`;
   else if(mailOn&&v.step!=="code")body=`<div class="okc">${iMail}</div><h1>${t(isO?"verT":"vLoginT")}</h1><p>${t("vPickS")}</p>
     <form id="emf" class="otpf mailf" novalidate><label for="vMail">${t("vMailL")}</label>
       <input id="vMail" class="mail1" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" value="${esc(v.email||(vtok()||{}).email||store.get("mail","")||"")}"${v.err?' aria-invalid="true" aria-describedby="vErr"':""}${dis}>
@@ -1430,7 +1435,7 @@ function vVerify(){const v=S.vf,isO=v.for==="order",o=isO?draftOrder():null,tk=i
       <input id="otp" class="otp1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="______" value="${esc(v.typed||"")}"${v.err?' aria-invalid="true" aria-describedby="vErr"':""}${dis}>
       ${err}<button class="btn p w" type="submit"${dis}>${v.busy?t("vBusy"):t(isO?"vConfO":"vConfL")}</button></form>
     <div class="vlinks"><button type="button" class="linkbtn" id="resend" disabled>${t("resendIn",{s:RESEND_S})}</button>${v.ch==="em"?`<button type="button" class="linkbtn" data-vmail${dis}>${t("vMailC")}</button>`:`<button type="button" class="linkbtn" data-och="${oc}"${dis}>${t("vOther",{ch:chName(oc)})}</button>`}</div>`}
-  return `<div class="view"><div class="center sendv">${isO?steps(3):""}${body}<a href="${isO?"#checkout":"#gate"}" class="linkbtn"${isO?"":" data-vnum"}>${t(isO?"back":"vChgNum")}</a></div></div>`}
+  return `<div class="view"><div class="center sendv">${isO?steps(3):""}${body}<a href="${isO?"#checkout":askMail()?"#account":"#gate"}" class="linkbtn"${isO||askMail()?"":" data-vnum"}>${t(isO||askMail()?"back":"vChgNum")}</a></div></div>`}
 function vSuggest(){const sg=S.sug||{};
   if(sg.done)return `<div class="view"><div class="center"><div class="okc">${ic(`<path d="m5 12.5 4.5 4.5L19 7.5"/>`,34,' stroke-width="2.4"')}</div><h1>${t("sugOk")}</h1>
     <div class="hbtns"><a class="btn p" href="#home">${t("home")}</a></div></div></div>`;
@@ -1466,7 +1471,7 @@ function setMail(on){on=!!on;if(on===mailOn)return false;mailOn=on;store.set("ma
 if(store.get("mailOn",false))setMail(true);
 const okMailAd=x=>/^[^\s@<>,;:"'()]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(x)&&x.length<=120;
 const iMail=ic(`<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/>`,20);
-const askMail=()=>mailOn&&!(API&&noOtp);
+const askMail=()=>mailOn&&!(API&&noOtp),lockPh=()=>!!S.user&&!askMail(); /* e-posta modunda telefon formda hep düzenlenebilir */
 let noOtp=false; /* sunucuda mesaj kanalı yoksa sipariş kodsuz alınır, mağaza arayıp onaylar */
 const RESEND_S=60,dg=x=>String(x||"").replace(/\D/g,"");
 async function api(path,body,ms){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||15000);
@@ -1499,8 +1504,8 @@ async function checkOtp(code){const v=S.vf;if(!v||v.busy)return;v.typed=code;
   store.set("vtok",{phone:v.phone,email:v.ch==="em"?v.email:undefined,token:r.token,ch:r.ch||v.ch,exp:(typeof r.exp==="number"?r.exp:Date.parse(r.exp))||Date.now()+90*864e5,test:!API});
   if(v.for==="login"){finishLogin(v);return}
   submitOrder()}
-function finishLogin(v){const known=S.user&&dg(S.user.phone)===dg(v.phone)?S.user:null,prev=S.orders.filter(o=>dg(o.phone)===dg(v.phone)).pop();
-  S.user=known||{phone:v.phone,name:v.name||(prev?prev.name:""),addr:prev?prev.addr:"",city:prev?prev.city:"",country:prev?prev.country:"XK"};if(v.name)S.user.name=v.name;
+function finishLogin(v){const em=v.email||"",known=S.user&&(em?S.user.email===em:dg(S.user.phone)===dg(v.phone))?S.user:null,prev=S.orders.filter(o=>em?o.email===em:dg(o.phone)===dg(v.phone)).pop();
+  S.user=known||{phone:v.phone||(prev?prev.phone:""),email:em||undefined,name:v.name||(prev?prev.name:""),addr:prev?prev.addr:"",city:prev?prev.city:"",country:prev?prev.country:"XK"};if(v.name)S.user.name=v.name;
   S.vf=null;save();toast(t("loggedIn"));syncMine(true);const to=v.after||"#account";if(hNow()===to)route();else location.replace(to)}
 async function submitOrder(){const v=S.vf;if(!v||v.busy)return;const tk=vtokFor(v.phone,v.email)||(API&&noOtp?{ch:"wa",token:"",unv:true}:null);if(!tk){v.step="pick";vRender();return}
   {const x=lack(S.cart);if(x){toast(t("noStock",{x}));return}}
@@ -1518,7 +1523,9 @@ async function syncMine(force){const tk=vtok();if(!API||!tk||tk.test||(!force&&D
   const r=await api("/my-orders",{token:tk.token});if(r.err||!Array.isArray(r.orders))return;let ch=false;
   for(const so of r.orders){if(!so||!so.no)continue;const ix=S.orders.findIndex(x=>x.no===so.no);
     if(ix<0){S.orders.push({...so,items:Array.isArray(so.items)?so.items:[]});ch=true}else if(S.orders[ix].status!==so.status){S.orders[ix].status=so.status;ch=true}}
-  if(ch){S.orders.sort((a,b)=>(+new Date(a.at))-(+new Date(b.at)));store.set("orders",S.orders);if(/^#(account|track)/.test(hNow()))route({keepFocus:true})}}
+  if(ch)S.orders.sort((a,b)=>(+new Date(a.at))-(+new Date(b.at)));
+  {const u=S.user,l=u&&u.email&&!u.phone&&S.orders.filter(o=>o.email===u.email).pop();if(l){Object.assign(u,{phone:l.phone||"",name:u.name||l.name||""},l.gift?{}:{addr:l.addr||"",city:l.city||"",country:l.country||"XK"});store.set("user",u);ch=true}}
+  if(ch){store.set("orders",S.orders);if(/^#(account|track)/.test(hNow()))route({keepFocus:true})}}
 /* yönetimden yayınlanan ayar ve stok */
 if(API)api("/cfg").then(r=>{if(r&&!r.err&&(setMail(r.mail)|(noOtp!==!!r.noOtp))){noOtp=!!r.noOtp;if(hNow()==="#verify"&&S.vf&&!S.vf.busy)vRender();else if(document.getElementById("co")){readForm();const a=document.activeElement;vRender(a&&a.id?"#"+a.id:"")}}if(!r||r.err||!r.at)return;if(r.at<=+store.get("cfgAt",0))return;let c=false;
   try{if(r.cfg){localStorage.setItem("urime:cfg",JSON.stringify(r.cfg));c=true}if(r.stock){localStorage.setItem("urime:stock",JSON.stringify(r.stock));c=true}}catch(e){return}
@@ -1873,7 +1880,7 @@ function route(opts){
   else if(h.startsWith("d-")&&deptById(h.slice(2))){if(!opts||!opts.keepQ){S.q="";qIn.value=""}html=vList(null,h.slice(2));cur=h;tab="shop";title=deptLabel(deptById(h.slice(2)))}
   else if(h.startsWith("b-")){html=vBuilder(h.slice(2));cur="make";tab=h==="b-new"?"make":"shop";title=S.b?(S.b.tpl?L().tpl[S.b.tpl]:t("bT")):t("nf")}
   else if(h==="cart"){html=vCart();title=t("cart");tab="cart"}
-  else if(h==="gate"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(S.user){location.replace("#checkout");return}html=vGate("checkout");title=t("gateT");tab="cart"}
+  else if(h==="gate"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(S.user||askMail()){location.replace("#checkout");return}html=vGate("checkout");title=t("gateT");tab="cart"}
   else if(h==="checkout"){if(!S.cart.length){location.replace(S.order?"#home":"#cart");return}if(!S.user&&!S.guest)S.guest=true;html=vCheckout();title=t("whereT");tab="cart"}
   else if(h==="verify"){const v=S.vf;if(!v||(v.for==="order"&&(!S.draftNo||!S.cart.length))){location.replace(v&&v.for==="login"?"#gate":S.cart.length?"#checkout":"#home");return}html=vVerify();title=t(v.for==="order"?"verT":"vLoginT");tab=v.for==="order"?"cart":"account"}
   else if(h==="oneri"){if(!(opts&&opts.keepSug))S.sug=S.sug&&S.sug.done?null:S.sug;html=vSuggest();title=t("sugT")}
@@ -2005,7 +2012,9 @@ function placeOrder(o){
   S.orders.push(S.order);if(!store.set("orders",S.orders)){S.orders.pop();S.order=null;toast(t("saveFail"));return}pushEv("new",S.order.no);
   {const n=needs(S.cart);for(const k in n)for(const id in n[k]){const before=stk(k,id),after=Math.max(0,before-n[k][id]);STK[k][id]=after;
     if(before>LOWSTOCK&&after<=LOWSTOCK||after===0&&before>0)pushEv("low","",{kind:k,id,qty:after,name:k==="prod"?pnm(prodById(id)):k==="tray"?T.sq.cTray[id]:T.sq.cItem[id]})}saveStock()}
-  if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
+  /* kodla onaylanan ilk siparişle hesap kendiliğinden açılır; hediyede alıcının adresi hesaba yazılmaz */
+  if(o.ch==="em"&&!o.unv){const w=S.user||{};S.user={...w,email:o.email,phone:o.phone,name:o.name,...(o.gift?{addr:w.addr||"",city:w.city||"",country:w.country||"XK"}:{addr:o.addr,city:o.city,country:o.country})}}
+  else if(S.user)Object.assign(S.user,{name:f.name,addr:f.addr,city:f.city,country:f.country});
   trk("purchase",{transaction_id:o.no,currency:"EUR",value:o.total,shipping:o.ship,coupon:o.coupon||undefined});
   S.cart=[];S.vf=null;S.draftNo="";S.guest=false;if(S.order.coupon){S.coupon="";store.set("coupon","")}save();updCount();location.replace("#done");
 }
@@ -2078,7 +2087,7 @@ document.addEventListener("input",e=>{
     document.querySelectorAll("[data-tag]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tag===S.b.cfg.tag&&!v?"true":"false"));bRefresh(false);return}
   if(S.b&&id==="bMsg"){S.b.cfg.msg=e.target.value.slice(0,MSGMAX);document.getElementById("h-bMsg").textContent=t("chars",{n:S.b.cfg.msg.length,m:MSGMAX});return}
   if(e.target.closest("#co")){readForm();clearBad(e.target)}
-  if(e.target.closest("#authf"))clearBad(e.target);
+  if(e.target.closest("#authf,#amf"))clearBad(e.target);
   if(id==="otp"&&S.vf){const d=e.target.value.replace(/\D/g,"").slice(0,6);if(e.target.value!==d)e.target.value=d;S.vf.typed=d;if(d.length===6&&!S.vf.busy)checkOtp(d)}
 });
 document.addEventListener("submit",e=>{
@@ -2089,11 +2098,11 @@ document.addEventListener("submit",e=>{
     route({keepFocus:true});(document.getElementById("h-trk")||document.querySelector(".trk .warn"))?.scrollIntoView({block:"nearest"});return}
   if(e.target.id==="co"){
     readForm();const f=S.form;
-    const bad={name:f.name.split(/\s+/).filter(Boolean).length<2,phone:!S.user&&!okPhone(f.pre,f.phone),email:askMail()&&!okMailAd(f.email||""),rName:f.gift&&f.rName.length<2,rPhone:f.gift&&!okPhone(f.rPre,f.rPhone),city:!f.city,addr:f.addr.length<5};
+    const bad={name:f.name.split(/\s+/).filter(Boolean).length<2,phone:!lockPh()&&!okPhone(f.pre,f.phone),email:askMail()&&!okMailAd(f.email||""),rName:f.gift&&f.rName.length<2,rPhone:f.gift&&!okPhone(f.rPre,f.rPhone),city:!f.city,addr:f.addr.length<5};
     if(!markBad(bad))return;
     {const x=lack(S.cart);if(x){toast(t("noStock",{x}));return}}
-    f.phoneFull=S.user?S.user.phone:fmtPhone(f.pre,f.phone);f.rPhoneFull=f.gift?fmtPhone(f.rPre,f.rPhone):"";
-    if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:okTel()?BRAND.phone:okMail()?BRAND.email:BRAND.name});if(S.user){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
+    f.phoneFull=lockPh()?S.user.phone:fmtPhone(f.pre,f.phone);f.rPhoneFull=f.gift?fmtPhone(f.rPre,f.rPhone):"";
+    if(blockedList().includes(f.phoneFull)){const msg=t("blockedMsg",{p:okTel()?BRAND.phone:okMail()?BRAND.email:BRAND.name});if(lockPh()){toast(msg);return}const er=document.getElementById("e-phone");if(er)er.textContent=msg;markBad({phone:true});return}
     if(S.coupon){const r=cpCheck(S.coupon,sub(),f.phoneFull);if(r.err){S.coupon="";store.set("coupon","");toast(r.err)}}
     S.draftNo=newOrderNo();
     if(askMail()){const m=f.email=f.email.toLowerCase(),p=S.vf;store.set("mail",m);
@@ -2102,6 +2111,8 @@ document.addEventListener("submit",e=>{
       S.vf={for:"order",phone:f.phoneFull,email:m,ch:"em",step:"pick",n:0,auto:true};go("#verify");if(!vtokFor(f.phoneFull,m))sendOtp("em");return}
     S.vf={for:"order",phone:f.phoneFull,ch:(vtok()||{}).ch||"wa",step:"pick",n:0};go("#verify");
   }
+  if(e.target.id==="amf"){const m=document.getElementById("amail").value.trim().toLowerCase();if(!markBad({amail:!okMailAd(m)}))return;store.set("mail",m);
+    const v={for:"login",phone:"",email:m,after:"#account",ch:"em",step:"pick",n:0,auto:true};if(vtokFor("",m)){finishLogin(v);return}S.vf=v;go("#verify");sendOtp("em");return}
   if(e.target.id==="authf"){
     const ctx=e.target.dataset.ctx,ne=document.getElementById("aname"),pe=document.getElementById("aphone"),pre=document.getElementById("aphonePre").value;
     const name=ne?ne.value.trim():"";
