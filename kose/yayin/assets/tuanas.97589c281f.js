@@ -1409,10 +1409,13 @@ function cpBox(){const r=S.coupon?cpCheck(S.coupon,sub()):null;
   return `<div class="cpbox"><label class="sr" for="cpIn">${t("cpT")}</label><input id="cpIn" placeholder="${esc(t("cpT"))}" autocomplete="off" autocapitalize="characters" value="${esc(S.coupon||"")}"><button type="button" class="btn g sm" id="cpGo">${t("cpApply")}</button>${S.coupon&&r&&r.err?`<span class="cperr" role="alert">${esc(r.err)}</span>`:""}</div>`}
 function itemsTxtX(o){return o.items.map(i=>`• ${i.qty} × ${i.name} · ${eur((i.price??(i.bag?bagPrice(i.bag):cfgPrice(i.cfg)))*i.qty)}`+(i.bag?`\n   ${groupItems(i.bag.items).map(([id,q])=>`${q}× ${pnm(prodById(id))}`).join(", ")}`+(i.bag.tag?`\n   ${t("b4")}: ${i.bag.tag}`:"")+(i.bag.msg?`\n   ${t("card")}: “${i.bag.msg}”`:""):"")+(i.cfg?`\n   ${L().cTray[i.cfg.tray]||""}: ${i.cfg.slots.map(k=>L().cItem[k]||k).join(", ")}`+(i.cfg.tag?`\n   ${t("b4")}: ${i.cfg.tag}`:"")+(i.cfg.msg?`\n   ${t("card")}: “${i.cfg.msg}”`:""):"")).join("\n")+(o.gift?`\n\n${t("rName")}: ${o.rName}${o.rPhone?", "+o.rPhone:""}`:"")}
 function newOrderNo(){const d=new Date(),r=[...crypto.getRandomValues(new Uint8Array(3))].map(b=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b%32]).join("");return "KS-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+r}
+/* çanta ve tepsinin içi: sipariş mailindeki listede görünür */
+const lineIn=i=>{const c=i.bag||i.cfg;if(!c)return undefined;const a=i.bag?groupItems(c.items).map(([id,q])=>`${q} × ${pnm(prodById(id))}`):[L().cTray[c.tray]||"",...groupItems(c.slots).map(([k,q])=>`${q} × ${L().cItem[k]||k}`)];
+  if(c.tag)a.push(`${t("b4")}: ${c.tag}`);if(c.msg)a.push(`${t("card")}: “${c.msg}”`);return a.filter(Boolean).join(", ").slice(0,600)};
 function draftOrder(){const f=S.form,s=sub(),m=method();if(m==="wolt")fixWolt(f);
   const r=cpNow(),sh=r&&r.ship?0:shipCost(s),d=r?r.d:0;
   return {no:S.draftNo||newOrderNo(),at:Date.now(),first:f.name.split(/\s+/)[0],name:f.name,phone:lockPh()?S.user.phone:f.phoneFull,gift:f.gift,rName:f.rName,rPhone:f.rPhoneFull,hide:f.hide,
-    country:f.country,city:f.city,addr:f.addr,note:f.note||"",method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i)})),
+    country:f.country,city:f.city,addr:f.addr,note:f.note||"",method:m,when:f.when,day:f.day,slot:f.slot,items:S.cart.map(i=>({...clone(i),name:lineTitle(i),price:lineUnit(i),d:lineIn(i)})),
     sub:s,coupon:r?r.c.code:"",disc:d,ship:sh,total:Math.max(0,s-d)+sh,status:"pending",lang:S.lang}}
 function vVerify(){const v=S.vf,isO=v.for==="order",o=isO?draftOrder():null,tk=isO&&vtokFor(v.phone,v.email),ph=tk&&tk.ch==="em"||v.step==="code"&&v.ch==="em"?`<b class="mailad">${esc(tk?tk.email:v.email)}</b>`:esc(v.phone).replace(/ /g,"\u00a0"),dis=v.busy?" disabled":"";
   const err=v.err?`<p class="warn" role="alert" id="vErr" tabindex="-1">${esc(v.err)}</p>`:"";let body;

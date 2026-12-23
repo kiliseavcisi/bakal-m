@@ -2,6 +2,7 @@
 // Supabase Edge Function (Deno). Kurulum: kose/sunucu/KURULUM.md
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type Catalog, cpHash, priceOrder, publicCoupons } from "./price.ts";
+import { orderList } from "./mail.ts";
 import { can, checkPw, cleanImport, lastOwner, makeToken, newPass, okName, okPass, pub, readToken, ROLES, type User } from "./users.ts";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
@@ -93,13 +94,13 @@ async function sendVB(to: string, text: string) {
   return { ok: r.ok, info: t.slice(0, 300) };
 }
 const escH = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
-async function sendEM(to: string, subject: string, text: string, big = "") {
-  const html = `<div style="background:#f7f1ea;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#3a2a26"><div style="max-width:460px;margin:0 auto;background:#ffffff;border-radius:14px;padding:28px"><div style="font-family:Georgia,serif;font-size:26px;color:#5e1424;margin-bottom:16px">Tuana's</div><p style="font-size:16px;line-height:1.5;margin:0">${escH(text)}</p>${big ? `<p style="font-size:34px;letter-spacing:8px;font-weight:bold;color:#5e1424;margin:22px 0 0">${escH(big)}</p>` : ""}<p style="font-size:13px;margin:26px 0 0"><a href="https://tuanasks.com" style="color:#5e1424">tuanasks.com</a></p></div></div>`;
+async function sendEM(to: string, subject: string, text: string, big = "", more = { html: "", text: "" }) {
+  const html = `<div style="background:#f7f1ea;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#3a2a26"><div style="max-width:460px;margin:0 auto;background:#ffffff;border-radius:14px;padding:28px"><div style="font-family:Georgia,serif;font-size:26px;color:#5e1424;margin-bottom:16px">Tuana's</div><p style="font-size:16px;line-height:1.5;margin:0">${escH(text)}</p>${big ? `<p style="font-size:34px;letter-spacing:8px;font-weight:bold;color:#5e1424;margin:22px 0 0">${escH(big)}</p>` : ""}${more.html}<p style="font-size:13px;margin:26px 0 0"><a href="https://tuanasks.com" style="color:#5e1424">tuanasks.com</a></p></div></div>`;
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${EM.key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: EM.from, to: [to], subject, text: text + (big ? "\n\n" + big : "") + "\n\nhttps://tuanasks.com", html, ...(EM.reply ? { reply_to: EM.reply } : {}) }),
+      body: JSON.stringify({ from: EM.from, to: [to], subject, text: text + (big ? "\n\n" + big : "") + more.text + "\n\nhttps://tuanasks.com", html, ...(EM.reply ? { reply_to: EM.reply } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     const t = await r.text();
@@ -109,7 +110,7 @@ async function sendEM(to: string, subject: string, text: string, big = "") {
 async function logMsg(phone: string, ch: string, kind: string, res: { ok: boolean; info: string }) {
   await db.from("messages").insert({ phone: phone.includes("@") ? phone : digits(phone), ch, kind, ok: res.ok, info: res.info });
 }
-async function sendStatus(o: { phone: string; ch: string; lang: string; first?: string; no: string; email?: string }, status: string) {
+async function sendStatus(o: { phone: string; ch: string; lang: string; first?: string; no: string; email?: string; data?: any }, status: string) {
   const lang = LANGS.includes(o.lang) ? o.lang : "sq";
   const line = tr(lang, status, { no: o.no });
   const name = o.first || "";
@@ -117,7 +118,8 @@ async function sendStatus(o: { phone: string; ch: string; lang: string; first?: 
   if (o.ch === "em") {
     if (status === "preparing") return false; // günlük e-posta hakkını korur
     if (!emOn() || !okEmail(o.email)) return false;
-    res = await sendEM(okEmail(o.email), `Tuana's · ${o.no}`, tr(lang, "hi", { n: name }) + " " + line);
+    res = await sendEM(okEmail(o.email), `Tuana's · ${o.no}`, tr(lang, "hi", { n: name }) + " " + line, "",
+      o.data && ["received", "confirmed"].includes(status) ? orderList(o.data, lang, status === "received") : undefined);
   } else if (o.ch === "vb" && vbOn()) res = await sendVB(o.phone, tr(lang, "hi", { n: name }) + " " + line);
   else if (waOn()) res = await sendWA(o.phone, WA.tplStatus, lang, [name || "-", o.no, line]);
   else res = { ok: false, info: "no channel configured" };
@@ -334,7 +336,7 @@ async function orderCreate(req: Request, b: any) {
   if (error) { console.error("place_order", error); return fail(req, "db", 500); }
   if (res === "duplicate") return fail(req, "duplicate", 409);
   if (typeof res === "string" && res.startsWith("stock:")) return json(req, { error: "stock", info: res.slice(6) }, 409);
-  if (known) await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no, email: byMail ? known.phone : "" }, "received");
+  if (known) await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no, email: byMail ? known.phone : "", data }, "received");
   return json(req, { ok: true, no: o.no, total });
 }
 async function myOrders(req: Request, b: any) {
@@ -437,7 +439,7 @@ Deno.serve(async (req) => {
         const d = { ...row.data, status: b.status };
         await db.from("orders").update({ status: b.status, data: d, updated_at: new Date().toISOString() }).eq("no", b.no);
         let sent = false;
-        if (b.notify !== false && ["confirmed", "preparing", "shipped", "delivered", "cancelled", "change"].includes(b.status)) sent = await sendStatus({ phone: row.phone, ch: row.ch, lang: row.lang, first: d.first, no: row.no, email: d.email }, b.status);
+        if (b.notify !== false && ["confirmed", "preparing", "shipped", "delivered", "cancelled", "change"].includes(b.status)) sent = await sendStatus({ phone: row.phone, ch: row.ch, lang: row.lang, first: d.first, no: row.no, email: d.email, data: d }, b.status);
         return json(req, { ok: true, sent });
       }
       if (req.method === "POST" && path === "/admin/order") {
