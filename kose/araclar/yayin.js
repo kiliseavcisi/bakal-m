@@ -114,6 +114,7 @@ const fileOf=p=>p==="/"?"index.html":p.endsWith("/")?p.slice(1)+"index.html":p.s
   const sec=new Date(Date.now()+31536e6).toISOString().slice(0,10);fs.mkdirSync(path.join(OUT,".well-known"),{recursive:true});
   fs.writeFileSync(path.join(OUT,".well-known/security.txt"),`Contact: ${SITE}/ndihme\nExpires: ${sec}T00:00:00.000Z\nPreferred-Languages: sq, en, tr\nCanonical: ${SITE}/.well-known/security.txt\n`);
   fs.writeFileSync(path.join(OUT,".assetsignore"),".tuanas-yayin\n.assetsignore\n");
+  fs.writeFileSync(path.join(OUT,"surum.txt"),new Date().toISOString().slice(0,16)+"Z\n"); // otomatik yayını doğrulamak için
   fs.writeFileSync(path.join(OUT,".tuanas-yayin"),JSON.stringify(rep));
   const dup=f=>{const m={};rep.forEach(r=>(m[r[f]]=m[r[f]]||[]).push(r.p));return Object.entries(m).filter(e=>e[1].length>1)};
   console.log(rep.length,"sayfa | JS hatası",errs.length,errs.slice(0,3),"| h1≠1:",rep.filter(r=>r.h1!==1).map(r=>r.p),"| aynı başlık:",dup("title"),"| aynı açıklama:",dup("desc"),"| başlık>65:",rep.filter(r=>r.title.length>65).map(r=>r.title),"| açıklama>160:",rep.filter(r=>r.desc.length>160).length,"| noindex:",rep.filter(r=>/noindex/.test(r.robots)).map(r=>r.p));
