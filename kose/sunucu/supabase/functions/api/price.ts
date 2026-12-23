@@ -25,16 +25,18 @@ export type Take = { tray: Record<string, number>; item: Record<string, number>;
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const num = (x: unknown) => (typeof x === "number" && isFinite(x) ? x : Number(x) || 0);
+// Yalnız kataloğun kendi kayıtları: "constructor" gibi yerleşik adlar ürün sayılmaz.
+const own = <T>(m: Record<string, T> | undefined, k: unknown): T | undefined => (m && Object.hasOwn(m, String(k)) ? m[String(k)] : undefined);
 const add = (m: Record<string, number>, k: string, n: number) => { m[k] = (m[k] ?? 0) + n; };
 
 export function bagUnit(cat: Catalog, bag: any): number | string {
-  const b = cat.bags[bag?.size];
+  const b = own(cat.bags, bag?.size);
   if (!b) return "bag_size";
   const ids: unknown[] = Array.isArray(bag.items) ? bag.items : [];
   if (!ids.length || ids.length > b.slots) return "bag_items";
   let sub = 0;
   for (const id of ids) {
-    const p = cat.prod[String(id)];
+    const p = own(cat.prod, id);
     if (!p || p.on === false) return "gone:" + String(id);
     sub += num(p.price);
   }
@@ -45,14 +47,14 @@ export function bagUnit(cat: Catalog, bag: any): number | string {
 }
 
 export function trayUnit(cat: Catalog, cfg: any): number | string {
-  const t = cat.trays[cfg?.tray];
+  const t = own(cat.trays, cfg?.tray);
   if (!t || t.on === false) return "gone:" + String(cfg?.tray);
   const slots: unknown[] = Array.isArray(cfg.slots) ? cfg.slots : [];
   if (slots.length !== t.slots) return "tray_slots";
   let sum = t.base;
   for (const k of slots) {
     if (!k) continue;
-    const it = cat.items[String(k)];
+    const it = own(cat.items, k);
     if (!it || it.on === false) return "gone:" + String(k);
     sum += num(it.price);
   }
@@ -84,9 +86,10 @@ export function priceOrder(o: any, cat: Catalog, ctx: Ctx): Priced {
   const take: Take = { tray: {}, item: {}, prod: {} };
   const lines: number[] = [];
   let s = 0;
+  if (!/^[A-Z]{2}$/.test(String(o.country))) return { ok: false, err: "order", info: "country" };
   for (const i of o.items as any[]) {
-    const q = Math.round(num(i?.qty));
-    if (!(q >= 1 && q <= 20)) return { ok: false, err: "order", info: "qty" };
+    const q = i?.qty;
+    if (!(Number.isInteger(q) && q >= 1 && q <= 20)) return { ok: false, err: "order", info: "qty" };
     let u: number | string;
     if (i?.bag) {
       u = bagUnit(cat, i.bag);
@@ -95,7 +98,7 @@ export function priceOrder(o: any, cat: Catalog, ctx: Ctx): Priced {
       u = trayUnit(cat, i.cfg);
       if (typeof u === "number") { add(take.tray, String(i.cfg.tray), q); for (const k of i.cfg.slots) if (k) add(take.item, String(k), q); }
     } else if (i?.prod) {
-      const p = cat.prod[String(i.prod)];
+      const p = own(cat.prod, i.prod);
       u = !p || p.on === false ? "gone:" + String(i.prod) : r2(num(p.price));
       if (typeof u === "number") add(take.prod, String(i.prod), q);
     } else u = "order";
@@ -116,6 +119,7 @@ export function priceOrder(o: any, cat: Catalog, ctx: Ctx): Priced {
   if (fee == null) return { ok: false, err: "order", info: "fee" };
   const ship = freeShip ? 0 : m === "courier" && s >= num(cat.free) ? 0 : r2(num(fee));
   const total = r2(Math.max(0, s - d) + ship);
+  if (!Number.isFinite(total)) return { ok: false, err: "order", info: "total" };
   return { ok: true, sub: s, disc: d, ship, total, lines, take };
 }
 
