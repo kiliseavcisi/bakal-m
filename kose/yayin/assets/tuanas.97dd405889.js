@@ -615,7 +615,7 @@ const LANGS=["sq","en","tr","sr"];
 T.sq.fLoc="Kosovë";T.en.fLoc="Kosovo";T.tr.fLoc="Kosova";T.sr.fLoc="Kosovo";
 const isTxt=v=>typeof v==="string"||(Array.isArray(v)&&v.length>0&&v.every(x=>typeof x==="string"));
 const TEXT_KEYS=["strip","heroT","heroS","heroB","heroB2","tr1","tr1s","tr2","tr2s","tr3","tr3s","tr4","tr4s","occT","readyT","readyS","howT","soonT","soonS","f1s","helpS","faq","waMsg","waOk","waChg"];
-let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 49 822 618",email:"info@tuanas.example",hours:"09:00–21:00",soonFlowers:true,card:false,cutoff:"18:00"};
+let BRAND={name:"Tuana's",color:"#5e1424",accent:"#c9a24a",logo:null,hero:null,phone:"+383 49 822 618",email:"info@tuanas.example",hours:"09:00–21:00",ig:"https://www.instagram.com/tuanas.ks/",fb:"https://www.facebook.com/1504072212794588",soonFlowers:true,card:false,cutoff:"18:00"};
 /* ---- Sayfa düzeni (panelden: menü, ana sayfa bölümleri, alt kısım) ---- */
 let LAYOUT=null;
 const LAY_DEF={nav:["make","bag","dept:gift","dept:sweet","dept:kafe","dept:aktar","dept:occ"],home:["hero","make","dept","best","ready","occ","how","soon","end"],foot:["shop","help","company","contact"]};
@@ -1932,6 +1932,8 @@ const occArt=o=>{const tp=TPL.filter(x=>x.occ===o&&tplVisible(x)).sort((a,b)=>b.
 const occCount=o=>TPL.filter(x=>x.occ===o&&tplVisible(x)).length+PROD.filter(x=>x.cat===o&&prodVisible(x)).length;
 const setHH=()=>{const h=document.querySelector("header.top");if(h){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");const lo=h.querySelector(".logo");if(lo){const keep=lo.getBoundingClientRect().bottom-h.getBoundingClientRect().top+8;document.documentElement.style.setProperty("--hmin",Math.max(0,h.offsetHeight-keep)+"px")}}};
 {let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(!matchMedia("(max-width:640px)").matches||document.activeElement===qIn){document.body.classList.remove("hdr-min");ly=y;return}if(y>ly+6&&y>160)document.body.classList.add("hdr-min");else if(y<ly-6||y<90)document.body.classList.remove("hdr-min");ly=y},{passive:true})}addEventListener("resize",setHH);
+const SOC=[["ig","Instagram",'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.9" cy="7.1" r=".6" fill="currentColor"/>'],["fb","Facebook",'<path d="M14 21v-7.5h2.6l.5-3.2H14V8.4c0-1 .4-1.7 1.8-1.7h1.4V3.9c-.5-.1-1.2-.2-2-.2-2.6 0-4.2 1.5-4.2 4.3v2.3H8.3v3.2H11V21"/>']];
+const socHTML=()=>{const a=SOC.filter(([k])=>/^https:\/\//.test(BRAND[k]||""));return a.length?`<div class="soc">${a.map(([k,n,p])=>`<a href="${esc(BRAND[k])}" target="_blank" rel="noopener" aria-label="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg></a>`).join("")}</div>`:""};
 function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(fc)fc.textContent=`© ${new Date().getFullYear()} ${BRAND.name} · ${t("fLoc")}`}{const sk=document.getElementById("skipL");if(sk)sk.textContent=t("skip")}
   document.documentElement.lang=S.lang==="sr"?"sr-Latn":S.lang;
   document.getElementById("stripTxt").innerHTML=t("strip");
@@ -1948,7 +1950,7 @@ function chrome(cur,tab){setHH();{const fc=document.getElementById("fcopy");if(f
   document.getElementById("tabbar").innerHTML=tb.map(([k,href,icn,lb])=>`<a href="${href}"${k==="shop"?' data-cs="menu" aria-haspopup="dialog"':k==="make"?' data-cs="make" aria-haspopup="dialog"':""}${tab===k?' aria-current="page"':""}>${icn}<span>${lb}</span>${k==="cart"?`<span class="n" id="tabN"${count()?"":" hidden"}>${count()}</span>`:""}</a>`).join("");
   updCount();
   const L_=L();
-  document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(30)}<span class="wm">${wmHTML(BRAND.name)}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p></div>
+  document.getElementById("foot").innerHTML=`<div><a class="logo" href="#home" aria-label="${esc(BRAND.name)}">${logoMark(30)}<span class="wm">${wmHTML(BRAND.name)}</span></a><p style="max-width:34ch;margin-top:6px">${t("f1s")}</p>${socHTML()}</div>
 ${(()=>{const xl=(LAYOUT&&Array.isArray(LAYOUT.footLinks)?LAYOUT.footLinks:[]).filter(x=>x&&x.on!==false);
    const C={shop:it=>`<nav aria-labelledby="fh5"><h2 id="fh5">${layName(it,t("tabShop"))}</h2><ul>${layOn("nav").map(n=>n.id==="make"?`<li><a href="#b-new">${layName(n,t("heroB"))}</a></li>`:n.id==="bag"?`<li><a href="#bag">${layName(n,t("bagB"))}</a></li>`:n.id.startsWith("dept:")&&deptById(n.id.slice(5))&&deptCats(deptById(n.id.slice(5))).length?`<li><a href="#d-${n.id.slice(5)}">${layName(n,esc(deptLabel(deptById(n.id.slice(5)))))}</a></li>`:"").join("")}</ul></nav>`,
     help:it=>`<nav aria-labelledby="fh2"><h2 id="fh2">${layName(it,t("f2"))}</h2><ul>${L_.fl.map((x,i)=>`<li><a href="${i===2?"#returns":"#help"}">${x}</a></li>`).join("")}<li><a href="#track">${t("trackT")}</a></li><li><a href="#oneri">${t("sugLink")}</a></li></ul></nav>`,

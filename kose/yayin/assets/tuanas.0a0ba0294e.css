@@ -351,6 +351,9 @@ input,textarea{caret-color:var(--brand)}
   .steps li.sep{width:14px}
   .steps li:not([aria-current]) .st-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
+.soc{display:flex;gap:8px;margin-top:14px}
+.soc a{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--brand);transition:background .18s,color .18s}
+.soc a:hover{background:var(--brand);color:#fff}
 footer{border-top:1px solid var(--line);background:var(--ice-2);font-size:.88rem;color:var(--muted)}
 .fgrid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:24px;padding-block:40px}
 .fgrid h2{font-size:.95rem;color:var(--ink);margin-bottom:10px}
