@@ -1,4 +1,4 @@
-import copy, re, unittest
+import copy, json, re, unittest
 from build import HERE, YASAK, hepsi, oku, saniye, tarot_egitimi, tl
 
 D = oku("kurs.json")
@@ -38,8 +38,16 @@ class Testler(unittest.TestCase):
             for hedef, capa in re.findall(r'href="([a-z-]*)(?:\.html)?#([^"]+)"', s):
                 self.assertIn(f'id="{capa}"', S[hedef or ad], ad)
     def test_betik_ve_form_yok(self):
+        izinli = r'<script src="js/(gsap\.min|cekilis)\.js"></script>|<script type="application/json" id="kartlar">.*?</script>'
         for ad, s in S.items():
+            if ad == "index": s = re.sub(izinli, "", s, flags=re.S)
             self.assertNotRegex(s, r"(?i)<(script|form|iframe)\b|javascript:|<[^>]+\son\w+=", ad)
+    def test_cekilis_kartlari(self):
+        v = json.loads(re.search(r'id="kartlar">(.*?)</script>', S["index"], re.S)[1])
+        self.assertEqual(len({k["ad"] for k in v}), 22)
+        for k in v:
+            self.assertTrue((HERE / k["img"]).is_file()); self.assertTrue(k["soru"].endswith("?"))
+        self.assertIn("kehanet değil", S["index"])
     def test_iddialar_yok(self):
         for ad, s in S.items():
             if not ad.startswith("yazi-"): self.assertIsNone(YASAK.search(s), ad)

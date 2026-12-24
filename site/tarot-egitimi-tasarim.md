@@ -137,3 +137,21 @@ Kullanıcı kararı: WordPress istenmiyor. WordPress, Tutor LMS ve WooCommerce'i
 |Limit/ban|sağlayıcı tarot/astrolojiyi reddeder veya hesabı durdurur|başvuruda faaliyeti açık yaz, yazılı onay|onaysız canlıya geçme|
 |SEO|eski adresler 404|301 listesi (165 yazı)|tüm eski URL taraması|
 |Kullanıcı|e-posta yanlış, erişim gelmez|doğrulama, elle erişim açma yolu|yanlış e-posta senaryosu|
+
+## 8. Sürüm 4 anasayfa: "Üç kart çek"
+Geri bildirim: anasayfa merak uyandırmıyor. Anasayfa etkileşimli olur; fal/kehanet iddiası yok, her kart bir düşünme sorusu verir (metinler eğitmen onayı bekler).
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+|1|Sayfa açılır|22 kart verisi|kapalı deste, "bir soru tut"|JS yoksa: eğitim ve danışmanlık bağlantıları|
+|2|Kart seçilir (3 kez)|dokunma/klavye|rastgele, tekrarsız kart; ad + soru|GSAP yoksa hareketsiz açılır|
+|3|Üçü açılır|-|eğitim ve danışmanlık çağrısı, "yeniden karıştır"|-|
+
+| Hata | Önlem | Test |
+|---|---|---|
+|Çift dokunma aynı yuvayı iki kez doldurur|kart hemen devre dışı|hızlı çift tık|
+|Aynı kart iki kez çıkar|desteden çıkarılır|tekrarlı tarayıcı denemesi|
+|Kart görseli yüklenmez|ad ve soru metin olarak kalır|görsel engelle|
+|Hareket azaltma|süre 0|reduced-motion|
+|Ziyaretçi bunu kehanet sanır|açık not: "Bu bir kehanet değil"|metin testi|
+|Kitaplık dış sunucudan gelmez|GSAP depoda|dış istek taraması|

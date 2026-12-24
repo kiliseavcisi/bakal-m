@@ -176,23 +176,44 @@ def biyografi(s):
 def yazi_kutulari(yazilar):
     return "".join(kutu(f'yazi-{y["slug"]}.html', y["baslik"], kisalt(y["ozet"]), y["gorsel"], tarih(y["tarih"])) for y in yazilar)
 
-def anasayfa(d, s, yazilar):
-    egitim = (kutu("tarot-egitimi.html", "Tarot Eğitimi", "78 kart, 8 ders, sınavlı sertifika.", "img/kartlar.jpg")
-              + kutu("astroloji-egitimi.html", "Astroloji Eğitimi", "Pratik Bilgiler Astrolojisi, 6 modül.", (s["astroloji-egitimi"]["gorseller"] or [""])[0]))
-    hizmet = "".join(kutu(f"{k}.html", a, kisalt(paragraflar(s[k]["bloklar"])[0], 110)) for k, a in DANISMANLIK)
-    govde = f'''<div class="hero"><div class="w"><div>
-<h1>Doğum haritanız <span>parmak izinizdir.</span></h1>
-<p class="alt">Tarot ve astroloji eğitimleri, kişiye özel danışmanlık. Gizem Yılmaz ile.</p>
-<div class="dugmeler"><a class="btn" href="tarot-egitimi.html">Tarot eğitimine bakın</a><a class="btn bos" href="#danismanlik">Danışmanlıklar</a></div>
-</div><div class="vitrin">{vitrin(d, "tarot-egitimi.html")}</div></div></div>
-<section><div class="w"><h2>Eğitimler</h2><ul class="izgara">{egitim}</ul></div></section>
-<section class="koyu" id="danismanlik"><div class="w"><h2>Danışmanlıklar</h2><ul class="izgara">{hizmet}</ul></div></section>
-<section><div class="w"><h2>Blogdan</h2><ul class="izgara">{yazi_kutulari(yazilar[:3])}</ul><div class="dugmeler"><a class="btn bos" href="blog.html">Tüm yazılar</a></div></div></section>'''
-    return iskelet("index", "Anasayfa", govde, d["telefon"])
+MERAKLAR = [("Cüzdanım nerede?", "horary-soru-astrolojisi", "Soru astrolojisi"),
+            ("Doğum saatimi tam bilmiyorum.", "rektefikasyon-danismanligi", "Rektifikasyon"),
+            ("Bu yıl beni ne sınayacak?", "dogum-haritasi-ongoru-analizi", "Yıllık öngörü"),
+            ("İlişkimde neden hep aynı şey oluyor?", "tarot", "Tarot danışmanlığı"),
+            ("Yeteneğim gerçekte ne?", "dogum-haritasi-danismanligi", "Doğum haritası"),
+            ("Bu döngüden neden çıkamıyorum?", "vaka-analizi-danismanligi", "Vaka analizi")]
 
-def sayfalar(d, s, yazilar, sablon):
+def cekilis(kartlar):
+    veri = json.dumps([{"ad": k["ad"], "soru": k["soru"], "img": f'img/kart/{k["no"]}.jpg', "ders": 2 if k["no"] <= 10 else 3} for k in kartlar], ensure_ascii=False).replace("<", "\\u003c")
+    deste = "".join(f'<button type="button" class="kapali" style="--i:{i}" aria-label="Kapalı kart {i + 1}, çek">{ARKA}</button>' for i in range(7))
+    yuvalar = "".join(f'<li class="yuva"><span>{ad}</span><div class="yer"></div><h3></h3><p></p></li>' for ad in ("Geride kalan", "Şu an", "Önündeki"))
+    return f'''<div class="masa-kart"><div class="w">
+<h1>Aklından bir soru geçir. <span>Sonra üç kart çek.</span></h1>
+<p class="alt" id="yonerge" aria-live="polite">Sorunu tut. Hazır olduğunda desteden ilk kartını seç.</p>
+<noscript><p class="alt">Kart çekmek için tarayıcında JavaScript açık olmalı.</p></noscript>
+<div id="deste">{deste}</div>
+<ol id="acilim">{yuvalar}</ol>
+<div id="sonuc" hidden><p class="buyuk">Üç kartı tek tek bilmek kolay. <span>Birbirine ne söylediklerini duymak ayrı bir iş.</span></p>
+<div class="dugmeler"><a class="btn" href="tarot-egitimi.html">Kartları okumayı öğren</a><a class="btn bos" href="tarot.html">Soruna birlikte bakalım</a><button type="button" class="btn bos" id="karistir">Yeniden karıştır</button></div></div>
+<p class="not">Bu bir kehanet değil; kartlar sana düşünecek bir soru verir.</p>
+</div></div>
+<script type="application/json" id="kartlar">{veri}</script>'''
+
+def anasayfa(d, s, yazilar, kartlar):
+    meraklar = "".join(f'<li><a href="{k}.html"><q>{h(soru)}</q><span>{h(ad)} →</span></a></li>' for soru, k, ad in MERAKLAR)
+    egitim = (kutu("tarot-egitimi.html", "Tarot Eğitimi", "78 kartı ezberlemeden, hikâyeleriyle okumayı öğren.", "img/kartlar.jpg")
+              + kutu("astroloji-egitimi.html", "Astroloji Eğitimi", "Kendi haritanı okumaya 6 modülde başla.", (s["astroloji-egitimi"]["gorseller"] or [""])[0]))
+    govde = f'''{cekilis(kartlar)}
+<section><div class="w"><h2>Seni buraya hangi soru getirdi?</h2><ul class="meraklar">{meraklar}</ul></div></section>
+<section class="koyu"><div class="w"><h2>Cevabı kendin okumak istersen</h2><ul class="izgara">{egitim}</ul></div></section>
+<section><div class="w iki"><div><h2>"Tarot benim önceleri tesadüf gibi gördüğüm…"</h2><p>Gizem Yılmaz yaklaşık 20 yıl önce kartların üzerindeki sembolleri kendi kendine çözmeye çalışarak başladı.</p><div class="dugmeler"><a class="btn bos" href="hakkimizda.html">Hikâyenin devamı</a></div></div><img class="belge" src="img/ders.jpg" alt="Tarot açılımı" loading="lazy"></div></section>
+<section class="koyu"><div class="w"><h2>Gökyüzü günlüğü</h2><ul class="izgara">{yazi_kutulari(yazilar[:3])}</ul><div class="dugmeler"><a class="btn bos" href="blog.html">Tüm yazılar</a></div></div></section>'''
+    sayfa = iskelet("index", "Anasayfa", govde, d["telefon"])
+    return sayfa.replace("</body>", '<script src="js/gsap.min.js"></script>\n<script src="js/cekilis.js"></script>\n</body>')
+
+def sayfalar(d, s, yazilar, sablon, kartlar):
     tel = d["telefon"]
-    cikti = {"index": anasayfa(d, s, yazilar), "tarot-egitimi": tarot_egitimi(d, sablon), "astroloji-egitimi": astroloji(s, tel)}
+    cikti = {"index": anasayfa(d, s, yazilar, kartlar), "tarot-egitimi": tarot_egitimi(d, sablon), "astroloji-egitimi": astroloji(s, tel)}
     for slug, ad in DANISMANLIK:
         cikti[slug] = danismanlik(slug, ad, s[slug], tel)
     cikti["blog"] = iskelet("blog", "Blog", bas("Blog", "Gökyüzü günlüğü ve haftalık yorumlar.")
@@ -214,7 +235,7 @@ def sayfalar(d, s, yazilar, sablon):
     return cikti
 
 def hepsi():
-    return sayfalar(oku("kurs.json"), oku("icerik/sayfalar.json"), oku("icerik/blog.json"), (HERE / "sablon.html").read_text(encoding="utf-8"))
+    return sayfalar(oku("kurs.json"), oku("icerik/sayfalar.json"), oku("icerik/blog.json"), (HERE / "sablon.html").read_text(encoding="utf-8"), oku("icerik/kartlar.json"))
 
 if __name__ == "__main__":
     cikti = hepsi()  # önce hepsi üretilir; hata varsa hiçbir dosya yazılmaz
