@@ -1,6 +1,24 @@
 # Tarot Eğitimi sayfası: Udemy tarzı yenileme (TASLAK)
 
-Durum: mevcut site henüz incelenemedi (ortam ağı kapalı). Altyapı, içerik, fiyat ve ödeme yöntemi **bilinmiyor**; aşağıda varsayılan hiçbir değer yok.
+Durum: site incelendi (24.12.2026). Canlı siteye dokunulmadı; `tarot-egitimi/index.html` yalnız önizlemedir.
+
+## 0. Mevcut durum (bulgular)
+- Altyapı: WordPress, tema Prophet, Elementor, Tutor LMS, WooCommerce, LiteSpeed önbellek.
+- `/tarot-egitimi/` kurs sayfasına bağlanmıyor; "SATIN AL" kitaba gidiyor; fiyat yok, kayıt telefonla.
+- Kurs `/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/`: 5.500 ₺ (üstü çizili 7.500 ₺), 8 ders, 13 video.
+- Kurs sayfasında yazar "admin" da görünüyor, eğitmen fotoğrafı kırık, yorum yok. `/courses/` fiyatı giriş arkasında saklıyor.
+- Tutarsızlık: tanıtım sayfası "Astroloji Tabanlı", kurs "Klasik"; kursta 35 saat yazıyor, video toplamı daha az.
+
+### Kullanıcıdan onay/bilgi bekleyenler
+1. `/tarot-egitimi/` ile satılan kurs aynı mı (Klasik / Astroloji tabanlı)?
+2. 7.500 ₺ son 30 günün gerçek en düşük fiyatı mı? Onaylanana kadar gösterilmez (Fiyat Etiketi Yönetmeliği; güncel metin kontrol edilmeli).
+3. "Uluslararası geçerli", "%100 garanti", "dünyada ilk", "ISO 9001" ifadelerinin belgesi var mı? Belge yoksa kullanılmaz.
+4. Tanıtım videosu ve izinli öğrenci yorumları.
+
+### Önizleme kararları
+- İçerik `tarot-egitimi/kurs.json` dosyasında; `build.py` sayfayı üretir, fiyat/bağlantı hatalıysa satın alma düğmesi kapanır.
+- Satın alma düğmesi mevcut Tutor/WooCommerce kurs sayfasına gider; ödeme akışı değişmez.
+- Testler: `python3 test_build.py`. Tarayıcı kontrolü (taşma, JS kapalı, düğme boyutu) elle çalıştırıldı.
 
 ## 1. Sayfa iskeleti
 1. Hero: başlık, alt başlık (≤120 karakter), eğitmen, 2 dk'yı geçmeyen tanıtım videosu

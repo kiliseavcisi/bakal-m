@@ -1,0 +1,29 @@
+{
+ "baslik": "Profesyonel Klasik Tarot Eğitimi: 78 kartı ezberlemeden yorumlayın",
+ "altbaslik": "8 derste Major ve Minör Arkana, açılım teknikleri, astroloji bağlantısı, etik kurallar ve sınavlı sertifika.",
+ "egitmen": "Neyir Gizem Yılmaz",
+ "unvan": "Astrolog, tarolog ve eğitmen",
+ "fiyat_kurus": 550000,
+ "eski_fiyat_kurus": 750000,
+ "eski_fiyat_onayli": false,
+ "satin_al_url": "https://astrologyturk.com/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/",
+ "telefon": "+905528780335",
+ "ogreneceksin": ["22 Major ve 56 Minör Arkana kartının anlamı","Kartları ezberlemeden, hikâyeleriyle yorumlama","3 kart, pentagram, at nalı ve Kelt haçı açılımları","İlişki ve yıl döngüsü açılımları","Tarotu astrolojiyle birleştirme: evler, gezegenler, elementler","Etik kurallar ve danışmanlık verme"],
+ "dersler": [
+  ["Tarot'un doğuşu, tarihi ve mistik enerjiler · 3 kart açılımı", ["Tarot nedir, deste çeşitleri","İlk desteni seçmek, temizlemek, saklamak","Doğal taşlar ve 4 element enerji ritüeli","Major ve Minör Arkana'ya giriş"], ["02:08:01","01:55:06"]],
+  ["Major Arkana (0–10) · Pentagram açılımı", ["Deli'den Kader Çarkı'na ilk 11 kart","3 kartla tek soru çalışması","Öğrenci yorum pratiği"], ["02:12:59","01:42:12"]],
+  ["Major Arkana (11–21) · At nalı açılımı", ["Adalet'ten Dünya'ya kalan 11 kart","Major Arkana açılım teknikleri","Birebir açılım uygulamaları"], ["02:20:46","01:15:04"]],
+  ["Minör Arkana: Değnekler ve Kupalar · İlişki açılımı", ["Değnek serisi","Kupa serisi","Örnek uygulamalı açılımlar"], ["02:38:11","01:29:17"]],
+  ["Minör Arkana: Kılıçlar ve Tılsımlar · Yıl döngüsü", ["Kılıç serisi","Tılsım serisi","78 kartla açılım uygulamaları"], ["02:40:08","01:58:10"]],
+  ["Astroloji ile tarotu birleştirmek", ["Astrolojiye giriş, evler ve gezegenler","Elementler","Astrolojik açılımla yıllık öngörü"], ["01:16:24"]],
+  ["Canlı seans uygulaması · Kelt haçı açılımı", ["Astroloji tabanlı açılım","Öğrencilere canlı seans"], ["01:55:00"]],
+  ["Etik kurallar ve danışmanlık", ["Danışmanlık nasıl verilir","Çift analizi örneği"], ["01:59:25"]]
+ ],
+ "gereklilikler": ["Rider Waite klasik renkli tarot destesi","Bilgisayar, telefon veya tablet","İnternet bağlantısı"],
+ "sss": [
+  ["Ezberim zayıf, yine de öğrenebilir miyim?","Eğitim ezbere değil, kartların hikâyelerini sembolleştirmeye dayanır. Düzenli pratik yapmanız gerekir."],
+  ["Ders kayıtlarına ne kadar süre erişebilirim?","Video kayıtları akademi panelinde 1 yıl kalır."],
+  ["Ders dışında destek var mı?","WhatsApp grubunda hafta boyunca yorumlarınız eğitmen ve asistanlar tarafından değerlendirilir."],
+  ["Sertifikayı nasıl alırım?","Eğitim sonunda online sınava girersiniz. 75 ve üzeri alanlara PDF sertifika gönderilir. Tüm katılımcılara katılım belgesi verilir."]
+ ]
+}

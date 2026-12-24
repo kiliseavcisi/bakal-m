@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tarot Eğitimi – Astrologyturk Akademi</title>
+<style>
+:root{--mor:#5b2bbd;--koyu:#1e1433;--metin:#221c2e;--soluk:#625a72;--cizgi:#e4dff0;--zemin:#f7f5fb;--altin:#e9c46a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--metin);background:#fff}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--mor)}
+:focus-visible{outline:3px solid var(--altin);outline-offset:2px}
+h1,h2,h3{line-height:1.2;text-wrap:balance}
+h2{font-size:1.5rem;margin:0 0 16px}
+.w{max-width:1140px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--cizgi)}
+header .w{display:flex;align-items:center;justify-content:space-between;min-height:68px}
+header img{width:56px}
+header a.tel{font-weight:700;min-height:44px;display:flex;align-items:center}
+.hero{background:var(--koyu);color:#fff;padding:40px 0}
+.hero h1{font-size:clamp(1.7rem,3.4vw,2.4rem);margin:0 0 12px}
+.hero p{margin:0 0 10px;color:#ded7ee}
+.hero .meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.92rem}
+.hero .etiket{color:var(--altin);font-weight:800;font-size:.9rem}
+.sol{max-width:700px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px}
+main{padding:32px 0;min-width:0}
+main section{margin-bottom:40px}
+.kart{position:sticky;top:16px;margin-top:-260px;align-self:start;background:#fff;border:1px solid var(--cizgi);border-radius:12px;box-shadow:0 12px 32px rgba(30,20,51,.18);overflow:hidden;margin-bottom:32px}
+.kart>img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top}
+.kart div{padding:20px}
+.fiyat{margin:0 0 12px;font-size:1.1rem}.fiyat b{font-size:2rem}.ind{color:#18794e;font-weight:700}
+.btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:0 22px;border-radius:8px;background:var(--mor);color:#fff;font-weight:800;text-decoration:none}
+.btn:hover{background:#47209a}
+.kart ul{padding-left:18px;margin:16px 0 0;font-size:.95rem}
+.kutu{border:1px solid var(--cizgi);border-radius:10px;padding:24px}
+.ogren{columns:2;column-gap:32px;padding:0;margin:0;list-style:none}
+.ogren li{break-inside:avoid;padding:0 0 8px 24px;position:relative}
+.ogren li::before{content:"✓";position:absolute;left:0;color:var(--mor);font-weight:800}
+details{border:1px solid var(--cizgi);border-bottom:0}
+details:last-of-type{border-bottom:1px solid var(--cizgi)}
+summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:14px 16px;background:var(--zemin);font-weight:700;min-height:48px}
+summary::before{content:"+";width:12px;color:var(--mor)}
+details[open]>summary::before{content:"–"}
+summary span{flex:1;min-width:200px}
+summary small{color:var(--soluk);font-weight:600}
+details ul,details p{margin:0;padding:12px 16px 16px}
+details ul{padding-left:36px}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.iki img{border-radius:10px;width:100%;aspect-ratio:3/2;object-fit:cover}
+.sertifika{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:start}
+footer{background:var(--koyu);color:#ded7ee;padding:28px 0;font-size:.92rem}
+footer a{color:#fff;margin-right:16px;display:inline-block;min-height:44px}
+.bar{display:none}
+@media(max-width:900px){
+ .grid{display:flex;flex-direction:column;gap:0}
+ .kart{order:-1;position:static;margin:20px 0 0;width:100%;max-width:440px;align-self:center}
+ .hero{padding:28px 0}
+ .ogren{columns:1}.iki,.sertifika{grid-template-columns:1fr}
+ .bar{display:flex;position:fixed;inset:auto 0 0 0;justify-content:space-between;align-items:center;gap:16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--cizgi)}
+ .bar b{font-size:1.25rem}
+ body{padding-bottom:80px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="w"><a href="https://astrologyturk.com/"><img src="img/logo.png" alt="Astrologyturk Akademi" width="100" height="100"></a><a class="tel" href="tel:{{TEL}}">0552 878 03 35</a></div></header>
+<div class="hero"><div class="w grid"><div class="sol">
+<p class="etiket">Online Tarot Eğitimi</p>
+<h1>{{BASLIK}}</h1>
+<p>{{ALTBASLIK}}</p>
+<p class="meta"><span>{{DERSSAYISI}} ders</span><span>{{VIDEO}} video</span><span>{{SURE}}</span><span>Türkçe</span><span>Sınavlı sertifika</span></p>
+<p>Eğitmen: <b>{{EGITMEN}}</b></p>
+</div></div></div>
+<div class="w grid">
+<main>
+<section class="kutu"><h2>Ne öğreneceksiniz?</h2><ul class="ogren">{{OGREN}}</ul></section>
+<section><h2>Müfredat</h2><p>{{DERSSAYISI}} ders · {{VIDEO}} video · {{SURE}}</p>{{DERSLER}}</section>
+<section><h2>Gerekenler</h2><ul>{{GEREK}}</ul></section>
+<section><h2>Eğitim nasıl işler?</h2>
+<p>Haftada bir ders, toplam 8 hafta. Kayıtlar akademi panelinde 1 yıl kalır; hafta içinde WhatsApp grubunda pratik yapılır.</p>
+<p>Tarot öğrenmek yalnız kart anlamlarını bilmek değildir. Sembolleri okumayı, açılım kurmayı ve danışana etik biçimde yaklaşmayı uygulayarak öğrenirsiniz.</p>
+<div class="iki"><img src="img/kartlar.jpg" alt="Elde tutulan tarot kartları" loading="lazy" width="600" height="400"><img src="img/ders.jpg" alt="Çimlerde tarot açılımı çalışması" loading="lazy" width="600" height="400"></div></section>
+<section><h2>Eğitmen</h2><h3>{{EGITMEN}}</h3><p>{{UNVAN}}. Astrologyturk Akademi kurucusu; "Klasik Tarot Eğitimi" kitabının yazarı.</p>
+<p><a href="https://astrologyturk.com/urun/klasik-tarot-egitim-kitabi-neyir-gizem-yilmaz/">Kitabı inceleyin</a></p></section>
+<section class="sertifika"><img src="img/sertifika.jpg" alt="Örnek eğitim sertifikası" loading="lazy" width="600" height="849"><div><h2>Sertifika</h2><p>Online sınavdan 75 ve üzeri alanlara PDF sertifika gönderilir. Bu belge resmî bir meslek yeterliliği değildir.</p></div></section>
+<section><h2>Sık sorulanlar</h2>{{SSS}}</section>
+</main>
+<aside class="kart"><img src="img/kapak.jpg" alt="Profesyonel tarot eğitimi kapak görseli"><div>{{FIYAT}}
+<ul><li>{{DERSSAYISI}} ders, {{SURE}} video</li><li>Kayıtlara 1 yıl erişim</li><li>WhatsApp grup desteği</li><li>Sınavlı sertifika</li></ul></div></aside>
+</div>
+<footer><div class="w"><a href="https://astrologyturk.com/iletisim/">İletişim</a><a href="https://astrologyturk.com/kvkk/">KVKK</a><a href="https://astrologyturk.com/gizlilik-sozlesmesi/">Gizlilik Sözleşmesi</a></div></footer>
+<div class="bar">{{BAR}}</div>
+</body>
+</html>
