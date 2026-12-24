@@ -4,96 +4,134 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#100b22">
 <title>Tarot Eğitimi – Astrologyturk Akademi</title>
 <style>
-:root{--mor:#5b2bbd;--koyu:#1e1433;--metin:#221c2e;--soluk:#625a72;--cizgi:#e4dff0;--zemin:#f7f5fb;--altin:#e9c46a}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font:16px/1.6 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--metin);background:#fff}
+@font-face{font-family:SC;font-weight:700;font-display:swap;src:url(fonts/alegreya-sc-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20BA}
+@font-face{font-family:SC;font-weight:700;font-display:swap;src:url(fonts/alegreya-sc-latin-ext-700-normal.woff2);unicode-range:U+0100-02AF,U+1E00-1EFF,U+20A0-20CF}
+@font-face{font-family:AS;font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20BA}
+@font-face{font-family:AS;font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-400-normal.woff2);unicode-range:U+0100-02AF,U+1E00-1EFF,U+20A0-20CF}
+@font-face{font-family:AS;font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20BA}
+@font-face{font-family:AS;font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-700-normal.woff2);unicode-range:U+0100-02AF,U+1E00-1EFF,U+20A0-20CF}
+:root{--gece:#100b22;--gece2:#191231;--mum:#4a2a63;--altin:#d9b25f;--krem:#f4ead2;--soluk:#d8cfe6;--cizgi:#d9b25f44;--koyu:#1a1030}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{background:var(--gece);color:var(--krem);font:18px/1.55 AS,system-ui,sans-serif}
 img{max-width:100%;height:auto;display:block}
-a{color:var(--mor)}
-:focus-visible{outline:3px solid var(--altin);outline-offset:2px}
-h1,h2,h3{line-height:1.2;text-wrap:balance}
-h2{font-size:1.5rem;margin:0 0 16px}
-.w{max-width:1140px;margin:0 auto;padding:0 20px}
-header{border-bottom:1px solid var(--cizgi)}
-header .w{display:flex;align-items:center;justify-content:space-between;min-height:68px}
-header img{width:56px}
-header a.tel{font-weight:700;min-height:44px;display:flex;align-items:center}
-.hero{background:var(--koyu);color:#fff;padding:40px 0}
-.hero h1{font-size:clamp(1.7rem,3.4vw,2.4rem);margin:0 0 12px}
-.hero p{margin:0 0 10px;color:#ded7ee}
-.hero .meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.92rem}
-.hero .etiket{color:var(--altin);font-weight:800;font-size:.9rem}
-.sol{max-width:700px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px}
-main{padding:32px 0;min-width:0}
-main section{margin-bottom:40px}
-.kart{position:sticky;top:16px;margin-top:-260px;align-self:start;background:#fff;border:1px solid var(--cizgi);border-radius:12px;box-shadow:0 12px 32px rgba(30,20,51,.18);overflow:hidden;margin-bottom:32px}
-.kart>img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top}
-.kart div{padding:20px}
-.fiyat{margin:0 0 12px;font-size:1.1rem}.fiyat b{font-size:2rem}.ind{color:#18794e;font-weight:700}
-.btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:0 22px;border-radius:8px;background:var(--mor);color:#fff;font-weight:800;text-decoration:none}
-.btn:hover{background:#47209a}
-.kart ul{padding-left:18px;margin:16px 0 0;font-size:.95rem}
-.kutu{border:1px solid var(--cizgi);border-radius:10px;padding:24px}
-.ogren{columns:2;column-gap:32px;padding:0;margin:0;list-style:none}
-.ogren li{break-inside:avoid;padding:0 0 8px 24px;position:relative}
-.ogren li::before{content:"✓";position:absolute;left:0;color:var(--mor);font-weight:800}
-details{border:1px solid var(--cizgi);border-bottom:0}
-details:last-of-type{border-bottom:1px solid var(--cizgi)}
-summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:14px 16px;background:var(--zemin);font-weight:700;min-height:48px}
-summary::before{content:"+";width:12px;color:var(--mor)}
-details[open]>summary::before{content:"–"}
-summary span{flex:1;min-width:200px}
-summary small{color:var(--soluk);font-weight:600}
-details ul,details p{margin:0;padding:12px 16px 16px}
-details ul{padding-left:36px}
-.iki{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.iki img{border-radius:10px;width:100%;aspect-ratio:3/2;object-fit:cover}
-.sertifika{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:start}
-footer{background:var(--koyu);color:#ded7ee;padding:28px 0;font-size:.92rem}
-footer a{color:#fff;margin-right:16px;display:inline-block;min-height:44px}
+a{color:var(--altin)}
+:focus-visible{outline:3px solid var(--krem);outline-offset:3px}
+h1,h2,h3{font-family:SC,Georgia,serif;font-weight:700;line-height:1.1;text-wrap:balance}
+h2{font-size:clamp(2rem,4vw,3rem);margin-bottom:12px}
+h3{font-size:1.45rem}
+.w{max-width:1180px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:10;background:var(--gece);border-bottom:1px solid var(--cizgi)}
+header .w{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:76px}
+header img{width:52px;filter:brightness(0) invert(1) sepia(.4)}
+.btn{display:inline-flex;justify-content:center;align-items:center;min-height:56px;padding:0 30px;background:var(--altin);color:var(--koyu);font-weight:700;border-radius:4px;text-decoration:none;transition:filter .2s,box-shadow .2s}
+.btn:hover{filter:brightness(1.1);box-shadow:0 0 40px #d9b25f66}
+.btn:active{filter:brightness(.92)}
+header .btn{min-height:46px;padding:0 20px}
+.hero{position:relative;overflow:hidden;background:radial-gradient(60% 55% at 70% 55%,var(--mum) 0,transparent 70%),radial-gradient(40% 40% at 72% 80%,#8a5a2555,transparent 70%)}
+.hero::before,.final::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 20px 30px,#f4ead2 50%,transparent 52%),radial-gradient(1px 1px at 130px 90px,#f4ead299 50%,transparent 52%),radial-gradient(1.5px 1.5px at 70px 160px,#d9b25f 50%,transparent 52%);background-size:190px 210px,260px 170px,310px 290px;opacity:.55}
+.hero .w{position:relative;display:grid;grid-template-columns:1fr 1.15fr;gap:32px;align-items:center;min-height:calc(100svh - 76px);padding-top:32px;padding-bottom:40px}
+h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.02}
+h1 span{display:block;color:var(--altin)}
+.alt{margin:20px 0 28px;max-width:30em;color:var(--soluk)}
+.meta{display:flex;flex-wrap:wrap;gap:28px;margin-top:32px;border-top:1px solid var(--cizgi);padding-top:16px}
+.meta div{font:700 1.7rem SC,serif;color:var(--altin)}
+.meta small{display:block;font:400 .9rem AS,sans-serif;color:var(--soluk)}
+.vitrin{display:flex;justify-content:center;perspective:1200px;padding:30px 0}
+.c{width:33%;max-width:230px;text-align:center;text-decoration:none;transition:transform .35s}
+.c0{transform:rotate(-8deg) translate(14px,26px)}
+.c2{transform:rotate(8deg) translate(-14px,26px)}
+.c1{z-index:2;transform:translateY(-12px)}
+.c:hover,.c:focus-visible{transform:translateY(-22px) scale(1.04);z-index:3}
+.in{display:block;position:relative;aspect-ratio:11/19;border-radius:12px;transform-style:preserve-3d;box-shadow:0 30px 50px #000a,0 0 0 1px var(--altin);animation:don .8s cubic-bezier(.3,.7,.2,1) var(--d) both}
+.in img,.back,.back svg{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;backface-visibility:hidden;object-fit:cover}
+.back{background:#1d1440;transform:rotateY(180deg)}
+@keyframes don{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+em{display:block;margin-top:16px;font:700 1.2rem SC,serif;font-style:normal;color:var(--krem)}
+em small{display:block;font:400 .85rem AS,sans-serif;color:var(--altin)}
+section{padding:80px 0}
+.giris{color:var(--soluk);max-width:36em;margin-bottom:40px}
+.yol{list-style:none;padding:0}
+.ders{display:grid;grid-template-columns:64px minmax(0,1fr);gap:20px;position:relative;padding-bottom:48px}
+.ders::before{content:"";position:absolute;left:31px;top:64px;bottom:0;border-left:1px solid var(--altin);opacity:.5}
+.ders:last-child::before{display:none}
+.no{display:grid;place-items:center;width:64px;height:64px;border:1px solid var(--altin);border-radius:50%;font:700 1.6rem SC,serif;color:var(--altin)}
+.sure{color:var(--altin);margin:6px 0 14px}
+.deste{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.deste figure{width:84px;text-align:center;transition:transform .25s}
+.deste figure:hover{transform:translateY(-8px) rotate(-3deg)}
+.deste img{border-radius:7px;box-shadow:0 8px 18px #0009;width:84px;aspect-ratio:11/19;object-fit:cover}
+.deste figcaption{font-size:.8rem;line-height:1.25;margin-top:6px;color:var(--soluk)}
+.ders ul{padding-left:20px;color:var(--soluk)}
+.koyu{background:var(--gece2);border-block:1px solid var(--cizgi)}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.ogren{list-style:none;padding:0}
+.ogren li{padding:14px 0 14px 34px;border-bottom:1px solid var(--cizgi);position:relative}
+.ogren li::before{content:"✦";position:absolute;left:0;color:var(--altin)}
+.foto{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.foto img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:999px 999px 8px 8px;border:1px solid var(--altin)}
+.foto img+img{margin-top:40px}
+.iki p{color:var(--soluk);margin-bottom:14px}
+.belge{width:min(320px,100%);margin:0 auto;border:1px solid var(--altin);border-radius:8px}
+.final{position:relative;text-align:center;background:radial-gradient(50% 70% at 50% 40%,var(--mum),transparent 75%)}
+.final>.w{position:relative}
+.fiyat{margin-bottom:20px}
+.fiyat b{font:700 clamp(3rem,8vw,5rem) SC,serif;color:var(--altin)}
+.fiyat s,.ind{margin-left:12px}
+.final ul{list-style:none;padding:0;margin:28px auto 0;color:var(--soluk)}
+.sss{max-width:760px}
+details{border-bottom:1px solid var(--cizgi)}
+summary{cursor:pointer;min-height:56px;padding:16px 0;font:700 1.15rem SC,serif}
+summary::marker{color:var(--altin)}
+details p{padding:0 0 18px;color:var(--soluk)}
+footer{border-top:1px solid var(--cizgi);padding:32px 0;font-size:.95rem}
+footer a{display:inline-flex;align-items:center;min-height:44px;margin-right:20px}
 .bar{display:none}
-@media(max-width:900px){
- .grid{display:flex;flex-direction:column;gap:0}
- .kart{order:-1;position:static;margin:20px 0 0;width:100%;max-width:440px;align-self:center}
- .hero{padding:28px 0}
- .ogren{columns:1}.iki,.sertifika{grid-template-columns:1fr}
- .bar{display:flex;position:fixed;inset:auto 0 0 0;justify-content:space-between;align-items:center;gap:16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--cizgi)}
- .bar b{font-size:1.25rem}
- body{padding-bottom:80px}
+@media(max-width:860px){
+ .hero .w,.iki{grid-template-columns:1fr}
+ .hero .w{gap:8px;min-height:0}
+ .vitrin{order:-1;padding:24px 0 8px}
+ h1{font-size:2.5rem}
+ header .w{min-height:68px}header .btn{display:none}
+ section{padding:56px 0}
+ .ders{grid-template-columns:40px minmax(0,1fr);gap:14px}
+ .no{width:40px;height:40px;font-size:1.1rem}.ders::before{left:19px;top:40px}
+ .deste figure,.deste img{width:68px}
+ .bar{display:block;position:fixed;inset:auto 0 0 0;z-index:10;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--gece);border-top:1px solid var(--cizgi)}
+ .bar .btn{display:flex}
+ body{padding-bottom:88px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.in{animation:none}.c,.btn,.deste figure{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="w"><a href="https://astrologyturk.com/"><img src="img/logo.png" alt="Astrologyturk Akademi" width="100" height="100"></a><a class="tel" href="tel:+905528780335">0552 878 03 35</a></div></header>
-<div class="hero"><div class="w grid"><div class="sol">
-<p class="etiket">Online Tarot Eğitimi</p>
-<h1>Profesyonel Klasik Tarot Eğitimi: 78 kartı ezberlemeden yorumlayın</h1>
-<p>8 derste Major ve Minör Arkana, açılım teknikleri, astroloji bağlantısı, etik kurallar ve sınavlı sertifika.</p>
-<p class="meta"><span>8 ders</span><span>13 video</span><span>25 sa 31 dk</span><span>Türkçe</span><span>Sınavlı sertifika</span></p>
-<p>Eğitmen: <b>Neyir Gizem Yılmaz</b></p>
-</div></div></div>
-<div class="w grid">
+<header><div class="w"><a href="https://astrologyturk.com/"><img src="img/logo.png" alt="Astrologyturk Akademi" width="100" height="100"></a><a class="btn" href="https://astrologyturk.com/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/">Eğitime katıl · 5.500 ₺</a></div></header>
 <main>
-<section class="kutu"><h2>Ne öğreneceksiniz?</h2><ul class="ogren"><li>22 Major ve 56 Minör Arkana kartının anlamı</li><li>Kartları ezberlemeden, hikâyeleriyle yorumlama</li><li>3 kart, pentagram, at nalı ve Kelt haçı açılımları</li><li>İlişki ve yıl döngüsü açılımları</li><li>Tarotu astrolojiyle birleştirme: evler, gezegenler, elementler</li><li>Etik kurallar ve danışmanlık verme</li></ul></section>
-<section><h2>Müfredat</h2><p>8 ders · 13 video · 25 sa 31 dk</p><details open><summary><span>Ders 1: Tarot&#x27;un doğuşu, tarihi ve mistik enerjiler · 3 kart açılımı</span><small>2 video · 4 sa 3 dk</small></summary><ul><li>Tarot nedir, deste çeşitleri</li><li>İlk desteni seçmek, temizlemek, saklamak</li><li>Doğal taşlar ve 4 element enerji ritüeli</li><li>Major ve Minör Arkana&#x27;ya giriş</li></ul></details><details><summary><span>Ders 2: Major Arkana (0–10) · Pentagram açılımı</span><small>2 video · 3 sa 55 dk</small></summary><ul><li>Deli&#x27;den Kader Çarkı&#x27;na ilk 11 kart</li><li>3 kartla tek soru çalışması</li><li>Öğrenci yorum pratiği</li></ul></details><details><summary><span>Ders 3: Major Arkana (11–21) · At nalı açılımı</span><small>2 video · 3 sa 36 dk</small></summary><ul><li>Adalet&#x27;ten Dünya&#x27;ya kalan 11 kart</li><li>Major Arkana açılım teknikleri</li><li>Birebir açılım uygulamaları</li></ul></details><details><summary><span>Ders 4: Minör Arkana: Değnekler ve Kupalar · İlişki açılımı</span><small>2 video · 4 sa 7 dk</small></summary><ul><li>Değnek serisi</li><li>Kupa serisi</li><li>Örnek uygulamalı açılımlar</li></ul></details><details><summary><span>Ders 5: Minör Arkana: Kılıçlar ve Tılsımlar · Yıl döngüsü</span><small>2 video · 4 sa 38 dk</small></summary><ul><li>Kılıç serisi</li><li>Tılsım serisi</li><li>78 kartla açılım uygulamaları</li></ul></details><details><summary><span>Ders 6: Astroloji ile tarotu birleştirmek</span><small>1 video · 1 sa 16 dk</small></summary><ul><li>Astrolojiye giriş, evler ve gezegenler</li><li>Elementler</li><li>Astrolojik açılımla yıllık öngörü</li></ul></details><details><summary><span>Ders 7: Canlı seans uygulaması · Kelt haçı açılımı</span><small>1 video · 1 sa 55 dk</small></summary><ul><li>Astroloji tabanlı açılım</li><li>Öğrencilere canlı seans</li></ul></details><details><summary><span>Ders 8: Etik kurallar ve danışmanlık</span><small>1 video · 1 sa 59 dk</small></summary><ul><li>Danışmanlık nasıl verilir</li><li>Çift analizi örneği</li></ul></details></section>
-<section><h2>Gerekenler</h2><ul><li>Rider Waite klasik renkli tarot destesi</li><li>Bilgisayar, telefon veya tablet</li><li>İnternet bağlantısı</li></ul></section>
-<section><h2>Eğitim nasıl işler?</h2>
-<p>Haftada bir ders, toplam 8 hafta. Kayıtlar akademi panelinde 1 yıl kalır; hafta içinde WhatsApp grubunda pratik yapılır.</p>
-<p>Tarot öğrenmek yalnız kart anlamlarını bilmek değildir. Sembolleri okumayı, açılım kurmayı ve danışana etik biçimde yaklaşmayı uygulayarak öğrenirsiniz.</p>
-<div class="iki"><img src="img/kartlar.jpg" alt="Elde tutulan tarot kartları" loading="lazy" width="600" height="400"><img src="img/ders.jpg" alt="Çimlerde tarot açılımı çalışması" loading="lazy" width="600" height="400"></div></section>
-<section><h2>Eğitmen</h2><h3>Neyir Gizem Yılmaz</h3><p>Astrolog, tarolog ve eğitmen. Astrologyturk Akademi kurucusu; "Klasik Tarot Eğitimi" kitabının yazarı.</p>
-<p><a href="https://astrologyturk.com/urun/klasik-tarot-egitim-kitabi-neyir-gizem-yilmaz/">Kitabı inceleyin</a></p></section>
-<section class="sertifika"><img src="img/sertifika.jpg" alt="Örnek eğitim sertifikası" loading="lazy" width="600" height="849"><div><h2>Sertifika</h2><p>Online sınavdan 75 ve üzeri alanlara PDF sertifika gönderilir. Bu belge resmî bir meslek yeterliliği değildir.</p></div></section>
-<section><h2>Sık sorulanlar</h2><details><summary><span>Ezberim zayıf, yine de öğrenebilir miyim?</span></summary><p>Eğitim ezbere değil, kartların hikâyelerini sembolleştirmeye dayanır. Düzenli pratik yapmanız gerekir.</p></details><details><summary><span>Ders kayıtlarına ne kadar süre erişebilirim?</span></summary><p>Video kayıtları akademi panelinde 1 yıl kalır.</p></details><details><summary><span>Ders dışında destek var mı?</span></summary><p>WhatsApp grubunda hafta boyunca yorumlarınız eğitmen ve asistanlar tarafından değerlendirilir.</p></details><details><summary><span>Sertifikayı nasıl alırım?</span></summary><p>Eğitim sonunda online sınava girersiniz. 75 ve üzeri alanlara PDF sertifika gönderilir. Tüm katılımcılara katılım belgesi verilir.</p></details></section>
+<div class="hero"><div class="w"><div>
+<h1>78 kart. <span>78 hikâye.</span></h1>
+<p class="alt">Tarotu ezberlemeden, sembollerini okuyarak öğrenin. Neyir Gizem Yılmaz ile Profesyonel Klasik Tarot Eğitimi.</p>
+<a class="btn" href="https://astrologyturk.com/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/">Eğitime katıl · 5.500 ₺</a>
+<div class="meta"><div>8<small>ders</small></div><div>25 sa 31 dk<small>13 video</small></div><div>1 yıl<small>kayıt erişimi</small></div></div>
+</div><div class="vitrin"><a class="c c0" style="--d:300ms" href="#ders-2"><span class="in"><span class="back"><svg viewBox="0 0 100 170" aria-hidden="true"><g fill="none" stroke="#d9b25f"><rect x="4" y="4" width="92" height="162" rx="6"/><rect x="9" y="9" width="82" height="152" rx="4" stroke-width=".4"/><circle cx="50" cy="85" r="22"/><path d="M50 49v9" transform="rotate(0 50 85)"/><path d="M50 49v9" transform="rotate(30 50 85)"/><path d="M50 49v9" transform="rotate(60 50 85)"/><path d="M50 49v9" transform="rotate(90 50 85)"/><path d="M50 49v9" transform="rotate(120 50 85)"/><path d="M50 49v9" transform="rotate(150 50 85)"/><path d="M50 49v9" transform="rotate(180 50 85)"/><path d="M50 49v9" transform="rotate(210 50 85)"/><path d="M50 49v9" transform="rotate(240 50 85)"/><path d="M50 49v9" transform="rotate(270 50 85)"/><path d="M50 49v9" transform="rotate(300 50 85)"/><path d="M50 49v9" transform="rotate(330 50 85)"/></g><path fill="#d9b25f" d="M58 70a17 17 0 1 0 0 30a21 21 0 0 1 0-30z"/></svg></span><img src="img/kart/0.jpg" alt="Deli kartı" width="360" height="620"></span><em>Deli<small>Ders 2</small></em></a><a class="c c1" style="--d:560ms" href="#ders-2"><span class="in"><span class="back"><svg viewBox="0 0 100 170" aria-hidden="true"><g fill="none" stroke="#d9b25f"><rect x="4" y="4" width="92" height="162" rx="6"/><rect x="9" y="9" width="82" height="152" rx="4" stroke-width=".4"/><circle cx="50" cy="85" r="22"/><path d="M50 49v9" transform="rotate(0 50 85)"/><path d="M50 49v9" transform="rotate(30 50 85)"/><path d="M50 49v9" transform="rotate(60 50 85)"/><path d="M50 49v9" transform="rotate(90 50 85)"/><path d="M50 49v9" transform="rotate(120 50 85)"/><path d="M50 49v9" transform="rotate(150 50 85)"/><path d="M50 49v9" transform="rotate(180 50 85)"/><path d="M50 49v9" transform="rotate(210 50 85)"/><path d="M50 49v9" transform="rotate(240 50 85)"/><path d="M50 49v9" transform="rotate(270 50 85)"/><path d="M50 49v9" transform="rotate(300 50 85)"/><path d="M50 49v9" transform="rotate(330 50 85)"/></g><path fill="#d9b25f" d="M58 70a17 17 0 1 0 0 30a21 21 0 0 1 0-30z"/></svg></span><img src="img/kart/1.jpg" alt="Büyücü kartı" width="360" height="620"></span><em>Büyücü<small>Ders 2</small></em></a><a class="c c2" style="--d:820ms" href="#ders-3"><span class="in"><span class="back"><svg viewBox="0 0 100 170" aria-hidden="true"><g fill="none" stroke="#d9b25f"><rect x="4" y="4" width="92" height="162" rx="6"/><rect x="9" y="9" width="82" height="152" rx="4" stroke-width=".4"/><circle cx="50" cy="85" r="22"/><path d="M50 49v9" transform="rotate(0 50 85)"/><path d="M50 49v9" transform="rotate(30 50 85)"/><path d="M50 49v9" transform="rotate(60 50 85)"/><path d="M50 49v9" transform="rotate(90 50 85)"/><path d="M50 49v9" transform="rotate(120 50 85)"/><path d="M50 49v9" transform="rotate(150 50 85)"/><path d="M50 49v9" transform="rotate(180 50 85)"/><path d="M50 49v9" transform="rotate(210 50 85)"/><path d="M50 49v9" transform="rotate(240 50 85)"/><path d="M50 49v9" transform="rotate(270 50 85)"/><path d="M50 49v9" transform="rotate(300 50 85)"/><path d="M50 49v9" transform="rotate(330 50 85)"/></g><path fill="#d9b25f" d="M58 70a17 17 0 1 0 0 30a21 21 0 0 1 0-30z"/></svg></span><img src="img/kart/17.jpg" alt="Yıldız kartı" width="360" height="620"></span><em>Yıldız<small>Ders 3</small></em></a></div></div></div>
+
+<section><div class="w"><h2>Delinin yolculuğu</h2><p class="giris">8 derste Major ve Minör Arkana, açılım teknikleri, astroloji bağlantısı, etik kurallar ve sınavlı sertifika.</p><ol class="yol"><li class="ders" id="ders-1"><span class="no" aria-hidden="true">1</span><div><h3>Ders 1: Tarot&#x27;un doğuşu, tarihi ve mistik enerjiler · 3 kart açılımı</h3><p class="sure">2 video · 4 sa 3 dk</p><ul><li>Tarot nedir, deste çeşitleri</li><li>İlk desteni seçmek, temizlemek, saklamak</li><li>Doğal taşlar ve 4 element enerji ritüeli</li><li>Major ve Minör Arkana&#x27;ya giriş</li></ul></div></li><li class="ders" id="ders-2"><span class="no" aria-hidden="true">2</span><div><h3>Ders 2: Major Arkana (0–10) · Pentagram açılımı</h3><p class="sure">2 video · 3 sa 55 dk</p><div class="deste"><figure><img src="img/kart/0.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Deli</figcaption></figure><figure><img src="img/kart/1.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Büyücü</figcaption></figure><figure><img src="img/kart/2.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Azize</figcaption></figure><figure><img src="img/kart/3.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>İmparatoriçe</figcaption></figure><figure><img src="img/kart/4.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>İmparator</figcaption></figure><figure><img src="img/kart/5.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Aziz</figcaption></figure><figure><img src="img/kart/6.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Aşıklar</figcaption></figure><figure><img src="img/kart/7.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Savaş Arabası</figcaption></figure><figure><img src="img/kart/8.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Güç</figcaption></figure><figure><img src="img/kart/9.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Ermiş</figcaption></figure><figure><img src="img/kart/10.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Kader Çarkı</figcaption></figure></div><ul><li>Deli&#x27;den Kader Çarkı&#x27;na ilk 11 kart</li><li>3 kartla tek soru çalışması</li><li>Öğrenci yorum pratiği</li></ul></div></li><li class="ders" id="ders-3"><span class="no" aria-hidden="true">3</span><div><h3>Ders 3: Major Arkana (11–21) · At nalı açılımı</h3><p class="sure">2 video · 3 sa 36 dk</p><div class="deste"><figure><img src="img/kart/11.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Adalet</figcaption></figure><figure><img src="img/kart/12.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Asılan Adam</figcaption></figure><figure><img src="img/kart/13.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Ölüm</figcaption></figure><figure><img src="img/kart/14.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Denge</figcaption></figure><figure><img src="img/kart/15.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Şeytan</figcaption></figure><figure><img src="img/kart/16.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Yıkılan Kule</figcaption></figure><figure><img src="img/kart/17.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Yıldız</figcaption></figure><figure><img src="img/kart/18.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Ay</figcaption></figure><figure><img src="img/kart/19.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Güneş</figcaption></figure><figure><img src="img/kart/20.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Mahkeme</figcaption></figure><figure><img src="img/kart/21.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Dünya</figcaption></figure></div><ul><li>Adalet&#x27;ten Dünya&#x27;ya kalan 11 kart</li><li>Major Arkana açılım teknikleri</li><li>Birebir açılım uygulamaları</li></ul></div></li><li class="ders" id="ders-4"><span class="no" aria-hidden="true">4</span><div><h3>Ders 4: Minör Arkana: Değnekler ve Kupalar · İlişki açılımı</h3><p class="sure">2 video · 4 sa 7 dk</p><div class="deste"><figure><img src="img/kart/W.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Değnek Ası</figcaption></figure><figure><img src="img/kart/C.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Kupa Ası</figcaption></figure></div><ul><li>Değnek serisi</li><li>Kupa serisi</li><li>Örnek uygulamalı açılımlar</li></ul></div></li><li class="ders" id="ders-5"><span class="no" aria-hidden="true">5</span><div><h3>Ders 5: Minör Arkana: Kılıçlar ve Tılsımlar · Yıl döngüsü</h3><p class="sure">2 video · 4 sa 38 dk</p><div class="deste"><figure><img src="img/kart/S.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Kılıç Ası</figcaption></figure><figure><img src="img/kart/P.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>Tılsım Ası</figcaption></figure></div><ul><li>Kılıç serisi</li><li>Tılsım serisi</li><li>78 kartla açılım uygulamaları</li></ul></div></li><li class="ders" id="ders-6"><span class="no" aria-hidden="true">6</span><div><h3>Ders 6: Astroloji ile tarotu birleştirmek</h3><p class="sure">1 video · 1 sa 16 dk</p><ul><li>Astrolojiye giriş, evler ve gezegenler</li><li>Elementler</li><li>Astrolojik açılımla yıllık öngörü</li></ul></div></li><li class="ders" id="ders-7"><span class="no" aria-hidden="true">7</span><div><h3>Ders 7: Canlı seans uygulaması · Kelt haçı açılımı</h3><p class="sure">1 video · 1 sa 55 dk</p><ul><li>Astroloji tabanlı açılım</li><li>Öğrencilere canlı seans</li></ul></div></li><li class="ders" id="ders-8"><span class="no" aria-hidden="true">8</span><div><h3>Ders 8: Etik kurallar ve danışmanlık</h3><p class="sure">1 video · 1 sa 59 dk</p><ul><li>Danışmanlık nasıl verilir</li><li>Çift analizi örneği</li></ul></div></li></ol></div></section>
+
+<section class="koyu"><div class="w iki"><div><h2>Sonunda neler yapabileceksiniz?</h2><ul class="ogren"><li>22 Major ve 56 Minör Arkana kartının anlamı</li><li>Kartları ezberlemeden, hikâyeleriyle yorumlama</li><li>3 kart, pentagram, at nalı ve Kelt haçı açılımları</li><li>İlişki ve yıl döngüsü açılımları</li><li>Tarotu astrolojiyle birleştirme: evler, gezegenler, elementler</li><li>Etik kurallar ve danışmanlık verme</li></ul></div>
+<div class="foto"><img src="img/kartlar.jpg" alt="Elde tutulan tarot kartları" loading="lazy" width="600" height="400"><img src="img/ders.jpg" alt="Çimlerde tarot açılımı" loading="lazy" width="600" height="400"></div></div></section>
+
+<section><div class="w iki"><div><h2>Neyir Gizem Yılmaz</h2><p>Astrolog, tarolog ve eğitmen. Astrologyturk Akademi kurucusu ve "Klasik Tarot Eğitimi" kitabının yazarı.</p>
+<p>Haftada bir ders, toplam 8 hafta. Hafta içinde WhatsApp grubunda pratik yapılır, yorumlarınız değerlendirilir.</p>
+<p><a href="https://astrologyturk.com/urun/klasik-tarot-egitim-kitabi-neyir-gizem-yilmaz/">Kitabı inceleyin</a></p></div>
+<div><img class="belge" src="img/sertifika.jpg" alt="Örnek eğitim sertifikası" loading="lazy" width="600" height="849"><p style="text-align:center;margin-top:16px">Sınavdan 75 ve üzeri alanlara PDF sertifika. Resmî bir meslek yeterliliği değildir.</p></div></div></section>
+
+<section class="final koyu"><div class="w"><h2>Desteniz hazırsa başlayalım</h2><p class="fiyat"><b>5.500 ₺</b></p><a class="btn" href="https://astrologyturk.com/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/">Eğitime katıl</a><ul><li>Rider Waite klasik renkli tarot destesi</li><li>Bilgisayar, telefon veya tablet</li><li>İnternet bağlantısı</li></ul></div></section>
+
+<section><div class="w sss"><h2>Sık sorulanlar</h2><details><summary>Ezberim zayıf, yine de öğrenebilir miyim?</summary><p>Eğitim ezbere değil, kartların hikâyelerini sembolleştirmeye dayanır. Düzenli pratik yapmanız gerekir.</p></details><details><summary>Ders kayıtlarına ne kadar süre erişebilirim?</summary><p>Video kayıtları akademi panelinde 1 yıl kalır.</p></details><details><summary>Ders dışında destek var mı?</summary><p>WhatsApp grubunda hafta boyunca yorumlarınız eğitmen ve asistanlar tarafından değerlendirilir.</p></details><details><summary>Sertifikayı nasıl alırım?</summary><p>Eğitim sonunda online sınava girersiniz. 75 ve üzeri alanlara PDF sertifika gönderilir. Tüm katılımcılara katılım belgesi verilir.</p></details></div></section>
 </main>
-<aside class="kart"><img src="img/kapak.jpg" alt="Profesyonel tarot eğitimi kapak görseli"><div><p class="fiyat"><b>5.500 ₺</b></p><a class="btn" href="https://astrologyturk.com/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/">Kursa kaydol</a>
-<ul><li>8 ders, 25 sa 31 dk video</li><li>Kayıtlara 1 yıl erişim</li><li>WhatsApp grup desteği</li><li>Sınavlı sertifika</li></ul></div></aside>
-</div>
-<footer><div class="w"><a href="https://astrologyturk.com/iletisim/">İletişim</a><a href="https://astrologyturk.com/kvkk/">KVKK</a><a href="https://astrologyturk.com/gizlilik-sozlesmesi/">Gizlilik Sözleşmesi</a></div></footer>
-<div class="bar"><b>5.500 ₺</b><a class="btn" href="https://astrologyturk.com/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/">Kursa kaydol</a></div>
+<footer><div class="w"><a href="tel:+905528780335">0552 878 03 35</a><a href="https://astrologyturk.com/iletisim/">İletişim</a><a href="https://astrologyturk.com/kvkk/">KVKK</a><a href="https://astrologyturk.com/gizlilik-sozlesmesi/">Gizlilik Sözleşmesi</a></div></footer>
+<div class="bar"><a class="btn" href="https://astrologyturk.com/courses/profesyonel-klasik-tarot-egitimi-pirlanta-sinifi-2026/">Eğitime katıl · 5.500 ₺</a></div>
 </body>
 </html>
