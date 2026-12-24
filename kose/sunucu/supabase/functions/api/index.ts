@@ -119,7 +119,7 @@ async function sendStatus(o: { phone: string; ch: string; lang: string; first?: 
     if (status === "preparing") return false; // günlük e-posta hakkını korur
     if (!emOn() || !okEmail(o.email)) return false;
     res = await sendEM(okEmail(o.email), `Tuana's · ${o.no}`, tr(lang, "hi", { n: name }) + " " + line, "",
-      o.data && ["received", "confirmed"].includes(status) ? orderList(o.data, lang, status === "received") : undefined);
+      o.data && ["received", "confirmed", "cancelled"].includes(status) ? orderList(o.data, lang, status === "received", status === "cancelled") : undefined);
   } else if (o.ch === "vb" && vbOn()) res = await sendVB(o.phone, tr(lang, "hi", { n: name }) + " " + line);
   else if (waOn()) res = await sendWA(o.phone, WA.tplStatus, lang, [name || "-", o.no, line]);
   else res = { ok: false, info: "no channel configured" };
