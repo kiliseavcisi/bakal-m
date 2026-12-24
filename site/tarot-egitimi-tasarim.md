@@ -109,3 +109,31 @@ Menü (canlı sitedeki yapı): Anasayfa · Eğitimler (Tarot, Astroloji) · Dan�
 |Eski blog tarihi güncel sanılır|her yazıda tarih|tarih alanı kontrolü|
 |Bozuk iletişim formu (canlıda var)|form yok; telefon ve e-posta|sayfada `form` yok|
 |Yayında URL değişir|canlıdaki adlar korunur|yayın öncesi yönlendirme listesi|
+
+## 7. WordPress'siz yayın (KARAR BEKLİYOR)
+Kullanıcı kararı: WordPress istenmiyor. WordPress, Tutor LMS ve WooCommerce'in yaptığı işler başka yere taşınmalı.
+
+Öneri: statik sayfalar (mevcut `yeni-site/`) + Supabase (üyelik, kurs erişimi, sipariş) + ödeme sağlayıcısının barındırdığı ödeme sayfası + korumalı video servisi. Seçim yapılmadan kod yazılmaz.
+
+### Algoritma (üyelikli satış seçilirse)
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+|1|WordPress tam yedeği|dosya + veritabanı|doğrulanmış yedek|ilerlenmez|
+|2|Dışa aktar|öğrenci, sipariş, yazı, video|tablolar|sayılar tutmazsa dur|
+|3|Ödeme sağlayıcısı onayı|faaliyet: eğitim + danışmanlık|yazılı onay|satış "bizi arayın" kalır|
+|4|Üyelik ve erişim|e-posta|hesap, satır düzeyi yetki|erişim kapalı|
+|5|Ödeme bildirimi|imzalı bildirim|tek sipariş, erişim açılır|imza/tutar yanlışsa erişim yok|
+|6|Taşıma testi|test ortamı|rapor|alan adı yönlendirilmez|
+|7|Alan adını yönlendir|DNS + 301 listesi|yeni site|DNS eskiye döner; WordPress 30 gün saklanır|
+
+### Ek hata kataloğu
+| Sınıf | Hata | Önlem | Test |
+|---|---|---|---|
+|Veri|mevcut öğrenci erişimini kaybeder|sayı ve örnek karşılaştırma; parola sıfırlama daveti|taşınan hesapla giriş|
+|Ağ/yeniden|ödeme bildirimi kaybolur veya iki kez gelir|sipariş no tekil, sağlayıcıdan durum sorgusu|aynı bildirimi iki kez gönder|
+|Sırlar|ödeme/veritabanı anahtarı sayfaya girer|yalnız sunucu fonksiyonunda|paket taraması|
+|Yetki|ödemeyen videoyu izler|satır düzeyi güvenlik, süreli video bağlantısı|yetkisiz istek|
+|Saat|1 yıllık erişim yanlış biter|bitiş sunucu saatiyle (UTC)|sınır anı|
+|Limit/ban|sağlayıcı tarot/astrolojiyi reddeder veya hesabı durdurur|başvuruda faaliyeti açık yaz, yazılı onay|onaysız canlıya geçme|
+|SEO|eski adresler 404|301 listesi (165 yazı)|tüm eski URL taraması|
+|Kullanıcı|e-posta yanlış, erişim gelmez|doğrulama, elle erişim açma yolu|yanlış e-posta senaryosu|
