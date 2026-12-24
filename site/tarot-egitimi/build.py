@@ -31,25 +31,54 @@ def fiyat_blogu(d):
     eski = ""
     if d.get("eski_fiyat_onayli") is True and type(e) is int and e > f:
         eski = f' <s>{tl(e)}</s> <span class="ind">%{(e - f) * 100 // e} indirim</span>'
-    return f'<p class="fiyat"><b>{tl(f)}</b>{eski}</p><a class="btn" href="{h(d["satin_al_url"])}">Kursa kaydol</a>'
+    return f'<p class="fiyat"><b>{tl(f)}</b>{eski}</p><a class="btn" href="{h(d["satin_al_url"])}">Eğitime katıl</a>'
 
 def li(xs):
     return "".join(f"<li>{h(x)}</li>" for x in xs)
 
+ARKA = ('<svg viewBox="0 0 100 170" aria-hidden="true"><g fill="none" stroke="#d9b25f"><rect x="4" y="4" width="92" height="162" rx="6"/>'
+        '<rect x="9" y="9" width="82" height="152" rx="4" stroke-width=".4"/><circle cx="50" cy="85" r="22"/>'
+        + "".join(f'<path d="M50 49v9" transform="rotate({a} 50 85)"/>' for a in range(0, 360, 30))
+        + '</g><path fill="#d9b25f" d="M58 70a17 17 0 1 0 0 30a21 21 0 0 1 0-30z"/></svg>')
+
+def kart_adlari(d):
+    return {k: ad for ds in d["ders_kartlari"] for k, ad in ds}
+
+def vitrin(d):
+    ad = kart_adlari(d)
+    return "".join(
+        f'<a class="c c{i}" style="--d:{i * 260 + 300}ms" href="#ders-{ders}"><span class="in"><span class="back">{ARKA}</span>'
+        f'<img src="img/kart/{h(k)}.jpg" alt="{h(ad[k])} kartı" width="360" height="620"></span><em>{h(ad[k])}<small>Ders {ders}</small></em></a>'
+        for i, (k, ders) in enumerate(d["vitrin"]))
+
+def yolculuk(d):
+    cikti = []
+    for i, ((ad, konu, vs), kartlar) in enumerate(zip(d["dersler"], d["ders_kartlari"]), 1):
+        deste = "".join(
+            f'<figure><img src="img/kart/{h(k)}.jpg" alt="" loading="lazy" width="360" height="620"><figcaption>{h(n)}</figcaption></figure>'
+            for k, n in kartlar)
+        cikti.append(
+            f'<li class="ders" id="ders-{i}"><span class="no" aria-hidden="true">{i}</span><div><h3>Ders {i}: {h(ad)}</h3>'
+            f'<p class="sure">{len(vs)} video · {sure(sum(map(saniye, vs)))}</p>'
+            + (f'<div class="deste">{deste}</div>' if deste else "")
+            + f'<ul>{li(konu)}</ul></div></li>')
+    return "".join(cikti)
+
 def render(d, sablon):
+    if len(d["dersler"]) != len(d["ders_kartlari"]):
+        raise ValueError("her ders için bir kart listesi gerekli")
     toplam = sum(saniye(v) for _, _, vs in d["dersler"] for v in vs)
     videolar = sum(len(vs) for _, _, vs in d["dersler"])
-    dersler = "".join(
-        f'<details{" open" if i == 0 else ""}><summary><span>Ders {i+1}: {h(ad)}</span><small>{len(vs)} video · {sure(sum(map(saniye, vs)))}</small></summary><ul>{li(konu)}</ul></details>'
-        for i, (ad, konu, vs) in enumerate(d["dersler"]))
-    sss = "".join(f"<details><summary><span>{h(s)}</span></summary><p>{h(c)}</p></details>" for s, c in d["sss"])
+    sss = "".join(f"<details><summary>{h(s)}</summary><p>{h(c)}</p></details>" for s, c in d["sss"])
+    satis = satilabilir(d)
+    url = h(d["satin_al_url"] if satis else "tel:" + d["telefon"])
+    fiyat = tl(d["fiyat_kurus"]) if satis else ""
+    dugme = f'<a class="btn" href="{url}">' + (f"Eğitime katıl · {fiyat}" if satis else "Kayıt için arayın") + "</a>"
     alanlar = {
-        "BASLIK": h(d["baslik"]), "ALTBASLIK": h(d["altbaslik"]), "EGITMEN": h(d["egitmen"]),
-        "UNVAN": h(d["unvan"]), "TEL": h(d["telefon"]), "DERSSAYISI": str(len(d["dersler"])),
-        "VIDEO": str(videolar), "SURE": sure(toplam), "OGREN": li(d["ogreneceksin"]),
-        "DERSLER": dersler, "GEREK": li(d["gereklilikler"]), "SSS": sss, "FIYAT": fiyat_blogu(d),
-        "BAR": (f'<b>{tl(d["fiyat_kurus"])}</b><a class="btn" href="{h(d["satin_al_url"])}">Kursa kaydol</a>'
-                if satilabilir(d) else f'<b>Kayıt için</b><a class="btn" href="tel:{h(d["telefon"])}">Bizi arayın</a>'),
+        "ALTBASLIK": h(d["altbaslik"]), "EGITMEN": h(d["egitmen"]), "UNVAN": h(d["unvan"]), "TEL": h(d["telefon"]),
+        "DERSSAYISI": str(len(d["dersler"])), "VIDEO": str(videolar), "SURE": sure(toplam), "OGREN": li(d["ogreneceksin"]),
+        "GEREK": li(d["gereklilikler"]), "SSS": sss, "VITRIN": vitrin(d), "YOLCULUK": yolculuk(d),
+        "DUGME": dugme, "FIYAT": fiyat_blogu(d),
     }
     return re.sub(r"\{\{(\w+)\}\}", lambda m: alanlar[m.group(1)], sablon)
 

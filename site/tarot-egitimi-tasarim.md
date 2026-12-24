@@ -72,7 +72,7 @@ Genel kural: emin olunamayan durumda satış düğmesi kapanır, "bize yazın" g
 
 Sabit satın alma kartı için arama kaynağı çıkmadı; yaygın kalıba dayanan tasarım tercihidir.
 
-## 5. Sürüm 2 tasarım tezi (ONAY BEKLİYOR)
+## 5. Sürüm 2 tasarım tezi (ONAYLANDI; 1. bölümdeki iskeletin yerine geçer)
 İlk sürüm için geri bildirim: "ruhu yok, sönük".
 - Görsel: gece moru zemin, altın (eylem ve ders işareti), kâğıt kremi yazı; Alegreya SC / Alegreya Sans (yerel dosya); keskin köşeli düğme, kart köşeli görseller. 1909 Rider-Waite kartları (Wikimedia Commons, kamu malı; yayın öncesi lisans sayfası kontrol edilir). Logo korunur.
 - İlk ekran: üç gerçek kart, Türkçe adı ve işlendiği ders.
@@ -84,3 +84,7 @@ Sabit satın alma kartı için arama kaynağı çıkmadı; yaygın kalıba dayan
 |Kart görseli yüklenmez|alt metin ve kart adı görünür|görselleri engelle|
 |JS kapalı / hareket azaltılmış|dönüş yalnız CSS; son durum açık kart|JS kapalı, reduced-motion|
 |Görsel sunucusu sınırı (429, yaşandı)|görseller depoda tutulur, dış bağlantı yok|sayfada dış istek taraması|
+
+Sayfa sırası: sabit üst çubuk (satın al) → kart vitrini → Delinin yolculuğu (8 ders, kartlarıyla) → kazanımlar → eğitmen ve sertifika → fiyat → SSS. Mobilde satın alma çubuğu altta.
+
+Veri: `kurs.json` içinde `vitrin` ve `ders_kartlari`. Testler: görsel/font dosyaları depoda, dış kaynaktan yükleme yok, ders-kart sayısı uyumlu, hareket azaltma kuralı var.
