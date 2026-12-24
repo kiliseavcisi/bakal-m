@@ -1,12 +1,3 @@
-<!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#100b22">
-<title>Tarot Eğitimi – Astrologyturk Akademi</title>
-<style>
 @font-face{font-family:SC;font-weight:700;font-display:swap;src:url(fonts/alegreya-sc-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20BA}
 @font-face{font-family:SC;font-weight:700;font-display:swap;src:url(fonts/alegreya-sc-latin-ext-700-normal.woff2);unicode-range:U+0100-02AF,U+1E00-1EFF,U+20A0-20CF}
 @font-face{font-family:AS;font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20BA}
@@ -105,33 +96,49 @@ footer a{display:inline-flex;align-items:center;min-height:44px;margin-right:20p
  body{padding-bottom:88px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.in{animation:none}.c,.btn,.deste figure{transition:none}}
-</style>
-</head>
-<body>
-<header><div class="w"><a href="https://astrologyturk.com/"><img src="img/logo.png" alt="Astrologyturk Akademi" width="100" height="100"></a>{{DUGME}}</div></header>
-<main>
-<div class="hero"><div class="w"><div>
-<h1>78 kart. <span>78 hikâye.</span></h1>
-<p class="alt">Tarotu ezberlemeden, sembollerini okuyarak öğrenin. {{EGITMEN}} ile Profesyonel Klasik Tarot Eğitimi.</p>
-{{DUGME}}
-<div class="meta"><div>{{DERSSAYISI}}<small>ders</small></div><div>{{SURE}}<small>{{VIDEO}} video</small></div><div>1 yıl<small>kayıt erişimi</small></div></div>
-</div><div class="vitrin">{{VITRIN}}</div></div></div>
 
-<section><div class="w"><h2>Delinin yolculuğu</h2><p class="giris">{{ALTBASLIK}}</p><ol class="yol">{{YOLCULUK}}</ol></div></section>
-
-<section class="koyu"><div class="w iki"><div><h2>Sonunda neler yapabileceksiniz?</h2><ul class="ogren">{{OGREN}}</ul></div>
-<div class="foto"><img src="img/kartlar.jpg" alt="Elde tutulan tarot kartları" loading="lazy" width="600" height="400"><img src="img/ders.jpg" alt="Çimlerde tarot açılımı" loading="lazy" width="600" height="400"></div></div></section>
-
-<section><div class="w iki"><div><h2>{{EGITMEN}}</h2><p>{{UNVAN}}. Astrologyturk Akademi kurucusu ve "Klasik Tarot Eğitimi" kitabının yazarı.</p>
-<p>Haftada bir ders, toplam 8 hafta. Hafta içinde WhatsApp grubunda pratik yapılır, yorumlarınız değerlendirilir.</p>
-<p><a href="https://astrologyturk.com/urun/klasik-tarot-egitim-kitabi-neyir-gizem-yilmaz/">Kitabı inceleyin</a></p></div>
-<div><img class="belge" src="img/sertifika.jpg" alt="Örnek eğitim sertifikası" loading="lazy" width="600" height="849"><p style="text-align:center;margin-top:16px">Sınavdan 75 ve üzeri alanlara PDF sertifika. Resmî bir meslek yeterliliği değildir.</p></div></div></section>
-
-<section class="final koyu"><div class="w"><h2>Desteniz hazırsa başlayalım</h2>{{FIYAT}}<ul>{{GEREK}}</ul></div></section>
-
-<section><div class="w sss"><h2>Sık sorulanlar</h2>{{SSS}}</div></section>
-</main>
-<footer><div class="w"><a href="tel:{{TEL}}">0552 878 03 35</a><a href="https://astrologyturk.com/iletisim/">İletişim</a><a href="https://astrologyturk.com/kvkk/">KVKK</a><a href="https://astrologyturk.com/gizlilik-sozlesmesi/">Gizlilik Sözleşmesi</a></div></footer>
-<div class="bar">{{DUGME}}</div>
-</body>
-</html>
+/* menü */
+header .w{min-height:76px}
+.masa{display:flex;align-items:center;gap:4px;margin-left:auto}
+.masa>a,.masa summary,.mob a{display:flex;align-items:center;min-height:44px;padding:0 12px;color:var(--krem);text-decoration:none;font:400 1rem AS,sans-serif}
+.masa>a:hover,.masa summary:hover,.mob a:hover{color:var(--altin)}
+[aria-current=page]{color:var(--altin)!important;box-shadow:inset 0 -2px var(--altin)}
+.masa details{position:relative;border:0}
+.masa summary{list-style:none;padding:0 12px}
+.masa summary::after{content:"▾";margin-left:6px;color:var(--altin)}
+.masa details div{position:absolute;top:52px;left:0;min-width:260px;background:var(--gece2);border:1px solid var(--cizgi);border-radius:8px;padding:8px;box-shadow:0 20px 40px #000a}
+.masa details div a{display:flex;align-items:center;min-height:44px;padding:0 10px;color:var(--krem);text-decoration:none}
+.masa details div a:hover{background:#d9b25f22}
+.mob{display:none;margin-left:auto;border:0}
+.mob>summary{list-style:none;min-height:44px;padding:8px 16px;border:1px solid var(--altin);border-radius:4px;font:700 1rem AS,sans-serif}
+.mob>div{position:absolute;left:0;right:0;top:100%;max-height:calc(100svh - 76px);overflow:auto;background:var(--gece2);border-bottom:1px solid var(--altin);padding:8px 24px 20px}
+.mob b{display:block;margin-top:12px;padding:0 12px;color:var(--altin);font:700 1.1rem SC,serif}
+/* alt sayfalar */
+.bas{padding:56px 0 40px;background:radial-gradient(60% 90% at 75% 40%,var(--mum),transparent 75%);border-bottom:1px solid var(--cizgi)}
+.bas h1{font-size:clamp(2rem,4.5vw,3.4rem);max-width:20em}
+.bas p{margin-top:14px;color:var(--soluk);max-width:40em}
+.metin{max-width:720px}
+.metin p,.metin ul,.metin ol,.metin blockquote{margin-bottom:18px;color:var(--soluk)}
+.metin h2,.metin h3,.metin h4{margin:32px 0 12px;font-size:1.6rem}
+.metin ul,.metin ol{padding-left:22px}
+.kapak{width:100%;max-height:460px;object-fit:cover;border-radius:8px;border:1px solid var(--altin);margin-bottom:32px}
+.yan{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:56px;align-items:start}
+.yan aside{position:sticky;top:100px;display:grid;gap:16px}
+.yan aside img{width:100%;border-radius:999px 999px 8px 8px;border:1px solid var(--altin)}
+.sorular{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:10px;margin:0 0 32px}
+.sorular li{border:1px solid var(--cizgi);border-radius:999px;padding:8px 18px;background:var(--gece2)}
+.izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;list-style:none;padding:0}
+.kutu{display:flex;flex-direction:column;height:100%;background:var(--gece2);border:1px solid var(--cizgi);border-radius:8px;overflow:hidden;text-decoration:none;color:var(--krem);transition:transform .25s,border-color .25s}
+.kutu:hover{transform:translateY(-4px);border-color:var(--altin)}
+.kutu img{width:100%;aspect-ratio:3/2;object-fit:cover}
+.kutu div{padding:20px}
+.kutu p{color:var(--soluk);font-size:1rem;margin-top:8px}
+.kutu time{color:var(--altin);font-size:.9rem}
+time{color:var(--altin)}
+.dugmeler{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.btn.bos{background:transparent;color:var(--altin);border:1px solid var(--altin)}
+@media(max-width:1080px){.masa,header .w>.btn{display:none}.mob{display:block}}
+@media(max-width:860px){.yan{grid-template-columns:1fr}.yan aside{position:static}.izgara{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.kutu{transition:none}}
+.metin ul.sorular{padding-left:0}
+@media(max-width:860px){.hero .vitrin{padding-bottom:40px}}

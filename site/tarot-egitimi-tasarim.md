@@ -88,3 +88,24 @@ Sabit satın alma kartı için arama kaynağı çıkmadı; yaygın kalıba dayan
 Sayfa sırası: sabit üst çubuk (satın al) → kart vitrini → Delinin yolculuğu (8 ders, kartlarıyla) → kazanımlar → eğitmen ve sertifika → fiyat → SSS. Mobilde satın alma çubuğu altta.
 
 Veri: `kurs.json` içinde `vitrin` ve `ders_kartlari`. Testler: görsel/font dosyaları depoda, dış kaynaktan yükleme yok, ders-kart sayısı uyumlu, hareket azaltma kuralı var.
+
+## 6. Sürüm 3: menü ve alt sayfalar (`site/yeni-site/`)
+Menü (canlı sitedeki yapı): Anasayfa · Eğitimler (Tarot, Astroloji) · Danışmanlık (6 sayfa) · Blog · Hakkımızda · İletişim · Giriş (canlı siteye).
+
+### Algoritma
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+|1|`cek.py`: içeriği çek|canlı sayfalar, son 12 blog yazısı|`icerik/*.json`, küçültülmüş görseller|429/ağ: bekle, tekrar dene; olmazsa dur, eski dosyalar kalır|
+|2|Temizle|ham HTML|yalnız izinli etiketler; iddia içeren paragraf atılır|boş sayfa üretilmez, hata ver|
+|3|`build.py`: sayfaları üret|json + şablon|HTML dosyaları|hata varsa dosya yazılmaz|
+|4|Test|HTML|rapor|yayınlanmaz|
+
+### Ek hata kataloğu
+| Hata | Önlem | Test |
+|---|---|---|
+|Kırık iç bağlantı|menü tek listeden üretilir|tüm yerel `href` dosyaları var mı|
+|Blog içeriğinde betik/bozuk HTML|etiket beyaz listesi|`script`, `on*`, `javascript:` taraması|
+|Menü JS'siz açılmaz|`details` öğesi|JS kapalı tarayıcı|
+|Eski blog tarihi güncel sanılır|her yazıda tarih|tarih alanı kontrolü|
+|Bozuk iletişim formu (canlıda var)|form yok; telefon ve e-posta|sayfada `form` yok|
+|Yayında URL değişir|canlıdaki adlar korunur|yayın öncesi yönlendirme listesi|
