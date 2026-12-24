@@ -110,6 +110,7 @@ main{min-height:60vh}
 .quick{z-index:2;position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:var(--brand);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px -8px rgba(60,20,25,.35);transition:background .15s,color .15s}
 @media (hover:hover){.quick:hover{background:var(--brand);color:#fff}}
 .quick svg{color:inherit;transform:none!important}
+.qn{font-size:1rem;font-variant-numeric:tabular-nums}
 .quick.ok{background:var(--good,#2f7a4f);color:#fff}
 
 /* Kampanya */

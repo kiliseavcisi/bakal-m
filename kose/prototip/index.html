@@ -148,6 +148,7 @@ main{min-height:60vh}
 .quick{z-index:2;position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:var(--brand);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px -8px rgba(60,20,25,.35);transition:background .15s,color .15s}
 @media (hover:hover){.quick:hover{background:var(--brand);color:#fff}}
 .quick svg{color:inherit;transform:none!important}
+.qn{font-size:1rem;font-variant-numeric:tabular-nums}
 .quick.ok{background:var(--good,#2f7a4f);color:#fff}
 
 /* Kampanya */
@@ -1989,7 +1990,7 @@ function card(tp){
   const nm=tplName(tp),pr=cfgPrice(tp.cfg);
   return `<article class="card">
     <div class="im tray-im">${!tplInStock(tp)?`<span class="badge out">${t("out")}</span>`:tp.best?`<span class="badge sale">${t("best")}</span>`:tp.nw?`<span class="badge new">${t("nw")}</span>`:""}${tp.img?`<img class="tph" src="${IMG(tp.img)}" alt="${esc(nm)}" loading="lazy">`:traySVG(tp.cfg,{label:nm})}${favBtn(tp.id,nm)}
-      ${!tplInStock(tp)?"":`<button class="quick" data-quick="${tp.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${ic(`<path d="M12 5v14M5 12h14"/>`,18,' stroke-width="2.2"')}</button>`}</div>
+      ${!tplInStock(tp)?"":`<button class="quick${qN(tp.id)?" ok":""}" data-quick="${tp.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${qIc(qN(tp.id))}</button>`}</div>
     <a class="nm lnk" href="#b-${tp.id}">${esc(nm)}</a>
     <span class="meta">${L().cOcc[tp.occ]} · ${L().cTray[tp.cfg.tray]}</span>${rate(tp.id)}
     <span class="price"><b>${eur(pr)}</b></span></article>`;
@@ -2021,7 +2022,7 @@ function pcard(p){
   const nm=pnm(p),ins=prodInStock(p);
   return `<article class="card">
     <div class="im prod-im">${!ins?`<span class="badge out">${t("out")}</span>`:p.old?`<span class="badge sale">−${Math.round((1-p.price/p.old)*100)}%</span>`:p.nw?`<span class="badge new">${t("nw")}</span>`:""}${prodArt(p)}${favBtn(p.id,nm)}
-      ${ins?`<button class="quick" data-qp="${p.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${ic(`<path d="M12 5v14M5 12h14"/>`,18,' stroke-width="2.2"')}</button>`:""}</div>
+      ${ins?`<button class="quick${qN(p.id)?" ok":""}" data-qp="${p.id}" aria-label="${esc(t("add"))}: ${esc(nm)}">${qIc(qN(p.id))}</button>`:""}</div>
     <a class="nm lnk" href="#${p.id}">${esc(nm)}</a><span class="meta">${esc(L().cOcc[p.cat]||"")}</span>
     <span class="price"><b>${eur(p.price)}</b>${p.old?`<s>${eur(p.old)}</s>`:""}</span></article>`;
 }
@@ -2185,7 +2186,7 @@ function catSheet(cur,mode){
 function vProduct(id){
   const p=prodById(id);if(!prodVisible(p))return vNotFound();
   const st=stk("prod",p.id),inC=S.cart.filter(i=>i.prod===p.id).reduce((a,i)=>a+i.qty,0),room=Math.max(0,Math.min(10,st-inC));
-  S.pq=S.pq||{};const q=Math.max(1,Math.min(S.pq[id]||1,room||1));S.pq[id]=q;
+  S.pq=S.pq||{};const q=inC||Math.max(1,Math.min(S.pq[id]||1,room||1));if(!inC)S.pq[id]=q;
   const rel=PROD.filter(x=>x.id!==p.id&&prodVisible(x)).sort((a,b)=>(a.cat===p.cat?-1:1)-(b.cat===p.cat?-1:1)).slice(0,4);
   return `<div class="view" style="gap:0">
   <nav class="crumbs" aria-label="breadcrumb"><a href="#home">${esc(BRAND.name)}</a><span aria-hidden="true">/</span><a href="#c-${p.cat}">${esc(L().cOcc[p.cat]||"")}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(pnm(p))}</span></nav>
@@ -2196,8 +2197,8 @@ function vProduct(id){
         <div class="price"><b>${eur(p.price)}</b>${p.old?`<s>${eur(p.old)}</s><span class="save">${t("saveX",{x:eur(p.old-p.price)})}</span>`:""}${favBtn(p.id,pnm(p),"favb lg")}</div>
         <span class="vat">${t("vat")}</span></div>
       ${!st?`<p class="stock out">${t("outS")}</p>`:st<=LOWSTOCK?`<p class="stock">${t("lowS",{n:st})}</p>`:""}
-      <div class="buyrow">${room?`<div class="step" role="group" aria-label="${t("qty")}"><button data-pq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-pq="1" aria-label="+" ${q>=room?"disabled":""}>+</button></div>`:""}
-        <button class="btn p" id="pAdd"${room?"":" disabled"}>${room?t("add"):st?t("maxCart"):t("out")}</button></div>
+      <div class="buyrow">${room||inC?`<div class="step" role="group" aria-label="${t("qty")}"><button data-pq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-pq="1" aria-label="+" ${(inC?!room||q>=10:q>=room)?"disabled":""}>+</button></div>`:""}
+        ${inC?goCart("pAdd"):`<button class="btn p" id="pAdd"${room?"":" disabled"}>${room?t("add"):t("out")}</button>`}</div>${inC?`<p class="bdone">${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,17,' stroke-width="2.4"')}<span>${t("added")}</span></p>`:""}
       ${pdesc(p)?`<div style="display:grid;gap:8px"><h2 style="font-size:1.1rem">${t("descT")}</h2><p style="color:var(--muted);max-width:60ch">${esc(pdesc(p))}</p></div>`:""}
       ${prodInfo(p)}
       <ul class="trow">
@@ -2297,18 +2298,28 @@ function bInit(key){
   if(S.b){const c=S.b.cfg;c.slots=c.slots.map(k=>k&&itemOn(k)?k:null);if(!RIB[c.rib])c.rib=Object.keys(RIB)[0];const e=c.slots.findIndex(x=>!x);if(e>=0)S.b.sel=e}
 }
 function bPrice(){const c=S.b.cfg,fill=c.slots.reduce((a,k)=>a+(k?ITEMS[k]:0),0);return {tray:TRAYS[c.tray].base,fill,fl:c.fl?FLOWER:0,total:cfgPrice(c)}}
-const bInCart=()=>S.cart.filter(i=>!i.prod&&i.tpl===S.b.tpl&&JSON.stringify(i.cfg)===JSON.stringify(S.b.cfg)).reduce((a,i)=>a+i.qty,0);
+/* Ekrandaki tepsi sepetteyse düğme "Sepeti gör" olur, adet doğrudan sepeti değiştirir; tepsi değişince yeniden "Sepete ekle" */
+const qN=id=>S.cart.reduce((a,i)=>a+(i.prod===id||!i.prod&&!i.bag&&i.tpl===id?i.qty:0),0);
+const qIc=n=>n?`<b class="qn">${n}</b>`:ic(`<path d="M12 5v14M5 12h14"/>`,18,' stroke-width="2.2"');
+const bLine=()=>S.b.edit>=0?null:S.cart.find(i=>i.cfg&&!i.prod&&i.tpl===S.b.tpl&&JSON.stringify(i.cfg)===JSON.stringify(S.b.cfg))||null;
+const bInCart=()=>(bLine()||{qty:0}).qty;
+const goCart=(id,sm)=>`<a class="btn p ok" id="${id}" href="#cart">${sm?"":ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,17,' stroke-width="2.4"')+" "}${t("view")}</a>`;
 const bRoom=()=>Math.max(0,10-bInCart());
-function bQ(){const r=bRoom();S.b.q=Math.max(1,Math.min(S.b.q||1,r||1));return S.b.q}
-function bStep(cls){if(S.b.edit>=0)return "";const q=bQ(),r=bRoom();return `<div class="step ${cls||""}" role="group" aria-label="${t("qty")}"><button data-bq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-bq="1" aria-label="+" ${q>=r?"disabled":""}>+</button></div>`}
-function bNote(){if(S.b.edit>=0)return "";const n=bInCart();return n?`<a class="bdone" href="#cart">${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,15,' stroke-width="2.4"')}<span>${t("inCartN",{n})}</span><u>${t("view")}</u></a>`:""}
+function bQ(){const n=bInCart();if(n)return n;const r=bRoom();S.b.q=Math.max(1,Math.min(S.b.q||1,r||1));return S.b.q}
+function bStep(cls){if(S.b.edit>=0)return "";const q=bQ(),r=bInCart()?10:bRoom();return `<div class="step ${cls||""}" role="group" aria-label="${t("qty")}"><button data-bq="-1" aria-label="−" ${q<=1?"disabled":""}>−</button><output aria-live="polite">${q}</output><button data-bq="1" aria-label="+" ${q>=r?"disabled":""}>+</button></div>`}
+function bNote(){if(S.b.edit>=0)return "";const n=bInCart();return n?`<a class="bdone" href="#cart">${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,15,' stroke-width="2.4"')}<span>${t("added")}</span></a>`:""}
 function bFooter(){
   const p=bPrice(),left=S.b.cfg.slots.filter(x=>!x).length,ed=S.b.edit>=0,q=ed?1:bQ(),full=!ed&&!bRoom();
   return `<div class="bsum"><div class="row"><span>${t("pTray")}</span><span>${eur(p.tray)}</span></div><div class="row"><span>${t("pFill")}</span><span>${eur(p.fill)}</span></div>${p.fl?`<div class="row"><span>${t("pFlowers")}</span><span>${eur(p.fl)}</span></div>`:""}
     <div class="row t"><span>${t("total")}</span><span id="btotal">${eur(p.total)}</span></div>
     ${left?`<p class="stock" id="bleft">${t("fillLeft",{n:left})}</p>`:""}
-    <div class="buyrow">${bStep()}<button class="btn p" id="bAdd"${left||full?" disabled":""}>${ed?t("saveEdit"):t("add")} · ${eur(p.total*q)}</button></div>${bNote()}</div>`;
+    <div class="buyrow">${bStep()}${bInCart()?goCart("bAdd"):`<button class="btn p" id="bAdd"${left||full?" disabled":""}>${ed?t("saveEdit"):t("add")} · ${eur(p.total*q)}</button>`}</div>${bNote()}</div>`;
 }
+function bMini(){const b=S.b,c=b.cfg,p=bPrice(),left=c.slots.filter(x=>!x).length;
+  return `<div><span class="cb-l">${t("total")}</span><b id="bminiT">${eur(p.total*(b.edit>=0?1:bQ()))}</b><span class="stock" id="bminiL">${left?t("fillLeft",{n:left}):""}</span></div>${bStep()}${bInCart()?goCart("bAdd3"):`<button class="btn p" id="bAdd3"${left||(b.edit<0&&!bRoom())?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button>`}${bNote()}`}
+function bBar(){const b=S.b,c=b.cfg,p=bPrice(),left=c.slots.filter(x=>!x).length;
+  return `${b.edit>=0?`<span class="bthumb" id="bthumb">${traySVG(c,{label:""})}</span>`:bStep("sm")}<div><span class="cb-l">${t("total")}</span><b id="bbarT">${eur(p.total*(b.edit>=0?1:bQ()))}</b>${left?`<span class="stock" id="bbarL">${t("fillLeft",{n:left})}</span>`:b.edit<0&&bInCart()?`<span class="bdone sm">${t("addedS")}</span>`:""}</div>${bInCart()?goCart("bAdd2",true):`<button class="btn p" id="bAdd2"${left||(b.edit<0&&!bRoom())?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button>`}`}
+const bBtns=()=>{document.getElementById("bfoot").innerHTML=bFooter();const m=document.querySelector(".bmini"),x=document.querySelector(".bbar");if(m)m.innerHTML=bMini();if(x)x.innerHTML=bBar()};
 function vBuilder(key){
   bInit(key); if(!S.b) return vNotFound();
   const b=S.b,c=b.cfg,tp=b.tpl&&tplById(b.tpl),nm=tp?tplName(tp):t("bT"),p=bPrice(),left=c.slots.filter(x=>!x).length;
@@ -2318,7 +2329,7 @@ function vBuilder(key){
   <div class="bld">
     <div class="bprev-col"><div class="bprev stage" id="bprev"><div class="b3d" id="b3d"></div><div class="b2d" id="b2d">${traySVG(c,{interactive:true,sel:b.sel,label:nm,cls:"big"})}</div>
         <div class="bpbar"><span class="b3dhint" id="b3dHint" aria-live="polite"></span>${K3.supported()?`<button type="button" class="vtog" id="vtog">${S.v3d?t("v2"):t("v3")}</button>`:""}</div></div>
-      <div class="bmini"><div><span class="cb-l">${t("total")}</span><b id="bminiT">${eur(p.total*(b.edit>=0?1:bQ()))}</b><span class="stock" id="bminiL">${left?t("fillLeft",{n:left}):""}</span></div>${bStep()}<button class="btn p" id="bAdd3"${left||(b.edit<0&&!bRoom())?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button>${bNote()}</div>
+      <div class="bmini">${bMini()}</div>
       ${tp&&tp.img?`<figure class="breal"><img src="${IMG(tp.img)}" alt="${esc(nm)}" loading="lazy"><figcaption>${t("realT")}</figcaption></figure>`:""}
       <ul class="trow">
         <li>${iBolt}<span><b>${t("iDelT")}</b>${WOLT_CITIES.length?woltLine()+".":t("iDel1")}</span></li>
@@ -2344,7 +2355,7 @@ function vBuilder(key){
       <div id="bfoot">${bFooter()}</div>
     </div>
   </div>
-  <div class="cartbar bbar">${b.edit>=0?`<span class="bthumb" id="bthumb">${traySVG(c,{label:""})}</span>`:bStep("sm")}<div><span class="cb-l">${t("total")}</span><b id="bbarT">${eur(p.total*(b.edit>=0?1:bQ()))}</b>${left?`<span class="stock" id="bbarL">${t("fillLeft",{n:left})}</span>`:b.edit<0&&bInCart()?`<a class="bdone sm" href="#cart">${t("inCartN",{n:bInCart()})}</a>`:""}</div><button class="btn p" id="bAdd2"${left||(b.edit<0&&!bRoom())?" disabled":""}>${b.edit>=0?t("saveEdit"):t("add")}</button></div>
+  <div class="cartbar bbar">${bBar()}</div>
   </div>`;
 }
 function swatch(k){
@@ -2357,11 +2368,7 @@ function bRefresh(full){
   document.getElementById("b2d").innerHTML=traySVG(c,{interactive:true,sel:S.b.sel,label:"",cls:"big"});
   if(K3.ready&&S.v3d)K3.update(c,S.b.sel);
   document.getElementById("bprice").textContent=eur(p.total);
-  document.getElementById("bfoot").innerHTML=bFooter();
-  const qq=S.b.edit>=0?1:bQ();document.getElementById("bbarT").textContent=eur(p.total*qq);
-  const th=document.getElementById("bthumb");if(th)th.innerHTML=traySVG(c,{label:""});
-  const mt=document.getElementById("bminiT"),ml=document.getElementById("bminiL"),ma=document.getElementById("bAdd3");
-  if(mt)mt.textContent=eur(p.total*qq);if(ml)ml.textContent=left?t("fillLeft",{n:left}):"";if(ma)ma.disabled=!!left;
+  bBtns();
 }
 function attach3D(){
   const pv=document.getElementById("bprev"),box=document.getElementById("b3d"),hint=document.getElementById("b3dHint");if(!pv||!box)return;
@@ -3135,6 +3142,8 @@ function updCount(){const n=count();if(trkN!==null&&n>trkN)trk("add_to_cart",{cu
 function startTimer(){clearInterval(timer);if(!S.vf||!S.vf.sentAt)return;const tick=()=>{const b=document.getElementById("resend");if(!b||!S.vf){clearInterval(timer);return}const left=Math.max(0,RESEND_S-Math.floor((Date.now()-S.vf.sentAt)/1000));b.disabled=left>0||!!S.vf.busy;b.textContent=left?t("resendIn",{s:left}):t("resend");if(!left)clearInterval(timer)};tick();timer=setInterval(tick,1000)}
 
 /* ================= Sepet, favori, sipariş ================= */
+/* çift dokunuş: düğme "Sepeti gör"e dönünce ikinci dokunuş müşteriyi sepete atmasın */
+let addAt=0;document.addEventListener("click",e=>{if(Date.now()-addAt<700&&e.target.closest("#bAdd,#bAdd2,#bAdd3,#pAdd")){e.preventDefault();e.stopImmediatePropagation()}},true);
 let toastT;
 function toast(msg,link,href){const to=document.getElementById("toast"),a=document.getElementById("toastLink");document.getElementById("toastTxt").textContent=msg;a.textContent=link||"";a.href=href||"#cart";a.hidden=!link;to.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>to.classList.remove("on"),3200)}
 function addCfg(tpl,cfg,q=1){
@@ -3173,11 +3182,11 @@ document.addEventListener("focusin",e=>{HX.hold=!!e.target.closest(".hx-stage")}
 document.addEventListener("click",e=>{
   const chb=e.target.closest("[data-ch]");if(chb){S.form.ch=chb.dataset.ch;document.querySelectorAll("[data-ch]").forEach(x=>x.setAttribute("aria-checked",x.dataset.ch===S.form.ch));return}
   const fb=e.target.closest("[data-fav]");if(fb){e.preventDefault();toggleFav(fb.dataset.fav);return}
-const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add("ok");el.innerHTML=ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,18,' stroke-width="2.4"');clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove("ok");el.innerHTML=o},1300)};
+const qOk=el=>{const id=el.dataset.quick||el.dataset.qp;document.querySelectorAll(`[data-quick="${id}"],[data-qp="${id}"]`).forEach(x=>{x.classList.add("ok");x.innerHTML=qIc(qN(id))})};
   const qb=e.target.closest("[data-quick]");if(qb){e.preventDefault();const tp=tplById(qb.dataset.quick);if(!tp||!tplInStock(tp))return;if(addCfg(tp.id,{...clone(tp.cfg),msg:""})){qOk(qb);toast(`${t("added")}: ${tplName(tp)}`,t("view"),"#cart")}return}
   const qp=e.target.closest("[data-qp]");if(qp){e.preventDefault();if(addProd(qp.dataset.qp,1))qOk(qp);return}
-  {const hh=hNow().slice(1);if(hh.startsWith("pr-")){const pq=e.target.closest("[data-pq]");if(pq){S.pq[hh]=Math.max(1,(S.pq[hh]||1)+ +pq.dataset.pq);route({keepFocus:true});app.querySelector(`[data-pq="${pq.dataset.pq}"]:not([disabled])`)?.focus();return}
-    if(e.target.closest("#pAdd")){if(addProd(hh,S.pq[hh]||1)){S.pq[hh]=1;route({keepFocus:true});app.querySelector("#pAdd")?.focus()}return}}}
+  {const hh=hNow().slice(1);if(hh.startsWith("pr-")){const pq=e.target.closest("[data-pq]");if(pq){const ln=S.cart.find(i=>i.prod===hh),d=+pq.dataset.pq;if(ln){if(d>0){const x=lack([...S.cart,{prod:hh,qty:1}]);if(x){toast(t("noStock",{x}));return}}ln.qty=Math.max(1,Math.min(10,ln.qty+d));save();updCount()}else S.pq[hh]=Math.max(1,(S.pq[hh]||1)+d);route({keepFocus:true});app.querySelector(`[data-pq="${pq.dataset.pq}"]:not([disabled])`)?.focus();return}
+    if(e.target.closest("button#pAdd")){if(addProd(hh,S.pq[hh]||1)){S.pq[hh]=1;addAt=Date.now();route({keepFocus:true});app.querySelector("#pAdd")?.focus()}return}}}
   const lb=e.target.closest(".lang button");if(lb){S.lang=lb.dataset.l;save();try{const u=new URL(location.href);if(PATHS)history.replaceState(null,"",pathOf(hNow())||pathOf("home")+location.hash);else{if(S.lang==="sq")u.searchParams.delete("lang");else u.searchParams.set("lang",S.lang);history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(err){}route({keepFocus:true,keepQ:true});lb.focus();return}
   if(e.target.closest("[data-guest]")){S.guest=true;go("#checkout");return}
   const tb=e.target.closest("[data-tab]");if(tb){S.gateTab=tb.dataset.tab;route({keepFocus:true});document.getElementById("tab-"+S.gateTab)?.focus();return}
@@ -3194,10 +3203,10 @@ const qOk=el=>{if(!el)return;const o=el._o=el._o||el.innerHTML;el.classList.add(
       const live=document.getElementById("bLive");if(live)live.textContent=`${t("slot",{n:was+1})}: ${L().cItem[it.dataset.item]}`;return}
     const rb=e.target.closest("[data-rib]");if(rb){c.rib=rb.dataset.rib;refocus(`[data-rib="${c.rib}"]`);return}
     const tg=e.target.closest("[data-tag]");if(tg){c.tag=tg.dataset.tag;b.lastTag=c.tag;refocus(`[data-tag="${CSS.escape(c.tag)}"]`);return}
-    const bq=e.target.closest("[data-bq]");if(bq){const d=+bq.dataset.bq,nq=bQ()+d;if(d>0){const x=lack([...S.cart,{cfg:c,qty:nq}]);if(x){toast(t("noStock",{x}));return}}b.q=Math.max(1,Math.min(nq,bRoom()));const inBar=!!bq.closest(".bbar"),inMini=!!bq.closest(".bmini");bRefresh(true);app.querySelector(`${inBar?".bbar ":inMini?".bmini ":"#bfoot "}[data-bq="${d}"]:not([disabled])`)?.focus();return}
-    const ab=e.target.closest("#bAdd,#bAdd2,#bAdd3");if(ab){if(c.slots.some(x=>!x))return;
+    const bq=e.target.closest("[data-bq]");if(bq){const d=+bq.dataset.bq,nq=bQ()+d,ln=bLine();if(d>0){const x=lack(ln?[...S.cart,{cfg:c,qty:1}]:[...S.cart,{cfg:c,qty:nq}]);if(x){toast(t("noStock",{x}));return}}if(ln){ln.qty=Math.max(1,Math.min(10,nq));save();updCount()}else b.q=Math.max(1,Math.min(nq,bRoom()));const inBar=!!bq.closest(".bbar"),inMini=!!bq.closest(".bmini");bRefresh(true);app.querySelector(`${inBar?".bbar ":inMini?".bmini ":"#bfoot "}[data-bq="${d}"]:not([disabled])`)?.focus();return}
+    const ab=e.target.closest("#bAdd,#bAdd2,#bAdd3");if(ab&&ab.tagName==="BUTTON"){if(c.slots.some(x=>!x))return;
       if(b.edit>=0){const x=lack(S.cart.map((it,j)=>j===b.edit?{...it,cfg:c}:it));if(x){toast(t("noStock",{x}));return}S.cart[b.edit].cfg=clone(c);save();toast(t("updated"),t("view"),"#cart");S.bKey="";go("#cart");return}
-      const q=bQ(),id=ab.id;if(addCfg(b.tpl,c,q)){b.q=1;bRefresh(true);const nb=document.getElementById(id);if(nb){const old=nb.innerHTML;nb.classList.add("ok");nb.innerHTML=`${ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`,17,' stroke-width="2.4"')} ${t("addedS")}`;nb.focus();setTimeout(()=>{if(nb.isConnected){nb.classList.remove("ok");nb.innerHTML=old}},1600)}
+      const q=bQ(),id=ab.id;if(addCfg(b.tpl,c,q)){b.q=1;addAt=Date.now();bRefresh(true);document.getElementById(id)?.focus();
         const live=document.getElementById("bLive");if(live)live.textContent=`${t("added")}: ${b.tpl?L().tpl[b.tpl]:t("customName")} × ${q}`}return}
   }
   const sg=e.target.closest("[data-sug]");if(sg&&S.b){const ta=document.getElementById("bMsg");if(ta){ta.value=sg.dataset.sug.slice(0,MSGMAX);ta.dispatchEvent(new Event("input",{bubbles:true}));ta.focus()}return}
@@ -3232,7 +3241,7 @@ document.addEventListener("input",e=>{
   const id=e.target.id;
   if(S.b&&id==="bTag"){const v=e.target.value.slice(0,TAGMAX);S.b.cfg.tag=v||S.b.lastTag||TAGS[0]||"";document.getElementById("h-bTag").textContent=t("chars",{n:v.length,m:TAGMAX});
     document.querySelectorAll("[data-tag]").forEach(x=>x.setAttribute("aria-checked",x.dataset.tag===S.b.cfg.tag&&!v?"true":"false"));bRefresh(false);return}
-  if(S.b&&id==="bMsg"){S.b.cfg.msg=e.target.value.slice(0,MSGMAX);document.getElementById("h-bMsg").textContent=t("chars",{n:S.b.cfg.msg.length,m:MSGMAX});return}
+  if(S.b&&id==="bMsg"){S.b.cfg.msg=e.target.value.slice(0,MSGMAX);document.getElementById("h-bMsg").textContent=t("chars",{n:S.b.cfg.msg.length,m:MSGMAX});bBtns();return}
   if(e.target.closest("#co")){readForm();clearBad(e.target)}
   if(e.target.closest("#authf,#amf"))clearBad(e.target);
   if(id==="otp"&&S.vf){const d=e.target.value.replace(/\D/g,"").slice(0,6);if(e.target.value!==d)e.target.value=d;S.vf.typed=d;if(d.length===6&&!S.vf.busy)checkOtp(d)}
