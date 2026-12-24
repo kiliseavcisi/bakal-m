@@ -71,3 +71,16 @@ Genel kural: emin olunamayan durumda satış düğmesi kapanır, "bize yazın" g
 - Mesafeli Sözleşmeler Yönetmeliği (md. 15, güncel metin kontrol edilmeli): https://www.lexpera.com.tr/mevzuat/yonetmelikler/mesafeli-sozlesmeler-yonetmeligi
 
 Sabit satın alma kartı için arama kaynağı çıkmadı; yaygın kalıba dayanan tasarım tercihidir.
+
+## 5. Sürüm 2 tasarım tezi (ONAY BEKLİYOR)
+İlk sürüm için geri bildirim: "ruhu yok, sönük".
+- Görsel: gece moru zemin, altın (eylem ve ders işareti), kâğıt kremi yazı; Alegreya SC / Alegreya Sans (yerel dosya); keskin köşeli düğme, kart köşeli görseller. 1909 Rider-Waite kartları (Wikimedia Commons, kamu malı; yayın öncesi lisans sayfası kontrol edilir). Logo korunur.
+- İlk ekran: üç gerçek kart, Türkçe adı ve işlendiği ders.
+- Hareket: kartlar açılışta bir kez sırayla döner (0,8 sn, 0,26 sn arayla); üzerine gelince yükselir; sürekli dönen animasyon yok; "hareketi azalt" ayarında kartlar açık ve sabit.
+- Sayfanın devamı: her ders kendi kartlarıyla (Delinin yolculuğu), satın alma düğmesi mobilde altta sabit.
+
+| Yeni hata | Önlem | Test |
+|---|---|---|
+|Kart görseli yüklenmez|alt metin ve kart adı görünür|görselleri engelle|
+|JS kapalı / hareket azaltılmış|dönüş yalnız CSS; son durum açık kart|JS kapalı, reduced-motion|
+|Görsel sunucusu sınırı (429, yaşandı)|görseller depoda tutulur, dış bağlantı yok|sayfada dış istek taraması|
