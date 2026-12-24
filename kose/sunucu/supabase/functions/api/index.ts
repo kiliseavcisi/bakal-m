@@ -60,10 +60,10 @@ const randToken = () => [...crypto.getRandomValues(new Uint8Array(24))].map((x) 
 
 /* ---------- mesaj metinleri ---------- */
 const T: Record<string, Record<string, string>> = {
-  sq: { otpSub: "Kodi yt Tuana's: {c}", otpMail: "Ky është kodi yt për Tuana's. Vlen 10 minuta. Nëse nuk e kërkove ti, mos e merr parasysh këtë mesazh.", otp: "Kodi yt i verifikimit për Tuana's: {c}. Mos ia jep askujt.", received: "Porosia {no} u mor. Do të të shkruajmë sapo ta konfirmojmë.", confirmed: "Porosia {no} u konfirmua. Faleminderit që zgjodhe Tuana's!", preparing: "Po e përgatisim porosinë {no}.", shipped: "Porosia {no} është nisur dhe po vjen te ti.", delivered: "Porosia {no} u dorëzua. Shpresojmë të të pëlqejë!", cancelled: "Porosia {no} u anulua. Na shkruaj nëse ke pyetje.", change: "Për porosinë {no} do të të telefonojmë shpejt.", refused: "Porosia {no} nuk u pranua në dorëzim.", hi: "Përshëndetje {n}," },
-  en: { otpSub: "Your Tuana's code: {c}", otpMail: "This is your Tuana's code. It works for 10 minutes. If you didn't ask for it, you can ignore this message.", otp: "Your Tuana's verification code: {c}. Don't share it with anyone.", received: "Order {no} received. We'll message you as soon as it's confirmed.", confirmed: "Order {no} is confirmed. Thank you for choosing Tuana's!", preparing: "We're preparing order {no}.", shipped: "Order {no} is on its way to you.", delivered: "Order {no} was delivered. We hope you love it!", cancelled: "Order {no} was cancelled. Write to us if you have questions.", change: "We'll call you shortly about order {no}.", refused: "Order {no} was not accepted on delivery.", hi: "Hi {n}," },
-  tr: { otpSub: "Tuana's kodun: {c}", otpMail: "Tuana's kodun aşağıda. 10 dakika geçerli. Bu kodu sen istemediysen mesajı dikkate alma.", otp: "Tuana's doğrulama kodun: {c}. Kimseyle paylaşma.", received: "{no} numaralı siparişin alındı. Onaylar onaylamaz sana yazacağız.", confirmed: "{no} numaralı siparişin onaylandı. Tuana's'ı seçtiğin için teşekkürler!", preparing: "{no} numaralı siparişini hazırlıyoruz.", shipped: "{no} numaralı siparişin yola çıktı.", delivered: "{no} numaralı siparişin teslim edildi. Beğenmeni umuyoruz!", cancelled: "{no} numaralı siparişin iptal edildi. Sorun olursa bize yaz.", change: "{no} numaralı siparişin için seni birazdan arayacağız.", refused: "{no} numaralı sipariş teslimde kabul edilmedi.", hi: "Merhaba {n}," },
-  sr: { otpSub: "Tvoj Tuana's kod: {c}", otpMail: "Ovo je tvoj kod za Tuana's. Važi 10 minuta. Ako ga nisi tražio, zanemari ovu poruku.", otp: "Tvoj Tuana's kod za potvrdu: {c}. Ne deli ga ni sa kim.", received: "Porudžbina {no} je primljena. Javićemo ti čim je potvrdimo.", confirmed: "Porudžbina {no} je potvrđena. Hvala što si izabrao Tuana's!", preparing: "Pripremamo porudžbinu {no}.", shipped: "Porudžbina {no} je krenula ka tebi.", delivered: "Porudžbina {no} je isporučena. Nadamo se da ti se dopada!", cancelled: "Porudžbina {no} je otkazana. Piši nam ako imaš pitanja.", change: "Uskoro ćemo te pozvati u vezi porudžbine {no}.", refused: "Porudžbina {no} nije preuzeta.", hi: "Zdravo {n}," },
+  sq: { otpSub: "Kodi yt Tuana's: {c}", otpMail: "Ky është kodi yt për Tuana's. Vlen 10 minuta. Nëse nuk e kërkove ti, mos e merr parasysh këtë mesazh.", otp: "Kodi yt i verifikimit për Tuana's: {c}. Mos ia jep askujt.", edited: "Porosia {no} u ndryshua. Më poshtë është lista e re.", received: "Porosia {no} u mor. Do të të shkruajmë sapo ta konfirmojmë.", confirmed: "Porosia {no} u konfirmua. Faleminderit që zgjodhe Tuana's!", preparing: "Po e përgatisim porosinë {no}.", shipped: "Porosia {no} është nisur dhe po vjen te ti.", delivered: "Porosia {no} u dorëzua. Shpresojmë të të pëlqejë!", cancelled: "Porosia {no} u anulua. Na shkruaj nëse ke pyetje.", change: "Për porosinë {no} do të të telefonojmë shpejt.", refused: "Porosia {no} nuk u pranua në dorëzim.", hi: "Përshëndetje {n}," },
+  en: { otpSub: "Your Tuana's code: {c}", otpMail: "This is your Tuana's code. It works for 10 minutes. If you didn't ask for it, you can ignore this message.", otp: "Your Tuana's verification code: {c}. Don't share it with anyone.", edited: "Your order {no} was changed. The new list is below.", received: "Order {no} received. We'll message you as soon as it's confirmed.", confirmed: "Order {no} is confirmed. Thank you for choosing Tuana's!", preparing: "We're preparing order {no}.", shipped: "Order {no} is on its way to you.", delivered: "Order {no} was delivered. We hope you love it!", cancelled: "Order {no} was cancelled. Write to us if you have questions.", change: "We'll call you shortly about order {no}.", refused: "Order {no} was not accepted on delivery.", hi: "Hi {n}," },
+  tr: { otpSub: "Tuana's kodun: {c}", otpMail: "Tuana's kodun aşağıda. 10 dakika geçerli. Bu kodu sen istemediysen mesajı dikkate alma.", otp: "Tuana's doğrulama kodun: {c}. Kimseyle paylaşma.", edited: "{no} numaralı siparişin değiştirildi. Yeni hali aşağıda.", received: "{no} numaralı siparişin alındı. Onaylar onaylamaz sana yazacağız.", confirmed: "{no} numaralı siparişin onaylandı. Tuana's'ı seçtiğin için teşekkürler!", preparing: "{no} numaralı siparişini hazırlıyoruz.", shipped: "{no} numaralı siparişin yola çıktı.", delivered: "{no} numaralı siparişin teslim edildi. Beğenmeni umuyoruz!", cancelled: "{no} numaralı siparişin iptal edildi. Sorun olursa bize yaz.", change: "{no} numaralı siparişin için seni birazdan arayacağız.", refused: "{no} numaralı sipariş teslimde kabul edilmedi.", hi: "Merhaba {n}," },
+  sr: { otpSub: "Tvoj Tuana's kod: {c}", otpMail: "Ovo je tvoj kod za Tuana's. Važi 10 minuta. Ako ga nisi tražio, zanemari ovu poruku.", otp: "Tvoj Tuana's kod za potvrdu: {c}. Ne deli ga ni sa kim.", edited: "Porudžbina {no} je izmenjena. Nova lista je ispod.", received: "Porudžbina {no} je primljena. Javićemo ti čim je potvrdimo.", confirmed: "Porudžbina {no} je potvrđena. Hvala što si izabrao Tuana's!", preparing: "Pripremamo porudžbinu {no}.", shipped: "Porudžbina {no} je krenula ka tebi.", delivered: "Porudžbina {no} je isporučena. Nadamo se da ti se dopada!", cancelled: "Porudžbina {no} je otkazana. Piši nam ako imaš pitanja.", change: "Uskoro ćemo te pozvati u vezi porudžbine {no}.", refused: "Porudžbina {no} nije preuzeta.", hi: "Zdravo {n}," },
 };
 const tr = (lang: string, k: string, v: Record<string, string>) => {
   let s = (T[lang] ?? T.sq)[k] ?? T.sq[k] ?? k;
@@ -119,7 +119,7 @@ async function sendStatus(o: { phone: string; ch: string; lang: string; first?: 
     if (status === "preparing") return false; // günlük e-posta hakkını korur
     if (!emOn() || !okEmail(o.email)) return false;
     res = await sendEM(okEmail(o.email), `Tuana's · ${o.no}`, tr(lang, "hi", { n: name }) + " " + line, "",
-      o.data && ["received", "confirmed", "cancelled"].includes(status) ? orderList(o.data, lang, status === "received", status === "cancelled") : undefined);
+      o.data && ["received", "edited", "confirmed", "cancelled"].includes(status) ? orderList(o.data, lang, status === "received" || status === "edited", status === "cancelled") : undefined);
   } else if (o.ch === "vb" && vbOn()) res = await sendVB(o.phone, tr(lang, "hi", { n: name }) + " " + line);
   else if (waOn()) res = await sendWA(o.phone, WA.tplStatus, lang, [name || "-", o.no, line]);
   else res = { ok: false, info: "no channel configured" };
@@ -321,8 +321,8 @@ async function orderCreate(req: Request, b: any) {
     const ctx = {
       now: now(),
       couponUses: coupon ? await cnt((q) => q.eq("coupon", coupon)) : 0,
-      phoneCouponUses: coupon ? await cnt((q) => q.eq("coupon", coupon).eq("phone", v.phone)) : 0,
-      phoneOrders: await cnt((q) => q.eq("phone", v.phone)),
+      phoneCouponUses: coupon ? Math.max(await cnt((q) => q.eq("coupon", coupon).eq("phone", v.phone)), byMail ? await cnt((q) => q.eq("coupon", coupon).eq("data->>email", known.phone)) : 0) : 0,
+      phoneOrders: Math.max(await cnt((q) => q.eq("phone", v.phone)), byMail ? await cnt((q) => q.eq("data->>email", known.phone)) : 0),
     };
     const p = priceOrder(o, cat, ctx);
     if (!p.ok) return json(req, { error: p.err, info: p.info ?? "" }, 409);
@@ -334,7 +334,12 @@ async function orderCreate(req: Request, b: any) {
   const data = { ...o, ...priced, coupon, ch, lang, status: "pending", at: now(), verified: !!known, email: byMail ? known.phone : undefined };
   const { data: res, error } = await db.rpc("place_order", { p_no: o.no, p_phone: v.phone, p_ch: ch, p_lang: lang, p_total: total, p_coupon: coupon || null, p_data: data, p_take: take });
   if (error) { console.error("place_order", error); return fail(req, "db", 500); }
-  if (res === "duplicate") return fail(req, "duplicate", 409);
+  if (res === "duplicate") {
+    // Aynı müşterinin tekrar denemesi mi, yoksa numara başka bir siparişe mi denk geldi? İkincisinde site yeni numara alır.
+    const { data: d } = await db.from("orders").select("phone,data").eq("no", o.no).limit(1);
+    const mine = d?.[0] && (byMail ? d[0].data?.email === known.phone : digits(d[0].phone) === v.phone);
+    return fail(req, mine ? "duplicate" : "no_taken", 409);
+  }
   if (typeof res === "string" && res.startsWith("stock:")) return json(req, { error: "stock", info: res.slice(6) }, 409);
   if (known) await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no, email: byMail ? known.phone : "", data }, "received");
   return json(req, { ok: true, no: o.no, total });
@@ -445,8 +450,15 @@ Deno.serve(async (req) => {
       if (req.method === "POST" && path === "/admin/order") {
         const o = b?.order;
         if (!o?.no) return fail(req, "order");
-        await db.from("orders").update({ data: o, total: Number(o.total) || 0, phone: digits(o.phone), updated_at: new Date().toISOString() }).eq("no", o.no);
-        return json(req, { ok: true });
+        const { data: old } = await db.from("orders").select("*").eq("no", o.no).limit(1);
+        const row = old?.[0];
+        if (!row) return fail(req, "not_found", 404);
+        // Durumu yalnız /admin/status değiştirir; e-posta ve dil siparişte ne ise öyle kalır.
+        const nd = { ...o, status: row.status, email: row.data?.email, verified: row.data?.verified };
+        await db.from("orders").update({ data: nd, total: Number(o.total) || 0, phone: digits(o.phone), updated_at: new Date().toISOString() }).eq("no", o.no);
+        const sent = b.notify === true && row.ch === "em" && !["cancelled", "refused"].includes(row.status)
+          ? await sendStatus({ phone: o.phone, ch: row.ch, lang: row.lang, first: str(o.first, 40), no: row.no, email: row.data?.email, data: nd }, "edited") : false;
+        return json(req, { ok: true, sent });
       }
       if (req.method === "POST" && path === "/admin/cfg") {
         const rows: { key: string; value: unknown; updated_at: string }[] = [];
