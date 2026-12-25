@@ -155,3 +155,32 @@ Geri bildirim: anasayfa merak uyandırmıyor. Anasayfa etkileşimli olur; fal/ke
 |Hareket azaltma|süre 0|reduced-motion|
 |Ziyaretçi bunu kehanet sanır|açık not: "Bu bir kehanet değil"|metin testi|
 |Kitaplık dış sunucudan gelmez|GSAP depoda|dış istek taraması|
+
+## 9. Yayına hazır sürüm (WordPress kapanacak varsayımıyla)
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+|1|`cek.py`: tüm yazılar + KVKK + gizlilik|WP API|json, görseller|görsel inmezse yazı görselsiz; sayı tutmazsa hata ver|
+|2|`build.py` (önizleme)|json|kök klasör, noindex|yazma yok|
+|3|`build.py --yayin`|json|`dist/`: canonical, sitemap, robots, 404, `_redirects`|yazma yok|
+|4|Test + erişilebilirlik (axe)|HTML|rapor|yayınlanmaz|
+|5|Bağımsız eleştiri, düzeltme, yeniden test|ekran + kod|liste|-|
+
+| Hata | Önlem | Test |
+|---|---|---|
+|WordPress kapanınca satış, giriş, KVKK bağlantıları kırılır|yayın modunda WP bağlantısı yok; kayıt telefonla; KVKK/gizlilik kendi sayfamız|`dist/` içinde wp-login ve /courses/ taraması|
+|Eski adresler 404 (SEO)|her yazı ve sayfa için 301|her eski yol `_redirects` içinde|
+|Yazı adresinde beklenmeyen karakter|dosya adı temizlenir, çakışma hata|tekillik testi|
+|Önizleme arama motoruna girer / yayın noindex kalır|mod ayrımı|iki modda da test|
+|Erişilebilirlik ihlali|axe-core taraması|ciddi ihlal sıfır|
+
+### 9.1 Bağımsız eleştiri sonrası eklenen hatalar
+| Hata | Önlem | Test |
+|---|---|---|
+|Görselde kişi adı okunuyor|opak maske|göz kontrolü (otomatik test yok)|
+|Riskli öngörü/sağlık yazısı yayınlanır|`icerik/beklet.json`: yayında yok, eski adres bloga; listede olmayan ad hata|`test_bekletilen...`|
+|Olmayan form/hesaplayıcı vaadi|cümle çıkarılır|`test_uyari_ve_olmayan_vaat`|
+|İçerik kesin öngörü/tavsiye sanılır|her yazı ve danışmanlıkta uyarı|aynı|
+|Tekrarlanan paragraf, aynı meta açıklaması, başlık seviyesi atlaması|ayıklama|3 test|
+|Mobilde yana kayma|`overflow-x:clip`|tarayıcı: 320/360/390|
+
+Sahibinden beklenenler: ücretler; WhatsApp; portre; KVKK/çerez metninin siteyle uyumu (sitede izleme yok); iade-cayma metni; sertifika üzerindeki "International/ISO" ifadesi; bekletilen 6 yazı; 22 kart sorusu.

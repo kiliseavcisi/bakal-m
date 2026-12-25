@@ -20,8 +20,9 @@
     yuvalar.forEach((y) => {
       y.classList.remove("dolu");
       y.querySelector(".yer").replaceChildren();
-      y.querySelector("h3").textContent = "";
-      y.querySelector("p").textContent = "";
+      y.querySelector(".kad").textContent = "";
+      y.querySelector(".ksoru").textContent = "";
+      y.querySelector("a")?.remove();
     });
     kapalilar.forEach((b) => { b.disabled = false; b.style.visibility = ""; });
     deste.hidden = false;
@@ -39,11 +40,20 @@
     img.alt = kart.ad + " kartı";
     yuva.classList.add("dolu");
     yuva.querySelector(".yer").append(img);
-    yuva.querySelector("h3").textContent = kart.ad;
-    yuva.querySelector("p").textContent = kart.soru;
+    yuva.querySelector(".kad").textContent = kart.ad;
+    yuva.querySelector(".ksoru").textContent = kart.soru;
+    const bag = document.createElement("a");
+    bag.href = `tarot-egitimi.html#ders-${kart.ders}`;
+    bag.textContent = `Ders ${kart.ders} →`;
+    yuva.append(bag);
+    // açılan kart ekran dışında kaldıysa görünür yap
+    const kutu = yuva.getBoundingClientRect();
+    if (cekilen === 1 && kutu.top > innerHeight * 0.55) {
+      document.getElementById("yonerge").scrollIntoView({ behavior: hareket ? "smooth" : "auto", block: "start", inline: "nearest" });
+    }
     if (hareket) {
       hareket.fromTo(img, { rotationY: -180, y: 90, scale: 0.7 }, { rotationY: 0, y: 0, scale: 1, duration: 0.9, ease: "power3.out" });
-      hareket.fromTo([yuva.querySelector("h3"), yuva.querySelector("p")], { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, delay: 0.55, duration: 0.4, stagger: 0.12 });
+      hareket.fromTo([yuva.querySelector(".kad"), yuva.querySelector(".ksoru")], { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, delay: 0.55, duration: 0.4, stagger: 0.12 });
     }
     const sira = ["İlk kart açıldı. Şimdi ikinciyi seç.", "Bir kart kaldı: önündeki.", "Üç kartın açık. Soruları sırayla kendine sor."];
     yonerge.textContent = kart.ad + ". " + sira[cekilen - 1];
