@@ -1,11 +1,13 @@
-# Windows için DurbunBot.exe üretir. Sonuç: Actions sekmesi -> son çalışma -> Artifacts -> DurbunBot-exe
+# Windows'ta testleri çalıştırır ve DurbunBot.exe üretir. Sonuç: Actions sekmesi -> son çalışma -> Artifacts -> DurbunBot-exe
 name: DurbunBot exe
 on:
   workflow_dispatch:
   push:
     paths:
-      - "durbun-bot/**.py"
+      - "durbun-bot/*.py"
+      - "durbun-bot/tests/**"
       - "durbun-bot/requirements.txt"
+      - "durbun-bot/EXE_OLUSTUR.bat"
       - ".github/workflows/durbun-exe.yml"
 permissions:
   contents: read
@@ -15,30 +17,38 @@ jobs:
     defaults:
       run:
         working-directory: durbun-bot
+    env:
+      PYTHONUTF8: "0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Paketler
-        run: python -m pip install -r requirements.txt pyinstaller
-      - name: Exe
-        run: python -m PyInstaller --noconfirm --onefile --windowed --name DurbunBot --collect-all lightgbm --hidden-import canli_test --hidden-import telegram_kontrol --hidden-import mustafa_ml panel.py
-      - name: Exe açılıyor mu (motor modu, 25 sn)
+        run: python -m pip install -r requirements.txt pyinstaller pytest
+      - name: Testler
+        run: python -m pytest -q tests
+      - name: Exe (EXE_OLUSTUR.bat ile aynı komut)
+        run: python -m PyInstaller --noconfirm --onefile --windowed --name DurbunBot --hidden-import sade --hidden-import sade_grafik --hidden-import cuzdan --hidden-import web_yayin --hidden-import telegram_kontrol --hidden-import tzdata --collect-data tzdata --exclude-module lightgbm --exclude-module pandas --exclude-module scipy --hidden-import matplotlib.backends.backend_agg panel.py
+      - name: Exe motoru ve panel açılıyor mu
         shell: pwsh
         run: |
-          Copy-Item dist\DurbunBot.exe .
-          "TELEGRAM_BOT_TOKEN=1:x`nTELEGRAM_CHAT_ID=1`nMODEL=mustafa`nTOP_N=3" | Set-Content .env -Encoding utf8
-          $p = Start-Process .\DurbunBot.exe -ArgumentList "--motor","mustafa" -PassThru
-          Start-Sleep 25
-          "--- kayit ---"; if (Test-Path canli_log_mustafa.txt) { Get-Content canli_log_mustafa.txt -Tail 25 }
-          "--- cokme ---"; if (Test-Path motor_cokme.txt) { Get-Content motor_cokme.txt }
-          if (Test-Path motor_hata.txt) { Get-Content motor_hata.txt; exit 1 }
-          if (-not (Test-Path canli_log_mustafa.txt)) { "kayit dosyasi yok"; exit 1 }
-          Get-Content canli_log_mustafa.txt -Tail 15
+          $d = New-Item -ItemType Directory deneme; Copy-Item dist\DurbunBot.exe $d; Set-Location $d
+          "TELEGRAM_BOT_TOKEN=1:x`nTELEGRAM_CHAT_ID=1`nTOP_N=10`nBINANCE_BASE=https://data-api.binance.vision`nBINANCE_PIYASA=spot" | Set-Content .env -Encoding utf8
+          $p = Start-Process .\DurbunBot.exe -ArgumentList "--motor" -PassThru
+          for ($i = 0; $i -lt 24; $i++) { Start-Sleep 5; if ((Test-Path canli_log_sade.txt) -and (Select-String -Path canli_log_sade.txt -Pattern "Tarama bitti" -Quiet)) { break } }
+          foreach ($f in "canli_log_sade.txt", "motor_cokme.txt", "motor_hata.txt") { "--- $f"; if (Test-Path $f) { Get-Content $f -Tail 25 -Encoding utf8 } }
+          if (Test-Path motor_hata.txt) { exit 1 }
           if ($p.HasExited) { "motor erken kapandi: $($p.ExitCode)"; exit 1 }
-          Stop-Process -Id $p.Id
-          if (-not (Select-String -Path canli_log_mustafa.txt -Pattern "ML filtresi a")) { "ML yuklenmedi"; exit 1 }
+          if (-not (Select-String -Path canli_log_sade.txt -Pattern "Tarama bitti" -Quiet)) { "tarama bitmedi"; exit 1 }
+          if (-not (Test-Path canli_state_sade.json)) { "durum dosyasi yok"; exit 1 }
+          Stop-Process -Name DurbunBot -Force
+          $p = Start-Process .\DurbunBot.exe -PassThru
+          Start-Sleep 20
+          if ($p.HasExited) { "panel kapandi: $($p.ExitCode)"; exit 1 }
+          "panel penceresi: " + ((Get-Process DurbunBot | Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle)
+          if (-not (Get-Process DurbunBot | Where-Object MainWindowTitle)) { exit 1 }
+          Stop-Process -Name DurbunBot -Force
       - uses: actions/upload-artifact@v4
         with:
           name: DurbunBot-exe

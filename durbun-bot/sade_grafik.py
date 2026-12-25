@@ -46,8 +46,7 @@ def ciz(rec: dict, c, ust_ms: int, tz) -> bytes | None:
     ax.set_yticks([])
     for b in ax.spines.values():
         b.set_visible(False)
-    ax.set_title(f"{rec['symbol']} · {rec['htf']} {AD[rec['formasyon']]} · {'LONG' if s['direction'] == 'UP' else 'SHORT'}"
-                 + (" · elemeden geçti" if rec["yildiz"] else ""), loc="left", fontsize=14, color="#0b0b0b")
+    ax.set_title(f"{rec['symbol']} · {rec['htf']} {AD[rec['formasyon']]} · {'LONG' if s['direction'] == 'UP' else 'SHORT'}", loc="left", fontsize=14, color="#0b0b0b")
     b = io.BytesIO()
     fig.savefig(b, format="png", dpi=130)
     return b.getvalue()

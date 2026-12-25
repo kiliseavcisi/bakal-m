@@ -1,4 +1,3 @@
-import json
 import os
 import sys
 from pathlib import Path
@@ -45,24 +44,26 @@ def test_kilit_kalici_ise_hata_eski_dosya_saglam_tmp_kalmaz(tmp_path, monkeypatc
     assert not list(tmp_path.glob("*.tmp"))
 
 
-def test_save_state_kilitte_cokmez(tmp_path, monkeypatch):
-    import canli_test as C
-    monkeypatch.setattr(C, "STATE_FILE", tmp_path / "canli_state_mustafa.json")
-    sahte, _ = _kilitli(99)
-    monkeypatch.setattr(G.os, "replace", sahte)
-    monkeypatch.setattr(G.time, "sleep", lambda s: None)
-    st = {"used_choch": [], "seen": {}}
-    assert C.save_state(st) is False          # tur çökmez
-    monkeypatch.setattr(G.os, "replace", os.rename if os.name != "nt" else os.replace)
-    assert C.save_state(st) is True           # kilit kalkınca yazılır
-    assert json.loads(C.STATE_FILE.read_text())["seen"] == {}
+def test_kaydet_kilitte_cokmez(tmp_path, monkeypatch):
+    """Durum dosyası kilitliyken bot çökmez, üçüncü turda sahibine bir kez söyler."""
+    import sade
+    sahip = []
+    b = sade.Bot(sade.Ayar(), type("T", (), {"send_sahip": lambda self, m: sahip.append(m)})(), {"setups": {}, "gorulen": {}, "elenen": []})
+    monkeypatch.setattr(sade, "DURUM", tmp_path / "canli_state_sade.json")
+
+    def kilitli(*a):
+        raise PermissionError(5, "Erişim engellendi")
+    monkeypatch.setattr(sade, "atomik_yaz", kilitli)
+    for _ in range(5):
+        b.kaydet()
+    assert len(sahip) == 1
 
 
 def test_eski_tmp_temizlenir(tmp_path):
-    eski = tmp_path / "canli_state_mustafa.tmp"
-    eski2 = tmp_path / "canli_state_mustafa.json.123.ab.tmp"
+    eski = tmp_path / "canli_state_sade.tmp"
+    eski2 = tmp_path / "canli_state_sade.json.123.ab.tmp"
     for p in (eski, eski2):
         p.write_text("x")
         os.utime(p, (1, 1))
-    G.eski_tmp_temizle(tmp_path, "canli_state_mustafa.json")
+    G.eski_tmp_temizle(tmp_path, "canli_state_sade.json")
     assert not eski.exists() and not eski2.exists()

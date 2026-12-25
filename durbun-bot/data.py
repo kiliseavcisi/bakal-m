@@ -258,6 +258,12 @@ def fetch_binance(symbol: str, interval: str, limit: int = 20, end: int | None =
     return _only_closed(candles, interval)
 
 
+def son_fiyat(symbol: str) -> float:
+    """Anlık son işlem fiyatı."""
+    p = {"symbol": symbol.upper()}
+    return float(_vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/ticker/price", p), lambda: _get(f"{_base()}/api/v3/ticker/price", p))["price"])
+
+
 def fetch_yahoo(symbol: str, interval: str, limit: int = 20) -> List[Candle]:
     try:
         import yfinance as yf

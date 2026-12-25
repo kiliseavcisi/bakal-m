@@ -63,6 +63,9 @@ class SahteBorsa(cuzdan.Borsa):
     def algo_iptal(self, aid):
         self.algolar[aid]["durum"] = "CANCELED"
 
+    def acik_emirler(self):
+        return [{"orderId": i, "symbol": e["sym"], "clientOrderId": e["cid"]} for i, e in self.emirler.items() if e["status"] == "NEW"]
+
     def hepsini_iptal(self, sym):
         for e in self.emirler.values():
             if e["sym"] == sym and e["status"] == "NEW":
@@ -112,7 +115,7 @@ class TG:
 
 
 def kur(mod="demo", **env):
-    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR", "MUSTAFA_CIKIS"):
+    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR"):
         os.environ.pop(k, None)
     os.environ["CUZDAN_MOD"] = mod
     os.environ.update(env)
@@ -125,7 +128,7 @@ def setup(H=2000.0, stop=2020.0, yon="DOWN"):
 
 
 def test_akis_emir_dolum_tp1_kapanis():
-    u, b, tg, st = kur(CUZDAN_RISK="1", MUSTAFA_CIKIS="mustafa")
+    u, b, tg, st = kur(CUZDAN_RISK="1")
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     giris = b.emirler[1]
     assert giris["side"] == "SELL" and giris["fiyat"] == 2000.0
@@ -142,36 +145,17 @@ def test_akis_emir_dolum_tp1_kapanis():
     assert len(stoplar) == 1 and stoplar[0]["tetik"] == 2020.0 and stoplar[0]["side"] == "BUY"
     tps = sorted((e["fiyat"], e["adet"]) for e in b.emirler.values() if e["reduce"])
     assert [t[0] for t in tps] == [1940.0, 1960.0, 1980.0] and sum(t[1] for t in tps) == Decimal("0.5")
-    # TP1 dolar -> stop girişe
+    # TP1 dolar -> stop yerinde kalır
     tp1 = next(i for i, e in b.emirler.items() if e["reduce"] and e["fiyat"] == 1980.0)
     b.doldur(tp1)
     u.tick(setups)
     acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
-    assert len(acik) == 1 and acik[0]["tetik"] == 2000.0 and k["be"]
+    assert len(acik) == 1 and acik[0]["tetik"] == 2020.0
     # pozisyon kapanır -> kalan emirler iptal, kayıt silinir
     b.poz["ETHUSDT"] = 0.0
     u.tick(setups)
     assert "k1" not in st["borsa"]
     assert all(e["status"] != "NEW" for e in b.emirler.values())
-
-
-def test_iz_suren_stop_borsada_tasinir():
-    u, b, tg, st = kur(CUZDAN_RISK="1", MUSTAFA_CIKIS="iz")
-    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
-    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
-    b.doldur(1)
-    u.tick(setups)
-    assert not [e for e in b.emirler.values() if e["reduce"]]   # TP emri yok
-    setups["k1"]["setup"]["extra"]["trail"] = 0.0   # 1R görüldü: stop girişe
-    u.tick(setups)
-    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
-    assert len(acik) == 1 and acik[0]["tetik"] == 2000.0
-    setups["k1"]["setup"]["extra"]["trail"] = 2.0   # 3R: stop +2R (short: 2000 - 2*20)
-    u.tick(setups)
-    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
-    assert len(acik) == 1 and acik[0]["tetik"] == 1960.0
-    u.tick({})   # kâğıt işlem kapandı, borsada pozisyon kaldıysa kapatılır
-    assert b.poz["ETHUSDT"] == 0.0 and "k1" not in st["borsa"]
 
 
 def test_kagit_iptal_borsa_emri_de_iptal():
@@ -253,32 +237,12 @@ def test_kapatma_hatasinda_stop_kalir_ve_uyari():
     assert "k1" in st["borsa"] and any("kapatılamadı" in m for m in tg.sahip)
 
 
-def test_iz_stop_konamazsa_uyari_ve_tekrar():
-    u, b, tg, st = kur(CUZDAN_RISK="1")
-    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
-    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
-    b.doldur(1)
-    u.tick(setups)
-    gercek = b.stop
-
-    def bozuk(*a, **k):
-        raise cuzdan.BorsaHata(-1001, "bağlantı")
-    b.stop = bozuk
-    setups["k1"]["setup"]["extra"]["trail"] = 0.0
-    u.tick(setups)
-    assert any("STOP KONULAMADI" in m for m in tg.sahip)
-    b.stop = gercek
-    u.tick(setups)   # sonraki turda tekrar konur
-    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
-    assert len(acik) == 1 and any("yeniden kondu" in m for m in tg.sahip)
-
-
 # ---------------------------------------------------------------- hata senaryoları
 import requests  # noqa: E402
 
 
 def test_emir_zaman_asimi_ama_borsada_var_takibe_alinir(monkeypatch):
-    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u, b, tg, st = kur()
     gercek_limit = b.limit
 
     def yavas(*a, **k):
@@ -291,7 +255,7 @@ def test_emir_zaman_asimi_ama_borsada_var_takibe_alinir(monkeypatch):
 
 
 def test_emir_zaman_asimi_borsada_yok_kayit_yok(monkeypatch):
-    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u, b, tg, st = kur()
     monkeypatch.setattr(b, "limit", lambda *a, **k: (_ for _ in ()).throw(requests.ConnectionError("koptu")))
     monkeypatch.setattr(cuzdan.time, "sleep", lambda s: None)
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
@@ -299,7 +263,7 @@ def test_emir_zaman_asimi_borsada_yok_kayit_yok(monkeypatch):
 
 
 def test_kaldirac_cok_yuksekse_dusurulur(monkeypatch):
-    u, b, tg, st = kur(MUSTAFA_CIKIS="iz", CUZDAN_KALDIRAC="20")
+    u, b, tg, st = kur(CUZDAN_KALDIRAC="20")
     denenen = []
 
     def hazirla(sym, k):
@@ -311,14 +275,8 @@ def test_kaldirac_cok_yuksekse_dusurulur(monkeypatch):
     assert denenen == [20, 10, 5] and "k1" in st["borsa"]
 
 
-def test_btc_ters_yarim_risk():
-    u, b, tg, st = kur(CUZDAN_RISK="1", MUSTAFA_CIKIS="iz")
-    u.emir_ver("k1", {"symbol": "ETHUSDT", "btc_ters": True}, setup())
-    assert b.emirler[1]["adet"] == Decimal("0.25")  # 1000 * %1 * 0.5 / 20
-
-
 def test_stop_zaman_asimi_ama_konmus_cift_stop_yok(monkeypatch):
-    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u, b, tg, st = kur()
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     gercek_stop = b.stop
 
@@ -335,7 +293,7 @@ def test_stop_zaman_asimi_ama_konmus_cift_stop_yok(monkeypatch):
 
 
 def test_elle_silinen_stop_yeniden_konur():
-    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u, b, tg, st = kur()
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     b.doldur(1)
     setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
@@ -373,7 +331,7 @@ def test_istek_siniri_bekletir():
 
 def test_acil_durdurma_kapatir_ve_yeni_emri_engeller(tmp_path, monkeypatch):
     monkeypatch.setattr(cuzdan, "ACIL_DOSYA", tmp_path / "acil.json")
-    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u, b, tg, st = kur()
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     b.doldur(1)
     setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
@@ -390,77 +348,105 @@ def test_acil_durdurma_kapatir_ve_yeni_emri_engeller(tmp_path, monkeypatch):
 
 
 def test_acilista_yabanci_pozisyon_bildirilir():
-    u, b, tg, st = kur(MUSTAFA_CIKIS="iz")
+    u, b, tg, st = kur()
     b.poz["SOLUSDT"] = 3.0
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     assert any("SOLUSDT" in m and "dokunmaz" in m for m in tg.sahip)
 
 
-def test_kademe_1r_2r_kar_emirleri_ve_kayan_stop():
-    u, b, tg, st = kur(CUZDAN_RISK="1")   # varsayılan çıkış: kademe
-    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())   # short 2000, stop 2020, 0.5 adet
-    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
-    b.doldur(1)
-    u.tick(setups)
-    tps = sorted((e["fiyat"], e["adet"], e["side"]) for e in b.emirler.values() if e["reduce"])
-    assert [t[0] for t in tps] == [1900.0, 1960.0, 1980.0]       # genel hedef 5R, 2R, 1R
-    assert [t[1] for t in tps] == [Decimal("0.168"), Decimal("0.166"), Decimal("0.166")]   # toplam 0.5
-    assert all(t[2] == "BUY" for t in tps)
-    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
-    assert len(acik) == 1 and acik[0]["tetik"] == 2020.0
-    setups["k1"]["setup"]["extra"]["trail"] = 0.0   # 1R görüldü: borsadaki stop girişe
-    u.tick(setups)
-    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
-    assert len(acik) == 1 and acik[0]["tetik"] == 2000.0
-    b.poz["ETHUSDT"] = 0.0   # kalan stoptan kapandı: kalan TP emirleri iptal
-    u.tick(setups)
-    assert "k1" not in st["borsa"] and all(e["status"] != "NEW" for e in b.emirler.values())
+POZ = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
 
 
-def test_kademe_tp_konamazsa_tekrar(monkeypatch):
+def test_stop_konamazsa_uyari_ve_tekrar(monkeypatch):
     u, b, tg, st = kur(CUZDAN_RISK="1")
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
-    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
+    b.doldur(1)
+    asil = b.stop
+    monkeypatch.setattr(b, "stop", lambda *a: (_ for _ in ()).throw(cuzdan.BorsaHata(-1001, "bağlantı")))
+    u.tick(POZ)
+    u.tick(POZ)
+    assert sum("STOP KONULAMADI" in m for m in tg.sahip) == 1
+    monkeypatch.setattr(b, "stop", asil)
+    u.tick(POZ)
+    acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    assert len(acik) == 1 and acik[0]["tetik"] == 2020.0 and any("yeniden kondu" in m for m in tg.sahip)
+
+
+def test_cuzdan_tp_tekrar_dener(monkeypatch):
+    """Katalog 31."""
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     b.doldur(1)
     asil = b.limit
-    monkeypatch.setattr(b, "limit", lambda *a, **k: (_ for _ in ()).throw(cuzdan.BorsaHata(-1001, "bağlantı")))
-    u.tick(setups)
-    k = st["borsa"]["k1"]
-    assert k["kar_bekleyen"] == [0, 1, 2] and any("kâr alma emri konamadı" in m for m in tg.sahip)
-    assert [a for a in b.algolar.values() if a["durum"] == "NEW"]   # stop yine de konmuş
+
+    def ikinci_bozuk(sym, side, adet, fiyat, cid, reduce=False):
+        if cid.startswith("mt1"):
+            raise cuzdan.BorsaHata(-1001, "bağlantı")
+        if cid.startswith("mt2"):                    # kondu ama yanıtı gelmedi
+            asil(sym, side, adet, fiyat, cid, reduce)
+            raise requests.Timeout("yanıt yok")
+        return asil(sym, side, adet, fiyat, cid, reduce)
+    monkeypatch.setattr(b, "limit", ikinci_bozuk)
+    u.tick(POZ)
+    u.tick(POZ)
+    assert [x[0] for x in st["borsa"]["k1"]["tp_bekleyen"]] == [1] and sum("TP emri konamadı" in m for m in tg.sahip) == 1
     monkeypatch.setattr(b, "limit", asil)
-    u.tick(setups)
-    assert k["kar_bekleyen"] == [] and len([e for e in b.emirler.values() if e["reduce"]]) == 3
+    u.tick(POZ)
+    assert sorted(e["fiyat"] for e in b.emirler.values() if e["reduce"]) == [1940.0, 1960.0, 1980.0]
 
 
-def test_kademe_kucuk_adet_tp_yok():
-    u, b, tg, st = kur(CUZDAN_RISK="0.01")   # 0.1 USDT risk -> 0.005 adet, 1/3 = 0.001 (2 USDT) min tutarın altında
+def test_cuzdan_cift_kimlik(monkeypatch):
+    """Katalog 30: borsa "bu kimlik kullanılmış" derse var olan emir takibe alınır."""
+    monkeypatch.setattr(cuzdan.time, "sleep", lambda s: None)
+    u, b, tg, st = kur()
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    st["borsa"].clear()
+    monkeypatch.setattr(b, "limit", lambda *a, **k: (_ for _ in ()).throw(cuzdan.BorsaHata(-4116, "duplicated")))
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    assert st["borsa"]["k1"]["oid"] == 1 and len(b.emirler) == 1
+
+
+def test_cuzdan_sahipsiz_emir():
+    """Katalog 30: kaydı olmayan "mh" emri silinir, kurulumu duran takibe alınır, elle verilen emre dokunulmaz."""
+    u, b, tg, st = kur()
+    ex = {"tps": [1980.0, 1960.0, 1940.0]}
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    b._bilgi["BTCUSDT"] = dict(b._bilgi["ETHUSDT"])
+    u.emir_ver("k2", {"symbol": "BTCUSDT"}, setup())
+    b.limit("SOLUSDT", "BUY", 1, 10, "elle_123")
+    yeni = {"setups": {"k1": {"symbol": "ETHUSDT", "borsa_istek": 1,
+                              "setup": {"direction": "DOWN", "H": 2000.0, "stop": 2020.0, "stage": "geri_test_bekleniyor", "extra": ex}}}}
+    u2 = cuzdan.Uygulayici(tg, yeni, borsa=b)         # bot yeniden açıldı, borsa kaydı yazılamamıştı
+    u2.tick(yeni["setups"])
+    assert yeni["borsa"]["k1"]["oid"] == 1 and yeni["borsa"]["k1"]["tps"] == ex["tps"]
+    assert [b.emirler[i]["status"] for i in (1, 2, 3)] == ["NEW", "CANCELED", "NEW"]
+    b.doldur(1)
+    u2.tick(yeni["setups"])
+    assert [a["tetik"] for a in b.algolar.values() if a["durum"] == "NEW"] == [2020.0]
+
+
+def test_kagit_kapaninca_borsa_kapanir():
+    """Katalog 32."""
+    u, b, tg, st = kur(CUZDAN_RISK="1")
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     b.doldur(1)
-    u.tick({"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}})
-    assert not [e for e in b.emirler.values() if e["reduce"]]
-    assert any("bölünemeyecek kadar küçük" in m for m in tg.sahip)
-    assert [a for a in b.algolar.values() if a["durum"] == "NEW"]
+    u.tick(POZ)
+    u.tick({})
+    assert b.poz["ETHUSDT"] == 0.0 and st["borsa"] == {} and all(a["durum"] != "NEW" for a in b.algolar.values())
 
 
-def test_kademe_stop_eksi_yarim_r_tasinir():
-    u, b, tg, st = kur(CUZDAN_RISK="1")
-    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())   # short 2000, stop 2020
-    setups = {"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}}
-    b.doldur(1)
-    u.tick(setups)
-    for tr, beklenen in ((-0.5, 2010.0), (0.5, 1990.0)):
-        setups["k1"]["setup"]["extra"]["trail"] = tr
-        u.tick(setups)
-        acik = [a for a in b.algolar.values() if a["durum"] == "NEW"]
-        assert len(acik) == 1 and acik[0]["tetik"] == beklenen
+def test_baglanti_hatasi_bir_kez_soylenir():
+    u, b, tg, st = kur()
+    b.bakiye = lambda: (_ for _ in ()).throw(cuzdan.BorsaHata(-2015, "anahtar geçersiz"))
+    for _ in range(3):
+        u.son_deneme = 0
+        u.tick({})
+    assert sum("bağlanamadı" in m for m in tg.sahip) == 1
 
 
-def test_kademe_formasyon_boyu_tp_fiyatlari():
-    u, b, tg, st = kur(CUZDAN_RISK="1")
-    s_ = setup()
-    s_.height = 15.0   # short 2000 / stop 2020: risk 20, boy 0.75R -> TP 0.75R=1985, 1.5R=1970, hedef 5R=1900
-    u.emir_ver("k1", {"symbol": "ETHUSDT"}, s_)
-    b.doldur(1)
-    u.tick({"k1": {"setup": {"stage": "pozisyonda", "extra": {}}}})
-    assert sorted(e["fiyat"] for e in b.emirler.values() if e["reduce"]) == [1900.0, 1970.0, 1985.0]
+def test_max_poz_soylenir():
+    u, b, tg, st = kur(CUZDAN_MAX_POZ="1")
+    b._bilgi["BTCUSDT"] = dict(b._bilgi["ETHUSDT"])
+    u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
+    u.emir_ver("k2", {"symbol": "BTCUSDT"}, setup())
+    assert len(b.emirler) == 1 and any("BTCUSDT borsaya gönderilmedi" in m for m in tg.sahip)

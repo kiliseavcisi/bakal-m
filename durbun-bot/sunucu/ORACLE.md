@@ -51,7 +51,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/kiliseavcisi/bakal-m/ccr-d74
 | Komut | Ne yapar |
 |---|---|
 | `bot-durum` | bot çalışıyor mu (`active` = çalışıyor) |
-| `bot-rapor` | sonuçlar (⭐ ve diğer) |
+| `bot-rapor` | sonuçlar (iki giriş türü ayrı) |
 | `bot-log` | canlı kayıt (çıkmak için Ctrl+C) |
 | `bot-guncelle` | yeni sürümü indir ve yeniden başlat |
 | `bot-durdur` | hepsini durdur (tekrar başlatmak: `bot-guncelle`) |

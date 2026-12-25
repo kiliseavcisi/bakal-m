@@ -1,27 +1,19 @@
-"""Cüzdan bağlantısı: Mehmet modelinin emirlerini Binance USDⓈ-M vadeli hesabında uygular.
+"""Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md A10).
 
-Modlar (.env CUZDAN_MOD):
-  kapali  : sadece kâğıt üstünde test (varsayılan)
-  demo    : Binance Demo Trading (sahte para, demo-fapi.binance.com). Önce burada dene.
-  gercek  : gerçek hesap. Panel, kâğıt test şartları sağlanmadan ya da açık onay olmadan açmaz (CUZDAN_ONAY=1).
+Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
+(panel, kâğıt sonuç şartları sağlanmadan ya da açık onay olmadan açmaz: CUZDAN_ONAY=1).
 
-İşleyiş (her kurulum için):
-  📝 kâğıt botu limit emir verince  -> borsada aynı fiyata LIMIT emir (miktar: bakiye x CUZDAN_RISK % / stop mesafesi)
-  emir dolunca                      -> STOP_MARKET (closePosition, algo emri) + TP1/TP2/TP3 reduceOnly LIMIT (1/3'er)
-  TP1 dolunca (pozisyon küçülünce)  -> stop girişe taşınır
-  MUSTAFA_CIKIS=kademe (varsayılan) -> stop + 1R ve 2R'de 1/3'er reduceOnly LIMIT; stopu kâğıt botun kayan stopu izler
-                                       (1R'de giriş, her +1R'de 1R); TP konamazsa her turda tekrar (en çok 5)
-  pozisyon kapanınca                -> o coindeki kalan emirler iptal
-  kâğıt botu emri iptal ederse      -> dolmamış emir iptal edilir
-Hata durumları: emir isteği zaman aşımına uğrarsa emir kimliğiyle borsaya sorulur (emir gittiyse takibe alınır,
-çift emir verilmez); kaldıraç o coin için çok yüksekse düşürülür; istek sınırı aşılırsa (429/418) beklenir; stop
-konurken zaman aşımı olursa borsadaki açık stop bulunup kullanılır; pozisyondaki stop 10 dakikada bir kontrol edilir
-(elle silinmişse yeniden konur); açılışta botun bilmediği pozisyonlar sahibe bildirilir (dokunulmaz).
-Acil durdurma: Telegram'da sahip /acil yazarsa botun açtığı tüm emir ve pozisyonlar kapatılır ve /devam yazılana
-kadar yeni emir verilmez (cuzdan_acil.json dosyası; birden çok pencere açık olsa da çalışır).
-BTC ters trenddeyse (4h EMA200) işlem riski CUZDAN_BTC_TERS_RISK ile çarpılır (varsayılan 0.5: yarım risk).
-Güvenlik: tek yönlü pozisyon modu, izole marj, coin başına tek pozisyon, en fazla CUZDAN_MAX_POZ pozisyon,
-günlük zarar sınırı (CUZDAN_GUNLUK_ZARAR % bakiye), gerçek modda çekim izni açık anahtar reddedilir.
+İşleyiş:
+  bot limit emir yazınca   -> borsada aynı fiyata LIMIT (miktar: bakiye x CUZDAN_RISK % / stop mesafesi)
+  emir dolunca             -> STOP_MARKET (closePosition) + TP1/TP2/TP3 reduceOnly LIMIT (1/3'er); stop taşınmaz
+  pozisyon kapanınca       -> o coindeki kalan emirler iptal
+  bot kaydı kapatınca      -> dolmamış emir iptal, açık kalan pozisyon piyasadan kapatılır
+Hata durumları: emir yanıtı gelmezse kimliğiyle borsaya sorulur (varsa takibe alınır, çift emir verilmez); bot emirle
+kayıt arasında kapanırsa açılışta aynı kimlikle bulunur; kaldıraç yüksekse düşürülür; istek sınırında (429/418)
+beklenir; konamayan stop ve TP her turda yeniden denenir; stop 10 dakikada bir kontrol edilir.
+Acil durdurma: Telegram'da sahip /acil yazarsa botun açtığı her şey kapanır, /devam yazılana kadar yeni emir yok.
+Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_MAX_POZ emir + pozisyon, günlük zarar
+sınırı (CUZDAN_GUNLUK_ZARAR %), gerçek modda çekim izni açık anahtar reddedilir.
 API anahtarı bu bilgisayarda Windows DPAPI ile şifreli saklanır (cuzdan_anahtar.dat); hiçbir yere gönderilmez.
 """
 from __future__ import annotations
@@ -305,6 +297,10 @@ class Borsa:
         r = self.istek("GET", "/fapi/v1/openAlgoOrders", symbol=sym)
         return r.get("orders", r) if isinstance(r, dict) else r
 
+    def acik_emirler(self):
+        """Hesaptaki bütün bekleyen limit emirler."""
+        return self.istek("GET", "/fapi/v1/openOrders")
+
     def iptal(self, sym, oid):
         try:
             return self.istek("DELETE", "/fapi/v1/order", symbol=sym, orderId=oid)
@@ -351,6 +347,11 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
+def _oz(key: str, n: int = 20) -> str:
+    """Kurulumun borsa emir kimliğinde kullanılan özeti: aynı kurulum her zaman aynı kimlik."""
+    return hashlib.md5(key.encode()).hexdigest()[:n]
+
+
 class Uygulayici:
     def __init__(self, tg, st: dict, borsa: Borsa | None = None):
         self.tg, self.st = tg, st
@@ -359,17 +360,10 @@ class Uygulayici:
         self.kaldirac = int(float(os.getenv("CUZDAN_KALDIRAC", "5")))
         self.gunluk_zarar = float(os.getenv("CUZDAN_GUNLUK_ZARAR", "3"))
         self.max_poz = int(float(os.getenv("CUZDAN_MAX_POZ", "5")))
-        self.btc_ters_risk = float(os.getenv("CUZDAN_BTC_TERS_RISK", "0.5"))
         self.stop_kontrol_sn = 600
-        # iz süren stop (MUSTAFA_CIKIS=iz): TP emri yok, kâğıt botun stop kaydırmasını borsadaki stop izler
-        cik = os.getenv("MUSTAFA_CIKIS", "kademe").strip().lower()
-        self.iz = cik in ("iz", "kademe")
-        # kademe: iz süren stopa ek olarak 1R/2R'de 1/3'er kâr alma emri (kâğıt botun kar_r'si ile aynı)
-        self.kar_r = tuple(float(x) for x in os.getenv("KAR_R", "1,2").split(",")) if cik == "kademe" else ()
-        self.son_r = float(os.getenv("SON_R", "5")) if cik == "kademe" else 0.0   # genel hedef: kalanın tamamı
-        self.kar_boy = tuple(float(x) for x in os.getenv("KAR_BOY", "1,2").split(",") if x.strip()) if cik == "kademe" else ()
         self.b = borsa
         self.hazir = False
+        self.temiz = False   # sahipsiz emir kontrolü yapıldı mı
         self.son_deneme = 0.0
         self.hata = ""
         self.k = st.setdefault("borsa", {})  # key -> kayıt
@@ -418,9 +412,10 @@ class Uygulayici:
             self._uzlastir()
             return True
         except Exception as e:  # noqa: BLE001
-            self.hata = str(e)[:160]
+            once, self.hata = self.hata, str(e)[:160]
             log.warning("Cüzdan bağlanamadı: %s", self.hata)
-            self._sahip(f"⚠️ Cüzdan bağlanamadı: {self.hata} (10 dk sonra tekrar denenecek)")
+            if self.hata != once:
+                self._sahip(f"⚠️ Cüzdan bağlanamadı: {self.hata} (10 dakikada bir yeniden denenecek)")
             return False
 
     def _uzlastir(self) -> None:
@@ -435,6 +430,28 @@ class Uygulayici:
                 self._sahip(f"🔁 Takipteki borsa kayıtları: {', '.join(k['sym'] for k in self.k.values())}")
         except Exception as e:  # noqa: BLE001
             log.warning("Cüzdan uzlaştırma hatası: %s", e)
+
+    def _sahipsiz(self) -> None:
+        """Katalog 30: emir borsaya gitti ama bot kaydedemeden kapandı. Kurulum duruyorsa emir takibe alınır, durmuyorsa
+        (durum dosyası silinmiş/bozuk) botun kimliğini taşıyan giriş emri silinir: dolarsa stopsuz kalırdı."""
+        for key, rec in (self.st.get("setups") or {}).items():
+            if rec.get("borsa_istek") and key not in self.k:
+                q = self.b.emir_cid(rec["symbol"], "mh" + _oz(key))
+                if q and q.get("status") in ("NEW", "PARTIALLY_FILLED", "FILLED"):
+                    s = rec["setup"]
+                    self._kayit(key, rec["symbol"], s["direction"] == "UP", s["H"], s["stop"], s["extra"]["tps"],
+                                q.get("origQty") or q.get("adet"), q["orderId"])
+                    self._sahip(f"🔁 {rec['symbol']}: kapanmadan önce verilen borsa emri bulundu, takibe alındı")
+        bilinen = {k["oid"] for k in self.k.values()}
+        for o in self.b.acik_emirler() or []:
+            if str(o.get("clientOrderId", "")).startswith("mh") and o["orderId"] not in bilinen:
+                self.b.iptal(o["symbol"], o["orderId"])
+                self._sahip(f"🧹 {o['symbol']}: botun kaydında olmayan eski bir giriş emri borsadan silindi")
+        self.temiz = True
+
+    def _kayit(self, key: str, sym: str, up: bool, giris: float, stop: float, tps: list, adet, oid) -> None:
+        self.k[key] = {"sym": sym, "up": up, "giris": giris, "stop": stop, "tps": tps, "adet": str(adet), "oid": oid,
+                       "faz": "emir", "t": int(time.time())}
 
     # --- acil durdurma (Telegram /acil, /devam)
     @staticmethod
@@ -482,9 +499,6 @@ class Uygulayici:
 
     # --- motorun çağırdıkları
     def emir_ver(self, key: str, rec: dict, s) -> None:
-        if rec.get("tur") in ("rover", "draco"):   # sadece kâğıt kurgular (ALGORITMA.md katalog 70, 102)
-            log.info("Cüzdan: %s %s kurulumu, borsaya emir verilmez", rec.get("symbol"), rec["tur"])
-            return
         if self._acil_kontrol():
             log.info("Cüzdan: acil durdurma açık, %s emri verilmedi", rec.get("symbol"))
             return
@@ -499,14 +513,13 @@ class Uygulayici:
                 log.info("Cüzdan: %s'de zaten pozisyon/emir var, atlandı", sym)
                 return
             if len(self.k) >= self.max_poz:
-                log.info("Cüzdan: en fazla %d pozisyon, %s atlandı", self.max_poz, sym)
+                self._sahip(f"ℹ️ {sym} borsaya gönderilmedi: zaten {self.max_poz} emir/pozisyon var (CUZDAN_MAX_POZ)")
                 return
             bk = self.b.bakiye()
             if not self._gun_kontrol(bk["toplam"]):
                 return
             giris, stop = float(s.H), float(s.stop)
-            carpan = self.btc_ters_risk if rec.get("btc_ters") else 1.0
-            risk_usdt = bk["toplam"] * self.risk * carpan / 100
+            risk_usdt = bk["toplam"] * self.risk / 100
             adet = risk_usdt / abs(giris - stop)
             marj_siniri = bk["kullanilabilir"] * 0.9 * self.kaldirac / giris  # marj yetmezse küçült
             adet = self.b.adet_yuvarla(sym, min(adet, marj_siniri))
@@ -527,31 +540,22 @@ class Uygulayici:
                 if adet < bi["min_adet"] or float(adet) * giris < bi["min_tutar"]:
                     self._sahip(f"ℹ️ {sym}: kaldıraç en fazla {kald}x, bakiye yetmedi, atlandı")
                     return
-            cid = "mh" + hashlib.md5(key.encode()).hexdigest()[:20]
+            cid = "mh" + _oz(key)
             try:
                 r = self.b.limit(sym, "BUY" if up else "SELL", adet, self.b.fiyat_yuvarla(sym, giris), cid)
-            except requests.RequestException as e:
-                # zaman aşımı / bağlantı koptu: emir borsaya ulaşmış olabilir, kimliğiyle sor
+            except (requests.RequestException, BorsaHata) as e:
+                # yanıt gelmedi ya da "bu kimlik kullanılmış": emir borsada olabilir, kimliğiyle sor
                 time.sleep(1)
                 r = self.b.emir_cid(sym, cid)
-                if not r:
-                    raise BorsaHata(0, f"emir gönderilemedi ({type(e).__name__}), borsada da yok") from None
-                log.warning("Cüzdan: %s emri zaman aşımına uğradı ama borsada var, takibe alındı", sym)
+                if not r or r.get("status") not in ("NEW", "PARTIALLY_FILLED", "FILLED"):
+                    raise e if isinstance(e, BorsaHata) else \
+                        BorsaHata(0, f"emir gönderilemedi ({type(e).__name__}), borsada da yok") from None
+                log.warning("Cüzdan: %s emri borsada bulundu, takibe alındı", sym)
             tps = [float(x) for x in (s.extra or {}).get("tps", [])] or \
                   [giris + (1 if up else -1) * k * abs(giris - stop) for k in (1, 2, 3)]
-            if self.kar_r:   # kâğıt botla aynı seviyeler: formasyon boyunun 1x/2x'i (boy yoksa 1R/2R)
-                from strategy import Params, kar_seviyeleri
-                pp = Params()
-                pp.kar_r, pp.kar_boy = self.kar_r, self.kar_boy
-                kr = kar_seviyeleri(s, pp, giris)
-            else:
-                kr = []
-            self.k[key] = {"sym": sym, "up": up, "giris": giris, "stop": stop, "tps": tps, "adet": _yaz(adet), "kar_r": kr,
-                           "oid": r["orderId"], "faz": "emir", "t": int(time.time()), "be": False,
-                           "sabit": rec.get("tur") == "sade"}   # sade kurgu: TP1'de stop taşınmaz
+            self._kayit(key, sym, up, giris, stop, tps, _yaz(adet), r["orderId"])
             self._sahip(f"🏦 <b>{sym}</b> {'LONG' if up else 'SHORT'} limit emir borsada · {_yaz(adet)} adet @ "
-                        f"{self.b.fiyat_yuvarla(sym, giris)} · risk ≈ {risk_usdt:,.2f} USDT ({MOD_AD[self.mod]})"
-                        + (f" · BTC ters: risk ×{carpan:g}" if carpan != 1 else "")
+                        f"{self.b.fiyat_yuvarla(sym, giris)} · risk ≈ {float(adet) * abs(giris - stop):,.2f} USDT ({MOD_AD[self.mod]})"
                         + (f" · kaldıraç {kald}x" if kald != self.kaldirac else ""))
         except Exception as e:  # noqa: BLE001
             log.warning("Cüzdan emir hatası %s: %s", sym, e)
@@ -608,12 +612,6 @@ class Uygulayici:
                 return o.get("algoId") or True   # kimlik alanı yoksa: stop var ama kimliği bilinmiyor
         return None
 
-    def _stop_sil(self, k: dict) -> None:
-        if k.get("stop_id") == "bilinmiyor":   # kimliği bilinmeyen stop: coindeki tüm koşullu emirleri sil
-            self.b.algo_hepsini_iptal(k["sym"])
-        elif k.get("stop_id"):
-            self.b.algo_iptal(k["stop_id"])
-
     def _stop_koy(self, k: dict, seviye: float, cid: str) -> bool:
         """closePosition stopu koy; olmazsa sahibe acil uyarı. Başarılıysa True."""
         try:
@@ -655,7 +653,7 @@ class Uygulayici:
         if not k.get("stop_id"):   # kısmi dolumda konduysa closePosition stopu tüm pozisyonu zaten korur
             try:
                 r = self.b.stop(sym, ters, self.b.fiyat_yuvarla(sym, k["stop"]),
-                                "ms" + hashlib.md5(key.encode()).hexdigest()[:20])
+                                "ms" + _oz(key))
                 k["stop_id"] = r.get("algoId")
             except BorsaHata as e:
                 if e.code == -2021:  # fiyat zaten stopun ötesinde
@@ -671,81 +669,49 @@ class Uygulayici:
                     k["stop_id"] = aid if aid is not True else "bilinmiyor"
                 else:
                     self._stop_hata(k, e)
-        if self.iz:
-            k["trail"] = -1.0
-            ek = ""
-            if self.kar_r:
-                ek = self._kar_emirleri(key, k, adet)
-            self._sahip(f"🎯 {sym} borsada emir doldu · {k['adet']} adet · stop {self.b.fiyat_yuvarla(sym, k['stop'])} · "
-                        + (ek or "hedef yok, stop her +1R'de kaydırılacak"))
-            return
         bi = self.b.bilgi(sym)
         uc = self.b.adet_yuvarla(sym, float(adet) / 3)
         parcalar = [uc, uc, adet - 2 * uc] if uc >= bi["min_adet"] and float(uc) * k["giris"] >= bi["min_tutar"] \
             else [adet]
         tps = k["tps"][:3] if len(parcalar) == 3 else [k["tps"][min(1, len(k["tps"]) - 1)]]
-        k["tp1_adet"] = _yaz(parcalar[0]) if len(parcalar) == 3 else "0"
-        for i, (q, tp) in enumerate(zip(parcalar, tps)):
-            try:
-                self.b.limit(sym, ters, q, self.b.fiyat_yuvarla(sym, tp), f"mt{i}" + hashlib.md5(key.encode()).hexdigest()[:18],
-                             reduce=True)
-            except Exception as e:  # noqa: BLE001
-                log.warning("Cüzdan TP%d hatası %s: %s", i + 1, sym, e)
+        k["tp_bekleyen"] = [[i, _yaz(q), tp] for i, (q, tp) in enumerate(zip(parcalar, tps))]
+        self._tp_koy(key, k)
         self._sahip(f"🎯 {sym} borsada emir doldu · {k['adet']} adet · stop {self.b.fiyat_yuvarla(sym, k['stop'])} · "
                     f"TP {' / '.join(self.b.fiyat_yuvarla(sym, t) for t in tps)}")
 
-    def _kar_emirleri(self, key: str, k: dict, adet: Decimal | None = None) -> str:
-        """Kademeli kâr: kar_r seviyelerinde (1R, 2R) pozisyonun 1/(n+1)'i için reduceOnly LIMIT. Konamayanlar
-        k["kar_bekleyen"]'de kalır, tick her turda tekrar dener (en çok 5). Adet bölünemeyecek kadar küçükse emir
-        konmaz: pozisyonun tamamı kayan stopla yönetilir."""
-        sym, up = k["sym"], k["up"]
-        if adet is not None:
-            bi = self.b.bilgi(sym)
-            kr = k.get("kar_r") or list(self.kar_r)
-            parca = self.b.adet_yuvarla(sym, float(adet) / (len(kr) + 1))
-            if parca < bi["min_adet"] or float(parca) * k["giris"] < bi["min_tutar"]:
-                k["kar_bekleyen"] = []
-                return "adet 1/3'lere bölünemeyecek kadar küçük: TP emri yok, tamamı kayan stopla"
-            k["kar_parca"] = _yaz(parca)
-            ara = [i for i, r in enumerate(kr) if not (self.son_r and r >= self.son_r)]   # hedef ötesi konmaz
-            k["kar_son"] = _yaz(adet - len(ara) * parca)   # genel hedefte kapanacak kalan (ötedeki parçalar dahil)
-            k["kar_bekleyen"] = ara + ([len(kr)] if self.son_r else [])
-            k["kar_deneme"] = 0
-        risk = abs(k["giris"] - k["stop"])
-        h = hashlib.md5(key.encode()).hexdigest()[:16]
+    def _tp_koy(self, key: str, k: dict) -> None:
+        """Bekleyen TP emirlerini koyar; konamayan listede kalır, tick her turda yeniden dener (katalog 31)."""
         kalan = []
-        kr = k.get("kar_r") or list(self.kar_r)
-        seviyeler = list(kr) + ([self.son_r] if self.son_r else [])
-        for i in k.get("kar_bekleyen", []):
-            r = seviyeler[i]
-            miktar = k["kar_parca"] if i < len(kr) else k.get("kar_son", k["kar_parca"])
-            fiyat = k["giris"] + (1 if up else -1) * r * risk
-            cid = f"mk{i}{k.get('kar_deneme', 0)}_{h}"
+        for i, q, tp in k.get("tp_bekleyen") or []:
+            cid = f"mt{i}" + _oz(key, 18)
             try:
-                self.b.limit(sym, "SELL" if up else "BUY", _ondalik(miktar), self.b.fiyat_yuvarla(sym, fiyat),
-                             cid, reduce=True)
+                self.b.limit(k["sym"], "SELL" if k["up"] else "BUY", _ondalik(q), self.b.fiyat_yuvarla(k["sym"], tp), cid, reduce=True)
             except Exception as e:  # noqa: BLE001
-                log.warning("Cüzdan kâr emri hatası %s %gR: %s", sym, r, e)
-                try:   # zaman aşımı: emir borsaya ulaşmış olabilir, kimliğiyle sor (çift TP olmasın)
-                    var = isinstance(e, requests.RequestException) and self.b.emir_cid(sym, cid)
+                try:                                       # yanıt gelmemiş olabilir: çift TP olmasın
+                    var = self.b.emir_cid(k["sym"], cid)
                 except Exception:  # noqa: BLE001
-                    var = False
-                if not var:
-                    kalan.append(i)
-        k["kar_bekleyen"] = kalan
-        k["kar_deneme"] = k.get("kar_deneme", 0) + 1
-        if kalan:
-            self._sahip(f"⚠️ {sym} {', '.join(f'{seviyeler[i]:g}R' for i in kalan)} kâr alma emri konamadı, "
-                        f"sonraki turda tekrar denenecek (pozisyon stopla korunuyor)")
-        return (f"TP {' / '.join(self.b.fiyat_yuvarla(sym, k['giris'] + (1 if up else -1) * r * risk) for r in seviyeler)}"
-                f" (1/3'er), stop her +1R'de kayar")
+                    var = None
+                if not var or var.get("status") not in ("NEW", "PARTIALLY_FILLED", "FILLED"):
+                    log.warning("Cüzdan TP%d hatası %s: %s", i + 1, k["sym"], e)
+                    kalan.append([i, q, tp])
+        k["tp_bekleyen"] = kalan
+        if kalan and not k.get("tp_uyari"):
+            k["tp_uyari"] = True
+            self._sahip(f"⚠️ {k['sym']}: {len(kalan)} TP emri konamadı, her turda yeniden denenecek (stop yerinde)")
+        elif not kalan and k.pop("tp_uyari", None):
+            self._sahip(f"✅ {k['sym']} TP emirleri kondu")
 
     def tick(self, setups: dict) -> None:
         if self.acil_durum():
             self._acil_kontrol()
             return
-        if not self.k or not self._hazirla():
+        if not self._hazirla():
             return
+        if not self.temiz:
+            try:
+                self._sahipsiz()
+            except Exception as e:  # noqa: BLE001  sonraki tur yeniden dener
+                log.warning("Cüzdan sahipsiz emir kontrolü yapılamadı: %s", e)
         for key, k in list(self.k.items()):
             try:
                 if k.get("kapat"):
@@ -755,7 +721,7 @@ class Uygulayici:
                     q = self.b.emir(k["sym"], k["oid"])
                     if q["status"] == "PARTIALLY_FILLED" and not k.get("stop_id"):
                         # emir kısmen doldu: kalanı beklerken dolan kısım stopsuz kalmasın
-                        if self._stop_koy(k, k["stop"], "mp" + hashlib.md5(key.encode()).hexdigest()[:20]):
+                        if self._stop_koy(k, k["stop"], "mp" + _oz(key)):
                             self._sahip(f"🛡️ {k['sym']} emir kısmen doldu ({q.get('executedQty')} adet), stop kondu")
                         continue
                     if q["status"] == "FILLED":
@@ -777,6 +743,9 @@ class Uygulayici:
                     self._sahip(f"✅ {k['sym']} borsadaki pozisyon kapandı · bakiye {bk['toplam']:,.2f} USDT")
                     del self.k[key]
                     continue
+                if key not in setups:     # bot işlemi kapattı ama borsada pozisyon kaldı: kâğıtla aynı anda kapansın
+                    self._kapat(key, k, "botun işlemi kapandı")
+                    continue
                 if k.get("stop_id") and time.time() - k.get("stop_bakildi", 0) > self.stop_kontrol_sn:
                     # stop hâlâ borsada mı (elle silinmiş / borsa iptal etmiş olabilir)?
                     k["stop_bakildi"] = time.time()
@@ -791,61 +760,11 @@ class Uygulayici:
                     elif aid is not True and aid != k["stop_id"]:
                         k["stop_id"] = aid
                 if not k.get("stop_id"):
-                    # stop konamamıştı: mevcut iz seviyesinde (yoksa ilk stopta) tekrar dene
-                    tr = k.get("trail", -1.0) if self.iz else (0.0 if k.get("be") else -1.0)
-                    sev = k["giris"] + (1 if k["up"] else -1) * tr * abs(k["giris"] - k["stop"])
-                    self._stop_koy(k, sev, f"mt{int(time.time()) % 10**6}_" + hashlib.md5(key.encode()).hexdigest()[:12])
-                elif self.iz:
-                    if k.get("kar_bekleyen") and k.get("kar_deneme", 0) < 5:
-                        self._kar_emirleri(key, k)
-                    self._iz_takip(key, k, setups)
-                elif not k.get("sabit") and not k["be"] and float(k.get("tp1_adet", 0)) > 0 and \
-                        amt <= float(k["adet"]) - 0.5 * float(k["tp1_adet"]):
-                    # TP1 doldu: stop girişe
-                    if k.get("stop_id"):
-                        self._stop_sil(k)
-                    h_ = hashlib.md5(key.encode()).hexdigest()[:16]
-                    if self._stop_koy(k, k["giris"], "mb" + h_):
-                        k["be"] = True
-                        self._sahip(f"🎉 {k['sym']} TP1 doldu, borsada stop girişe çekildi")
-                    else:   # eski stopu geri koy
-                        self._stop_koy(k, k["stop"], f"mr{int(time.time()) % 10**6}_{h_}")
+                    self._stop_koy(k, k["stop"], f"mt{int(time.time()) % 10**6}_" + _oz(key, 12))
+                if k.get("tp_bekleyen"):
+                    self._tp_koy(key, k)
             except Exception as e:  # noqa: BLE001
                 log.warning("Cüzdan takip hatası %s: %s", k["sym"], e)
-
-    def _iz_takip(self, key: str, k: dict, setups: dict) -> None:
-        """Kâğıt botun iz süren stopu ilerlediyse borsadaki stopu da oraya taşı. Binance aynı yönde iki
-        closePosition stopuna izin vermediği için eskisi silinir, yenisi konur; konamazsa eskisi geri konur."""
-        if key not in setups:   # kâğıt işlem kapandı (iz stopu, süre) ama borsada pozisyon kaldı: kapat
-            self._kapat(key, k, "kâğıt işlem kapandı")
-            return
-        trail = float(((setups.get(key) or {}).get("setup") or {}).get("extra", {}).get("trail", -1.0))
-        if trail <= k.get("trail", -1.0):
-            return
-        risk = abs(k["giris"] - k["stop"])
-        sev = lambda r_: k["giris"] + (1 if k["up"] else -1) * r_ * risk
-        seviye = sev(trail)
-        ters = "SELL" if k["up"] else "BUY"
-        h = hashlib.md5(key.encode()).hexdigest()[:16]
-        if k.get("stop_id"):
-            self._stop_sil(k)
-        try:
-            r = self.b.stop(k["sym"], ters, self.b.fiyat_yuvarla(k["sym"], seviye), f"mz{int(round(trail * 10))}_{h}")
-        except BorsaHata as e:
-            if e.code == -2021:  # fiyat yeni stopun ötesine geçmiş: kapat
-                self._kapat(key, k, f"iz süren stop {trail:+g}R seviyesi geçildi")
-                return
-            eski = sev(k.get("trail", -1.0))
-            if self._stop_koy(k, eski, f"mr{int(time.time()) % 10**6}_{h}"):
-                self._sahip(f"⚠️ {k['sym']} stop {trail:+g}R'ye taşınamadı ({str(e)[:80]}), eski stop geri kondu")
-            return
-        except Exception as e:  # noqa: BLE001  (ağ hatası vb.): eski stopu geri koy
-            log.warning("Cüzdan iz stop hatası %s: %s", k["sym"], e)
-            self._stop_koy(k, sev(k.get("trail", -1.0)), f"mr{int(time.time()) % 10**6}_{h}")
-            return
-        k["stop_id"], k["trail"], k["be"] = r.get("algoId"), trail, True
-        self._sahip(f"📈 {k['sym']} borsadaki stop {'girişe' if trail == 0 else f'{trail:+g}R seviyesine'} taşındı "
-                    f"({self.b.fiyat_yuvarla(k['sym'], seviye)})")
 
     def hepsini_kapat(self) -> list[str]:
         """Acil durdurma: bu botun açtığı tüm emir ve pozisyonları kapat."""

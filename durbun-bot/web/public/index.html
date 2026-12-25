@@ -74,7 +74,7 @@ a{color:var(--mavi);text-decoration:none}
 
 <main id="ana" class="kap gizli" tabindex="-1">
   <header>
-    <h1><span aria-hidden="true">🔭 </span>Dürbün Bot · Mehmet modeli</h1>
+    <h1><span aria-hidden="true">🔭 </span>Dürbün Bot</h1>
     <span id="tazelik" class="rozet" role="status" aria-live="polite">Yükleniyor…</span>
     <span class="bosluk"></span>
     <button id="tema" type="button" title="Temayı değiştir" aria-label="Temayı değiştir"><span aria-hidden="true">◐</span></button>
@@ -96,11 +96,8 @@ a{color:var(--mavi);text-decoration:none}
   <h2>Açık pozisyonlar ve limit emirler</h2>
   <div id="acik" class="liste"></div>
 
-  <div id="mlBolum"><h2>⭐ ve diğerleri</h2>
-  <div class="kartlar">
-    <div class="k"><div class="e">⭐ Elemeden geçen</div><div class="d" id="ml_a">-</div></div>
-    <div class="k"><div class="e">Diğer</div><div class="d" id="ml_e">-</div></div>
-  </div></div>
+  <h2>Giriş türleri</h2>
+  <div id="turler" class="kartlar"></div>
 
   <h2>Kapanan işlemler</h2>
   <div class="filtre">
@@ -108,9 +105,12 @@ a{color:var(--mavi);text-decoration:none}
     <select id="f_yon" name="yon" aria-label="Yön"><option value="">Yön: hepsi</option><option>LONG</option><option>SHORT</option></select>
     <select id="f_son" name="sonuc" aria-label="Sonuç"><option value="">Sonuç: hepsi</option><option value="k">Kârlı</option><option value="z">Zararlı</option></select>
   </div>
-  <div class="tablo"><table class="t"><caption class="sr">Kapanan işlemler</caption><thead><tr><th>Coin</th><th>Yön</th><th>Sonuç</th><th>R</th><th>Giriş</th><th>Stop</th><th>Kurulum</th><th>ML</th><th>Giriş zamanı</th><th>Çıkış</th></tr></thead><tbody id="kapali"></tbody></table></div>
+  <div class="tablo"><table class="t"><caption class="sr">Kapanan işlemler</caption><thead><tr><th>Coin</th><th>Yön</th><th>Sonuç</th><th>R</th><th>Giriş</th><th>Stop</th><th>Kurulum</th><th>Giriş zamanı</th><th>Çıkış</th></tr></thead><tbody id="kapali"></tbody></table></div>
 
   <div id="dahaKap" style="text-align:center;margin-top:8px" class="gizli"><button id="daha" type="button">Daha Fazla Göster</button></div>
+  <h2>Neden almadık?</h2>
+  <p class="not" style="margin-top:0">Kırılımı olup elenen son kurulumlar. Yukarıdaki coin araması burada da geçerlidir.</p>
+  <div class="tablo"><table class="t"><caption class="sr">Elenen kurulumlar</caption><thead><tr><th>Coin</th><th>Yön</th><th>Dilim</th><th>Neden</th><th>Zaman</th></tr></thead><tbody id="elenen"></tbody></table></div>
   <p class="not">Kâğıt üstünde test sonuçlarıdır, yatırım tavsiyesi değildir. Sayfa açıkken dakikada bir yenilenir.</p>
 </main>
 
@@ -187,10 +187,8 @@ function ciz() {
   $("k_ort").textContent = o.ort_r != null ? rYaz(o.ort_r) : "-"; $("k_ort").className = "d " + sinif(o.ort_r);
   $("k_acik").textContent = o.acik ?? 0; $("k_emir").textContent = o.emir ?? 0;
 
-  const ml = veri.ml || {};
-  $("mlBolum").classList.toggle("gizli", !ml.elenen_n);   // ML filtresi kapalıyken bölüm gizli
-  $("ml_a").innerHTML = ml.alinan_n ? `<span class="${sinif(ml.alinan_ort)}">${rYaz(ml.alinan_ort)}</span> <small style="font-size:13px;color:var(--soluk)">${ml.alinan_n} işlem</small>` : "-";
-  $("ml_e").innerHTML = ml.elenen_n ? `<span class="${sinif(ml.elenen_ort)}">${rYaz(ml.elenen_ort)}</span> <small style="font-size:13px;color:var(--soluk)">${ml.elenen_n} kurulum</small>` : "-";
+  $("turler").innerHTML = (veri.turler || []).map((t) => `<div class="k"><div class="e">${esc(t.ad)}</div><div class="d">` + (t.n
+    ? `<span class="${sinif(t.toplam)}">${rYaz(t.toplam)}</span> <small style="font-size:13px;color:var(--soluk)">${t.n} işlem</small>` : "-") + "</div></div>").join("");
 
   const acik = veri.acik || [];
   $("acik").innerHTML = acik.length ? acik.map((a) => `
@@ -199,9 +197,8 @@ function ciz() {
       <span class="etiket">${a.durum === "pozisyon" ? "🎯 pozisyonda" : "📝 limit emir"}</span></div>
       <div class="${a.yon === "LONG" ? "pos" : "neg"}">${a.yon}</div>
       <table><tr><td>Giriş</td><td>${fiyat(a.giris)}</td></tr><tr><td>Stop</td><td class="neg">${fiyat(a.stop)}</td></tr>
-      ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}
-      ${a.iz ? `<tr><td>Hedef</td><td>iz süren stop${a.trail > 0 ? " · +" + a.trail + "R kilitli" : a.trail === 0 ? " · stop girişte" : ""}</td></tr>` : ""}</table>
-      <div class="alt">${esc(a.kurulum)}${String(a.kurulum || "").includes("+") ? " çakışma" : ""}${a.fib ? " · fib " + esc(a.fib) : ""}${a.ml != null ? " · 🤖 ML " + esc(a.ml) : ""}${a.hacim ? " · hacim " + esc(a.hacim) + "x" : ""} · ${tarih(a.zaman)}</div>
+      ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}</table>
+      <div class="alt">${esc(a.kurulum)} · ${tarih(a.zaman)}</div>
     </div>`).join("") : '<div class="bos">Şu an açık pozisyon veya bekleyen emir yok.</div>';
   tabloCiz(); egriCiz();
 }
@@ -215,8 +212,12 @@ function tabloCiz() {
     <td><a href="${tv(r.sembol)}" target="_blank" rel="noopener">${esc(r.sembol)}</a></td>
     <td class="${r.yon === "LONG" ? "pos" : "neg"}">${r.yon}</td><td>${esc(r.sonuc)}</td>
     <td class="${sinif(r.r)}">${rYaz(r.r)}</td><td>${fiyat(r.giris)}</td><td>${fiyat(r.stop)}</td>
-    <td>${esc(r.kurulum)}</td><td>${r.ml != null ? esc(r.ml) : ""}</td><td>${esc(r.giris_zamani)}</td><td>${esc(r.cikis_zamani)}</td></tr>`).join("")
-    : '<tr><td colspan="10" style="color:var(--soluk)">Kapanan işlem yok.</td></tr>';
+    <td>${esc(r.kurulum)}</td><td>${esc(r.giris_zamani)}</td><td>${esc(r.cikis_zamani)}</td></tr>`).join("")
+    : '<tr><td colspan="9" style="color:var(--soluk)">Kapanan işlem yok.</td></tr>';
+  const el = (veri?.elenen || []).filter((e) => (!c || (e.sembol || "").includes(c)) && (!y || e.yon === y)).slice(0, 50);
+  $("elenen").innerHTML = el.length ? el.map((e) => `<tr><td>${esc(e.sembol)}</td><td class="${e.yon === "LONG" ? "pos" : "neg"}">${e.yon}</td>
+    <td>${esc(e.kurulum)}</td><td>${esc(e.neden)}</td><td>${tarih(e.t)}</td></tr>`).join("")
+    : '<tr><td colspan="5" style="color:var(--soluk)">Elenen kurulum yok.</td></tr>';
 }
 $("daha").onclick = () => { goster += 100; tabloCiz(); };
 // filtreler adres çubuğunda (paylaşılabilir / yenilemede kalır)

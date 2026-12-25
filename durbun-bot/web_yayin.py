@@ -2,7 +2,7 @@
 
 .env:  WEB_URL=https://SITEN.netlify.app   WEB_ANAHTAR=<Netlify'daki BOT_ANAHTAR ile aynı>
 Her dakika (arka planda) özet gönderilir: kartlar, açık/bekleyen işlemler, son 500 kapanan işlem,
-⭐ / diğer karşılaştırması. Bakiye / cüzdan bilgisi GÖNDERİLMEZ.
+giriş türlerinin karşılaştırması, son elenen kurulumlar ve nedenleri. Bakiye / cüzdan bilgisi GÖNDERİLMEZ.
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ import requests
 log = logging.getLogger("web")
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 ASAMA = {"geri_test_bekleniyor": "limit", "pozisyonda": "pozisyon"}
+GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı"}
 
 
 def _csv(ad: str) -> list[dict]:
@@ -37,7 +38,7 @@ def _f(x, v=0.0) -> float:
 
 
 def anlik(st: dict, surum: str = "") -> dict:
-    """Sayfanın verisi. "ml" alanı sayfada ⭐ / diğer karşılaştırması olarak görünür (alan adı eski sayfayla uyum için)."""
+    """Sayfanın verisi."""
     islem = _csv("canli_islemler_sade.csv")
     acik = []
     for rec in (st.get("setups") or {}).values():
@@ -47,22 +48,26 @@ def anlik(st: dict, surum: str = "") -> dict:
         ex = s.get("extra") or {}
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if s.get("direction") == "UP" else "SHORT",
                      "durum": ASAMA[s["stage"]], "giris": _f(s.get("H")), "stop": _f(s.get("stop")), "tp": ex.get("tps") or [],
-                     "kurulum": ("⭐ " if rec.get("yildiz") else "") + str(rec.get("htf") or ""),
+                     "kurulum": f"{rec.get('htf') or ''} · {GIRIS.get(rec.get('tip'), 'eski kural')}",
                      "zaman": s.get("entry_time") or ex.get("tetik") or 0})
     kapali = [{"sembol": r.get("sembol"), "yon": "LONG" if r.get("yon") == "UP" else "SHORT",
                "sonuc": r.get("sonuc"), "r": round(_f(r.get("r")), 3), "giris": _f(r.get("giris")), "stop": _f(r.get("stop")),
-               "kurulum": ("⭐ " if r.get("yildiz") == "1" else "") + str(r.get("periyot") or ""),
+               "kurulum": f"{r.get('periyot') or ''} · {GIRIS.get(r.get('tip'), '')}",
                "giris_zamani": r.get("giris_zamani"), "cikis_zamani": r.get("cikis_zamani")} for r in islem[-500:]]
     rs = [_f(r.get("r")) for r in islem]
-    y, d = ([_f(r.get("r")) for r in islem if (r.get("yildiz") == "1") == z] for z in (True, False))
+    tur = []
+    for tip, ad in GIRIS.items():
+        x = [_f(r.get("r")) for r in islem if r.get("tip") == tip]
+        tur.append({"ad": ad, "n": len(x), "toplam": round(sum(x), 2), "ort": round(sum(x) / len(x), 3) if x else None})
     return {
-        "t": int(time.time()), "surum": surum, "model": "Sade kurgu",
+        "t": int(time.time()), "surum": surum, "model": "yol",
         "ozet": {"islem": len(rs), "toplam_r": round(sum(rs), 2),
                  "kar_orani": round(sum(r > 0 for r in rs) / len(rs), 3) if rs else None,
                  "ort_r": round(sum(rs) / len(rs), 3) if rs else None,
                  "acik": sum(a["durum"] == "pozisyon" for a in acik), "emir": sum(a["durum"] == "limit" for a in acik)},
-        "ml": {"alinan_n": len(y), "alinan_ort": round(sum(y) / len(y), 3) if y else None,
-               "elenen_n": len(d), "elenen_ort": round(sum(d) / len(d), 3) if d else None},
+        "turler": tur,
+        "elenen": [{"t": e[0], "sembol": e[1], "yon": "LONG" if e[4] > 0 else "SHORT", "kurulum": e[2], "neden": e[6]}
+                   for e in reversed((st.get("elenen") or [])[-200:])],
         "acik": sorted(acik, key=lambda a: (a["durum"] != "pozisyon", -(a["zaman"] or 0))),
         "kapali": kapali,
     }

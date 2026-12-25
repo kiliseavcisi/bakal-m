@@ -12,7 +12,7 @@ Bu repodaki her proje ve her yeni özellik için kod yazmadan ÖNCE:
 4. **Test**: katalogdaki her önlemin en az bir otomatik testi olur; test yoksa durum "EKSİK".
 5. Kod bu belgeye göre yazılır; değişiklikte belge ve testler birlikte güncellenir.
 
-Şablon: `ALGORITMA_SABLONU.md`. Örnek uygulama: `durbun-bot/ALGORITMA.md`.
+Şablon: `ALGORITMA_SABLONU.md`. Örnek uygulama: `durbun-bot/SADE_ALGORITMA.md`.
 
 Diğer kalıcı kurallar:
 - Yanıt dili Türkçe, kısa ve veriye dayalı.

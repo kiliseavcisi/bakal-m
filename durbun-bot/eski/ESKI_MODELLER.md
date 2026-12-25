@@ -1,6 +1,6 @@
 # Eski modeller ve araştırma
 
-> Bot artık tek kurguyla çalışıyor: [README.md](README.md). Buradaki modeller repoda durur, panelde yoktur.
+> Bot artık tek kurguyla çalışıyor: [README.md](../README.md). Buradaki modeller repoda durur, panelde yoktur.
 > Ayar örnekleri: `eski_modeller.env.example`. Çalıştırma: `MODEL=... python canli_test.py`.
 
 Binance'teki kripto paritelerini tarar. Üst zaman diliminde **dürbün mum** formasyonu bulunca alt zaman diliminde **ChoCh** onayı bekler. Onay gelince Telegram'a bildirim yollar.
