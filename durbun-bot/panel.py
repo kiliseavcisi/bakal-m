@@ -173,7 +173,7 @@ def zaman(ms) -> str:
 
 ASAMA = {"geri_test_bekleniyor": "📝 limit emir", "pozisyonda": "🎯 pozisyonda"}
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "doji": "doji"}
-GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı"}
+GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı", "grup": "Grup kurgusu"}
 
 ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
@@ -302,8 +302,7 @@ def arayuz() -> None:
     kartlar = ttk.Frame(kok, padding=(28, 0, 28, 20))
     kartlar.pack(fill="x")
     kart_deger = {}
-    for i, (anahtar, ad) in enumerate((("kenar", "Kutuya değince"), ("kenar_n", "Kapanan · kârda"),
-                                       ("kapanis", "Mum kapanışı"), ("kapanis_n", "Kapanan · kârda"), ("acik", "Açık işlem"), ("emir", "Bekleyen emir"))):
+    for i, (anahtar, ad) in enumerate((*GIRIS.items(), ("acik", "Açık işlem"), ("emir", "Bekleyen emir"))):
         k = ttk.Frame(kartlar, style="Kart.TFrame", padding=(20, 16))
         k.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 14, 0))
         kartlar.columnconfigure(i, weight=1)
@@ -311,6 +310,8 @@ def arayuz() -> None:
         lb = ttk.Label(k, text="-", style="Deger.TLabel")
         lb.pack(anchor="w", pady=(6, 0))
         kart_deger[anahtar] = lb
+        kart_deger[anahtar + "_n"] = ttk.Label(k, text="", style="Kart.TLabel")
+        kart_deger[anahtar + "_n"].pack(anchor="w")
 
     alt = ttk.Label(kok, text="", style="Soluk.TLabel", padding=(28, 4, 28, 14))
     alt.pack(side="bottom", fill="x")
@@ -557,7 +558,7 @@ def arayuz() -> None:
         cz.delete("1.0", "end")
         cz.insert("end", "Nasıl çalışır\n", "b")
         cz.insert("end", "Bot \"Kutuya değince\" girişi için limit emir yazdığında aynı emir Binance vadeli hesabına da gönderilir. "
-                         "\"Mum kapanışı\" girişi borsaya gitmez, sadece kâğıtta izlenir. Stop emirle birlikte "
+                         "\"Mum kapanışı\" ve \"Grup kurgusu\" borsaya gitmez, sadece kâğıtta izlenir. Stop emirle birlikte "
                          "konur (bot kapansa da borsada durur; borsa kabul etmezse emir de geri çekilir). Emir dolunca TP1/TP2/TP3 "
                          "(her biri 1/3) konur; bunun için bot açık olmalı. Bot emri silerse borsadaki emir de silinir, bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n")
@@ -859,7 +860,7 @@ def arayuz() -> None:
             n, kar, top = grup(rows, tip)
             renk = R["yesil"] if top > 0 else R["kirmizi"] if top < 0 else R["yazi"]
             kart_deger[tip].configure(text=f"{top:+.2f}R" if n else "-", foreground=renk)
-            kart_deger[tip + "_n"].configure(text=f"{n} · %{100 * kar / n:.0f}" if n else "0")
+            kart_deger[tip + "_n"].configure(text=f"{n} kapanan · %{100 * kar / n:.0f} kârda" if n else "henüz kapanan yok")
         if son_kayit["imza"] != len(rows):
             son_kayit["imza"] = len(rows)
             kapali_tv.delete(*kapali_tv.get_children())

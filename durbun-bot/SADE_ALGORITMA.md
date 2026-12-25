@@ -9,12 +9,13 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralların bağımsız ikin
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
 | A1 | Coin listesi: hacme göre ilk TOP_N vadeli coin (dolara sabitler hariç), 6 saatte bir yenilenir | Binance | liste | Eski liste kullanılır; hiç yoksa tur atlanır, sahibine haber. Vadeli veriye ulaşılamazsa spota GEÇİLMEZ, işlem olmaz |
-| A2 | Kutu: üst dilimde (4h, 6h, 12h, 1d, 1w) kapanmış mumlarla dürbün (K-K-Y-Y), at nalı (K-Y-K-Y, 4. mum 3.'yü yutar) ya da doji (gövde ≤ %10) | kapanmış mumlar | kutu (alt, üst), yön (doji: yönsüz) | Coin/dilim atlanır, sayılır |
-| A3 | Kırılım: alt dilimde (4h→15m, 6h/12h/1d→1h, 1w→4h) formasyondan sonra en çok 6 üst mum içinde kutunun dışındaki ilk **kapanış**. Doji'de yönü bu verir. Dürbün/at nalında 4. mumun içinde de olabilir | alt mumlar | yön, kırılım anı | Ters taraftan kapanırsa kutu biter |
+| A2 | Kutu: üst dilimde (1h, 4h, 6h, 12h, 1d, 1w) kapanmış mumlarla dürbün (K-K-Y-Y), at nalı (K-Y-K-Y, 4. mum 3.'yü yutar) ya da doji (gövde ≤ %10) | kapanmış mumlar | kutu (alt, üst), yön (doji: yönsüz) | Coin/dilim atlanır, sayılır |
+| A3 | Kırılım: alt dilimde (1h/4h→15m, 6h/12h/1d→1h, 1w→4h; 1h kutu yalnız Giriş 3'te) formasyondan sonra en çok 6 üst mum içinde kutunun dışındaki ilk **kapanış**. Doji'de yönü bu verir. Dürbün/at nalında 4. mumun içinde de olabilir | alt mumlar | yön, kırılım anı | Ters taraftan kapanırsa kutu biter |
 | A4 | Büyük kutu baz: giriş fiyatını kapsayan, en çok 6 mumluk, bozulmamış en büyük kutu bulunur. O kutu kırılıp yön vermeden (A3) küçük kutudan işlem yok; verdikten sonra yalnız onun yönünde. Bozulma = kendi yönünün tersindeki kenarın ötesinde kapanış | büyük dilim mumları | izin var/yok | Büyük dilim verisi alınamadı → işlem yok |
 | A5 | Eleme (hepsi şart): kutu ve kırılım hacmi ≥ 1.5 × önceki 20 mum; coin ve BTC 4h EMA200'ün işlem yönünde; coin 4h EMA50'den ≥ %4, günlük EMA50'den < %20 uzakta; piyasa ısısı < 0.22 | 4h, 1d, 1h mumlar | geçti / neden | Veri yok ya da bayat → işlem yok |
 | A6a | **Giriş 1 — kutuya değince:** kırılan kutu kenarına limit, 10 üst mum geçerli. Stop: formasyonun son 4 mumunun ucu ± %0.5, en az %2 | A3 | giriş, stop | Fiyat şimdiden kutuda / stop > %12 → işlem yok |
 | A6b | **Giriş 2 — mum kapanışı:** kırılımdan sonra 10 üst mum içinde fiyat kutuya iğne atar ve **üst dilim mumu yeniden kutunun dışında kapanır** → o kapanıştan giriş. Stop: iğnenin ötesi + alt dilim ATR14'ün yarısı, en az %1 | A3, üst mumlar | giriş, stop | Mum uzak kenarın ötesinde kapanırsa iptal; fiyat 0.25R'den çok kaçtıysa / stop > %12 → işlem yok. Kayda o anki gerçek fiyat yazılır |
+| A6c | **Giriş 3 — grup kurgusu:** formasyon kutusundan (1h ve üstü) çıkış **kapanışı** → 16 üst mum içinde kutuya dönüş → alt dilimde son küçük tepenin (2 sol, 2 sağ mum) üstünde kapanış → o kapanıştan giriş. Stop: kutudaki iğnenin ötesi + alt dilim ATR14'ün yarısı, en az %1 | A2, alt mumlar | giriş, stop | Uzak kenarın ötesinde kapanış → iptal; fiyat 0.25R'den çok kaçtıysa / stop > %12 → işlem yok |
 | A7 | Hedef: TP1/TP2/TP3 = 1R/2R/3R, her birinde 1/3 kapanır; stop taşınmaz | A6 | seviyeler | – |
 | A8 | Yer: giriş türü başına coinde 1, toplam en çok 20 kayıt. Sinyal en çok 15 dk eski | açık kayıtlar | kayıt | Yer yok / geç → işlem yok |
 | A9 | Takip (dakikada bir, 1m mumla): dolum (fiyat kenarı %0.05 geçince) → aynı mumda önce stop → TP'ler. İşlem en uzun 20 gün | 1m mumlar | sonuç R | Veri yok → o tur atlanır, kaldığı mumdan sürer |
@@ -38,13 +39,16 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralların bağımsız ikin
 201 coin, 15m mum, 2020-01 → 2026-12, komisyon %0.1, aynı anda giriş türü başına en çok 20 işlem. t = haftaya göre kümelenmiş.
 Yeniden üretmek için: `python gecmis_test.py`.
 
-**Borsaya gitme ölçütü:** iki dönemde de artı ve en az birinde t ≥ 2. Giriş 2 iki dönemde de artı ama ikisinde de sıfırdan ayrılmıyor (t 0.3 / 0.8),
-bu yüzden kâğıtta kalır. İlk ölçüt yalnız "iki dönemde de artı" idi; t şartı sonuçlar görüldükten sonra eklendi.
+**Borsaya gitme ölçütü:** iki dönemde de artı ve en az birinde t ≥ 2. Giriş 2 ve 3 iki dönemde de artı ama sıfırdan ayrılmıyor (t 0.3 / 0.8 ve 0.7 / 1.2),
+bu yüzden kâğıtta kalırlar. İlk ölçüt yalnız "iki dönemde de artı" idi; t şartı sonuçlar görüldükten sonra eklendi.
 
 | Giriş (elemeden geçenler) | 2020-23 | 2024-26 | Düşüş |
 |---|---|---|---|
 | **1 — kutuya değince** | 177 işlem, +0.28R (t 2.2) | 416 işlem, +0.09R (t 0.9) | 24R / 38R |
 | **2 — mum kapanışı** | 174 işlem, +0.04R (t 0.3) | 446 işlem, +0.07R (t 0.8) | 17R / 25R |
+| **3 — grup kurgusu** | 341 işlem, +0.06R (t 0.7) | 695 işlem, +0.08R (t 1.2) | 24R / 26R |
+| 3, büyük kutu kuralı (A4) olmadan | 649 işlem, +0.02R (t 0.2) | 1280 işlem, +0.02R (t 0.4) | 37R / 60R |
+| 3, eleme (A5) olmadan | −0.08R (t −6.0) | −0.03R (t −1.9) | 1204R / 419R |
 | 1, büyük kutu kuralı (A4) olmadan | 314 işlem, +0.24R (t 2.3) | 628 işlem, +0.14R (t 1.7) | 28R / 55R |
 | **1, borsadaki gibi en çok 5 yer** | 153 işlem, +0.29R (t 2.1) | 269 işlem, **+0.01R (t 0.1)** | 20R / 19R |
 | 1, en çok 10 yer | 175 işlem, +0.28R (t 2.2) | 353 işlem, +0.02R (t 0.3) | 23R / 31R |
@@ -52,7 +56,12 @@ bu yüzden kâğıtta kalır. İlk ölçüt yalnız "iki dönemde de artı" idi;
 | Kaldırıldı: kutu içi fib 0.5 | −0.10R (t −0.8) | +0.27R (t 2.4) | 31R |
 | Kaldırıldı: alt dilim mum kapanışı | +0.07R | −0.06R | 27R / 83R |
 
-A4 işlem sayısını ve düşüşü azaltıyor, işlem başı kazancı artırmıyor; kullanıcı tercihi olarak açık.
+A4 Giriş 1'de işlem sayısını ve düşüşü azaltıyor, işlem başı kazancı artırmıyor; Giriş 3'te kazancı da artırıyor. Kullanıcı tercihi olarak açık.
+
+Giriş 3 grubun kurgusudur (kutu → dönüş → alt dilim kırılımı → iğnenin ötesinde stop); işlemi seçen A4 ve A5 ise botundur, grubun kendi seçimi
+bilinmiyor. Aynı kurgunun denenip alınmayan biçimleri (elemesiz, 201 coin; 2020-23 / 2024-26): kutu içi 0.5 geri çekilme −0.15 / −0.16R, 0.618 −0.18 / −0.19R,
+kenara limit + uzak kenar stop −0.15 / −0.16R, eşit dip/tepe + süpürme şartı −0.07 / −0.06R. 15m kutu → 5m kırılım yalnız 13 coin, 70 günde
+ölçüldü: −0.13R; bota alınmadı.
 
 Giriş 1, yıllara göre işlem başı: 2020 +0.50R · 2021 +0.28R · 2022 +0.05R · 2023 +0.42R · 2024 +0.19R · **2025 −0.17R** · 2026 +0.19R.
 2024-26'da short +0.22R, **long −0.08R**. Aynı dönemin toplam kârı (+35R) iki haftadan geliyor (29 Ocak ve 28 Mayıs 2026, +37R); o iki hafta
@@ -93,7 +102,7 @@ fiyat kayması ve silinen coinler yok. Gerçek sınav kâğıttaki sonuçtur.
 | 25 | Veri | Dolara sabit coin (RWUSD gibi) taranır | Adı USD ile biten coinler listeden çıkar | test_dolar_coinleri_yok |
 | 26 | Mantık | Küçük kutudan büyük kutuya ters işlem | A4 | test_buyuk_yon, test_buyuk_kutu_baz |
 | 27 | Ağ | Büyük dilimin verisi alınamaz, kural sessizce atlanır | İşlem yok, coin hatalı sayılır | test_buyuk_kutu_verisi_yoksa_islem_yok |
-| 28 | Saat | Giriş 2'de tarama gecikir, fiyat kapanıştan uzaklaşır | Kapanıştan 0.25R'den çok uzaksa ya da fiyat alınamazsa işlem yok | test_kapanis_fiyat_kacti |
+| 28 | Saat | Giriş 2 ve 3'te tarama gecikir, fiyat kapanıştan uzaklaşır | Kapanıştan 0.25R'den çok uzaksa ya da fiyat alınamazsa işlem yok | test_kapanis_fiyat_kacti |
 | 29 | Kullanıcı | "Neden almadık?" cevapsız kalır | Kırılımı olan her kurulum nedeniyle 7 gün saklanır (stop çok uzak, fiyat kutuda dahil); taranmayan coin ayrıca söylenir | test_elenen_nedeni, test_giris_olmayan_nedeni, test_panel_neden_yok |
 | 30 | Yeniden başlatma | Borsaya emir gitti, bot kaydedemeden kapandı: sahipsiz emir | B1: "belirsiz" kaydı; aynı kimlikli emir borsada varsa takibe alınır; botun sahipsiz emirleri 10 dakikada bir aranıp silinir | test_emir_hemen_kaydedilir, test_cuzdan_cift_kimlik, test_cuzdan_sahipsiz_emir |
 | 31 | Ağ | TP emri konamaz, pozisyon hedefsiz kalır | Konamayan TP her turda yeniden denenir, sahibine bir kez haber | test_cuzdan_tp_tekrar_dener |
@@ -116,5 +125,9 @@ fiyat kayması ve silinen coinler yok. Gerçek sınav kâğıttaki sonuçtur.
 | 48 | Kullanıcı | Bilgisayar uyur, kurulumlar kaçar, kimse bilmez | Bot çalışırken Windows'un kendiliğinden uyuması engellenir; 10 dakikadan uzun ara sahibine yazılır | test_ara_bildirilir |
 | 49 | Kullanıcı | Program açıkken güncellenir, eski sürüm sessizce kalır | `EXE_OLUSTUR.bat` açık programı görürse durur, kopyalama hatasını söyler | elle (Windows) |
 | 50 | Bağlantı | Parça doğru ama bota bağlı değil | `main` ve `tur` sahte borsa ve sahte veriyle uçtan uca çalıştırılır | test_uctan_uca.py |
+| 51 | Mantık | 1h kutudan ölçülmemiş Giriş 1/2 açılır | 1h dilimde yalnız Giriş 3 üretilir | test_1h_yalniz_grup |
+| 52 | Mantık | Kutuya dönmeden ya da kutu bozulduktan sonra gelen kırılım sinyal sayılır | A6c sırası zorunlu; uzak kenar kapanışı kutuyu bitirir | test_grup_giris, test_grup_iptal |
+| 53 | Kullanıcı | Grup kurgusu gerçek parayla açılır | Borsaya yalnız Giriş 1 | test_borsaya_sadece_giris1 |
+| 54 | Ayar | Kullanıcının eski `.env` dosyasında dilim listesi 1h'siz, güncelleme sessizce eksik çalışır | Eski varsayılan liste görülürse 1h eklenir | test_eski_dilim_listesi |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.

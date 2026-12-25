@@ -21,7 +21,7 @@ from numba import njit
 
 VERI = Path(os.getenv("GECMIS_VERI") or Path(__file__).parent / "gecmis_veri")
 DK15, SAAT, GUN = 900_000, 3_600_000, 86_400_000
-TF = {"1w": (7 * GUN, 4 * SAAT), "1d": (GUN, SAAT), "12h": (12 * SAAT, SAAT), "6h": (6 * SAAT, SAAT), "4h": (4 * SAAT, DK15)}
+TF = {"1w": (7 * GUN, 4 * SAAT), "1d": (GUN, SAAT), "12h": (12 * SAAT, SAAT), "6h": (6 * SAAT, SAAT), "4h": (4 * SAAT, DK15), "1h": (SAAT, DK15)}
 AD = ("durbun", "nal", "doji")
 KAP, EMIR_MUM, NEFES = 6, 10, 0.5
 BOL = pd.Timestamp("2024-01-01").value // 10**6     # öncesi: kuralın arandığı dönem, sonrası: sınandığı dönem
@@ -101,6 +101,29 @@ def kapanis_onayi(T, H, L, C, ms, bas, son, A, U):
             break
         dip = min(dip, L[j])
         if dip <= U and C[j] > U:
+            return j, dip
+    return -1, 0.0
+
+
+@njit(cache=True)
+def donus_kirilimi(T, H, L, C, ta, son, A, U):
+    """Grup kurgusu: kutudan çıkış → kutuya dönüş → son küçük tepenin üstünde kapanış: (mum, iğne); yoksa -1."""
+    j, n = np.searchsorted(T, ta), len(T)
+    while j < n and T[j] <= son and A <= C[j] <= U:
+        j += 1
+    if j >= n or T[j] > son or C[j] < A:
+        return -1, 0.0
+    dip, piv, ilk = np.inf, np.nan, -1
+    for j in range(j + 1, n):
+        if T[j] > son or C[j] < A:
+            break
+        if L[j] <= U:
+            ilk = j if ilk < 0 else ilk
+            dip = min(dip, L[j])
+        k = j - 2
+        if ilk >= 0 and k - 2 >= max(0, ilk - 8) and H[k] >= max(H[k - 1], H[k - 2]) and H[k] > max(H[k + 1], H[k + 2]):
+            piv = H[k] if H[k] > A else np.nan
+        if ilk >= 0 and C[j] > piv:
             return j, dip
     return -1, 0.0
 
@@ -204,6 +227,15 @@ def coin(s, sim=True):
             ta = U[0][i] + ms
             a, son = int(np.searchsorted(B[0], ta)), ta + KAP * ms
             kh = oran(U[5], i, 1 if ad == 2 else 4, 20)
+            for y in ((1, -1) if yon == 0 else (yon,)):
+                M = (B[0], B[2], B[3], B[4], ta, ta + (KAP + EMIR_MUM) * ms, lo, hi) if y > 0 else (
+                    B[0], -B[3], -B[2], -B[4], ta, ta + (KAP + EMIR_MUM) * ms, -hi, -lo)
+                q, dip = donus_kirilimi(*M)
+                if q >= 0:
+                    g = B[4][q]
+                    r = max(y * g - dip + NEFES * ar[q], .01 * g)
+                    if r <= .12 * g:
+                        out.append(["grup", tf, ad, y, U[0][i], B[0][q] + lms, g, g - y * r, kh, oran(B[5], q, 1, 20)])
             bas = ta if yon == 0 else ta - ms
             y, j = kenar_kirilim(B[0], B[4], lms, ta, bas, bas + KAP * ms, lo, hi, yon)
             T = max(B[0][j] + lms, ta) if y else np.inf
@@ -213,7 +245,7 @@ def coin(s, sim=True):
                 bozuk = B[0][q] + lms if q >= 0 else np.inf
             kut.append((ta, ta + KAP * ms, lo, hi, bozuk, T, y, i, abs(yon)))
             e = hi if y > 0 else lo
-            if not y or e <= 0:
+            if not y or e <= 0 or tf == "1h":                # 1h kutu yalnız grup kurgusunda
                 continue
             bh = oran(B[5], j, 1, 20)
             uc = U[3][i - 3:i + 1].min() if y > 0 else U[2][i - 3:i + 1].max()
@@ -241,7 +273,7 @@ def coin(s, sim=True):
             if len(g):
                 b = g[0, 6] if g[0, 5] <= T else 0
                 break
-        biter, pi = T + EMIR_MUM * TF[x[1]][0], x[0] == "kapanis"
+        biter, pi = T + EMIR_MUM * TF[x[1]][0], x[0] != "kenar"
         z = oyna(t, h, l, c, T, biter, e, x[7], x[3], 1., 2., 3., False, pi) if sim else (0, 0, np.nan)
         zb = oyna(t, h, l, c, T, biter, e, x[7], x[3], 1., 2., 3., True, pi)[2] if sim else np.nan
         z3 = oyna(t, h, l, c, T, biter, e, x[7], x[3], 3., 3., 3., False, pi)[2] if sim else np.nan

@@ -19,7 +19,7 @@ import requests
 log = logging.getLogger("web")
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 ASAMA = {"geri_test_bekleniyor": "limit", "pozisyonda": "pozisyon"}
-GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı"}
+GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı", "grup": "Grup kurgusu"}
 
 
 def _csv(ad: str) -> list[dict]:

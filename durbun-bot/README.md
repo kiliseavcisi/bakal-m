@@ -2,12 +2,13 @@
 
 Binance USDT vadeli coinlerinde tek bir yolu arar, Telegram'a yazar ve kâğıt üstünde takip eder:
 
-1. **Kutu:** büyük zaman diliminde (4h, 6h, 12h, 1d, 1w) dürbün, at nalı ya da doji.
-2. **Kırılım:** küçük zaman diliminde (4h için 15m, 6h/12h/1d için 1h, 1w için 4h) mum kutunun dışında kapanır. Yön budur.
+1. **Kutu:** büyük zaman diliminde (1h, 4h, 6h, 12h, 1d, 1w) dürbün, at nalı ya da doji.
+2. **Kırılım:** küçük zaman diliminde (1h/4h için 15m, 6h/12h/1d için 1h, 1w için 4h) mum kutunun dışında kapanır. Yön budur.
 3. **Eleme:** coin ve BTC işlem yönünde trendde, kutu ve kırılım hacimli, hareket güçlü ama kaçmamış. Fiyat daha büyük bir kutunun içindeyse o kutu da aynı yönde kırılmış olmalı.
-4. **Giriş:** fiyat kutuya geri dönünce, iki ayrı şekilde:
+4. **Giriş:** fiyat kutuya geri dönünce, üç ayrı şekilde:
    - **Kutuya değince:** kutunun kenarına limit emir. Stop formasyonun ucunun ötesi.
    - **Mum kapanışı:** mum kutuya iğne atıp dışında kapanır, kapanışta girilir. Stop iğnenin ötesi. Yalnız kâğıtta.
+   - **Grup kurgusu:** fiyat kutudan çıkıp geri döner, kutudayken küçük zaman dilimi yeniden kutunun yönüne kırılır, o mumun kapanışında girilir. Stop kutudaki iğnenin ötesi. 1h kutular yalnız burada kullanılır. Yalnız kâğıtta.
 5. **TP:** 1R, 2R, 3R. Her birinde pozisyonun üçte biri kapanır.
 
 Bir şart eksikse işlem açılmaz; nedeni paneldeki **Neden almadık?** sekmesinde coin adıyla aranır (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.

@@ -19,16 +19,17 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-25b"
+SURUM = "2026-12-25c"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
 LOG = HERE / "canli_log_sade.txt"
 log = logging.getLogger("sade")
 
-ALT = {"4h": "15m", "6h": "1h", "12h": "1h", "1d": "1h", "1w": "4h"}   # üst dilim → kırılım dilimi
+ALT = {"1h": "15m", "4h": "15m", "6h": "1h", "12h": "1h", "1d": "1h", "1w": "4h"}   # üst dilim → kırılım dilimi
 AD = {"durbun": "dürbün", "nal": "at nalı", "doji": "doji"}
 KAP = 6                  # kırılım formasyondan sonra en çok kaç üst mum beklenir
+SAAT_MS = 3_600_000
 EMIR_MUM = 10            # limit emir / kapanış onayı kaç üst mum beklenir
 ELENEN_GUN = 7           # "neden almadık" listesi kaç gün geriye gider (günde ~700 kurulum)
 GUN = 20                 # işlem en uzun kaç gün açık kalır
@@ -44,7 +45,7 @@ MAX_KAYIT = 20           # giriş türü başına emir + açık işlem
 HACIM = 1.5              # eleme: kutu ve kırılım hacmi / önceki 20 mum ortalaması
 UZAK_4H, UZAK_1D, ISI = 0.04, 0.20, 0.22
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı"}   # A6a, A6b
+GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı", "grup": "Grup kurgusu"}   # A6a, A6b, A6c
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "borsa", "kurgu"]   # borsa=1: cüzdan yerine sığan işlem
 KURGU = "yol_1"          # kural değişince değişir: eski sonuçlar yenisiyle toplanmaz (katalog 24)
@@ -118,6 +119,37 @@ def kapanis(f: tuple, c, y: int, an: int, ust_ms: int):
     return None
 
 
+def donus_kirilimi(f: tuple, c, alt, ust_ms: int, alt_ms: int) -> list[tuple]:
+    """A6c: kutudan çıkış → kutuya dönüş → son küçük tepenin (short'ta dibin) ötesinde kapanış: [(yön, alt mum indisi, iğne)]."""
+    i, _, yon, lo, hi = f
+    ta = c[i].time + ust_ms
+    x = [m for m in enumerate(alt) if ta <= m[1].time <= ta + (KAP + EMIR_MUM) * ust_ms]
+    cik = next((n for n, (_, m) in enumerate(x) if not lo <= m.close <= hi), None)
+    if cik is None:
+        return []
+    y = 1 if x[cik][1].close > hi else -1
+    if yon and y != yon:
+        return []
+    yakin, uzak = (hi, lo) if y > 0 else (lo, hi)
+    igne = tepe = ilk = None
+    for j, m in x[cik + 1:]:
+        if y * (m.close - uzak) < 0:
+            break
+        uc = m.low if y > 0 else m.high
+        if y * (uc - yakin) <= 0:
+            ilk = j if ilk is None else ilk
+            igne = uc if igne is None or y * (uc - igne) < 0 else igne
+        if ilk is None:
+            continue
+        if j - 4 >= max(0, ilk - 8):
+            a, b, t, d, e = (y * (q.high if y > 0 else q.low) for q in alt[j - 4:j + 1])
+            if t >= max(a, b) and t > max(d, e):
+                tepe = t if t > y * uzak else None
+        if tepe is not None and y * m.close > tepe:
+            return [(y, j, igne)]
+    return []
+
+
 def atr(alt, j: int, n: int = 14) -> float:
     r = [max(x.high, p.close) - min(x.low, p.close) for p, x in itertools.pairwise(alt[max(0, j - n):j + 1])]
     return sum(r) / len(r) if r else 0.0
@@ -148,7 +180,7 @@ def hacimler(f: tuple, c, alt, j: int) -> tuple[float, float]:
 
 
 def sinyaller(c, alt, ust_ms: int, alt_ms: int, simdi: int) -> list[dict]:
-    """A2-A6: son GEC_MS içinde doğmuş girişler (iki tür). "neden" doluysa giriş yok, sebebi odur."""
+    """A2-A6: son GEC_MS içinde doğmuş girişler (üç tür). "neden" doluysa giriş yok, sebebi odur."""
     c = [x for x in c if x.time + ust_ms <= simdi]
     alt = [x for x in alt if x.time + alt_ms <= simdi]
     out = []
@@ -159,21 +191,25 @@ def sinyaller(c, alt, ust_ms: int, alt_ms: int, simdi: int) -> list[dict]:
         i, ad, _, lo, hi = f
         if c[i].time + (KAP + EMIR_MUM + 3) * ust_ms < simdi:
             continue
-        k = kirilim(f, c, alt, ust_ms, alt_ms)
-        if not k:
-            continue
-        y, j, an = k
         bul = []
-        if taze(an):
+        for y, j, igne in donus_kirilimi(f, c, alt, ust_ms, alt_ms):
+            if taze(t := alt[j].time + alt_ms):
+                giris = alt[j].close
+                bul.append(("grup", y, j, giris, stop_yeri(giris, igne, NEFES * atr(alt, j), STOP_AZ2, y), t, ""))
+        k = kirilim(f, c, alt, ust_ms, alt_ms) if ust_ms > SAAT_MS else None       # 1h kutu yalnız grup kurgusunda
+        y, j, an = k or (0, 0, 0)
+        if not k:
+            pass
+        elif taze(an):
             giris, w = (hi if y > 0 else lo), c[i - 3:i + 1]
             uc = min(x.low for x in w) if y > 0 else max(x.high for x in w)
-            bul.append(("kenar", giris, stop_yeri(giris, uc, STOP_PAY * giris, STOP_AZ, y), an,
+            bul.append(("kenar", y, j, giris, stop_yeri(giris, uc, STOP_PAY * giris, STOP_AZ, y), an,
                         "" if y * (alt[-1].close - giris) > 0 else "fiyat emirden önce kutuya döndü"))
         elif (o := kapanis(f, c, y, an, ust_ms)) and taze(t := c[o[0]].time + ust_ms):
             giris = c[o[0]].close
             n = max(q for q, x in enumerate(alt) if x.time + alt_ms <= t)
-            bul.append(("kapanis", giris, stop_yeri(giris, o[1], NEFES * atr(alt, n), STOP_AZ2, y), t, ""))
-        for tip, giris, stop, t, neden in bul:
+            bul.append(("kapanis", y, j, giris, stop_yeri(giris, o[1], NEFES * atr(alt, n), STOP_AZ2, y), t, ""))
+        for tip, y, j, giris, stop, t, neden in bul:
             if stop is None:
                 neden = f"stop çok uzak (en çok %{100 * STOP_COK:g})"
             kh, bh = hacimler(f, c, alt, j)
@@ -302,7 +338,8 @@ class Ayar:
     def __init__(self) -> None:
         self.top_n = int(_sayi("TOP_N", 200, 50, 600))   # azı: ısı hesaplanamaz (katalog 45)
         tfs = [x for x in csv("SADE_DILIM", ",".join(ALT)) if x in ALT]
-        self.tfs = tfs or list(ALT)
+        eski = tfs == ["4h", "6h", "12h", "1d", "1w"]      # önceki .env.example'daki varsayılan: 1h eklenir (katalog 54)
+        self.tfs = list(ALT) if eski or not tfs else tfs
         try:
             self.tps = tuple(float(x) for x in os.getenv("SADE_TP", "1,2,3").split(","))
         except ValueError:
@@ -550,7 +587,7 @@ class Bot:
     def _mumlar(sym: str, dilim: list) -> dict:
         return {tf: (data.fetch_artimli(sym, tf, 50),
                      data.fetch_artimli(sym, ALT[tf], (KAP + EMIR_MUM + 3) * data.INTERVAL_MS[tf] // data.INTERVAL_MS[ALT[tf]] + 25))
-                for tf in dilim}
+                for tf in sorted(dilim, key=lambda x: -data.INTERVAL_MS[x])}      # büyük önce: aynı alt mumlar bir kez iner
 
     def _coin_tara(self, sym: str, veri: dict) -> int:
         n = 0
@@ -579,13 +616,13 @@ class Bot:
         return ""
 
     def _yer(self, sym: str, k: dict) -> str:
-        """A8 + A6b fiyat kontrolü. Giriş 2'de kayıt mum kapanışına değil, o anki gerçek fiyata yazılır."""
+        """A8 + A6b/c fiyat kontrolü. Giriş 2 ve 3'te kayıt mum kapanışına değil, o anki gerçek fiyata yazılır."""
         grup = [r["symbol"] for r in self.st["setups"].values() if r.get("tip") == k["tip"]]
         if sym in grup:
             return "bu coinde zaten kayıt var"
         if len(grup) >= MAX_KAYIT:
             return f"yer yok ({MAX_KAYIT} kayıt dolu)"
-        if k["tip"] == "kapanis":
+        if k["tip"] != "kenar":
             try:
                 f = data.son_fiyat(sym)
             except data.HizSiniri:
@@ -714,8 +751,10 @@ class Bot:
             bas, son = "Giriş (limit, kutunun kenarı)", f"Emir geçerli: {self.a.saat(s['extra']['biter'])}"
         else:
             bas, son = "Giriş (piyasadan, mum kapandı)", "Sadece kâğıtta izlenir, borsaya gitmez"
+        kir, don = f"{ALT[rec['htf']]} kırılım", "kutuya dönüş"
+        yol = f"{don} → {kir}" if rec["tip"] == "grup" else f"{kir} → {don}"
         yazi = (f"📝 <b>{sym}</b> {yon} · {GIRIS[rec['tip']]}\n"
-                f"{rec['htf']} {AD[rec['formasyon']]} → {ALT[rec['htf']]} kırılım → kutuya dönüş\n"
+                f"{rec['htf']} {AD[rec['formasyon']]} → {yol}\n"
                 f"{bas}: <code>{self.f(sym, s['H'])}</code>\n"
                 f"Stop: <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 f"TP: <code>{tp}</code> (her birinde 1/3)\n"

@@ -491,10 +491,11 @@ def test_neden_alindi(bot, monkeypatch):
     assert len(bot.st["setups"]["k"]["olcu"]) == 7 and "piyasa ısısı" in web_yayin.anlik(bot.st)["acik"][0]["neden"]
 
 
-def test_kapanis_fiyat_kacti(bot, monkeypatch):
-    """28: giriş 2 o anki fiyattan yazılır; 0.25R'den çok uzaksa ya da fiyat yoksa işlem yok."""
+@pytest.mark.parametrize("tip", ["kapanis", "grup"])
+def test_kapanis_fiyat_kacti(bot, monkeypatch, tip):
+    """28: giriş 2 ve 3 o anki fiyattan yazılır; 0.25R'den çok uzaksa ya da fiyat yoksa işlem yok."""
     saat(monkeypatch, T0 + 95_000)
-    tara = tara_sinyal(bot, monkeypatch, {**SINYAL, "tip": "kapanis"})
+    tara = tara_sinyal(bot, monkeypatch, {**SINYAL, "tip": tip})
     monkeypatch.setattr(data, "son_fiyat", lambda s: 101.9)
     assert tara("AAAUSDT") == 0 and "uzaklaştı" in bot.st["elenen"][-1][6]
     monkeypatch.setattr(data, "son_fiyat", lambda s: 1 / 0)
@@ -513,6 +514,8 @@ def test_borsaya_sadece_giris1(bot, monkeypatch):
     ac(bot, "IYIUSDT")
     assert giden == [("IYIUSDT", 101.0, 98.0, "UP")]                         # 19
     assert "borsaya gitmez" in bot.tg.m[0] and "borsaya gitmez" not in bot.tg.m[1]
+    ac(bot, "GRUPUSDT", tip="grup", giris_t=T0)
+    assert len(giden) == 1 and "kutuya dönüş → 1h kırılım" in bot.tg.m[2]    # 53
 
 
 def test_emir_hemen_kaydedilir(bot, monkeypatch):
@@ -790,3 +793,63 @@ def test_olcum_kodu_ayni(tmp_path, monkeypatch):
     r = g._esit("AAAUSDT")
     assert r["kurulum"] > 50 and r["sonuc"] > 20
     assert (r["ayni"], r["fazla"], r["buyuk_ayni"], r["trend_ayni"], r["sonuc_ayni"]) == (r["kurulum"], 0, r["buyuk"], r["trend"], r["sonuc"])
+
+
+# ---------------------------------------------------------------- A6c: grup kurgusu
+GRUP = [(100, 102, 100, 101.8), (101.8, 101.9, 101.1, 101.3), (101.3, 101.4, 100.2, 100.5), (100.5, 100.7, 99.5, 99.8), (99.8, 100.2, 99.4, 99.9), (99.9, 100.9, 99.7, 100.6),
+        (100.6, 100.8, 99.2, 99.6), (99.6, 100.0, 99.0, 99.8), (99.8, 101.2, 99.7, 101.0)]      # çıkış, dönüş, küçük tepe 100.9, iğne 99, kırılım
+
+
+def grup_kurulumu(yon=1, mumlar=GRUP):
+    c, alt, _ = doji_kurulumu(kir=mumlar)
+    if yon < 0:
+        c, alt = [ters_mum(x) for x in c], [ters_mum(x) for x in alt]
+    return c, alt, alt[-1].time + H + 3000
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_grup_giris(yon):
+    """52: çıkış → dönüş → kırılım kapanışı. Stop iğnenin (99) ötesinde."""
+    c, alt, simdi = grup_kurulumu(yon)
+    k, = [k for k in sade.sinyaller(c, alt, 6 * H, H, simdi) if k["tip"] == "grup"]
+    ayna = lambda x: x if yon > 0 else 199 - x                               # noqa: E731
+    assert (k["yon"], k["giris"], k["neden"]) == (yon, pytest.approx(ayna(101.0)), "")
+    assert yon * (ayna(99.0) - k["stop"]) == pytest.approx(0.5 * sade.atr(alt, len(alt) - 1))
+
+
+def test_grup_iptal():
+    """52: kutuya dönmeden, küçük tepe kırılmadan ya da kutu bozulduktan sonra giriş yok."""
+    tip = lambda m: [k for k in sade.sinyaller(*grup_kurulumu(1, m)[:2], 6 * H, H, grup_kurulumu(1, m)[2]) if k["tip"] == "grup"]   # noqa: E731
+    assert tip(GRUP)
+    assert not tip([(a + 2.5, b + 2.5, d + 2.5, e + 2.5) for a, b, d, e in GRUP])                # kutuya hiç değmedi
+    assert not tip([*GRUP[:-1], (99.8, 101.2, 99.7, 100.8)])                             # tepe 100.9 kapanışla geçilmedi
+    assert not tip([*GRUP[:6], (100.6, 100.8, 97, 97.5), (97.5, 98.6, 97.4, 98.5), GRUP[-1]])   # 97.5: uzak kenarın (98) ötesinde kapandı
+    assert not tip([(100, 100.1, 97, 97.5), *GRUP[1:]]) or tip([(100, 100.1, 97, 97.5), *GRUP[1:]])[0]["yon"] < 0   # doji aşağı çıktı
+
+
+def test_1h_yalniz_grup():
+    """51: 1h kutudan Giriş 1/2 çıkmaz."""
+    c, alt, simdi = doji_kurulumu()
+    kucult = lambda m, t: [Candle(T0 + (x.time - T0) // t, x.open, x.high, x.low, x.close, x.volume, -1.0) for x in m]   # noqa: E731
+    assert [k["tip"] for k in sade.sinyaller(c, alt, 6 * H, H, simdi)] == ["kenar"]
+    assert sade.sinyaller(kucult(c, 6), kucult(alt, 6), H, H // 6, T0 + (simdi - T0) // 6) == []
+    c, alt, simdi = grup_kurulumu()
+    assert [k["tip"] for k in sade.sinyaller(kucult(c, 6), kucult(alt, 6), H, H // 6, T0 + (simdi - T0) // 6 + 3000)] == ["grup"]
+
+
+def test_eski_dilim_listesi(bot, monkeypatch):
+    """54: eski .env'deki varsayılan liste 1h'yi kapatmasın; kullanıcının kendi seçimi korunur."""
+    monkeypatch.setenv("SADE_DILIM", "4h,6h,12h,1d,1w")
+    assert sade.Ayar().tfs == list(sade.ALT) and "1h" in sade.ALT
+    monkeypatch.setenv("SADE_DILIM", "4h,1d")
+    assert sade.Ayar().tfs == ["4h", "1d"]
+
+
+def test_mumlar_bir_kez_iner(monkeypatch):
+    """Tarama aynı alt dilimi önce kısa sonra uzun indirmez (dakikalık istek sınırı)."""
+    ist = []
+    monkeypatch.setattr(data, "fetch_artimli", lambda s, tf, n: ist.append((tf, n)) or [])
+    sade.Bot._mumlar("AAAUSDT", list(sade.ALT))
+    for tf in ("15m", "1h", "4h"):
+        n = [x for t, x in ist if t == tf]
+        assert n == sorted(n, reverse=True), tf
