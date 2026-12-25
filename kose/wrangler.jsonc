@@ -1,0 +1,13 @@
+{
+  // Cloudflare bu dosyayı okuyup kose/yayin klasörünü yayınlar. GitHub'a her gönderimde kendiliğinden çalışır.
+  // Paketi yenilemek için: node kose/araclar/yayin.js  (kose/yayin klasörünü baştan üretir)
+  "name": "tuanasks",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./yayin",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

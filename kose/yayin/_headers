@@ -1,0 +1,37 @@
+# Güvenlik başlıkları (Cloudflare bu dosyayı yayın klasörünün kökünde okur).
+# script-src içindeki 'unsafe-inline' yayın paketinde kalkar: yayin.js yerine satır içi kodların özetlerini yazar.
+# connect-src: sunucu Supabase'de (https://<proje>.supabase.co). Başka bir sunucu kullanırsanız buraya ekleyin.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-VitLOsCS2uHjmcejMw0tkvzI/eVMqzdktqm2lVPDw7E=' 'sha256-KbVzsLHyo9PHf6Mc32Lw1n47FoJdw9w2K4tUbNwpUrg=' 'sha256-R788wMPcJqbnVeKrQYKF0WjQegkv+5hjDRrRKtIE90A=' 'sha256-9KEEUvbYThLELw8nothOo5zN2bUjsBioNebt3EG5yxI=' 'sha256-zxTznmM/FAOR00BaqrVUzuUgkCOm1JzdhMDTLFnOQdY=' 'sha256-9luD69/H6vrA5mla7+H4qblyFSR6z34wVmN+BHpTMX0=' 'sha256-rpYNeXYuZJIJ1ezR+79ooeuoY37OBN2+OYoP+5BFwbE=' 'sha256-6+tXu5p5C+ZVjCwgydtxEtCumFhNMab3TxrN6C4wcsA=' https://challenges.cloudflare.com https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://*.supabase.co https://api.mymemory.translated.net https://translate.googleapis.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+
+# Sunucu sayfayı /admin adresinden verir; kural iki adreste de geçerli olsun.
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/admin
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+# Adı içerikten üretilen kod ve stil dosyaları
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/config.js
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Adında özet yok: bir hafta sakla, sonra arkada tazele
+/img/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
