@@ -720,7 +720,7 @@ class Bot:
                 f"Stop: <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 f"TP: <code>{tp}</code> (her birinde 1/3)\n"
                 f"{son}"
-                + (f"\n<i>Neden: {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))
+                + (f"\n<i>Neden (yüzdeler işlem yönünde): {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))
         if self.a.kasa > 0 and not (self.cuzdan and self.cuzdan.acik and rec["tip"] == "kenar"):   # borsadaki adedi cüzdan yazar
             yazi += f"\nKasa {self.a.kasa:g} USDT, risk %{self.a.risk:g}: {self.a.kasa * self.a.risk / 100 / r:,.0f} USDT pozisyon"
         png = None

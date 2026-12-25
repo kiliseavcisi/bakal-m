@@ -106,3 +106,14 @@ def test_spota_gecmez(monkeypatch):
     kopuk[0] = False
     assert data.son_fiyat("1000PEPEUSDT") == 5.0
     assert all("fapi" in u for u in adres) and data.piyasa() == "futures"
+
+
+def test_spot_ayari(monkeypatch):
+    """Ayar, modül yüklendikten sonra gelen .env değerinden okunur (exe'de yakalandı: hiç çalışmıyordu)."""
+    adres = []
+    monkeypatch.setattr(data.requests, "get", lambda url, **k: adres.append(url) or Yanit(200, {"price": "5"}))
+    monkeypatch.setenv("BINANCE_PIYASA", "spot")
+    data.son_fiyat("BTCUSDT")
+    monkeypatch.setenv("BINANCE_PIYASA", "")
+    data.son_fiyat("BTCUSDT")
+    assert "api/v3" in adres[0] and "fapi" in adres[1]

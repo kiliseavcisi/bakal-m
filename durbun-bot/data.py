@@ -21,11 +21,11 @@ def _fbase() -> str:
 # Sinyaller vadeli (.P) paritelere göre yazılır; veri de vadeliden alınır.
 # Vadeli API'ye ulaşılamazsa spota GEÇİLMEZ (borsadaki pozisyon vadelidir): hata verilir, o tur işlem olmaz.
 # Spot veri yalnız elle, BINANCE_PIYASA=spot ile kullanılır.
-_PIYASA = [os.getenv("BINANCE_PIYASA", "futures").strip().lower()]
 
 
 def piyasa() -> str:
-    return _PIYASA[0]
+    """Her çağrıda okunur: .env, bu modülden sonra yüklenir."""
+    return "spot" if os.getenv("BINANCE_PIYASA", "").strip().lower() == "spot" else "futures"
 
 
 import threading
@@ -130,7 +130,7 @@ def _get(url: str, params: dict | None = None, timeout: int = 15):
 
 
 def _kaynak(f_fut, f_spot):
-    return f_fut() if _PIYASA[0] == "futures" else f_spot()
+    return f_fut() if piyasa() == "futures" else f_spot()
 
 
 STABLES = {"RLUSD", "U", "USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "EUR", "EURI", "AEUR",

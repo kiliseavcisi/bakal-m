@@ -343,7 +343,7 @@ def arayuz() -> None:
     def neden_goster(_):
         for i in acik_tv.selection():
             rec = (json_oku(BASE / "canli_state_sade.json", {}).get("setups") or {}).get(i) or {}
-            messagebox.showinfo(rec.get("symbol", ""), "Elemeden geçerken ölçülenler:\n\n" + "\n".join(rec.get("olcu") or ["(eski kayıt, ölçü saklanmamış)"]))
+            messagebox.showinfo(rec.get("symbol", ""), "Elemeden geçerken ölçülenler (yüzdeler işlem yönünde):\n\n" + "\n".join(rec.get("olcu") or ["(eski kayıt, ölçü saklanmamış)"]))
     acik_tv.bind("<Double-1>", neden_goster)
     ttk.Label(s1, text="Kapanan işlemler (en yeni üstte)", style="Bolum.TLabel").pack(anchor="w")
     c2, kapali_tv = tablo(s1, [("Coin", 120), ("Giriş türü", 120), ("Yön", 60), ("Sonuç", 110), ("R", 60), ("Giriş", 90),
