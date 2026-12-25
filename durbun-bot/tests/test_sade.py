@@ -83,6 +83,9 @@ class Tg:
     def dinle(self, sifre=""):
         pass
 
+    def sahip_kuyrugu(self):
+        pass
+
 
 @pytest.fixture
 def bot(tmp_path, monkeypatch):
@@ -409,7 +412,7 @@ def test_isi_hesabi():
 
 
 SINYAL = {"tip": "kenar", "ad": "doji", "yon": 1, "giris": 101.0, "stop": 98.0, "alt": 98.5, "ust": 101.0, "t": T0,
-          "form_t": T0 - 6 * H, "kutu_hacim": 2.0, "kir_hacim": 2.0}
+          "form_t": T0 - 6 * H, "kutu_hacim": 2.0, "kir_hacim": 2.0, "neden": ""}
 
 
 def ac(bot, sym="AAAUSDT", **ek):
@@ -445,10 +448,47 @@ def test_elenen_nedeni(bot, monkeypatch):
     assert r[:5] == ("AAAUSDT", "LONG", "6h doji", "Kutuya değince", "kutu hacmi zayıf (1.0x, en az 1.5x)")
     assert web_yayin.anlik(bot.st)["elenen"][0]["sembol"] == "BBBUSDT"
     assert bot._elenen(sade.datetime.fromtimestamp(T0 / 1000, bot.a.tz).date().isoformat()) == "2 (en çok: kutu hacmi zayıf)"
-    monkeypatch.setattr(sade, "ELENEN", 3)
-    for i in range(9):
-        tara(f"X{i}USDT")
-    assert [e[1] for e in bot.st["elenen"]] == ["X6USDT", "X7USDT", "X8USDT"]
+    monkeypatch.setattr(bot, "takip", lambda: None)
+    monkeypatch.setattr(bot, "tara", lambda: None)
+    for gun, kalan in ((6, 2), (8, 0)):                                       # 7 gün tutulur
+        saat(monkeypatch, T0 + gun * 24 * H)
+        bot.tur()
+        assert len(bot.st["elenen"]) == kalan
+
+
+def test_giris_olmayan_nedeni(bot, monkeypatch):
+    """29: kırılım var ama giriş çıkmadı: sessizce kaybolmaz."""
+    c, alt, simdi = doji_kurulumu(1)
+    c[-3] = mum(c[-3].time, 100, 100.3, 60, 100.2)                            # formasyonun ucu çok uzakta
+    s, = [x for x in sade.sinyaller(c, alt, 6 * H, H, simdi + 3000) if x["form_t"] == c[-1].time]
+    assert s["stop"] is None and "stop çok uzak" in s["neden"]
+    c, alt, simdi = doji_kurulumu(1)
+    alt = alt + [mum(simdi, 101.5, 101.6, 100, 100.2)]                        # hemen sonra kutuda kapanış
+    monkeypatch.setattr(sade, "GEC_MS", 2 * H)                                # (1 saatlik mumla görülebilsin diye)
+    s, = sade.sinyaller(c, alt, 6 * H, H, simdi + H)
+    assert s["neden"] == "fiyat emirden önce kutuya döndü"
+    tara = tara_sinyal(bot, monkeypatch, s)
+    assert tara("AAAUSDT") == 0 and bot.st["elenen"][-1][6] == s["neden"]
+
+
+def test_panel_neden_yok():
+    st = {"coinler": ["AAAUSDT", "BBBUSDT"], "setups": {"k": {"symbol": "BBBUSDT"}}}
+    assert "taranan 2 coin arasında yok" in panel.neden_yok(st, "zzz")
+    assert "açık kayıt var" in panel.neden_yok(st, "bbb") and "kırılım olmadı" in panel.neden_yok(st, "aaa")
+
+
+def test_neden_alindi(bot, monkeypatch):
+    """47: geçen ölçüler mesajda, panel kaydında ve sayfada."""
+    simdi = T0 + 700 * 4 * H
+    _eleme_veri(monkeypatch, bot, simdi, 106.0)
+    saat(monkeypatch, simdi)
+    del bot.ele
+    k = {**SINYAL, "t": simdi}
+    assert bot.ele("AAAUSDT", k) == ""
+    bot._emir("k", "AAAUSDT", "6h", k)
+    for x in ("kutu hacmi 2.0x", "kırılım hacmi 2.0x", "coin 4h EMA200", "BTC 4h EMA200", "coin 4h EMA50", "coin günlük EMA50", "piyasa ısısı"):
+        assert x in bot.tg.m[-1], x
+    assert len(bot.st["setups"]["k"]["olcu"]) == 7 and "piyasa ısısı" in web_yayin.anlik(bot.st)["acik"][0]["neden"]
 
 
 def test_kapanis_fiyat_kacti(bot, monkeypatch):
@@ -468,7 +508,7 @@ def test_kapanis_fiyat_kacti(bot, monkeypatch):
 def test_borsaya_sadece_giris1(bot, monkeypatch):
     saat(monkeypatch, T0 + 3000)
     giden = []
-    bot.cuzdan = SimpleNamespace(emir_ver=lambda key, rec, s: giden.append((rec["symbol"], s.H, s.stop, s.direction)))
+    bot.cuzdan = SimpleNamespace(acik=True, niyet=lambda *a: None, emir_ver=lambda key, rec, s: giden.append((rec["symbol"], s.H, s.stop, s.direction)))
     ac(bot, "KAGITUSDT", tip="kapanis", giris_t=T0)
     ac(bot, "IYIUSDT")
     assert giden == [("IYIUSDT", 101.0, 98.0, "UP")]                         # 19
@@ -476,19 +516,24 @@ def test_borsaya_sadece_giris1(bot, monkeypatch):
 
 
 def test_emir_hemen_kaydedilir(bot, monkeypatch):
-    """30: borsa emri verilirken program ölürse kayıt diskte ve işaretli; normalde işaret kalkar."""
+    """30: borsa emri verilirken program ölürse niyet kaydı diskte; normalde silinir."""
     saat(monkeypatch, T0 + 3000)
+    b = _cuzdan(monkeypatch, bot)
+    asil = b.limit
 
     def oldu(*a):
         raise KeyboardInterrupt
-    bot.cuzdan = SimpleNamespace(emir_ver=oldu)
+    b.limit = oldu
     with pytest.raises(KeyboardInterrupt):
         ac(bot)
-    assert next(iter(sade.durum_oku()[0]["setups"].values()))["borsa_istek"] == 1
+    x, = sade.durum_oku()[0]["borsa_belirsiz"].values()
+    assert (x["sym"], x["giris"], x["stop"]) == ("AAAUSDT", 101.0, 98.0)
     bot.st["setups"].clear()
-    bot.cuzdan = SimpleNamespace(emir_ver=lambda *a: None)
+    bot.st["borsa_belirsiz"].clear()
+    b.limit = asil
     ac(bot)
-    assert "borsa_istek" not in next(iter(sade.durum_oku()[0]["setups"].values()))
+    st = sade.durum_oku()[0]
+    assert st["borsa_belirsiz"] == {} and len(st["borsa"]) == 1
 
 
 def test_takip_uyku_sonrasi_ve_kayit(bot, monkeypatch):
@@ -520,12 +565,77 @@ def test_veri_gelmeyen_kayit(bot, monkeypatch):
     def yok(*a, **k):
         raise RuntimeError("coin yok")
     monkeypatch.setattr(data, "fetch", yok)
-    saat(monkeypatch, T0 + 24 * H)
+    monkeypatch.setattr(sade, "VERISIZ_TUR", 3)
+    kapanan = []
+    monkeypatch.setattr(bot, "_borsa_kapat", lambda key, s: kapanan.append(key))
+    saat(monkeypatch, T0 + H)
     bot.takip()
-    assert len(bot.st["setups"]) == 1
-    saat(monkeypatch, T0 + 73 * H)
     bot.takip()
-    assert bot.st["setups"] == {} and "AAAUSDT" in bot.tg.s[-1]             # 21
+    assert len(bot.st["setups"]) == 1 and not kapanan
+    bot.takip()
+    assert bot.st["setups"] == {} and "AAAUSDT" in bot.tg.s[-1] and len(kapanan) == 1    # 21
+
+
+def test_uzun_kapanis_kaydi_silmez(bot, monkeypatch):
+    """21: bot 4 gün kapalıydı ve ilk istek koptu: kayıt durur, veri gelince sayaç sıfırlanır."""
+    saat(monkeypatch, T0 + 3000)
+    ac(bot)
+    saat(monkeypatch, T0 + 96 * H)
+    monkeypatch.setattr(data, "fetch", lambda *a, **k: 1 / 0)
+    bot.takip()
+    r, = bot.st["setups"].values()
+    assert r["verisiz"] == 1
+    monkeypatch.setattr(data, "fetch", lambda *a, **k: [mum(T0 + i * M15, 105, 106, 104, 105) for i in range(8)])
+    bot.takip()
+    assert "verisiz" not in r
+
+
+def test_sonuc_iki_kez_yazilmaz(bot, monkeypatch):
+    """44: sonuç yazıldı, durum yazılmadan bot kapandı; yeniden açılınca aynı işlem tekrar biter."""
+    saat(monkeypatch, T0 + 3000)
+    ac(bot)
+    (key, rec), = bot.st["setups"].items()
+    s = rec["setup"]
+    s.update(stage="pozisyonda", entry=101.0, entry_time=T0)
+    sade._bitir(s, s["stop"], T0 + H, "STOP")
+    eski = json.loads(json.dumps(rec))
+    bot._olay(key, rec, ("bitti",))
+    assert sade.durum_oku()[0]["setups"] == {}                                # hemen diske
+    bot.st["setups"][key] = eski
+    bot._olay(key, eski, ("bitti",))
+    r, = sade.islemler()
+    assert r["borsa"] == "1" and r["kurgu"] == sade.KURGU
+
+
+def test_borsa_yeri_isareti(bot, monkeypatch):
+    """46: yalnız cüzdan yerine sığan ilk 5 işlem gerçek hesap şartına sayılır; mum kapanışı yer tutmaz."""
+    saat(monkeypatch, T0 + 3000)
+    ac(bot, "KAGITUSDT", tip="kapanis", giris_t=T0)
+    for i in range(7):
+        ac(bot, f"C{i}USDT")
+    assert [r.get("borsa") for r in bot.st["setups"].values()] == [None] + [1] * 5 + [0] * 2
+
+
+def test_ara_bildirilir(bot, monkeypatch):
+    """48."""
+    t = [1000.0]
+    monkeypatch.setattr(sade.time, "time", lambda: t[0])
+    bot._ara()
+    t[0] += 120
+    bot._ara()
+    assert bot.tg.s == []
+    t[0] += 3 * 3600
+    bot._ara()
+    assert len(bot.tg.s) == 1 and "3 saat" in bot.tg.s[0]
+
+
+def test_liste_yoksa_haber(bot, monkeypatch):
+    """38: coin listesi hiç alınamıyorsa sessiz kalmaz, saatte bir söyler."""
+    bot.semboller, bot.sembol_t = [], 0
+    monkeypatch.setattr(data, "binance_universe", lambda *a: 1 / 0)
+    bot.tara()
+    bot.tara()
+    assert len(bot.tg.s) == 1 and "coin listesi" in bot.tg.s[0]
 
 
 def test_bozuk_durum(tmp_path, monkeypatch):
@@ -551,7 +661,7 @@ def test_iki_bot(tmp_path):
 
 
 def test_ayar_hatali(monkeypatch):
-    for k, v in (("SADE_TP", "3,2,1"), ("TOP_N", "abc"), ("SADE_DILIM", "7m"), ("TIMEZONE", "Yok/Yok")):
+    for k, v in (("SADE_TP", "3,2,1"), ("TOP_N", "20"), ("SADE_DILIM", "7m"), ("TIMEZONE", "Yok/Yok")):
         monkeypatch.setenv(k, v)
     a = sade.Ayar()
     assert a.tps == (1, 2, 3) and a.top_n == 200 and a.tfs == list(sade.ALT)   # 8
@@ -559,8 +669,12 @@ def test_ayar_hatali(monkeypatch):
 
 def test_token_loga_yazilmaz(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:GIZLI")
-    r = logging.LogRecord("x", 20, "", 0, "hata https://api.telegram.org/bot%s/x", ("123:GIZLI",), None)
-    assert sade.TokenGizle().filter(r) and "GIZLI" not in r.getMessage()     # 9
+    try:
+        raise RuntimeError("https://api.telegram.org/bot123:GIZLI/x")
+    except RuntimeError:
+        r = logging.LogRecord("x", 20, "", 0, "hata https://api.telegram.org/bot%s/x", ("123:GIZLI",), sys.exc_info())
+    m = sade.TokenGizle("%(levelname)s %(message)s").format(r)
+    assert "RuntimeError" in m and m.count("***") >= 2 and "GIZLI" not in m   # 9: hata dökümünde de
 
 
 def test_eski_pozisyon_uyarisi(tmp_path, monkeypatch):
@@ -631,10 +745,23 @@ def test_panel_ayar_kontrol():
     iyi = {"TELEGRAM_BOT_TOKEN": "1:a", "SADE_TP": "1,2,3", "TOP_N": "200", "RISK_YUZDE": "0,5", "KASA": ""}
     y, h = panel.ayar_kontrol(iyi)
     assert h is None and y["RISK_YUZDE"] == "0.5" and y["SADE_TP"] == "1,2,3"
-    for k, v in (("TELEGRAM_BOT_TOKEN", "x"), ("SADE_TP", "1,2"), ("SADE_TP", "3,2,1"), ("TOP_N", "5"), ("KASA", "çok")):
+    for k, v in (("TELEGRAM_BOT_TOKEN", "x"), ("SADE_TP", "1,2"), ("SADE_TP", "3,2,1"), ("TOP_N", "49"), ("KASA", "çok")):
         y, h = panel.ayar_kontrol({**iyi, k: v})
         assert y is None and h[0] == k
     assert len(panel.ALANLAR) == 7
+
+
+def test_gercek_hesap_sarti():
+    """46."""
+    import datetime as dt
+    g = lambda i: (dt.datetime(2026, 1, 5) + dt.timedelta(days=i)).strftime("%d.%m.%Y %H:%M")          # noqa: E731
+    satir = lambda r, borsa="1", tip="kenar": [{"tip": tip, "borsa": borsa, "r": str(x), "giris_zamani": g(i)} for i, x in enumerate(r)]   # noqa: E731
+    tamam = lambda rows: [t for _, t in panel.gercek_sart(rows)]                                         # noqa: E731
+    assert tamam([]) == [False, False] and tamam(satir([1.9, -1] * 49)) == [False, False]                # 100'den az
+    assert tamam(satir([1.9, -1] * 60)) == [True, True]                                                  # +0.45R, düzenli
+    sans = [-1.0] * 100 + [12.0] * 10                                                                    # tek haftadan gelen kâr
+    assert sum(sans) / 110 > 0.1 and tamam(satir(sans)) == [True, False]
+    assert tamam(satir([1.9, -1] * 60, borsa="0")) == [False, False] and tamam(satir([1.9, -1] * 60, tip="kapanis")) == [False, False]
 
 
 def test_panel_env_korur(tmp_path, monkeypatch):

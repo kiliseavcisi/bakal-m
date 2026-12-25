@@ -49,7 +49,7 @@ def anlik(st: dict, surum: str = "") -> dict:
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if s.get("direction") == "UP" else "SHORT",
                      "durum": ASAMA[s["stage"]], "giris": _f(s.get("H")), "stop": _f(s.get("stop")), "tp": ex.get("tps") or [],
                      "kurulum": f"{rec.get('htf') or ''} · {GIRIS.get(rec.get('tip'), 'eski kural')}",
-                     "zaman": s.get("entry_time") or ex.get("tetik") or 0})
+                     "neden": " · ".join(rec.get("olcu") or []), "zaman": s.get("entry_time") or ex.get("tetik") or 0})
     kapali = [{"sembol": r.get("sembol"), "yon": "LONG" if r.get("yon") == "UP" else "SHORT",
                "sonuc": r.get("sonuc"), "r": round(_f(r.get("r")), 3), "giris": _f(r.get("giris")), "stop": _f(r.get("stop")),
                "kurulum": f"{r.get('periyot') or ''} · {GIRIS.get(r.get('tip'), '')}",

@@ -106,6 +106,39 @@ def grup(rows: list[dict], tip: str) -> tuple[int, int, float]:
     return len(r), sum(v > 0 for v in r), sum(r)
 
 
+def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
+    """Gerçek hesap şartları (katalog 46). Yalnız cüzdandaki yere sığacak "Kutuya değince" işlemleri sayılır; kazancın
+    haftalara göre kümelenmiş alt sınırı (ortalama − 2 standart hata) sıfırın üstünde olmalı."""
+    from collections import defaultdict
+    r, hafta = [], defaultdict(float)
+    for x in rows:
+        if x.get("tip") == "kenar" and str(x.get("borsa")) == "1":
+            try:
+                h = datetime.strptime(x["giris_zamani"], "%d.%m.%Y %H:%M").isocalendar()[:2]
+                r.append((h, float(x["r"])))
+            except (KeyError, TypeError, ValueError):
+                continue
+    n = len(r)
+    ort = sum(v for _, v in r) / n if n else 0.0
+    for h, v in r:
+        hafta[h] += v - ort
+    alt = ort - 2 * sum(v * v for v in hafta.values()) ** 0.5 / n if n and len(hafta) >= 8 else None
+    return [(f"Borsaya sığacak en az 100 kapanan \"Kutuya değince\" işlemi (şu an {n})", n >= 100),
+            ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde ("
+             + (f"ortalama {ort:+.2f}R, kötümser {alt:+.2f}R)" if alt is not None else "henüz hesaplanamaz)"),
+             n >= 100 and alt is not None and alt > 0)]
+
+
+def neden_yok(st: dict, coin: str) -> str:
+    """Listede sonuç yokken gösterilecek dürüst cevap."""
+    c, liste = coin.strip().upper(), st.get("coinler") or []
+    if c and liste and not any(c in s for s in liste):
+        return f"{c} taranan {len(liste)} coin arasında yok (vadeli hacim sıralamasına giremiyor)."
+    if c and any(c in (r.get("symbol") or "") for r in (st.get("setups") or {}).values()):
+        return "Elenen yok; bu coinde açık kayıt var (İşlemler sekmesi)."
+    return "Son 7 günde bu coinde kırılım olmadı ya da bot o sırada kapalıydı."
+
+
 def elenenler(st: dict, coin: str = "") -> list[tuple]:
     """"Neden almadık?" tablosu: en yeni üstte, coin adıyla süzülür."""
     c = coin.strip().upper()
@@ -152,7 +185,7 @@ ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("RISK_YUZDE", "İşlem başı risk (kasanın %'si)", "", None),
 ]
 VARSAYILAN = {"TOP_N": "200", "SADE_TP": "1,2,3", "RISK_YUZDE": "1"}
-SAYI = {"TOP_N": (10, 600), "KASA": (0, 1e9), "RISK_YUZDE": (0.01, 10)}
+SAYI = {"TOP_N": (50, 600), "KASA": (0, 1e9), "RISK_YUZDE": (0.01, 10)}
 
 
 def ayar_kontrol(yeni: dict[str, str]):
@@ -303,10 +336,15 @@ def arayuz() -> None:
     # ---- sekme: işlemler
     s1 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s1, text="İşlemler")
-    ttk.Label(s1, text="Açık pozisyonlar ve bekleyen limit emirler", style="Bolum.TLabel").pack(anchor="w")
+    ttk.Label(s1, text="Açık pozisyonlar ve bekleyen limit emirler  (neden alındığını görmek için çift tıkla)", style="Bolum.TLabel").pack(anchor="w")
     c1, acik_tv = tablo(s1, [("Coin", 120), ("Giriş türü", 120), ("Yön", 60), ("Durum", 160), ("Giriş", 90), ("Stop", 90),
                              ("TP1", 90), ("TP2", 90), ("TP3", 90), ("Kurulum", 110), ("Zaman", 100)], satir=7)
     c1.pack(fill="x", pady=(10, 24))
+    def neden_goster(_):
+        for i in acik_tv.selection():
+            rec = (json_oku(BASE / "canli_state_sade.json", {}).get("setups") or {}).get(i) or {}
+            messagebox.showinfo(rec.get("symbol", ""), "Elemeden geçerken ölçülenler:\n\n" + "\n".join(rec.get("olcu") or ["(eski kayıt, ölçü saklanmamış)"]))
+    acik_tv.bind("<Double-1>", neden_goster)
     ttk.Label(s1, text="Kapanan işlemler (en yeni üstte)", style="Bolum.TLabel").pack(anchor="w")
     c2, kapali_tv = tablo(s1, [("Coin", 120), ("Giriş türü", 120), ("Yön", 60), ("Sonuç", 110), ("R", 60), ("Giriş", 90),
                                ("Stop", 90), ("Kurulum", 110), ("Giriş zamanı", 130), ("Çıkış", 130)])
@@ -317,7 +355,7 @@ def arayuz() -> None:
     defter.add(s6, text="Neden almadık?")
     s6_ust = ttk.Frame(s6)
     s6_ust.pack(fill="x", pady=(0, 10))
-    ttk.Label(s6_ust, text="Kırılımı olup elenen kurulumlar (son bir hafta kadar). Coin ara:", style="Bolum.TLabel").pack(side="left")
+    ttk.Label(s6_ust, text="Kırılımı olup elenen kurulumlar (son 7 gün). Coin ara:", style="Bolum.TLabel").pack(side="left")
     elenen_ara = tk.StringVar()
     ttk.Entry(s6_ust, textvariable=elenen_ara, width=16).pack(side="left", padx=10)
     elenen_say = ttk.Label(s6_ust, text="", style="Soluk.TLabel")
@@ -514,19 +552,14 @@ def arayuz() -> None:
         cz.tag_configure(ad, foreground=renk or R["yazi"], font=("Segoe UI", 11, "bold") if ad == "b" else None)
     cz_durum = {"test": []}
 
-    def kosullar(rows):
-        n, _, top = grup(rows, "kenar")
-        o = top / n if n else 0.0
-        return [(f"En az 100 kapanan \"Kutuya değince\" işlemi (şu an {n})", n >= 100),
-                (f"İşlem başı ortalama en az +0.10R (şu an {o:+.2f}R)", n >= 100 and o >= 0.10)]
-
     def cuzdan_yaz(rows):
         cz.configure(state="normal")
         cz.delete("1.0", "end")
         cz.insert("end", "Nasıl çalışır\n", "b")
         cz.insert("end", "Bot \"Kutuya değince\" girişi için limit emir yazdığında aynı emir Binance vadeli hesabına da gönderilir. "
-                         "\"Mum kapanışı\" girişi borsaya gitmez, sadece kâğıtta izlenir. Emir dolunca stop ve TP1/TP2/TP3 "
-                         "(her biri 1/3) konur, stop yerinde kalır. Bot emri silerse borsadaki emir de silinir, bot işlemi "
+                         "\"Mum kapanışı\" girişi borsaya gitmez, sadece kâğıtta izlenir. Stop emirle birlikte "
+                         "konur (bot kapansa da borsada durur; borsa kabul etmezse emir de geri çekilir). Emir dolunca TP1/TP2/TP3 "
+                         "(her biri 1/3) konur; bunun için bot açık olmalı. Bot emri silerse borsadaki emir de silinir, bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n")
         if cz_durum["test"]:
             cz.insert("end", "Bağlantı testi\n", "b")
@@ -534,8 +567,10 @@ def arayuz() -> None:
                 cz.insert("end", x + "\n", "ok" if x.startswith("✅") else "yok" if x.startswith("❌") else "uyar")
             cz.insert("end", "\n")
         cz.insert("end", "Gerçek hesap için şartlar\n", "b")
-        for ad, tamam in kosullar(rows):
+        for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
+        cz.insert("end", "100 işlem geçmişte 3,5 ay ile 14 ay arasında sürdü. Geçmiş testte 5 yerle 2024-26 kazancı sıfıra yakındı "
+                         "(+0.01R): bu şartın sağlanmaması olası.\n")
         cz.insert("end", "Şartlar sağlanmadan gerçek mod sadece yazılı onayla açılır.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
@@ -545,7 +580,8 @@ def arayuz() -> None:
         cz.insert("end", "Güvenlik\n", "b")
         cz.insert("end", "• Anahtar bu bilgisayarda Windows şifrelemesiyle (DPAPI) saklanır; GitHub'a, Telegram'a, "
                          "kimseye gönderilmez.\n• Çekim izni açık anahtar gerçek modda reddedilir.\n"
-                         "• İzole marj, coin başına tek pozisyon, günlük zarar sınırı.\n"
+                         "• İzole marj, coin başına tek pozisyon, günlük zarar sınırı. Yazdığın kaldıraç, tasfiye stoptan önce "
+                         "gelmesin diye gerekirse düşürülür.\n"
                          "• Bot sadece kendi açtığı pozisyonlara dokunur.\n")
         cz.configure(state="disabled")
 
@@ -620,7 +656,7 @@ def arayuz() -> None:
             return
         onay = "0"
         if m == "gercek":
-            if not all(t for _, t in kosullar(islemler())):
+            if not all(t for _, t in gercek_sart(islemler())):
                 cevap = simpledialog.askstring(
                     "Gerçek hesap", "Kâğıt test şartları henüz sağlanmadı; bot kâr ettiğini kanıtlamadı.\n"
                                     "Gerçek parayla yine de açmak için aynen yaz:  RİSKİ KABUL EDİYORUM", parent=kok)
@@ -648,27 +684,23 @@ def arayuz() -> None:
         # eski sürümün dosyası da: ondan kalan borsa kayıtları varsa birlikte kapanır
         yollar = [BASE / "canli_state_sade.json", BASE / "canli_state_mustafa.json"]
         durumlar = [(y, json_oku(y, {})) for y in yollar]
-        semboller = sorted({k["sym"] for _, d in durumlar for k in (d.get("borsa") or {}).values()})
         acil_btn.state(["disabled"])
         acil_btn.configure(text="Kapatılıyor…")
 
         def is_():   # borsa istekleri pencereyi dondurmasın
-            b = C.Borsa(m, *a)
-            sonuc = []
+            kapanan, kalan = [], []
             try:
-                b.saat_esitle()
-                for sym in semboller:
-                    b.hepsini_iptal(sym)
-                    amt = b.pozisyon(sym)
-                    if amt:
-                        b.piyasa_kapat(sym, "SELL" if amt > 0 else "BUY", C._ondalik(abs(amt)))
-                    sonuc.append(sym)
                 for y, d in durumlar:
-                    if d.get("borsa"):
-                        atomik_yaz(y, json.dumps({**d, "borsa": {}}, ensure_ascii=False))
-                bitti = (messagebox.showinfo, "Kapatıldı: " + (", ".join(sonuc) or "botun açık pozisyonu yoktu"))
+                    if d.get("borsa") or d.get("borsa_belirsiz"):
+                        k1, k2, _ = C.acil_kapat(C.Borsa(m, *a), d)
+                        kapanan += k1
+                        kalan += [k2] if k2 else []
+                        atomik_yaz(y, json.dumps(d, ensure_ascii=False))
+                bitti = (messagebox.showerror, f"KAPATILAMAYAN: {', '.join(kalan)}. Stopları yerinde. Binance'ten elle kapat ya da "
+                                               f"yeniden dene!\nKapatılanlar: {', '.join(kapanan) or 'yok'}") if kalan else \
+                        (messagebox.showinfo, "Kapatıldı: " + (", ".join(kapanan) or "botun açık pozisyonu yoktu"))
             except Exception as ex:  # noqa: BLE001
-                bitti = (messagebox.showerror, f"Hata: {ex}\nKapatılanlar: {', '.join(sonuc) or 'yok'}. "
+                bitti = (messagebox.showerror, f"Hata: {ex}\nKapatılanlar: {', '.join(kapanan) or 'yok'}. "
                                                 "Binance'te açık pozisyon ve emirleri elle kontrol et!")
 
             def yaz():
@@ -710,12 +742,19 @@ def arayuz() -> None:
         durum["basladi"] = time.time()
         yenile()
 
+    def borsa_uyari() -> str:
+        """Bot kapanırken borsada bir şey varsa söyle (katalog 33)."""
+        st = json_oku(BASE / "canli_state_sade.json", {})
+        s = sorted({k.get("sym", "?") for d in ("borsa", "borsa_belirsiz") for k in (st.get(d) or {}).values()})
+        return f"\n\n⚠️ Borsada emir/pozisyon var: {', '.join(s)}. Stopları borsada durur; TP, süre takibi ve iptal bot " \
+               "yeniden açılınca sürer. Uzun süre kapatacaksan önce Cüzdan → Acil kapat." if s else ""
+
     def durdur(sor=True):
         p = durum["proc"]
         if not p or p.poll() is not None:
             return
         if sor and not messagebox.askyesno("Durdur", "Bot durdurulsun mu? (açık kâğıt işlemler kayıtlı kalır, "
-                                                     "yeniden başlatınca devam eder)"):
+                                                     "yeniden başlatınca devam eder)" + borsa_uyari()):
             return
         p.terminate()
         try:
@@ -837,7 +876,7 @@ def arayuz() -> None:
         stt = json_oku(BASE / "canli_state_sade.json", {})
         acik = emir = 0
         satirlar = []
-        for rec in (stt.get("setups") or {}).values():
+        for key, rec in (stt.get("setups") or {}).items():
             s = rec.get("setup") or {}
             asama = s.get("stage")
             if asama == "pozisyonda":
@@ -851,10 +890,12 @@ def arayuz() -> None:
             satirlar.append((0 if asama == "pozisyonda" else 1, -(s.get("entry_time") or ex.get("tetik") or 0), (
                 rec.get("symbol"), GIRIS.get(rec.get("tip"), "eski kural"), "LONG" if s.get("direction") == "UP" else "SHORT",
                 ASAMA[asama] + tp_n, fiyat(s.get("H")), fiyat(s.get("stop")), *(fiyat(x) for x in (ex.get("tps") or [0, 0, 0])),
-                f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')}", zaman(s.get("entry_time") or ex.get("tetik")))))
+                f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')}", zaman(s.get("entry_time") or ex.get("tetik"))), key))
+        secili = acik_tv.selection()
         acik_tv.delete(*acik_tv.get_children())
-        for j, (sira, _, v) in enumerate(sorted(satirlar, key=lambda x: x[:2])):
-            acik_tv.insert("", "end", values=v, tags=("" if sira == 0 else "emir", "cift" if j % 2 else ""))
+        for j, (sira, _, v, key) in enumerate(sorted(satirlar, key=lambda x: x[:2])):
+            acik_tv.insert("", "end", iid=key, values=v, tags=("" if sira == 0 else "emir", "cift" if j % 2 else ""))
+        acik_tv.selection_set([k for k in secili if acik_tv.exists(k)])
         kart_deger["acik"].configure(text=str(acik))
         kart_deger["emir"].configure(text=str(emir))
 
@@ -865,7 +906,8 @@ def arayuz() -> None:
             elenen_tv.delete(*elenen_tv.get_children())
             for j, v in enumerate(sebep[:500]):
                 elenen_tv.insert("", "end", values=v, tags=("cift" if j % 2 else "",))
-            elenen_say.configure(text=f"{len(sebep)} kurulum" if sebep else "Kayıt yok: bu coinde kurulum hiç oluşmadı ya da bot kapalıydı.")
+            elenen_say.configure(text=(f"{len(sebep)} kurulum" + (", son 500'ü gösteriliyor (coin yaz)" if len(sebep) > 500 else "")) if sebep
+                                 else neden_yok(stt, elenen_ara.get()))
 
         # kayıt
         satir = son_satirlar(BASE / "canli_log_sade.txt")
@@ -907,7 +949,7 @@ def arayuz() -> None:
 
     def kapat():
         if durum["proc"] and durum["proc"].poll() is None:
-            if not messagebox.askyesno("Çıkış", "Bot çalışıyor. Program kapanınca bot da durur.\nKapatılsın mı?"):
+            if not messagebox.askyesno("Çıkış", "Bot çalışıyor. Program kapanınca bot da durur, yeni kurulum yakalanmaz.\nKapatılsın mı?" + borsa_uyari()):
                 return
             durdur(sor=False)
         kok.destroy()

@@ -345,6 +345,7 @@ def _esit(s):
         for T in rnd.sample(sorted(z["T"].unique()), min(30, z["T"].nunique())) + rast:
             T = int(T)
             g = sade.sinyaller(pen(ms, T, 50), pen(lms, T, bek(ms, lms)), ms, lms, T + 3000)
+            g = [k for k in g if not k["neden"]]
             b = z[z["T"] == T]
             r["an"] += 1
             r["kurulum"] += len(b)

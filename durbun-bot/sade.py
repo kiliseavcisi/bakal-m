@@ -19,7 +19,7 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-25a"
+SURUM = "2026-12-25b"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -30,8 +30,9 @@ ALT = {"4h": "15m", "6h": "1h", "12h": "1h", "1d": "1h", "1w": "4h"}   # üst di
 AD = {"durbun": "dürbün", "nal": "at nalı", "doji": "doji"}
 KAP = 6                  # kırılım formasyondan sonra en çok kaç üst mum beklenir
 EMIR_MUM = 10            # limit emir / kapanış onayı kaç üst mum beklenir
-ELENEN = 2000            # "neden almadık" listesinde tutulan son kurulum
+ELENEN_GUN = 7           # "neden almadık" listesi kaç gün geriye gider (günde ~700 kurulum)
 GUN = 20                 # işlem en uzun kaç gün açık kalır
+VERISIZ_TUR = 3 * 1440    # bu kadar dakikalık turda hiç veri gelmeyen kayıt silinir
 GEC_MS = 15 * 60_000     # sinyal en çok bu kadar eski olabilir
 STOP_PAY, STOP_AZ = 0.005, 0.02              # giriş 1: formasyon ucunun ötesi, en az
 NEFES, STOP_AZ2 = 0.5, 0.01                  # giriş 2: iğnenin ötesi (alt dilim ATR14 katı), en az
@@ -45,7 +46,7 @@ UZAK_4H, UZAK_1D, ISI = 0.04, 0.20, 0.22
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
 GIRIS = {"kenar": "Kutuya değince", "kapanis": "Mum kapanışı"}   # A6a, A6b
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
-           "periyot", "formasyon", "tip", "key", "kurgu"]
+           "periyot", "formasyon", "tip", "key", "borsa", "kurgu"]   # borsa=1: cüzdan yerine sığan işlem
 KURGU = "yol_1"          # kural değişince değişir: eski sonuçlar yenisiyle toplanmaz (katalog 24)
 
 
@@ -147,7 +148,7 @@ def hacimler(f: tuple, c, alt, j: int) -> tuple[float, float]:
 
 
 def sinyaller(c, alt, ust_ms: int, alt_ms: int, simdi: int) -> list[dict]:
-    """A2-A6: son GEC_MS içinde doğmuş girişler (iki tür)."""
+    """A2-A6: son GEC_MS içinde doğmuş girişler (iki tür). "neden" doluysa giriş yok, sebebi odur."""
     c = [x for x in c if x.time + ust_ms <= simdi]
     alt = [x for x in alt if x.time + alt_ms <= simdi]
     out = []
@@ -166,18 +167,18 @@ def sinyaller(c, alt, ust_ms: int, alt_ms: int, simdi: int) -> list[dict]:
         if taze(an):
             giris, w = (hi if y > 0 else lo), c[i - 3:i + 1]
             uc = min(x.low for x in w) if y > 0 else max(x.high for x in w)
-            if y * (alt[-1].close - giris) > 0:
-                bul.append(("kenar", giris, stop_yeri(giris, uc, STOP_PAY * giris, STOP_AZ, y), an))
+            bul.append(("kenar", giris, stop_yeri(giris, uc, STOP_PAY * giris, STOP_AZ, y), an,
+                        "" if y * (alt[-1].close - giris) > 0 else "fiyat emirden önce kutuya döndü"))
         elif (o := kapanis(f, c, y, an, ust_ms)) and taze(t := c[o[0]].time + ust_ms):
             giris = c[o[0]].close
             n = max(q for q, x in enumerate(alt) if x.time + alt_ms <= t)
-            bul.append(("kapanis", giris, stop_yeri(giris, o[1], NEFES * atr(alt, n), STOP_AZ2, y), t))
-        for tip, giris, stop, t in bul:
+            bul.append(("kapanis", giris, stop_yeri(giris, o[1], NEFES * atr(alt, n), STOP_AZ2, y), t, ""))
+        for tip, giris, stop, t, neden in bul:
             if stop is None:
-                continue
+                neden = f"stop çok uzak (en çok %{100 * STOP_COK:g})"
             kh, bh = hacimler(f, c, alt, j)
             out.append({"tip": tip, "ad": ad, "yon": y, "giris": giris, "stop": stop, "alt": lo, "ust": hi, "t": t,
-                        "form_t": c[i].time, "kutu_hacim": kh, "kir_hacim": bh})
+                        "form_t": c[i].time, "kutu_hacim": kh, "kir_hacim": bh, "neden": neden})
     return out
 
 
@@ -299,7 +300,7 @@ def _sayi(ad: str, vars_: float, az: float, cok: float) -> float:
 
 class Ayar:
     def __init__(self) -> None:
-        self.top_n = int(_sayi("TOP_N", 200, 10, 600))
+        self.top_n = int(_sayi("TOP_N", 200, 50, 600))   # azı: ısı hesaplanamaz (katalog 45)
         tfs = [x for x in csv("SADE_DILIM", ",".join(ALT)) if x in ALT]
         self.tfs = tfs or list(ALT)
         try:
@@ -310,6 +311,7 @@ class Ayar:
             log.warning("Ayar SADE_TP geçersiz, 1,2,3 kullanılıyor (üç artan sayı olmalı)")
             self.tps = (1.0, 2.0, 3.0)
         self.grafik = os.getenv("GRAFIK", "1") == "1"
+        self.borsa_yer = int(_sayi("CUZDAN_MAX_POZ", 5, 1, 100))
         self.kasa = _sayi("KASA", 0, 0, 1e9)
         self.risk = _sayi("RISK_YUZDE", 1, 0.01, 10)
         try:
@@ -374,14 +376,18 @@ def ozet(rows: list[dict]) -> str:
     return "\n".join(bir(ad, [q for q in rows if q["tip"] == tip]) for tip, ad in GIRIS.items())
 
 
-class TokenGizle(logging.Filter):
-    """requests hata metinlerinde bot adresi (token) olabilir: kayda düşmeden sil."""
-    def filter(self, rec):
-        tok = os.getenv("TELEGRAM_BOT_TOKEN", "")
-        m = rec.getMessage()
-        if tok and tok in m:
-            rec.msg, rec.args = m.replace(tok, "***"), ()
-        return True
+class TokenGizle(logging.Formatter):
+    """requests hata metinlerinde (hata dökümü dahil) bot adresi olabilir: yazılacak son metinden silinir."""
+    def format(self, rec):
+        tok, m = os.getenv("TELEGRAM_BOT_TOKEN", ""), super().format(rec)
+        return m.replace(tok, "***") if tok else m
+
+
+def uyku_engelle() -> None:
+    """Katalog 48: bot çalışırken Windows kendiliğinden uyumasın (kapak kapatma ve elle uyutma engellenmez)."""
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
 
 
 _KILIT = [None]
@@ -440,6 +446,7 @@ class Bot:
                 self.semboller = yeni or self.semboller
                 self.adim = data.binance_ticks() or self.adim
                 self.sembol_t = time.time()
+                self.st["coinler"] = self.semboller      # panel "bu coin taranmıyor" diyebilsin
             except Exception as e:  # noqa: BLE001
                 log.warning("Coin listesi alınamadı, eski liste kullanılıyor (%d coin): %s", len(self.semboller), e)
         return self.semboller
@@ -479,7 +486,8 @@ class Bot:
 
     def ele(self, sym: str, k: dict) -> str:
         """A5: geçtiyse "", geçmediyse nedeni. Veri yoksa geçmez."""
-        y = k["yon"]
+        y, o = k["yon"], [f"kutu hacmi {k['kutu_hacim']:.1f}x", f"kırılım hacmi {k['kir_hacim']:.1f}x"]
+        k["olcu"] = o                 # katalog 47: "neden aldık?"
         for ad, v in (("kutu", k["kutu_hacim"]), ("kırılım", k["kir_hacim"])):
             if not v >= HACIM:
                 return f"{ad} hacmi zayıf ({v:.1f}x, en az {HACIM:g}x)"
@@ -493,7 +501,11 @@ class Bot:
                 return f"veri yetersiz ({s} {tf})"
             if not sart(u):
                 return f"{ad}, %{100 * u:+.1f}"
+            o.append(f"{'BTC' if ad.startswith('BTC') else 'coin'} "
+                     f"{'günlük' if tf == '1d' else tf} EMA{n} %{100 * u:+.1f}")
         i = self.isi(y)
+        if i is not None:
+            o.append(f"piyasa ısısı {i:.2f}")
         return "piyasa ısısı hesaplanamadı" if i is None else "" if i < ISI else f"piyasa ısınmış ({i:.2f}, en çok {ISI:g})"
 
     # --- A2-A8
@@ -503,6 +515,7 @@ class Bot:
             return
         liste, hata, bulunan = self.coinler(), 0, 0
         if not liste:
+            self._uyar("⚠️ Binance'ten coin listesi alınamıyor, tarama yapılamıyor. İnternet ya da Binance erişimini kontrol et.")
             return
         dilim = [tf for tf in self.a.tfs if now_ms() % data.INTERVAL_MS[ALT[tf]] < GEC_MS]  # yeni sinyal alt mum kapanışında doğar
         try:
@@ -524,9 +537,14 @@ class Bot:
             return   # kova işaretlenmez: sınır kalkınca bu tur yeniden denenir
         self.tarama_kova = kova
         log.info("Tarama bitti: %d coin, %d hata, %d yeni emir · %s", len(liste), hata, bulunan, self.sayim())
-        if hata > 0.2 * len(liste) and time.time() - self.uyari_t > 3600:
+        if hata > 0.2 * len(liste):
+            self._uyar(f"⚠️ Taramada {hata}/{len(liste)} coinin verisi alınamadı. İnternet ya da Binance erişimini kontrol et.")
+
+    def _uyar(self, metin: str) -> None:
+        """Aynı sorun için saatte en çok bir mesaj."""
+        if time.time() - self.uyari_t > 3600:
             self.uyari_t = time.time()
-            self.tg.send_sahip(f"⚠️ Taramada {hata}/{len(liste)} coinin verisi alınamadı. İnternet ya da Binance erişimini kontrol et.")
+            self.tg.send_sahip(metin)
 
     @staticmethod
     def _mumlar(sym: str, dilim: list) -> dict:
@@ -541,10 +559,10 @@ class Bot:
                 key = f"{sym}|{tf}|{k['ad']}|{k['yon']}|{k['form_t']}|{k['tip']}"
                 if key in self.st["gorulen"]:
                     continue
-                neden = self._buyuk_kutu(sym, tf, k) or self.ele(sym, k) or self._yer(sym, k)      # veri hatası yukarı fırlar: işlem yok
+                neden = k["neden"] or self._buyuk_kutu(sym, tf, k) or self.ele(sym, k) or self._yer(sym, k)      # veri hatası yukarı fırlar: işlem yok
                 self.st["gorulen"][key] = now_ms()
                 if neden:
-                    self.st["elenen"] = [*self.st["elenen"][-ELENEN + 1:], [k["t"], sym, tf, k["ad"], k["yon"], k["tip"], neden]]
+                    self.st["elenen"].append([k["t"], sym, tf, k["ad"], k["yon"], k["tip"], neden])
                     log.debug("ELENDİ %s: %s", key, neden)
                     continue
                 self._emir(key, sym, tf, k)
@@ -587,15 +605,16 @@ class Bot:
              "extra": {"tetik": k["t"], "biter": k["t"] + EMIR_MUM * data.INTERVAL_MS[tf], "tps_r": list(self.a.tps),
                        "tps": [k["giris"] + y * r * risk for r in self.a.tps], "tp_n": 0}}
         rec = {"symbol": sym, "htf": tf, "formasyon": k["ad"], "tur": "sade", "kurgu": KURGU, "tip": k["tip"], "kutu": [k["alt"], k["ust"]],
-               "form_t": k["form_t"], "hacim": [round(k["kutu_hacim"], 2), round(k["kir_hacim"], 2)], "setup": s}
+               "form_t": k["form_t"], "olcu": k.get("olcu") or [], "setup": s}
+        if limit:       # gerçek hesap şartı yalnız cüzdan yerine sığacak işlemleri sayar (katalog 46)
+            rec["borsa"] = int(sum(r.get("borsa", 0) for r in self.st["setups"].values()) < self.a.borsa_yer)
         self.st["setups"][key] = rec
         log.info("EMİR %s", key)
         if self.cuzdan and limit:
-            rec["borsa_istek"] = 1   # açılışta "emir gitti mi?" diye bu kimlikle sorulur
+            self.cuzdan.niyet(key, rec)   # açılışta "emir gitti mi?" diye bu kimlikle sorulur
         self.kaydet()                # borsaya emir gitmeden önce: kapanırsa ikinci emir verilmesin (katalog 30)
         if self.cuzdan and limit:    # yalnız testte iki dönemde de kazanan giriş
             self.cuzdan.emir_ver(key, rec, _S(s))
-            rec.pop("borsa_istek", None)
             self.kaydet()
         self._mesaj_emir(rec)
 
@@ -612,7 +631,8 @@ class Bot:
         for key, rec in list(self.st["setups"].items()):
             s, sym = rec["setup"], rec["symbol"]
             try:
-                acik = now_ms() - s["son"]
+                once = s["son"]
+                acik = now_ms() - once
                 if acik < 60_000:
                     continue
                 tf = "1m" if acik < 900 * 60_000 else "15m"
@@ -626,7 +646,11 @@ class Bot:
             except Exception as e:  # noqa: BLE001
                 log.debug("%s takip edilemedi: %s", sym, e)
                 olay = []
-            if not olay and now_ms() - s["son"] > 3 * 86_400_000:
+            if olay or s["son"] > once:
+                rec.pop("verisiz", None)
+            else:       # yalnız botun çalıştığı turlar sayılır: kapalı kaldığı süre "veri yok" demek değil (katalog 21)
+                rec["verisiz"] = rec.get("verisiz", 0) + 1
+            if rec.get("verisiz", 0) >= VERISIZ_TUR:
                 del self.st["setups"][key]
                 self._borsa_kapat(key, s)
                 self.tg.send_sahip(f"⚠️ {sym}: 3 gündür veri gelmiyor, kayıt silindi (sonuca sayılmadı).")
@@ -656,14 +680,17 @@ class Bot:
             eski = rec.get("kurgu") != KURGU
             if not eski:
                 self._kaydet(key, rec)
+                self.kaydet()        # kapanırsa aynı sonuç ikinci kez yazılmasın
             self.tg.send(f"{'✅' if s['r'] > 0 else '❌'} {bas} · {s['sonuc']} · <b>{s['r']:+.2f}R</b>{' (eski kural, sayılmadı)' if eski else ''}\n📊 {ozet(islemler())}")
 
     def _kaydet(self, key: str, rec: dict) -> None:
         s = rec["setup"]
+        if any(r.get("key") == key for r in islemler()):      # katalog 44
+            return
         yeni = not ISLEM.exists()
         satir = [rec["symbol"], s["direction"], self.a.saat(s["entry_time"]), s["H"], s["stop"], s["extra"]["tps"][-1],
                  round(100 * abs(s["H"] - s["stop"]) / s["H"], 2), s["sonuc"], s["r"], self.a.saat(s["exit_time"]),
-                 rec["htf"], rec["formasyon"], rec["tip"], key, KURGU]
+                 rec["htf"], rec["formasyon"], rec["tip"], key, rec.get("borsa", 0), KURGU]
         for deneme in range(5):
             try:
                 with open(ISLEM, "a", newline="", encoding="utf-8") as f:
@@ -692,8 +719,9 @@ class Bot:
                 f"{bas}: <code>{self.f(sym, s['H'])}</code>\n"
                 f"Stop: <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 f"TP: <code>{tp}</code> (her birinde 1/3)\n"
-                f"{son}")
-        if self.a.kasa > 0:
+                f"{son}"
+                + (f"\n<i>Neden: {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))
+        if self.a.kasa > 0 and not (self.cuzdan and self.cuzdan.acik and rec["tip"] == "kenar"):   # borsadaki adedi cüzdan yazar
             yazi += f"\nKasa {self.a.kasa:g} USDT, risk %{self.a.risk:g}: {self.a.kasa * self.a.risk / 100 / r:,.0f} USDT pozisyon"
         png = None
         if self.a.grafik:
@@ -730,17 +758,27 @@ class Bot:
 
     def tur(self) -> None:
         self._kimlik()
+        self._ara()
+        self.tg.sahip_kuyrugu()
         self.tg.dinle(os.getenv("ABONE_SIFRE", "").strip())
         self.takip()
         self.tara()
         if self.cuzdan:
             self.cuzdan.tick(self.st["setups"])
         self.gunluk()
-        eski = now_ms() - 90 * 86_400_000
+        eski = now_ms() - 2 * 86_400_000          # sinyal zaten 15 dakikada bayatlar
         self.st["gorulen"] = {k: t for k, t in self.st["gorulen"].items() if t > eski}
+        self.st["elenen"] = [e for e in self.st["elenen"] if e[0] > now_ms() - ELENEN_GUN * 86_400_000]
         self.kaydet()
         if self.web:
             self.web.gonder(self.st, SURUM)
+
+    def _ara(self) -> None:
+        """Katalog 48: bot 10 dakikadan uzun çalışmadıysa (kapalı, uyku) sahibine söyle."""
+        dk, self.st["son_tur"] = (time.time() - (self.st.get("son_tur") or time.time())) / 60, time.time()
+        if dk > 10:
+            self.tg.send_sahip(f"⏸ Bot {f'{dk / 60:.0f} saat' if dk >= 90 else f'{dk:.0f} dakika'} çalışmadı (kapalı ya da bilgisayar uykudaydı). "
+                               "Bu arada doğan kurulumlar kaçtı, açık işlemler kaldığı yerden izleniyor.")
 
     def _kimlik(self) -> None:
         try:   # Telegram sekmesindeki kontrol bu dosyaya bakar
@@ -773,8 +811,8 @@ def main() -> None:
     from logging.handlers import RotatingFileHandler
     yazicilar = [logging.StreamHandler(), RotatingFileHandler(LOG, maxBytes=5_000_000, backupCount=2, encoding="utf-8")]
     for h in yazicilar:
-        h.addFilter(TokenGizle())
-    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s", handlers=yazicilar)
+        h.setFormatter(TokenGizle("%(asctime)s %(levelname)s %(message)s"))
+    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), handlers=yazicilar)
     if "--rapor" in sys.argv:
         print(ozet(islemler()))
         return
@@ -784,6 +822,7 @@ def main() -> None:
     if not tek_bot():
         sys.exit("Bu klasörde bot zaten çalışıyor. Önce diğer pencereyi kapat.")
     eski_tmp_temizle(HERE, DURUM.name)
+    uyku_engelle()
     a, tg = Ayar(), Telegram(token, chats)
     st, uyari = durum_oku()
     uyari = "\n".join(x for x in (uyari, sonuc_arsivle()) if x)

@@ -198,7 +198,8 @@ function ciz() {
       <div class="${a.yon === "LONG" ? "pos" : "neg"}">${a.yon}</div>
       <table><tr><td>Giriş</td><td>${fiyat(a.giris)}</td></tr><tr><td>Stop</td><td class="neg">${fiyat(a.stop)}</td></tr>
       ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}</table>
-      <div class="alt">${esc(a.kurulum)} · ${tarih(a.zaman)}</div>
+      <div class="alt">${esc(a.kurulum)} · ${tarih(a.zaman)}</div>${a.neden ? `
+      <div class="alt">Neden: ${esc(a.neden)}</div>` : ""}
     </div>`).join("") : '<div class="bos">Şu an açık pozisyon veya bekleyen emir yok.</div>';
   tabloCiz(); egriCiz();
 }

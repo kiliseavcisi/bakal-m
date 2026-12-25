@@ -12,6 +12,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -175,15 +176,36 @@ class Telegram:
         OFFSET_FILE.write_text(json.dumps({"offset": offset}))
 
     def send_sahip(self, text: str) -> None:
-        """Sadece .env'deki sahibin sohbetlerine (hesap/bakiye bilgisi abonelere gitmesin)."""
-        for cid in self.chat_ids:
-            self._gonder_tek(cid, text)
+        """Sadece .env'deki sahibin sohbetlerine (hesap/bakiye bilgisi abonelere gitmesin). Ulaşmayan mesaj
+        kuyrukta bekler, sahip_kuyrugu() her turda yeniden dener (katalog 39)."""
+        log.info("Sahibe: %s", re.sub(r"<[^>]+>", "", text))
+        kuyruk = self.__dict__.setdefault("kuyruk", [])
+        kuyruk += [(cid, text) for cid in self.chat_ids]
+        del kuyruk[:-100]
+        self.sahip_kuyrugu()
 
-    def _gonder_tek(self, cid: str, text: str) -> None:
-        try:
-            self._api("sendMessage", chat_id=cid, text=text, parse_mode="HTML", disable_web_page_preview=True)
-        except Exception as e:  # noqa: BLE001
-            log.debug("Telegram gönderilemedi: %s", e)
+    def sahip_kuyrugu(self) -> None:
+        kuyruk = self.__dict__.setdefault("kuyruk", [])
+        while kuyruk:
+            if not self._gonder_tek(*kuyruk[0]):
+                return                    # sıra bozulmasın: sonraki turda buradan sürer
+            kuyruk.pop(0)
+
+    def _gonder_tek(self, cid: str, text: str) -> bool:
+        """False: ulaşmadı, yeniden denenmeli. True: gitti ya da Telegram kalıcı olarak reddetti."""
+        for ek in ({"parse_mode": "HTML"}, {}):
+            govde = text if ek else re.sub(r"</?(b|i|code|a)\b[^>]*>", "", text)
+            try:
+                r = self._api("sendMessage", chat_id=cid, text=govde[:4000], disable_web_page_preview=True, **ek)
+            except Exception as e:  # noqa: BLE001  hata metninde token'lı adres olabilir: yalnız türü
+                log.warning("Telegram'a ulaşılamadı (%s), mesaj sırada bekliyor", type(e).__name__)
+                return False
+            if r.get("ok"):
+                return True
+            if r.get("error_code") != 400:       # 400: biçim bozuk olabilir, düz yazı denenir
+                break
+        log.warning("Telegram mesajı almadı (%s): %s", cid, r.get("description"))
+        return r.get("error_code") not in (429, 500, 502, 503, 504)
 
     def send(self, text: str) -> None:
         """Gönder; Telegram sınırına (429) takılırsa bekleyip, ağ hatasında birkaç kez tekrar dener.

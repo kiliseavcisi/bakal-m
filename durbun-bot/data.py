@@ -19,10 +19,9 @@ def _fbase() -> str:
 
 
 # Sinyaller vadeli (.P) paritelere göre yazılır; veri de vadeliden alınır.
-# BINANCE_PIYASA=spot ile spot veriye dönülür. Vadeli API'ye arka arkaya ulaşılamazsa
-# otomatik olarak spot veriye geçilir (log'a yazılır).
+# Vadeli API'ye ulaşılamazsa spota GEÇİLMEZ (borsadaki pozisyon vadelidir): hata verilir, o tur işlem olmaz.
+# Spot veri yalnız elle, BINANCE_PIYASA=spot ile kullanılır.
 _PIYASA = [os.getenv("BINANCE_PIYASA", "futures").strip().lower()]
-_FUT_HATA = [0]
 
 
 def piyasa() -> str:
@@ -130,26 +129,9 @@ def _get(url: str, params: dict | None = None, timeout: int = 15):
     r.raise_for_status()
 
 
-def _vadeli_dene(f_fut, f_spot):
-    """Vadeli kaynağı dene; ulaşılamazsa (3 hata üst üste) spota geç."""
-    if _PIYASA[0] != "futures":
-        return f_spot()
-    try:
-        out = f_fut()
-        _FUT_HATA[0] = 0
-        return out
-    except requests.HTTPError as e:
-        if e.response is not None and e.response.status_code in (400, 418, 429):
-            raise  # parite vadelide yok / hız sınırı: spota düşme (geçici)
-        hata = e
-    except requests.RequestException as e:
-        hata = e
-    _FUT_HATA[0] += 1
-    if _FUT_HATA[0] >= 3:
-        import logging
-        logging.getLogger("data").warning("Vadeli API'ye ulaşılamıyor (%s); SPOT veriye geçildi.", hata)
-        _PIYASA[0] = "spot"
-    return f_spot()
+def _kaynak(f_fut, f_spot):
+    return f_fut() if _PIYASA[0] == "futures" else f_spot()
+
 
 STABLES = {"RLUSD", "U", "USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "EUR", "EURI", "AEUR",
            "USDE", "XUSD", "USD1", "BFUSD", "PAXG", "WBTC", "WBETH"}
@@ -202,7 +184,7 @@ def _only_closed(candles: List[Candle], interval: str) -> List[Candle]:
 def binance_universe(quote: str = "USDT", top_n: int = 100) -> List[str]:
     """İşlem gören QUOTE paritelerini 24s hacme göre sırala, ilk top_n'i al
     (vadelide: süresiz USDT kontratları)."""
-    return _vadeli_dene(lambda: _universe_fut(quote, top_n), lambda: _universe_spot(quote, top_n))
+    return _kaynak(lambda: _universe_fut(quote, top_n), lambda: _universe_spot(quote, top_n))
 
 
 def _universe_fut(quote: str, top_n: int) -> List[str]:
@@ -234,7 +216,7 @@ def _universe_spot(quote: str, top_n: int) -> List[str]:
 
 def binance_ticks() -> dict:
     """Her parite için en küçük fiyat adımı (PRICE_FILTER tickSize)."""
-    info = _vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/exchangeInfo", timeout=30),
+    info = _kaynak(lambda: _get(f"{_fbase()}/fapi/v1/exchangeInfo", timeout=30),
                         lambda: requests.get(f"{_base()}/api/v3/exchangeInfo", timeout=30).json())
     out = {}
     for s in info.get("symbols", []):
@@ -248,7 +230,7 @@ def fetch_binance(symbol: str, interval: str, limit: int = 20, end: int | None =
     params = {"symbol": symbol.upper(), "interval": interval, "limit": limit}
     if end is not None:
         params["endTime"] = int(end)  # bu zamana kadar açılmış son `limit` mum
-    rows = _vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/klines", params),
+    rows = _kaynak(lambda: _get(f"{_fbase()}/fapi/v1/klines", params),
                         lambda: _get(f"{_base()}/api/v3/klines", params))
     candles = [
         Candle(int(k[0]), float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5]),
@@ -261,7 +243,7 @@ def fetch_binance(symbol: str, interval: str, limit: int = 20, end: int | None =
 def son_fiyat(symbol: str) -> float:
     """Anlık son işlem fiyatı."""
     p = {"symbol": symbol.upper()}
-    return float(_vadeli_dene(lambda: _get(f"{_fbase()}/fapi/v1/ticker/price", p), lambda: _get(f"{_base()}/api/v3/ticker/price", p))["price"])
+    return float(_kaynak(lambda: _get(f"{_fbase()}/fapi/v1/ticker/price", p), lambda: _get(f"{_base()}/api/v3/ticker/price", p))["price"])
 
 
 def fetch_yahoo(symbol: str, interval: str, limit: int = 20) -> List[Candle]:

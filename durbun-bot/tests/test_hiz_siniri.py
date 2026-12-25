@@ -88,3 +88,21 @@ def test_mum_onbellegi_artimli(monkeypatch):
     assert [c.time for c in b] == [i * adim for i in range(51, 101)]   # boşluksuz, sıralı
     data.fetch_artimli("XUSDT", "15m", 200)      # daha uzun istenirse tam çekilir
     assert cagri[-1] == 200
+
+
+def test_spota_gecmez(monkeypatch):
+    """Katalog 38: kopma ne kadar sürerse sürsün veri vadeliden istenir, kopma bitince de vadeliden gelir."""
+    adres, kopuk = [], [True]
+
+    def get(url, **k):
+        adres.append(url)
+        if kopuk[0]:
+            raise data.requests.ConnectionError("koptu")
+        return Yanit(200, {"price": "5"})
+    monkeypatch.setattr(data.requests, "get", get)
+    for _ in range(20):
+        with pytest.raises(data.requests.ConnectionError):
+            data.son_fiyat("1000PEPEUSDT")
+    kopuk[0] = False
+    assert data.son_fiyat("1000PEPEUSDT") == 5.0
+    assert all("fapi" in u for u in adres) and data.piyasa() == "futures"
