@@ -1733,7 +1733,7 @@ PROD.push(
   N4("Gjysma arrash të freskëta, për ëmbëlsira e mëngjes.","Fresh walnut halves for baking and breakfast.","Taze iç ceviz; tatlıya ve kahvaltıya.","Sveže polutke oraha za kolače i doručak."))
 );
 PROD.forEach(p=>{if(/^pr-hurci-/.test(p.id)&&!p.tone)p.tone={"pr-hurci-beyaz":"#efe3cf","pr-hurci-bitter":"#3b2416","pr-hurci-frambuaz":"#b23a5a","pr-hurci-sutlu":"#7a4a2a"}[p.id]});
-{const A={"pr-fr-bajame":["nuts"],"pr-fr-fstek":["nuts"],"pr-fr-arra":["nuts"],"pr-hurci-beyaz":["nuts","milk"],"pr-hurci-sutlu":["nuts","milk"],"pr-hurci-frambuaz":["nuts","milk"]};PROD.forEach(p=>{if(A[p.id]&&!Array.isArray(p.al))p.al=A[p.id]})}
+{const A={"pr-fr-bajame":["nuts"],"pr-fr-fstek":["nuts"],"pr-fr-arra":["nuts"],"pr-hurci-beyaz":["nuts","milk"],"pr-hurci-sutlu":["nuts","milk"],"pr-hurci-bitter":["nuts","milk"],"pr-hurci-frambuaz":["nuts","milk"]};PROD.forEach(p=>{if(A[p.id]&&!Array.isArray(p.al))p.al=A[p.id]})}
 PROD.filter(p=>p.v===2).forEach(p=>{STOCK_DEF.prod[p.id]=30});
 let BAGS={s:{slots:4,base:4,size:"18\u00a0×\u00a022\u00a0cm"},m:{slots:6,base:6,size:"24\u00a0×\u00a030\u00a0cm"},l:{slots:9,base:8,size:"32\u00a0×\u00a038\u00a0cm"}};
 const BAG_CATS=["kafe","caj","embelsira","erza","frutat","bimet"];
