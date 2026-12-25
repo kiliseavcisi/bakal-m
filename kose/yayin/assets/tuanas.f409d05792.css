@@ -605,10 +605,10 @@ textarea:focus{border-color:var(--brand)}
 
 /* Normal ürünler */
 .prod-im{background:radial-gradient(circle at 50% 40%,#ffffff 0%,var(--ice) 100%);overflow:hidden}
-.prod-im .pimg{width:78%;height:auto;max-height:100%;object-fit:contain}
+.prod-im .pimg{width:94%;height:auto;max-height:100%;object-fit:contain}
 .prod-im img.pimg{width:100%;height:100%;object-fit:contain}
 .gal .main.prod-im{aspect-ratio:1/1;display:grid;place-items:center;border-radius:var(--r-lg)}
-.gal .main.prod-im .pimg.big{width:70%}
+.gal .main.prod-im .pimg.big{width:86%}
 .gal .main.prod-im img.pimg.big{width:78%;height:78%}
 .it .im img,.mini .im img{width:100%;height:100%;object-fit:contain}
 
@@ -965,6 +965,71 @@ header.top .in{position:relative}
 @media (max-width:900px){.doors{grid-template-columns:1fr}.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.door{grid-template-columns:120px minmax(0,1fr);padding:16px 18px;gap:14px}.door-go{width:34px;height:34px;right:14px;bottom:14px}.door-tx{padding-right:30px}
   .shelf{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:10px}.sh-t.big{grid-row:auto;grid-column:span 2}.sh-t.big .sh-art svg,.sh-t.big .sh-art img{max-width:170px;max-height:170px}}
+/* Örnek tepsiler */
+.samp{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px;align-items:center}
+.samp-tx{display:grid;gap:14px;justify-items:start}
+.samp-tx p{color:var(--muted);max-width:44ch;line-height:1.6}
+.samp-ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.samp-ph img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:20px}
+.fillrow{margin:2px 0}
+/* kartlar: ad kaç satır olursa olsun fiyat altta hizalı */
+.card{display:flex;flex-direction:column;gap:8px}
+.card .nm{min-height:0}
+.card .meta{margin-top:-4px}
+.card .price{margin-top:auto}
+.opt .op{white-space:nowrap}
+.grp legend{float:left;width:100%;margin-bottom:0}
+@media (max-width:900px){.samp{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media (max-width:640px){
+  .home{gap:52px}
+  .hx-in{padding:26px 18px 22px}
+  .hx h1{font-size:clamp(1.9rem,8.6vw,2.3rem);max-width:none}
+  .hx-copy p{margin-top:12px;font-size:1rem;line-height:1.5}
+  .hx-cta{margin-top:18px;gap:10px}
+  .hx-cta .hx-p{flex:1 1 0;min-width:0;padding-inline:10px;font-size:.94rem;white-space:nowrap}
+  .hx-cta .hx-g{flex:1 1 100%;border:0;min-height:44px;padding:4px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.5)}
+  .hx-stage{margin-top:14px;gap:12px}
+  .hx-tray{width:min(82%,330px)}
+  .hx-trust{margin-top:22px;padding-top:18px}
+  .samp-ph{gap:10px}.samp-ph img{border-radius:16px}
+  .hw ol{gap:16px}
+  .hw li{grid-template-columns:92px auto minmax(0,1fr);align-items:center;gap:2px 12px}
+  .hw-art{grid-column:1;grid-row:1/span 2;aspect-ratio:1;margin:0;padding:8px;border-radius:16px}
+  .hw-n{grid-column:2;width:28px;height:28px}
+  .hw li b{align-self:end}.hw li>span:last-child{align-self:start}
+  .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}
+  .fgrid>div:first-child{grid-column:1/-1}
+  body.fabhide .wafab{opacity:0;pointer-events:none;visibility:hidden}
+  .wafab{transition:opacity .2s}
+}
+.shipn{font-size:.8rem;color:var(--muted);margin:-4px 0 4px}
+.mailq{color:var(--ink);font-weight:600}
+.about{display:grid;gap:10px;margin-top:28px}.about p{max-width:62ch;line-height:1.6;color:var(--muted)}.about:focus{outline:none}
+.pbar-p{display:none}
+.emptyres{display:grid;gap:14px;justify-items:center}
+#bmin:empty{display:none}
+@media (max-width:900px){.strip-sh{display:none}}
+@media (max-width:640px){
+  body.slim .catnav,body.slim .search{display:none}
+  body.hdr-min .wafab{opacity:0;pointer-events:none;visibility:hidden}
+  .wafab{width:48px;height:48px}
+  .pd,.bld{display:flex;flex-direction:column;gap:22px;align-items:stretch}
+  .pinfo,.bctl{display:contents}
+  .pinfo>div:first-child,.bhead{order:-1}
+  .view>.crumbs{margin-bottom:12px}
+  .gal .main.prod-im{aspect-ratio:4/3}
+  .gal .main.prod-im .pimg.big{width:auto;height:94%}
+  .bprev.stage{max-width:330px;padding:10px}
+  .bhead{gap:4px}.bhead h1,.pinfo h1{font-size:1.7rem}
+  .pbar-p{display:block;font-size:1.1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cartbar .btn,.pinfo .buyrow .btn{white-space:nowrap}
+}
+@media (max-width:380px){
+  .hrow{gap:8px}
+  .hrow .logo svg{height:30px;width:auto}
+  .lang button{min-width:34px;padding:5px 4px}
+}
+@media (max-width:359px){.bbar .step{display:none}.pinfo .buyrow{gap:8px}.pinfo .buyrow .btn{padding-inline:10px}}
 /* Çanta oluşturucu */
 .bagv{gap:24px}
 .g-head h1{font-size:clamp(1.9rem,3.6vw,2.6rem)}

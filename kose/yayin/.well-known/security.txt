@@ -1,4 +1,4 @@
 Contact: https://tuanasks.com/ndihme
-Expires: 2027-12-24T00:00:00.000Z
+Expires: 2027-12-25T00:00:00.000Z
 Preferred-Languages: sq, en, tr
 Canonical: https://tuanasks.com/.well-known/security.txt

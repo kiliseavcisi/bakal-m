@@ -83,6 +83,7 @@ const fileOf=p=>p==="/"?"index.html":p.endsWith("/")?p.slice(1)+"index.html":p.s
     const r=await pg.evaluate(k=>{
       const $=s=>document.querySelector(s),A=$("#app");
       /* fiyat hazır HTML'e yazılmaz: panelde değişince eski fiyat kalmasın (canlı fiyatı kod yazar) */
+      document.querySelectorAll(".shipl,.strip-sh,.shipn,#bmin").forEach(e=>{e.textContent=""});
       const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())L.push(w.currentNode);
       L.forEach(n=>{if(!n.parentElement.closest("script,style")&&n.data.length<70&&/\d\s*€/.test(n.data))n.data=n.data.replace(/\s*·?\s*[−-]?\d[\d.,]*\s*€/g,"\u00a0")});
       /* tepsi çizimleri çok büyük (sayfa başına 1 MB'ı geçiyor): çerçevesi kalır, içini kod çizer */
