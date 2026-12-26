@@ -41,12 +41,13 @@ def ters_mum(x):
 
 # (açılış, tepe, dip, kapanış). Kutu 99-104.
 CIKIS = [(104.5, 105.5, 104.3, 105), (105, 106, 104.9, 105.5)]
-DONUS = [(105.5, 105.6, 103, 103.2), (103.2, 103.3, 102.5, 102.8), (102.8, 103.2, 102, 102.4), (102.4, 102.9, 101.5, 101.8),
-         (101.8, 102.5, 101.2, 101.5), (101.5, 102.6, 101.3, 102.4), (102.4, 103.4, 102.2, 102.6),          # küçük tepe 103.4
-         (102.6, 102.9, 101.5, 101.7), (101.7, 102.2, 101, 101.3), (101.3, 102, 100.6, 101), (101, 101.8, 100.2, 100.5), (100.5, 101.5, 100, 101.2)]
+YATAY = [(101.5, 102.1, 101.3, 101.6)] * 4                                      # tepe için sağda solda 9 mum gerekir
+DONUS = [(105.5, 105.6, 103, 103.2), (103.2, 103.3, 102.5, 102.8), (102.8, 103.2, 102, 102.4), (102.4, 102.9, 101.5, 101.8), *YATAY,
+         (101.8, 102.5, 101.2, 101.5), (101.5, 102.6, 101.3, 102.4), (102.4, 103.4, 102.2, 102.6),          # tepe 103.4
+         *YATAY, (102.6, 102.9, 101.5, 101.7), (101.7, 102.2, 101, 101.3), (101.3, 102, 100.6, 101), (101, 101.8, 100.2, 100.5), (100.5, 101.5, 100, 101.2)]
 CHOCH = [(101.2, 103.8, 101.1, 103.6)]
 ARA = [(103.6, 104.2, 103.2, 103.4), (103.4, 103.7, 102.8, 103), (103, 103.4, 102.4, 102.6), (102.6, 103.1, 102.1, 102.5),   # yeni tepe 104.2
-       (102.5, 103.2, 102.2, 103), (103, 103.9, 102.8, 103.7)]
+       *YATAY, (102.5, 103.2, 102.2, 103), (103, 103.9, 102.8, 103.7)]
 BOS = [(103.7, 104.9, 103.6, 104.6)]
 YOL = CIKIS + DONUS + CHOCH + ARA + BOS
 
@@ -57,6 +58,7 @@ def kurulum(yon=1, yol=YOL, hacim=300.0, once=600):
     c = duz(29, T0, GUN) + [mum(t - GUN, 100.2, 100.3, 99.9, 100)] + [mum(t, 104, 104.2, 101.8, 102, hacim), mum(t + GUN, 102, 102.2, 99.5, 100, hacim),
                             mum(t + 2 * GUN, 100.2, 102.3, 99, 101.9, hacim), mum(t + 3 * GUN, 101.9, 105, 101.8, 104.5, hacim)]
     ta = t + 4 * GUN
+    c += [mum(ta + i * GUN, 102, 102.3, 101.9, 102.2) for i in range(len(yol) // 24)]
     m = duz(once, ta - once * H, H, 102.0) + [mum(ta + i * H, *x) for i, x in enumerate(yol)]
     if yon < 0:
         c, m = [ters_mum(x) for x in c], [ters_mum(x) for x in m]
@@ -139,10 +141,23 @@ def test_engulf_ve_doji():
 def test_hacim():
     c, _, an = kurulum()
     (f, h, ta), = sade.canli_kutular(c, "1d", an)
-    assert f[1:] == ("durbun", 1, 99, 104) and h == pytest.approx(300 / ((17 * 100 + 3 * 300) / 20)) and ta == c[-1].time + GUN
+    assert f[1:] == ("durbun", 1, 99, 104) and h == pytest.approx(300 / ((17 * 100 + 3 * 300) / 20)) and ta == c[33].time + GUN
     assert sade.canli_kutular(kurulum(hacim=150.0)[0], "1d", an) == []       # hacimsiz
     assert sade.hacim_orani(c[-8:], 7) == 0.0                                # öncesinde 8 mum yok
     assert sade.canli_kutular(c, "1d", ta + 16 * GUN) and not sade.canli_kutular(c, "1d", ta + 16 * GUN + 1)     # ömrü 16 mum
+
+
+def test_gunlukten_toplama(monkeypatch):
+    """77: 2d, 3d, 6d günlükten toplanır; bitmemiş grup yok; 3d mumu Binance'teki gün başlar."""
+    bas = 20_809 * GUN                                                        # Binance'te 3 günlük mumun açıldığı bir gün
+    g = [mum(bas + i * GUN, 100 + i, 110 + i, 90 - i, 101 + i, 10) for i in range(7)]
+    x = sade.birlestir(g, "3d", bas + 7 * GUN)
+    assert [(k.time, k.open, k.high, k.low, k.close, k.volume) for k in x] == [(bas, 100, 112, 88, 103, 30), (bas + 3 * GUN, 103, 115, 85, 106, 30)]
+    assert all(k.time % (6 * GUN) == 0 for k in sade.birlestir(g, "6d", bas + 99 * GUN))
+    monkeypatch.setattr(data, "fetch_artimli", lambda s, tf, n: g if (tf, n) == ("1d", sade.GUNLUK) else pytest.fail(f"{tf} istendi"))
+    assert [k.time for k in sade.ust_mumlar("A", "2d", 50, bas + 7 * GUN)][-1] == max(t for t in range(bas - GUN, bas + 6 * GUN, GUN) if t // GUN % 2 == 0)
+    with pytest.raises(RuntimeError):
+        sade.ust_mumlar("A", "6d", 50, bas + 8 * GUN)                          # günlük mum bayat
 
 
 # ---------------------------------------------------------------- A4-A5 giriş
@@ -198,8 +213,8 @@ def test_stop_choch_mumunda(yon):
 @pytest.mark.parametrize("yon", [1, -1])
 def test_choch_dibi_kirilmis(yon):
     """68: BoS kapanışı ChoCh mumunun dibinden aşağıda → stop yok, işlem yok."""
-    duzluk = [(99.6, 99.9, 99.2, 99.5)] * 5
-    alcak = [(103.6, 103.7, 99.4, 99.6), *duzluk, (99.6, 100.3, 99.5, 100), *duzluk, (99.7, 101, 99.6, 100.8)]    # yeni küçük tepe 100.3, BoS 100.8 < 101.1
+    duzluk = [(99.6, 99.9, 99.2, 99.5)] * 9
+    alcak = [(103.6, 103.7, 99.4, 99.6), *duzluk, (99.6, 100.3, 99.5, 100), *duzluk, (99.7, 101, 99.6, 100.8)]    # yeni tepe 100.3, BoS 100.8 < 101.1
     (k,), _ = bak(*kurulum(yon, CIKIS + DONUS + CHOCH + alcak))
     assert k["giris"] == pytest.approx(100.8 if yon > 0 else 99.2) and k["dip"] == pytest.approx(101.1 if yon > 0 else 98.9)
     assert k["stop"] is None
@@ -653,7 +668,7 @@ def test_ayar_hatali(monkeypatch):
     for k, v in (("TOP_N", "20"), ("RISK_YUZDE", "çok"), ("TIMEZONE", "Yok/Yok")):
         monkeypatch.setenv(k, v)
     a = sade.Ayar()
-    assert a.top_n == 200 and a.risk == 2 and a.saat(T0)                      # 8
+    assert a.top_n == 200 and a.risk == 1 and a.saat(T0)                      # 8
 
 
 def test_eski_ayarlar_kurali_bozmaz(monkeypatch):
@@ -661,7 +676,7 @@ def test_eski_ayarlar_kurali_bozmaz(monkeypatch):
     monkeypatch.setenv("SADE_TP", "1,2,3")
     monkeypatch.setenv("SADE_DILIM", "30m,1h")
     a = sade.Ayar()
-    assert not hasattr(a, "tps") and not hasattr(a, "tfs") and tuple(sade.KUTU) == ("12h", "1d", "1w") and sade.HEDEF == 8
+    assert not hasattr(a, "tps") and not hasattr(a, "tfs") and tuple(sade.KUTU) == ("4h", "8h", "12h", "1d", "2d", "3d", "6d", "1w") and sade.HEDEF == 8
 
 
 def test_token_loga_yazilmaz(monkeypatch):
@@ -708,12 +723,12 @@ def _cuzdan(monkeypatch, bot):
 
 
 def test_borsa_girisi(bot, monkeypatch):
-    """60, B3-B5: emir o anki fiyatın biraz ötesine, risk bakiyenin %2'si, stop hemen borsada; 15 dakikada dolmazsa silinir."""
+    """60, B3-B5: emir o anki fiyatın biraz ötesine, risk bakiyenin %1'i, stop hemen borsada; 15 dakikada dolmazsa silinir."""
     saat(monkeypatch, T0 + 3000)
     b = _cuzdan(monkeypatch, bot)
     ac(bot)
     (_, e), = b.emirler.items()
-    assert e["fiyat"] == pytest.approx(104.91) and float(e["adet"]) == pytest.approx(1000 * 0.02 / 5, abs=0.001)
+    assert e["fiyat"] == pytest.approx(104.91) and float(e["adet"]) == pytest.approx(1000 * 0.01 / 5, abs=0.001)
     assert [a["tetik"] for a in b.algolar.values()] == [99.6]
     x, = bot.st["setups"].values()
     bot.cuzdan.tick(bot.st["setups"])
@@ -815,6 +830,15 @@ def test_gercek_hesap_sarti():
     sans = [-1.0] * 100 + [12.0] * 10                                                                    # tek haftadan gelen kâr
     assert sum(sans) / 110 > 0.1 and tamam(satir(sans)) == [True, False]
     assert tamam(satir([1.9, -1] * 60, tip="kenar")) == [False, False]
+
+
+def test_panel_dolum_ozeti():
+    """73: yalnız bu kuralın tamamlanmış dolumları, aynı işlemin kâğıt sonucuyla yan yana."""
+    d = lambda k, r, g, kural=cuzdan.KURAL, tam="1": {"key": k, "borsa_r": r, "giris_farki_r": g, "kurgu": kural, "tam": tam}     # noqa: E731
+    kagit = [{"key": "a", "r": "8"}, {"key": "b", "r": "-1"}]
+    assert "yok" in panel.dolum_ozeti(kagit, [d("a", "7", "0.1", "kutu_1"), d("b", "", "", tam="0"), d("c", "1", "0")], cuzdan.KURAL)
+    m = panel.dolum_ozeti(kagit, [d("a", "7", "0.1"), d("b", "-1.2", "0.06")], cuzdan.KURAL)
+    assert "2 işlem" in m and "+2.90R" in m and "+3.50R" in m and "0.08R kötü" in m
 
 
 def test_panel_env_korur(tmp_path, monkeypatch):

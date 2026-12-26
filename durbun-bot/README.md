@@ -2,7 +2,7 @@
 
 Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a yazar ve kâğıt üstünde takip eder. Tek kural vardır:
 
-1. **Kutu:** 12h, 1d ya da 1w'de dürbün ya da at nalı; 1d ve 1w'de engulf ve doji+engulf de olur. Kutunun son mumları önceki 20 mumun ortalamasından en az 1,5 kat hacimli olmalı. Tek doji kutu sayılmaz.
+1. **Kutu:** 4h, 8h, 12h, 1d, 2d, 3d, 6d ya da 1w'de dürbün ya da at nalı; 1d ve üstünde engulf ve doji+engulf de olur. Kutunun son mumları önceki 20 mumun ortalamasından en az 1,5 kat hacimli olmalı. Tek doji kutu sayılmaz.
 2. **Coin:** 4h EMA200'e göre işlem yönünde trendde ve taranan coinlerin sakin yarısında. BTC'ye bakılmaz.
 3. **Kırılım (1h):** fiyat kutudan yönünde çıkıp kapanır, kutuya geri döner, sonra ChoCh, sonra BoS gelir.
 4. **Giriş:** BoS mumu kapanınca.
@@ -12,7 +12,7 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte 1078 işlemin %28'i kârla bitti, işlem başı ortalama +0,3R kaldı; art arda 25 kayıp ve 33R düşüş de oldu. 1R kasanın %2'siyken 33R, kasanın yaklaşık yarısı demektir.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte 1407 işlemin %31'i kârla bitti, işlem başı ortalama +0,35R kaldı; art arda 23 kayıp ve 35R düşüş de oldu. İşlem başı risk %1 iken bu, kasanın %30'u kadar düşüş demektir.
 
 ## Kurulum (Windows)
 
@@ -26,14 +26,14 @@ Exe yapmadan da çalışır: `PANEL.bat` (pencereli) ya da `KURULUM.bat` + `BASL
 **Bilmen gerekenler**
 
 - Bilgisayar açık, internete bağlı ve uyanık olmalı. Bot çalışırken Windows'un kendiliğinden uyumasını engeller; laptop kapağını kapatırsan yine uyur. Bot kapalıyken doğan kurulum kaçar, 10 dakikadan uzun aradan sonra bot bunu sana yazar.
-- Günlerce işlem çıkmaması normaldir. Geçmişte haftada ortalama 3 işlem çıktı.
+- Günlerce işlem çıkmaması normaldir. Geçmişte haftada ortalama 4 işlem çıktı.
 - Veri Binance vadeliden gelir. Vadeliye ulaşılamazsa bot işlem açmaz ve haber verir.
 
 **Güncelleme:** önce programı kapat. Yeni dosyaları eskilerin üstüne kopyala, `EXE_OLUSTUR.bat`'ı yeniden çalıştır. `.env` ve `canli_*` dosyaların zip'te yoktur, silinmez.
 
 ## Cüzdan
 
-Varsayılan kapalı, bot sadece kâğıt üstünde çalışır. Önce **Demo** ile dene. Açılan her işlem borsaya o anki fiyata yakın limit emir olarak gider, 15 dakikada dolmazsa silinir. Varsayılan risk işlem başı kasanın %2'si, günlük zarar sınırı %10. Stop emirle birlikte borsaya konur; borsa stopu kabul etmezse emir geri çekilir. Kaldıraç, tasfiye stoptan önce gelmeyecek kadar düşürülür. Gerçek hesap, en az 100 kapanan kâğıt işlem ve şansla açıklanamayacak bir kazanç olmadan açılmaz; bu, geçmişteki hızla 7-8 ay sürer. Telegram'dan `/acil` botun borsadaki her şeyini kapatır, `/devam` yeniden açar.
+Varsayılan kapalı, bot sadece kâğıt üstünde çalışır. Önce **Demo** ile dene. Açılan her işlem borsaya o anki fiyata yakın limit emir olarak gider, 15 dakikada dolmazsa silinir. Varsayılan risk işlem başı kasanın %1'i (gerçek hesapta en çok %0,5), günlük zarar sınırı %5; sınıra açık işlemlerin zararı da girer. İşlem kapanınca borsadaki gerçek giriş, çıkış ve net sonuç `canli_dolum_sade.csv` dosyasına yazılır, panelde kâğıtla yan yana görünür. Stop emirle birlikte borsaya konur; borsa stopu kabul etmezse emir geri çekilir. Kaldıraç, tasfiye stoptan önce gelmeyecek kadar düşürülür. Gerçek hesap, en az 100 kapanan kâğıt işlem ve şansla açıklanamayacak bir kazanç olmadan açılmaz; 100 işlem geçmişteki hızla 6 ay sürer, şartın tutması daha uzun sürebilir. Telegram'dan `/acil` botun borsadaki her şeyini kapatır, `/devam` yeniden açar.
 
 ## Dosyalar
 
@@ -44,7 +44,8 @@ Varsayılan kapalı, bot sadece kâğıt üstünde çalışır. Önce **Demo** i
 | `sade_grafik.py` | İşlem grafiği |
 | `cuzdan.py` | Binance bağlantısı |
 | `gecmis_test.py` | Geçmiş test: `indir`, ölç, `esit` (bot koduyla karşılaştır) |
-| `canli_islemler_sade.csv` | Kapanan işlemler |
+| `canli_islemler_sade.csv` | Kapanan işlemler (kâğıt) |
+| `canli_dolum_sade.csv` | Borsadaki gerçek dolumlar |
 | `eski/` | Önceki modeller ve araştırma; bot kullanmaz |
 
 Testler: `python -m pytest tests`

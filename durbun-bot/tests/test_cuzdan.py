@@ -16,8 +16,9 @@ import data  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def beklemesiz(monkeypatch):
-    """Bir testin istek sınırı ötekine taşmasın."""
+def beklemesiz(monkeypatch, tmp_path):
+    """Bir testin istek sınırı ötekine taşmasın; dolum dosyası test klasörüne yazılsın."""
+    monkeypatch.setattr(cuzdan, "DOLUM_DOSYA", tmp_path / "canli_dolum_sade.csv")
     for ad in ("_FREN", "_YASAK"):
         monkeypatch.setattr(data, ad, [0.0])
 
@@ -36,6 +37,7 @@ class SahteBorsa(cuzdan.Borsa):
         super().__init__("demo", "k", "s")
         self.bak = bakiye
         self.emirler, self.algolar, self.poz, self.n = {}, {}, {}, 0
+        self.islem, self.fon = [], 0.0
         self._bilgi = {"ETHUSDT": {"tick": Decimal("0.01"), "step": Decimal("0.001"), "min_adet": Decimal("0.001"),
                                    "min_tutar": 5.0, "durum": "TRADING"}}
 
@@ -53,6 +55,12 @@ class SahteBorsa(cuzdan.Borsa):
 
     def hazirla_sembol(self, sym, k):
         pass
+
+    def alis_satis(self, sym, bas, son):
+        return [x for x in self.islem if bas <= x["time"] <= son]
+
+    def fonlama(self, sym, bas, son):
+        return self.fon
 
     def limit(self, sym, side, adet, fiyat, cid, reduce=False):
         self.n += 1
@@ -843,3 +851,143 @@ def test_onbes_dakika_binance_saatiyle(monkeypatch):
     monkeypatch.setattr(data, "_SAAT", [0])
     u.tick({"k1": r})
     assert b.emirler[1]["status"] == "CANCELED"
+
+
+# ---------------------------------------------------------------- risk sınırı ve açık zarar (70-72)
+def test_risk_siniri():
+    """70: varsayılan %1; gerçek hesapta en çok %0,5; Demo'da %1'in üstü uyarılır."""
+    assert kur()[0].risk == 1 and "önerilen" not in kur()[0].durum()
+    u = kur(CUZDAN_RISK="2")[0]
+    assert u.risk == 2 and "önerilen %1" in u.durum()
+    assert kur("gercek", CUZDAN_ONAY=cuzdan.KURAL, CUZDAN_RISK="2")[0].risk == 0.5
+    assert kur("gercek", CUZDAN_ONAY=cuzdan.KURAL, CUZDAN_RISK="0.25")[0].risk == 0.25
+
+
+def test_panel_risk_siniri():
+    assert cuzdan.risk_hatasi("demo", 1, 5) == "" == cuzdan.risk_hatasi("gercek", 0.5, 5)
+    assert "%0.5" in cuzdan.risk_hatasi("gercek", 1, 5) and cuzdan.risk_hatasi("demo", 4, 5) and cuzdan.risk_hatasi("demo", 0, 5)
+    assert "Kaldıraç" in cuzdan.risk_hatasi("demo", 1, 50)
+
+
+def _hesap(pozlar, bakiye="1000"):
+    """Gerçek Borsa.bakiye'yi sahte yanıtla çalıştırır."""
+    b = cuzdan.Borsa("demo", "k", "s")
+
+    def istek(metod, yol, **p):
+        if "balance" in yol:
+            return [{"asset": "USDT", "balance": bakiye, "crossUnPnl": "0", "availableBalance": "900"}]
+        if isinstance(pozlar, Exception):
+            raise pozlar
+        return pozlar
+    b.istek = istek
+    return b
+
+
+def test_acik_zarar_sayilir():
+    """71: izole pozisyonun açık zararı günlük sınıra girer; kapanan zarar olmasa da."""
+    poz = [{"symbol": "ETHUSDT", "positionAmt": "1", "unRealizedProfit": "-70"}, {"symbol": "BTCUSDC", "positionAmt": "1", "unRealizedProfit": "5"},
+           {"symbol": "XRPUSDT", "positionAmt": "-2", "unRealizedProfit": "10"}]
+    bk = _hesap(poz).bakiye()
+    assert (bk["cuzdan"], bk["acik"], bk["toplam"]) == (1000, -60, 940)
+    u, b, tg, st = kur(CUZDAN_GUNLUK_ZARAR="5")
+    u.tick({})
+    b.bakiye = lambda: {**bk, "kullanilabilir": 900.0}
+    ver(u)
+    assert not b.emirler and any("Günlük zarar" in m and "açık işlemler dahil" in m for m in tg.sahip)
+    st["borsa_gun"].update(bas=950.0, uyarildi=False)
+    ver(u)
+    assert b.emirler[1]["adet"] == Decimal("0.5")                              # adet cüzdan bakiyesinden: 1000 × %1 / 20
+
+
+def test_acik_zarar_okunamazsa_emir_yok():
+    """72: sınır hesaplanamıyorsa yeni emir yok; bağlantı ve takip sürer."""
+    for sorun in (cuzdan.BorsaHata(-1001, "x"), [{"symbol": "ETHUSDT", "positionAmt": "1"}]):
+        bk = _hesap(sorun).bakiye()
+        assert bk["acik"] is None and bk["toplam"] == 1000
+    u, b, tg, st = kur()
+    asil, b.bakiye = b.bakiye, lambda: bk
+    u.tick({})
+    assert u.hazir and not st.get("borsa_gun")
+    ver(u)
+    assert not b.emirler and any("açık işlemlerin zararı okunamadı" in m for m in tg.sahip)
+    b.bakiye = asil
+    ver(u)
+    assert len(b.emirler) == 1
+
+
+# ---------------------------------------------------------------- B9 gerçek dolum (73-76)
+DK = 60_000
+
+
+def _islem(i, t, side, qty, price, com="0.1", asset="USDT"):
+    return {"id": i, "time": t, "side": side, "qty": str(qty), "price": str(price), "commission": com, "commissionAsset": asset}
+
+
+def _kapanmis(monkeypatch):
+    """0.25 ETH short, giriş 2000, stop 2020; doldu, sonra borsada kapandı. Döner: (u, b, tg, st, saat, t0)."""
+    u, b, tg, st = kur(CUZDAN_RISK="0.5")
+    saat = [1_800_000_000_000]
+    monkeypatch.setattr(cuzdan, "_simdi_ms", lambda: saat[0])
+    ver(u)
+    t0 = saat[0]
+    b.doldur(1)
+    u.tick({"k1": rec_("pozisyonda")})
+    saat[0] += 60 * DK
+    b.poz["ETHUSDT"] = 0.0
+    u.tick({"k1": rec_("pozisyonda")})
+    assert not st["borsa"] and len(st["borsa_dolum"]) == 1
+    return u, b, tg, st, saat, t0
+
+
+def test_dolum_kaydi(monkeypatch):
+    """73, 75: gerçek giriş/çıkış ve net R bir kez yazılır; sonradan elle yapılan işlem karışmaz."""
+    u, b, tg, st, saat, t0 = _kapanmis(monkeypatch)
+    b.fon = -0.05
+    b.islem = [_islem(1, t0, "SELL", 0.1, 1998), _islem(2, t0 + 5, "SELL", 0.15, 1998, "0.00001", "BNB"), _islem(3, t0 + 30 * DK, "BUY", 0.25, 1950),
+               _islem(4, t0 + 40 * DK, "SELL", 5, 1900), _islem(5, t0 + 50 * DK, "BUY", 5, 1800)]
+    u.tick({})
+    assert cuzdan.dolumlar() == []                                            # 1 dakika beklenir
+    bekleyen = [dict(x) for x in st["borsa_dolum"]]
+    saat[0] += 2 * DK
+    u.tick({})
+    (d,) = cuzdan.dolumlar()
+    net = 0.25 * 48 - 0.1 - 0.15 * 1998 * 0.0005 - 0.1 - 0.05
+    assert float(d["borsa_giris"]) == 1998 and float(d["borsa_cikis"]) == 1950 and d["tam"] == "1" and d["kurgu"] == cuzdan.KURAL
+    assert float(d["net_usdt"]) == pytest.approx(net, abs=1e-3) and float(d["borsa_r"]) == pytest.approx(net / 5, abs=1e-3)
+    assert float(d["giris_farki_r"]) == pytest.approx(0.1) and st["borsa_dolum"] == []      # 2000 yerine 1998'den short: kötü
+    assert any("borsa sonucu" in m and "kötü" in m for m in tg.sahip)
+    st["borsa_dolum"] = bekleyen                                              # yazıldıktan sonra, durum kaydedilmeden kapandı
+    u.tick({})
+    assert len(cuzdan.dolumlar()) == 1 and st["borsa_dolum"] == []
+
+
+def test_dolum_gec_gelir(monkeypatch):
+    """74: çıkış listede yokken yazılmaz; 24 saat sonra eksik diye yazılır."""
+    u, b, tg, st, saat, t0 = _kapanmis(monkeypatch)
+    b.islem = [_islem(1, t0, "SELL", 0.25, 2001)]
+    for _ in range(5):
+        saat[0] += 60 * DK
+        u.tick({})
+    assert cuzdan.dolumlar() == [] and len(st["borsa_dolum"]) == 1
+    asil, b.alis_satis = b.alis_satis, hata()
+    saat[0] += 60 * DK
+    u.tick({})
+    assert len(st["borsa_dolum"]) == 1                                        # ağ hatası da bekletir
+    b.alis_satis = asil
+    saat[0] += 24 * 60 * DK
+    u.tick({})
+    (d,) = cuzdan.dolumlar()
+    assert d["tam"] == "0" and d["borsa_r"] == "" and float(d["borsa_giris"]) == 2001 and any("eksik yazıldı" in m for m in tg.sahip)
+
+
+def test_dolum_yedi_gunluk_parca():
+    """76: 14 günlük işlem 7'şer günlük parçalarla istenir, aynı kayıt iki kez sayılmaz."""
+    b, istekler, gun = cuzdan.Borsa("demo", "k", "s"), [], 86_400_000
+
+    def istek(metod, yol, **p):
+        istekler.append((p["startTime"], p["endTime"]))
+        return [_islem(len(istekler), p["startTime"], "BUY", 1, 1), _islem(99, 0, "BUY", 1, 1)]
+    b.istek = istek
+    assert len(b.alis_satis("ETHUSDT", 0, 14 * gun + 5)) == 4
+    assert all(s - a < 7 * gun for a, s in istekler) and istekler[0][0] == 0 and istekler[-1][1] == 14 * gun + 5
+    assert all(y[0] == x[1] + 1 for x, y in zip(istekler, istekler[1:]))

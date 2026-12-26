@@ -20,7 +20,7 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-26b"
+SURUM = "2026-12-26c"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -28,12 +28,15 @@ LOG = HERE / "canli_log_sade.txt"
 log = logging.getLogger("sade")
 
 SAAT_MS, GUN_MS = 3_600_000, 86_400_000
-KUTU = {"12h": ("durbun", "nal"), "1d": ("durbun", "nal", "engulf", "doji+engulf"), "1w": ("durbun", "nal", "engulf", "doji+engulf")}
+KUTU = {tf: ("durbun", "nal") if tf in ("4h", "8h", "12h") else ("durbun", "nal", "engulf", "doji+engulf")
+        for tf in ("4h", "8h", "12h", "1d", "2d", "3d", "6d", "1w")}
+TOPLA = {"2d": 0, "3d": GUN_MS, "6d": 0}        # A2: günlükten toplanan dilimler ve başlangıç kayması (3d Binance'inkiyle aynı gün başlar)
 AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 UST_MUM = 50             # üst dilimden kaç mum istenir (16 mumluk ömür + 20 mumluk hacim ortalaması + 4)
 HACIM = 1.5              # A3: son iki mumun büyüğü / önceki 20 mum ortalaması
+GUNLUK = 6 * UST_MUM     # 6 günlük mumlar için gereken günlük mum
 OMUR = 16                # A4: kutu kaç üst mum yaşar
-PIVOT, ONCE, UZAK = 5, 60, 3     # küçük tepe: 5 sol 5 sağ mum; kutudan en çok 60 saat önceki tepe sayılır; en çok 3 kutu boyu uzaklaşma
+PIVOT, ONCE, UZAK = 9, 60, 3     # belirgin tepe: 9 sol 9 sağ mum; kutudan en çok 60 saat önceki tepe sayılır; en çok 3 kutu boyu uzaklaşma
 NEFES, STOP_AZ, STOP_COK = 1.0, 0.003, 0.15      # A5: ChoCh mumunun dibinden kaç ATR öte; en yakın ve en uzak stop
 OYNAK_SAAT, OYNAK_AZ, SAKIN = 168, 100, 0.5
 YER = 5                  # aynı anda en çok işlem
@@ -47,7 +50,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı saat içinde kaç kez (dakikada bir) yeniden denenir
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
 GIRIS = {"kutu": "Kutu + ChoCh + BoS"}
-KURGU = "kutu_2"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_3"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu"]
 
@@ -104,6 +107,29 @@ def kutular(c, adlar) -> list[tuple]:
     return list(tek.values())
 
 
+def birlestir(c, tf: str, an: int) -> list:
+    """A2: günlük mumlardan 2d / 3d / 6d mumlar; `an`da süresi dolmamış grup atılır (katalog 77)."""
+    ms, out = data.INTERVAL_MS[tf], []
+    for x in c:
+        t = (x.time - TOPLA[tf]) // ms * ms + TOPLA[tf]
+        if out and out[-1].time == t:
+            o = out[-1]
+            out[-1] = type(x)(t, o.open, max(o.high, x.high), min(o.low, x.low), x.close, o.volume + x.volume, -1.0)
+        else:
+            out.append(type(x)(t, x.open, x.high, x.low, x.close, x.volume, -1.0))
+    return [x for x in out if x.time + ms <= an]
+
+
+def ust_mumlar(sym: str, tf: str, n: int, an: int) -> list:
+    """Üst dilimin kapanmış son n mumu. Günlük istek hep aynı boyda: hafıza boşuna yenilenmesin."""
+    gun = tf == "1d" or tf in TOPLA
+    c = data.fetch_artimli(sym, "1d" if gun else tf, GUNLUK if gun else n)
+    adim = data.INTERVAL_MS["1d" if gun else tf]
+    if c and c[-1].time + 2 * adim <= an:
+        raise RuntimeError(f"{tf} mumu bayat")
+    return (birlestir(c, tf, an) if tf in TOPLA else c)[-n:]
+
+
 def hacim_orani(c, i: int) -> float:
     """A3: formasyonun son iki mumundan büyüğü / önceki 20 mumun ortalaması; 8 mumdan azı varsa 0."""
     once = [x.volume for x in c[max(0, i - 20):i]]
@@ -143,7 +169,7 @@ def izle(yon: int, lo: float, hi: float, ta: int, son: int, m, t: list) -> tuple
         if C[j] > tepe:
             if asama == "bos":
                 return "giris", j, dip * yon
-            asama, tepe, dip = "bos", float("inf"), L[j]       # ChoCh; BoS için yeni bir küçük tepe gerekir
+            asama, tepe, dip = "bos", float("inf"), L[j]       # ChoCh; BoS için yeni bir belirgin tepe gerekir
     return asama, len(m) - 1, dip * yon
 
 
@@ -260,7 +286,7 @@ class Ayar:
         self.top_n = int(_sayi("TOP_N", 200, 50, 600))   # azı: oynaklık sırası anlamsız olur (katalog 55)
         self.grafik = os.getenv("GRAFIK", "1") == "1"
         self.kasa = _sayi("KASA", 0, 0, 1e9)
-        self.risk = _sayi("RISK_YUZDE", 2, 0.01, 10)
+        self.risk = _sayi("RISK_YUZDE", 1, 0.01, 10)
         try:
             from zoneinfo import ZoneInfo
             self.tz = ZoneInfo(os.getenv("TIMEZONE", "Europe/Istanbul"))
@@ -475,10 +501,7 @@ class Bot:
         """({dilim: canlı kutular}, 1h mumlar). 1h geçmişi en eski canlı kutuya yetecek kadar istenir."""
         canli = {}
         for tf in KUTU:
-            c = data.fetch_artimli(sym, tf, UST_MUM)
-            if c and c[-1].time + 2 * data.INTERVAL_MS[tf] <= an:
-                raise RuntimeError(f"{tf} mumu bayat")
-            canli[tf] = canli_kutular(c, tf, an)
+            canli[tf] = canli_kutular(ust_mumlar(sym, tf, UST_MUM, an), tf, an)
         gerek = max([OYNAK_SAAT] + [(an - ta) // SAAT_MS + ONCE + 2 for x in canli.values() for _, _, ta in x])
         m = data.fetch_artimli(sym, "1h", next(x for x in (480, 1000, 2000, 3000) if gerek <= x))
         if not m or m[-1].time + SAAT_MS != an:
@@ -654,7 +677,7 @@ class Bot:
         if self.a.grafik:
             try:
                 import sade_grafik
-                png = sade_grafik.ciz(rec, data.fetch_artimli(sym, rec["htf"], 40), data.INTERVAL_MS[rec["htf"]], self.a.tz)
+                png = sade_grafik.ciz(rec, ust_mumlar(sym, rec["htf"], 40, now_ms()), data.INTERVAL_MS[rec["htf"]], self.a.tz)
             except Exception as e:  # noqa: BLE001
                 log.warning("%s grafiği çizilemedi (%s)", sym, type(e).__name__)
         if not (png and self.tg.send_photo(png, yazi)):
@@ -783,7 +806,7 @@ def main() -> None:
         tg.send_sahip(f"ℹ️ Kural değişti: önceki kuralın dolmamış {n} emri silindi.")
     tg.tanitim_ayarla()
     tg.send_sahip(b.cuzdan.durum())
-    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n12 saatlik, günlük ve haftalık hacimli kutu → kutuya dönüş → 1h ChoCh → 1h BoS → giriş\n"
+    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n4 saatlikten haftalığa hacimli kutu (4h, 8h, 12h, 1d, 2d, 3d, 6d, 1w) → kutuya dönüş → 1h ChoCh → 1h BoS → giriş\n"
             f"Stop son dibin altı, tek hedef {HEDEF:g}R, en uzun {GUN} gün, aynı anda en çok {YER} işlem\n"
             f"{a.top_n} coin taranır. Ortalama iki üç günde bir işlem çıkar.\n📊 {ozet(islemler())}")
     while True:

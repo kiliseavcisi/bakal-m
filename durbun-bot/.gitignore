@@ -5,6 +5,7 @@ canli_islemler.csv
 canli_state*.json
 canli_state*.tmp
 canli_islemler*.csv
+canli_dolum*.csv
 canli_log*.txt*
 aboneler.json
 aboneler.tmp

@@ -106,6 +106,18 @@ def grup(rows: list[dict], tip: str) -> tuple[int, int, float]:
     return len(r), sum(v > 0 for v in r), sum(r)
 
 
+def dolum_ozeti(rows: list[dict], dolum: list[dict], kural: str) -> str:
+    """Borsadaki gerçek sonuç ile kâğıt yan yana (katalog 73)."""
+    kagit = {x.get("key"): float(x.get("r") or 0) for x in rows}
+    es = [(float(d["borsa_r"]), kagit[d["key"]], float(d["giris_farki_r"])) for d in dolum
+          if d.get("kurgu") == kural and d.get("tam") == "1" and d["key"] in kagit]
+    if not es:
+        return "Borsa ile kâğıt karşılaştırması: daha kapanan işlem yok."
+    n = len(es)
+    b, k, g = (sum(x[i] for x in es) / n for i in range(3))
+    return f"Borsa ile kâğıt ({n} işlem): borsada ortalama {b:+.2f}R, kâğıtta {k:+.2f}R. Giriş kâğıttan ortalama {abs(g):.2f}R {'kötü' if g > 0 else 'iyi'}."
+
+
 def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
     """Gerçek hesap şartları (katalog 46): en az 100 kapanan işlem ve kazancın
     haftalara göre kümelenmiş alt sınırı (ortalama − 2 standart hata) sıfırın üstünde olmalı."""
@@ -194,7 +206,7 @@ ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("KASA", "Kasa, USDT (mesajda pozisyon büyüklüğü için, boş olabilir)", "", None),
     ("RISK_YUZDE", "İşlem başı risk (kasanın %'si)", "", None),
 ]
-VARSAYILAN = {"TOP_N": "200", "RISK_YUZDE": "2"}
+VARSAYILAN = {"TOP_N": "200", "RISK_YUZDE": "1"}
 SAYI = {"TOP_N": (50, 600), "KASA": (0, 1e9), "RISK_YUZDE": (0.01, 10)}
 
 
@@ -542,7 +554,7 @@ def arayuz() -> None:
     ab.pack(anchor="w", pady=6)
 
     ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
-        ("CUZDAN_RISK", "2"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_MAX_POZ", "5"), ("CUZDAN_GUNLUK_ZARAR", "10"))}
+        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_MAX_POZ", "5"), ("CUZDAN_GUNLUK_ZARAR", "5"))}
     ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
     for k, ad in (("CUZDAN_RISK", "İşlem başı risk (% bakiye)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
                   ("CUZDAN_MAX_POZ", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (%)")):
@@ -564,6 +576,7 @@ def arayuz() -> None:
     cz_durum = {"test": []}
 
     def cuzdan_yaz(rows):
+        import cuzdan as C
         cz.configure(state="normal")
         cz.delete("1.0", "end")
         cz.insert("end", "Nasıl çalışır\n", "b")
@@ -571,8 +584,8 @@ def arayuz() -> None:
                          "15 dakikada dolmazsa silinir. Stop emirle birlikte konur (bot kapansa da borsada durur; borsa kabul etmezse emir "
                          "de geri çekilir). Emir dolunca hedef konur (8R, pozisyonun tamamı); bunun için bot açık olmalı. Bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n"
-                         "Önerilen ayar: işlem başı risk %2, günlük zarar sınırı %10 (5 işlemin hepsi stop olursa). Daha küçük sınır, "
-                         "arka arkaya iki stoptan sonra o gün yeni işlem açtırmaz.\n\n")
+                         "Önerilen ayar: işlem başı risk %1 (gerçek hesapta en çok %0,5), günlük zarar sınırı %5. Sınıra açık işlemlerin zararı da "
+                         "girer; aşılınca o gün yeni işlem açılmaz, açık işlemler sürer.\n\n")
         if cz_durum["test"]:
             cz.insert("end", "Bağlantı testi\n", "b")
             for x in cz_durum["test"]:
@@ -581,7 +594,8 @@ def arayuz() -> None:
         cz.insert("end", "Gerçek hesap için şartlar\n", "b")
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
-        cz.insert("end", "Bu kural geçmişte günde ortalama 0,4 işlem verdi, 100 işlem yaklaşık 8 ay sürer. O zamana kadar yalnız Demo.\n\n", "uyar")
+        cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
+        cz.insert("end", "Bu kural geçmişte haftada 4 işlem verdi, 100 işlem yaklaşık 6 ay sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
                          "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "
@@ -657,8 +671,8 @@ def arayuz() -> None:
         except ValueError:
             messagebox.showwarning("Cüzdan", "Risk ayarlarında sayı olmayan bir değer var.")
             return
-        if not 0 < r_ <= 3 or not 1 <= kal <= 20:
-            messagebox.showwarning("Cüzdan", "Risk %0.01–3, kaldıraç 1–20 arasında olmalı.")
+        if h := C.risk_hatasi(m, r_, kal):
+            messagebox.showwarning("Cüzdan", h)
             return
         if m != "kapali" and not C.anahtar_oku(m):
             messagebox.showwarning("Cüzdan", "Bu mod için API anahtarı kayıtlı değil.")

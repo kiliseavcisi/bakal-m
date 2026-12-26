@@ -21,9 +21,10 @@ from numba import njit
 
 VERI = Path(os.getenv("GECMIS_VERI") or Path(__file__).parent / "gecmis_veri")
 DK15, SAAT, GUN = 900_000, 3_600_000, 86_400_000
-TF = {"12h": 12 * SAAT, "1d": GUN, "1w": 7 * GUN}
+TF = {"4h": 4 * SAAT, "8h": 8 * SAAT, "12h": 12 * SAAT, "1d": GUN, "2d": 2 * GUN, "3d": 3 * GUN, "6d": 6 * GUN, "1w": 7 * GUN}
+KAYMA = {3 * GUN: GUN, 7 * GUN: 4 * GUN}               # Binance: 3 günlük mum 2 Ocak 1970'ten sayılır, haftalık pazartesi başlar
 AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
-PV = int(os.getenv("PV", "5"))                      # küçük tepe: solunda ve sağında kaç mum
+PV = int(os.getenv("PV", "9"))                      # belirgin tepe: solunda ve sağında kaç mum
 HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 1.0
 HEDEF, SURE, MASRAF, FONLAMA, SAKIN, YER = 8.0, 14, 0.0015, 0.0003, 0.5, 5
 BOL = pd.Timestamp("2024-01-01").value // 10**6
@@ -31,11 +32,11 @@ BOL = pd.Timestamp("2024-01-01").value // 10**6
 
 # ---------------------------------------------------------------- mumlar ve formasyonlar
 def topla(t, o, h, l, c, v, ms):
-    """15m mumlardan ms'lik mumlar (haftalık mum pazartesi başlar)."""
-    k = (t - (4 * GUN if ms == 7 * GUN else 0)) // ms
+    """15m mumlardan ms'lik mumlar."""
+    k = (t - KAYMA.get(ms, 0)) // ms
     b = np.flatnonzero(np.r_[True, k[1:] != k[:-1]])
     s = np.r_[b[1:], len(t)] - 1
-    return (k[b] * ms + (4 * GUN if ms == 7 * GUN else 0), o[b], np.maximum.reduceat(h, b), np.minimum.reduceat(l, b), c[s],
+    return (k[b] * ms + KAYMA.get(ms, 0), o[b], np.maximum.reduceat(h, b), np.minimum.reduceat(l, b), c[s],
             np.add.reduceat(v, b))
 
 
@@ -174,7 +175,7 @@ def coin(s, tp=HEDEF, gun=SURE, masraf=MASRAF):
         F, gor = F[np.lexsort((F[:, 1], F[:, 0]))], set()
         for i, ad, y, lo, hi in F:
             i, ad, y = int(i), int(ad), int(y)
-            if ad == 2 or (ad > 2 and tf == "12h") or not hi > lo or not ort[i] > 0 or (i, y, lo, hi) in gor:
+            if ad == 2 or (ad > 2 and ms < GUN) or not hi > lo or not ort[i] > 0 or (i, y, lo, hi) in gor:
                 continue
             gor.add((i, y, lo, hi))
             v = U[5][i - 1:i + 1].max() / ort[i]
@@ -269,7 +270,7 @@ def _esit(s):
     saatler = [x for x in M[SAAT][0][:-1] + SAAT if x > bas]
     anlar = set(rnd.sample(sorted(z["T"].unique()), min(60, z["T"].nunique()))) | set(rnd.sample(saatler, min(20, len(saatler))))
     for T in sorted(map(int, anlar)):
-        canli = {tf: sade.canli_kutular(pen(ms, T, sade.UST_MUM), tf, T) for tf, ms in TF.items()}
+        canli = {tf: sade.canli_kutular(sade.birlestir(pen(GUN, T, sade.GUNLUK), tf, T) if tf in sade.TOPLA else pen(ms, T, sade.UST_MUM), tf, T) for tf, ms in TF.items()}
         m = pen(SAAT, T, 3000)
         if m[-1].time + SAAT != T:
             continue

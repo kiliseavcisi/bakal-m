@@ -32,6 +32,7 @@ def sahne(tmp_path, monkeypatch):
     for ad, dosya in (("HERE", ""), ("DURUM", "canli_state_sade.json"), ("ISLEM", "canli_islemler_sade.csv"), ("LOG", "log.txt")):
         monkeypatch.setattr(sade, ad, tmp_path / dosya)
     monkeypatch.setattr(cuzdan, "ACIL_DOSYA", tmp_path / "acil.json")
+    monkeypatch.setattr(cuzdan, "DOLUM_DOSYA", tmp_path / "canli_dolum_sade.csv")
     monkeypatch.setattr(cuzdan, "anahtar_oku", lambda m: ("k" * 20, "s" * 20))
     monkeypatch.setattr(cuzdan, "Borsa", lambda *a, **k: b)
     monkeypatch.setattr(sade, "Telegram", lambda *a: tg)
@@ -108,6 +109,12 @@ def test_emirden_kapanisa(sahne):
         elif n == 3:
             assert b.poz["AAAUSDT"] == 0 and stoplar(b) == [] and durum(sahne)["borsa"] == {}
             assert [r["sonuc"] for r in sade.islemler()] == ["STOP"]
+            q, t = str(b.emirler[1]["adet"]), int((sahne.saat[0] - 120) * 1000)
+            b.islem = [{"id": i, "time": t + i, "side": s, "qty": q, "price": p, "commission": "0", "commissionAsset": "USDT"}
+                       for i, (s, p) in enumerate((("BUY", "104.7"), ("SELL", "99.5")))]
+        elif n == 6:                                                   # B9: gerçek dolum kâğıttaki kayıtla aynı anahtarla yazıldı
+            (d,) = cuzdan.dolumlar()
+            assert d["key"] == sade.islemler()[0]["key"] and float(d["borsa_r"]) < -1 and durum(sahne)["borsa_dolum"] == []
             raise Dur
     sahne(tur)
 

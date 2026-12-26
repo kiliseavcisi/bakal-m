@@ -1,7 +1,7 @@
 """Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md B1-B8).
 
 Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
-(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_2, kural değişince geçersiz olur).
+(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_3, kural değişince geçersiz olur).
 
 İşleyiş:
   bot işlem açınca         -> hemen dolacak LIMIT (fiyatın biraz ötesi) + STOP_MARKET (closePosition); 15 dk'da dolmazsa silinir
@@ -9,17 +9,19 @@ Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance 
   emir dolunca             -> hedefe reduceOnly LIMIT, pozisyonun tamamı; stop taşınmaz
   pozisyon kapanınca       -> o coindeki kalan emirler iptal
   bot kaydı kapatınca      -> dolmamış emir iptal, açık kalan pozisyon piyasadan kapatılır
+  kapandıktan 1 dk sonra   -> borsadaki gerçek alış satışlar okunur, canli_dolum_sade.csv'ye yazılır (B9)
 Hata durumları: emir yanıtı gelmezse kimliğiyle borsaya sorulur (varsa takibe alınır, çift emir verilmez); bot emirle
 kayıt arasında kapanırsa açılışta aynı kimlikle bulunur; kaldıraç yüksekse düşürülür; istek sınırında (429/418)
 beklenir; konamayan stop ve TP her turda yeniden denenir; stop 10 dakikada bir kontrol edilir.
 Acil durdurma: Telegram'da sahip /acil yazarsa botun açtığı her şey kapanır, /devam yazılana kadar yeni emir yok.
 Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_MAX_POZ emir + pozisyon, günlük zarar
-sınırı (CUZDAN_GUNLUK_ZARAR %), gerçek modda çekim izni açık anahtar reddedilir.
+sınırı (CUZDAN_GUNLUK_ZARAR %, açık zarar dahil), gerçek hesapta risk en çok %0,5, gerçek modda çekim izni açık anahtar reddedilir.
 API anahtarı bu bilgisayarda Windows DPAPI ile şifreli saklanır (cuzdan_anahtar.dat); hiçbir yere gönderilmez.
 """
 from __future__ import annotations
 
 import base64
+import csv
 import hashlib
 import hmac
 import json
@@ -27,7 +29,7 @@ import logging
 import os
 import re
 import time
-from datetime import date
+from datetime import date, datetime
 from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 from urllib.parse import urlencode
@@ -38,6 +40,7 @@ log = logging.getLogger("cuzdan")
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 ANAHTAR_DOSYA = HERE / "cuzdan_anahtar.dat"
 ACIL_DOSYA = HERE / "cuzdan_acil.json"
+DOLUM_DOSYA = HERE / "canli_dolum_sade.csv"
 URL = {"demo": "https://demo-fapi.binance.com", "gercek": "https://fapi.binance.com"}
 MOD_AD = {"kapali": "kapalı", "demo": "DEMO (sahte para)", "gercek": "GERÇEK HESAP"}
 
@@ -233,18 +236,42 @@ class Borsa:
         return (_ondalik(x) / st).quantize(Decimal(1), rounding=ROUND_DOWN) * st
 
     def bakiye(self) -> dict:
-        """USDT: toplam (walletBalance + açık kâr/zarar) ve kullanılabilir."""
+        """USDT: cuzdan (kapanan işlemlerle), toplam (açık kâr/zarar dahil) ve kullanılabilir. Açık kâr/zarar okunamazsa
+        "acik" None olur (katalog 72). crossUnPnl izole pozisyonları saymaz, bu yüzden pozisyonlardan toplanır (katalog 71)."""
         for yol in ("/fapi/v3/balance", "/fapi/v2/balance"):
             try:
                 for b in self.istek("GET", yol):
                     if b["asset"] == "USDT":
-                        return {"toplam": float(b["balance"]) + float(b.get("crossUnPnl", 0) or 0),
-                                "kullanilabilir": float(b["availableBalance"])}
+                        c, acik = float(b["balance"]), self.acik_kar()
+                        return {"cuzdan": c, "acik": acik, "toplam": c + (acik or 0.0), "kullanilabilir": float(b["availableBalance"])}
                 return {"toplam": 0.0, "kullanilabilir": 0.0}
             except BorsaHata as e:
                 if yol.endswith("v2/balance") or e.code not in (404, -5000, -1000):
                     raise
         return {"toplam": 0.0, "kullanilabilir": 0.0}
+
+    def acik_kar(self) -> float | None:
+        """USDT pozisyonlarının açık kâr/zararı; okunamazsa None."""
+        try:
+            return sum(float(x["unRealizedProfit"] if "unRealizedProfit" in x else x["unrealizedProfit"])
+                       for x in self.pozisyonlar() if x["symbol"].endswith("USDT"))
+        except (requests.RequestException, BorsaHata, KeyError, TypeError, ValueError) as e:
+            log.warning("Cüzdan: açık kâr/zarar okunamadı: %s", e)
+            return None
+
+    def alis_satis(self, sym: str, bas: int, son: int) -> list[dict]:
+        """Bu coinde iki an arasındaki gerçekleşen işlemler. Borsa en çok 7 günlük verir (katalog 76)."""
+        out, hafta = {}, 7 * 86_400_000 - 1
+        while bas <= son:
+            for x in self.istek("GET", "/fapi/v1/userTrades", symbol=sym, startTime=bas, endTime=min(son, bas + hafta), limit=1000):
+                out[x["id"]] = x
+            bas += hafta + 1
+        return sorted(out.values(), key=lambda x: (x["time"], x["id"]))
+
+    def fonlama(self, sym: str, bas: int, son: int) -> float:
+        """İki an arasında ödenen (−) / alınan (+) fonlama, USDT."""
+        return sum(float(x["income"]) for x in self.istek("GET", "/fapi/v1/income", symbol=sym, incomeType="FUNDING_FEE",
+                                                          startTime=bas, endTime=son, limit=1000))
 
     def pozisyonlar(self, sym: str | None = None) -> list[dict]:
         for yol in ("/fapi/v3/positionRisk", "/fapi/v2/positionRisk"):
@@ -360,7 +387,49 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_2"      # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+KURAL = "kutu_3"      # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+
+
+RISK_COK = {"demo": 3.0, "gercek": 0.5}      # işlem başı en çok risk, % (katalog 70)
+RISK_ONERI = 1.0
+
+
+def risk_hatasi(mod: str, risk: float, kaldirac: int) -> str:
+    """Panel: kabul edilmeyecek risk ayarının açıklaması, sorun yoksa boş."""
+    cok = RISK_COK.get(mod, 3.0)
+    if not 0 < risk <= cok:
+        return f"İşlem başı risk 0'dan büyük, en çok %{cok:g} olmalı ({MOD_AD.get(mod, mod)})."
+    return "" if 1 <= kaldirac <= 20 else "Kaldıraç 1-20 arasında olmalı."
+
+
+DOLUM_ALAN = ["sembol", "yon", "hesap", "kapanis", "kagit_giris", "borsa_giris", "giris_farki_r", "borsa_cikis", "adet", "fonlama",
+              "net_usdt", "borsa_r", "tam", "key", "kurgu"]
+
+
+def dolum_hesapla(k: dict, islem: list[dict], fonlama: float) -> dict:
+    """B9: gerçekleşen alış satışlardan giriş/çıkış fiyatı ve net R. Girişten sonra adet kadarı çıkış sayılır, fazlası
+    (sonradan elle açılan işlem) sayılmaz. R'nin paydası kâğıttaki stop mesafesidir: iki sonuç karşılaştırılabilsin."""
+    y, adet, yan = (1 if k["up"] else -1), float(k["adet"]), "BUY" if k["up"] else "SELL"
+    top = {True: [0.0, 0.0], False: [0.0, 0.0]}      # giriş / çıkış: adet, tutar
+    masraf = 0.0
+    for x in islem:
+        t, q = top[x["side"] == yan], float(x["qty"])
+        q = min(q, adet - t[0])
+        if q <= 1e-12:
+            continue
+        t[0] += q
+        t[1] += q * float(x["price"])
+        oran = q / float(x["qty"])
+        # komisyon BNB ile ödendiyse tutarın %0,05'i sayılır (normal piyasa komisyonu)
+        masraf += float(x["commission"]) * oran if x.get("commissionAsset") == "USDT" else q * float(x["price"]) * 0.0005
+    (gq, gt), (cq, ct) = top[True], top[False]
+    tam = gq >= adet * 0.999 and cq >= adet * 0.999
+    risk = abs(k["giris"] - k["stop"])
+    g, c = gt / gq if gq else None, ct / cq if cq else None
+    net = y * (ct - gt) - masraf + fonlama if tam else None
+    return {"tam": tam, "borsa_giris": g, "borsa_cikis": c, "net_usdt": net,
+            "giris_farki_r": y * (g - k["giris"]) / risk if g and risk else None,
+            "borsa_r": net / (adet * risk) if tam and risk else None}
 
 
 def guvenli_kaldirac(istenen: int, stop_oran: float) -> int:
@@ -379,13 +448,22 @@ def kayit_modu(st: dict) -> str | None:
     return "gercek" if "gercek" in m else m.pop() if m else None
 
 
+def dolumlar() -> list[dict]:
+    try:
+        with open(DOLUM_DOSYA, encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+    except FileNotFoundError:
+        return []
+
+
 class Uygulayici:
     def __init__(self, tg, st: dict, borsa: Borsa | None = None):
         self.tg, self.st = tg, st
         self.mod = os.getenv("CUZDAN_MOD", "kapali").strip().lower()
-        self.risk = float(os.getenv("CUZDAN_RISK", "2"))
+        self.risk = float(os.getenv("CUZDAN_RISK", "1"))
         self.kaldirac = int(float(os.getenv("CUZDAN_KALDIRAC", "5")))
-        self.gunluk_zarar = float(os.getenv("CUZDAN_GUNLUK_ZARAR", "10"))
+        self.gunluk_zarar = float(os.getenv("CUZDAN_GUNLUK_ZARAR", "5"))
+        self.risk = min(self.risk, RISK_COK.get(self.mod, self.risk))      # katalog 70
         self.max_poz = int(float(os.getenv("CUZDAN_MAX_POZ", "5")))
         self.stop_kontrol_sn = 600
         self.b = borsa
@@ -420,7 +498,8 @@ class Uygulayici:
     def durum(self) -> str:
         if not self.acik:
             return "💤 Cüzdan bağlantısı kapalı (sadece kâğıt test)" + (f" · {self.hata}" if self.hata else "")
-        return (f"🔗 Cüzdan: <b>{MOD_AD[self.mod]}</b> · işlem başı risk %{self.risk:g} · {self.kaldirac}x izole · "
+        return (f"🔗 Cüzdan: <b>{MOD_AD[self.mod]}</b> · işlem başı risk %{self.risk:g}"
+                + (f" (⚠️ önerilen %{RISK_ONERI:g}, panel > Cüzdan)" if self.risk > RISK_ONERI else "") + f" · {self.kaldirac}x izole · "
                 f"en fazla {self.max_poz} pozisyon · günlük zarar sınırı %{self.gunluk_zarar:g}"
                 + ("" if self.yeni_emir else f" · ⚠️ {self.neden}: yalnız açık kalan işlemler izlenir, yeni emir gönderilmez")
                 + ("" if self.hazir or not self.yeni_emir else f" · ⚠️ bağlanamadı: {self.hata}" if self.hata else ""))
@@ -493,6 +572,7 @@ class Uygulayici:
             q = None if key in self.k else self.b.emir_cid(x["sym"], "mh" + _oz(key))
             if q and (q.get("status") in ("NEW", "PARTIALLY_FILLED", "FILLED") or float(q.get("executedQty") or 0) > 0):
                 self._kayit(key, x["sym"], x["up"], x["giris"], x["stop"], x["tps"], q.get("origQty") or q.get("adet"), q["orderId"])
+                self.k[key]["t_ms"] = int(q.get("time") or min(self.k[key]["t_ms"], x["t"] * 1000 or self.k[key]["t_ms"]))
                 self._sahip(f"🔁 {x['sym']}: sonucu belli olmayan emir borsada bulundu, takibe alındı")
             elif not q and key not in self.k and time.time() - x["t"] < 30:
                 continue                     # emir hâlâ yolda olabilir (borsa 5 sn'den eski isteği almaz)
@@ -513,7 +593,7 @@ class Uygulayici:
 
     def _kayit(self, key: str, sym: str, up: bool, giris: float, stop: float, tps: list, adet, oid) -> None:
         self.k[key] = {"sym": sym, "up": up, "giris": giris, "stop": stop, "tps": tps, "adet": str(adet), "oid": oid,
-                       "faz": "emir", "t": int(time.time()), "mod": self.mod}
+                       "faz": "emir", "t": int(time.time()), "t_ms": _simdi_ms(), "mod": self.mod}
 
     # --- acil durdurma (Telegram /acil, /devam)
     @staticmethod
@@ -549,7 +629,12 @@ class Uygulayici:
         bugun = date.today().isoformat()
         g = self.st.setdefault("borsa_gun", {})
         if g.get("gun") != bugun:
-            bas = self.b.bakiye()["toplam"] if bakiye is None else bakiye
+            if bakiye is None:
+                bk = self.b.bakiye()
+                if bk.get("acik", 0.0) is None:
+                    raise BorsaHata(0, "açık kâr/zarar okunamadı")      # sonraki tur yeniden denenir
+                bakiye = bk["toplam"]
+            bas = bakiye
             g.clear()
             g.update(gun=bugun, bas=bas)
         return g
@@ -561,7 +646,7 @@ class Uygulayici:
             if not g.get("uyarildi"):
                 g["uyarildi"] = True
                 self._sahip(f"🛑 Günlük zarar sınırı (%{self.gunluk_zarar:g}) aşıldı: bugün yeni emir verilmeyecek. "
-                            f"Gün başı {g['bas']:,.2f} → şimdi {bakiye:,.2f} USDT")
+                            f"Gün başı {g['bas']:,.2f} → şimdi {bakiye:,.2f} USDT (açık işlemler dahil)")
             return False
         return True
 
@@ -593,11 +678,14 @@ class Uygulayici:
                 self._sahip(f"ℹ️ {sym} borsaya gönderilmedi: zaten {self.max_poz} emir/pozisyon var (CUZDAN_MAX_POZ)")
                 return
             bk = self.b.bakiye()
+            if bk.get("acik", 0.0) is None:
+                self._sahip(f"⚠️ {sym} borsaya gönderilmedi: açık işlemlerin zararı okunamadı, günlük sınır hesaplanamıyor")
+                return
             if not self._gun_kontrol(bk["toplam"]):
                 return
             giris, stop = float(s.H), float(s.stop)
             fiyat = self.b.fiyat_yuvarla(sym, float((s.extra or {}).get("borsa_fiyat") or giris))      # B4
-            risk_usdt = bk["toplam"] * self.risk / 100
+            risk_usdt = bk.get("cuzdan", bk["toplam"]) * self.risk / 100
             adet = risk_usdt / abs(giris - stop)
             kald = guvenli_kaldirac(self.kaldirac, abs(giris - stop) / giris)
             marj_siniri = bk["kullanilabilir"] * 0.9 * kald / giris  # marj yetmezse küçült
@@ -693,6 +781,8 @@ class Uygulayici:
                 q = self._emir_sor(k)
                 if q and q["status"] in ("NEW", "PARTIALLY_FILLED"):
                     raise BorsaHata(0, "giriş emri iptal edilemedi")
+                if q and float(q.get("executedQty") or 0) > 0:
+                    k["adet"], k["faz"] = str(q["executedQty"]), "pozisyon"
             amt = self.b.pozisyon(sym)
             if amt:
                 vardi = True
@@ -712,7 +802,63 @@ class Uygulayici:
         finally:
             self.b.koruma = False
         self.k.pop(key, None)
+        if vardi or k["faz"] != "emir":
+            self._dolum_sirala(key, k)
         self._sahip(f"🏁 {sym} borsadaki {'pozisyon kapatıldı' if vardi else 'emir silindi, açık pozisyon yok'} ({neden})")
+
+    # --- B9: gerçek dolumlar
+    def _dolum_sirala(self, key: str, k: dict) -> None:
+        self.st.setdefault("borsa_dolum", []).append(
+            {**{a: k.get(a) for a in ("sym", "up", "giris", "stop", "adet", "mod")}, "key": key, "t0": k.get("t_ms") or k["t"] * 1000,
+             "t1": _simdi_ms(), "deneme": 0, "sonraki": _simdi_ms() + 60_000})
+
+    def _dolumlar(self) -> None:
+        """Kapanan pozisyonların gerçek alış satışlarını oku ve yaz; eksikse artan aralıkla yeniden dene (katalog 73-76)."""
+        for d in list(self.st.get("borsa_dolum") or []):
+            simdi = _simdi_ms()
+            if simdi < d["sonraki"]:
+                continue
+            d["deneme"] += 1
+            d["sonraki"] = simdi + 60_000 * min(60, 2 ** d["deneme"])
+            son_sans = simdi - d["t1"] > 86_400_000
+            try:
+                islem = self.b.alis_satis(d["sym"], d["t0"] - 5000, d["t1"])
+                h = dolum_hesapla(d, islem, 0.0)
+                fon = self.b.fonlama(d["sym"], d["t0"], d["t1"]) if h["tam"] else 0.0
+                h = dolum_hesapla(d, islem, fon)
+            except (requests.RequestException, BorsaHata, KeyError, TypeError, ValueError) as e:
+                log.warning("Cüzdan %s dolumu okunamadı: %s", d["sym"], e)
+                if not son_sans:
+                    continue
+                h, fon = dolum_hesapla(d, [], 0.0), 0.0
+            if not h["tam"] and not son_sans:
+                continue
+            if self._dolum_yaz(d, h, fon):
+                self.st["borsa_dolum"].remove(d)
+
+    def _dolum_yaz(self, d: dict, h: dict, fon: float) -> bool:
+        yaz = lambda x, n: "" if x is None else round(x, n)      # noqa: E731
+        satir = [d["sym"], "UP" if d["up"] else "DOWN", d["mod"], datetime.fromtimestamp(d["t1"] / 1000).strftime("%d.%m.%Y %H:%M"),
+                 d["giris"], yaz(h["borsa_giris"], 10), yaz(h["giris_farki_r"], 4), yaz(h["borsa_cikis"], 10), d["adet"], round(fon, 4),
+                 yaz(h["net_usdt"], 4), yaz(h["borsa_r"], 4), int(h["tam"]), d["key"], KURAL]
+        try:
+            if any(x.get("key") == d["key"] for x in dolumlar()):      # katalog 75
+                return True
+            yeni = not DOLUM_DOSYA.exists()
+            with open(DOLUM_DOSYA, "a", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                if yeni:
+                    w.writerow(DOLUM_ALAN)
+                w.writerow(satir)
+        except OSError as e:      # Excel açık tutuyor olabilir: sonraki denemede
+            log.warning("Dolum dosyası yazılamadı: %s", e)
+            return False
+        if h["tam"]:
+            self._sahip(f"🧾 {d['sym']} borsa sonucu: <b>{h['borsa_r']:+.2f}R</b> ({h['net_usdt']:+,.2f} USDT, masraf ve fonlama dahil) · "
+                        f"giriş {h['borsa_giris']:g} (kâğıttan {abs(h['giris_farki_r']):.2f}R {'kötü' if h['giris_farki_r'] > 0 else 'iyi'})")
+        else:
+            self._sahip(f"⚠️ {d['sym']}: borsadaki gerçek dolum 24 saatte alınamadı, kayda eksik yazıldı")
+        return True
 
     def _emir_sor(self, k: dict) -> dict | None:
         """Giriş emrinin durumu; borsa "böyle emir yok" diyorsa None (katalog 42)."""
@@ -822,6 +968,8 @@ class Uygulayici:
     def tick(self, setups: dict) -> None:
         if self.acil_durum():
             self._acil_kontrol()
+            if self.hazir:
+                self._dolumlar()
             return
         if not self._hazirla():
             return
@@ -843,6 +991,10 @@ class Uygulayici:
                 log.warning("Cüzdan takip hatası %s: %s", k["sym"], e)
             finally:
                 self.b.koruma = False
+        try:
+            self._dolumlar()
+        except Exception as e:  # noqa: BLE001  işlemleri etkilemesin
+            log.warning("Cüzdan dolum kaydı hatası: %s", e)
         if self.eski_hesap and not self.k and not self.belirsiz:
             self.eski_hesap = False
             self._sahip(f"ℹ️ {MOD_AD[self.mod]} hesabındaki işlemler bitti. Seçtiğin hesaba geçmek için botu Durdur → Başlat yap.")
@@ -881,6 +1033,7 @@ class Uygulayici:
         if self.b.pozisyon(k["sym"]) == 0:
             self.b.hepsini_iptal(k["sym"])
             del self.k[key]
+            self._dolum_sirala(key, k)
             bk = self.b.bakiye()
             self._sahip(f"✅ {k['sym']} borsadaki pozisyon kapandı · bakiye {bk['toplam']:,.2f} USDT")
             return
