@@ -9,10 +9,10 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci 
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
 | A1 | Coin listesi: hacme göre ilk TOP_N vadeli coin (dolara sabitler hariç), 6 saatte bir yenilenir | Binance | liste | Eski liste kullanılır; hiç yoksa tur atlanır, sahibine haber. Vadeli veri yoksa spota GEÇİLMEZ |
-| A2 | Kutu: 2h, 4h, 6h, 8h, 12h, 1d, 2d, 3d, 4d, 5d, 6d, 1w kapanmış mumlarda (2d-6d bot içinde günlük mumlardan toplanır; 3d Binance'inkiyle aynı gün başlar). Dürbün (K-K-Y-Y) ve at nalı (K-Y-K-Y, 4. mum 3.'yü yutar) hepsinde; engulf (2. mum 1.'yi yutar) ve doji+engulf (dojinin tepesini kapanışla geçen dolu mum) 1d ve üstünde. Short'ta aynası. Tek doji kutu değildir | üst mumlar | kutu (alt, üst), yön | Coin atlanır, sayılır |
+| A2 | Kutu: 45m, 90m, 1h, 2h, 3h, 4h, 5h, 6h, 8h, 9h, 10h, 12h, 16h, 18h, 1d, 36h, 2d, 3d, 4d, 5d, 6d, 1w, 10d, 2w kapanmış mumlarda. Binance'ten yalnız 15m, 1h ve 1d istenir, 24 dilim bot içinde bunlardan toplanır (3d Binance'inkiyle aynı gün, 1w ve 2w pazartesi başlar). Dürbün (K-K-Y-Y) ve at nalı (K-Y-K-Y, 4. mum 3.'yü yutar) hepsinde; engulf (2. mum 1.'yi yutar) ve doji+engulf (dojinin tepesini kapanışla geçen dolu mum) 1d ve üstünde. Short'ta aynası. Tek doji kutu değildir | üst mumlar | kutu (alt, üst), yön | Coin atlanır, sayılır |
 | A3 | Hacim: formasyonun son iki mumundan büyüğü > 1,5 × önceki 20 mumun ortalaması (en az 8 mum) | üst mumlar | hacim oranı | Az mum → kutu sayılmaz |
-| A4 | 1 saatlik mumlarda sırayla: (1) kutudan yönünde çıkış **kapanışı**, (2) fiyat kutudan en çok 3 kutu boyu uzaklaşmışken kutuya **dönüş**, (3) **ChoCh:** son belirgin tepenin (9 sol, 9 sağ mum) üstünde kapanış, (4) **BoS:** ChoCh'tan sonra oluşan yeni belirgin tepenin üstünde kapanış. Kutu 16 üst mum yaşar | 1h mumlar | BoS mumu, ChoCh mumunun dibi | Uzak kenarın ötesinde kapanış, çok uzaklaşma ya da süre → kutu biter |
-| A5 | Stop: ChoCh yapan 1h mumun dibi − 1 × ATR14 (1h, BoS mumunda ölçülür). ChoCh'tan sonra daha aşağı inen iğne stopun yerini değiştirmez. Short'ta mumun tepesinin üstü | A4 | stop | BoS kapanışı ChoCh mumunun dibinden aşağıdaysa (yön teyidi bozulmuş), stop %0,3'ten yakın ya da %15'ten uzaksa → işlem yok |
+| A4 | 1 saatlik mumlarda (45m kutuda 45 dakikalık mumlarda) sırayla: (1) kutudan yönünde çıkış **kapanışı**, (2) fiyat kutudan en çok 3 kutu boyu uzaklaşmışken kutuya **dönüş**, (3) **ChoCh:** son belirgin tepenin (9 sol, 9 sağ mum) üstünde kapanış, (4) **BoS:** ChoCh'tan sonra oluşan yeni belirgin tepenin üstünde kapanış. Kutu 16 üst mum yaşar | 1h / 45m mumlar | BoS mumu, ChoCh mumunun dibi | Uzak kenarın ötesinde kapanış, çok uzaklaşma ya da süre → kutu biter |
+| A5 | Stop: ChoCh yapan mumun dibi − 1 × ATR14 (aynı dilimde, BoS mumunda ölçülür). ChoCh'tan sonra daha aşağı inen iğne stopun yerini değiştirmez. Short'ta mumun tepesinin üstü | A4 | stop | BoS kapanışı ChoCh mumunun dibinden aşağıdaysa (yön teyidi bozulmuş), stop %0,3'ten yakın ya da %15'ten uzaksa → işlem yok |
 | A6 | Coinin trendi: 4h EMA200 işlem yönünde. BTC'ye bakılmaz | 4h mumlar | geçti / neden | Veri yok ya da bayat → işlem yok, o saat yeniden denenir |
 | A7 | Sakin coin: son 168 saatin ortalama mum boyu (tepe − dip, %) taranan coinler arasında alt yarıda | bütün coinlerin 1h mumları | sıra | Coinlerin yarısından azı ölçülebildi → işlem yok |
 | A8 | Yer: aynı anda en çok 5 işlem, coinde 1. Aynı saatte çok aday varsa kutusu en hacimli olan önce | adaylar | seçim | Yer yok → işlem yok |
@@ -42,27 +42,37 @@ Veri: bugün listede olan 199 coin, 2020 - Aralık 2026, Binance 15m mumları. S
 
 | | 2020-2023 | 2024-2026 |
 |---|---|---|
-| **Kural (kutu_4)** | 813 işlem, +0,271R (t 2,4), %30 kârda, en derin düşüş 46R | 736 işlem, +0,224R (t 2,1), %29 kârda, en derin düşüş 46R |
-| Coin trendi şartı olmadan | +0,176R | +0,065R |
-| Sakin coin şartı olmadan | +0,111R | +0,114R |
-| Oynak coinlerde | −0,026R | +0,027R |
-| Yalnız dürbün ve at nalı | +0,311R | +0,130R |
-| Yalnız engulf ve doji+engulf | +0,213R | +0,290R |
-| Long / short | +0,410 / +0,286R | +0,074 / +0,266R |
+| **Kural (kutu_5)** | 938 işlem, +0,373R (t 3,4), %29 kârda, en derin düşüş 44R | 762 işlem, +0,213R (t 2,1), %30 kârda, en derin düşüş 51R |
+| Coin trendi şartı olmadan | +0,295R | +0,081R |
+| Sakin coin şartı olmadan | +0,124R | +0,007R |
+| Oynak coinlerde | +0,046R | −0,065R |
+| Yalnız dürbün ve at nalı | +0,348R | +0,138R |
+| Yalnız engulf ve doji+engulf | +0,192R | +0,343R |
+| Long / short | +0,601 / +0,145R | −0,035 / +0,296R |
 
-Toplam 1549 işlem, +385R. Yıllara göre: 2020 +28, 2021 +26, 2022 +126, 2023 +40, 2024 +26, 2025 +23, 2026 +116. Stop ortancası %5,3, işlem ortalama 6,3 gün sürer, günde 0,62 işlem çıkar (haftada 4 kadar). Ayların %64'ü artı kapanır; art arda 24 kayıp görülmüştür. 92 işlem 8R'ye gitti; en iyi 60 işlem çıkarılınca toplam eksiye düşer.
+Toplam 1700 işlem, +512R. Yıllara göre: 2020 +48, 2021 +112, 2022 +132, 2023 +56, 2024 +13, 2025 +26, 2026 +125. Stop ortancası %5,0, işlem ortalama 6,2 gün sürer, günde 0,68 işlem çıkar (haftada 5 kadar). Ayların %63'ü artı kapanır; art arda 22 kayıp görülmüştür. 120 işlem 8R'ye gitti; en iyi 60 işlem çıkarılınca +35R kalır.
 
-**Risk** (bileşik, geçmişteki en derin düşüş): işlem başı %2 ile kasanın %62'si, %1 ile %38'i, %0,5 ile %21'i.
+**Risk** (bileşik, geçmişteki en derin düşüş): işlem başı %2 ile kasanın %66'sı, %1 ile %41'i, %0,5 ile %23'ü.
 
 **Kutu dilimleri** (tek başına, 5 yer; 9 mumluk tepe):
 
 | Dilim | 2020-2023 | 2024-2026 |
 |---|---|---|
+| 45m | −0,29R | +0,28R |
+| 90m | +0,43R | +0,03R |
+| 1h | +0,29R | +0,11R |
 | 2h | +0,39R | −0,11R |
+| 3h | +0,40R | +0,14R |
 | 4h | +0,21R | +0,29R |
+| 5h | +0,19R | +0,23R |
 | 6h | +0,19R | −0,16R |
 | 8h | +0,50R | +0,02R |
+| 9h | +0,39R | +0,28R |
+| 10h | +0,61R | +0,10R |
 | 12h | +0,96R | +0,40R |
+| 16h | +0,51R | +0,13R |
+| 18h | +0,20R | +0,29R |
+| 36h | −0,09R | +0,12R |
 | 1d | +0,21R | +0,44R |
 | 2d | +0,50R | +0,18R |
 | 3d | +0,08R | +0,12R |
@@ -70,8 +80,18 @@ Toplam 1549 işlem, +385R. Yıllara göre: 2020 +28, 2021 +26, 2022 +126, 2023 +
 | 5d | +0,61R | +0,18R |
 | 6d | +0,33R | +0,61R |
 | 1w | +0,61R | +0,08R |
+| 10d | +0,30R | +0,23R |
+| 2w | +0,64R | −0,07R |
 
-Daha çok dilim kârı artırmaz, işlem sayısını artırır: yalnız 12h, 1d ve 1w ile 982 işlem, +485R, düşüş 29R; 2h ve 6h olmadan 10 dilimle 1427 işlem, +497R, düşüş 37R; 12 dilimin hepsiyle 1549 işlem, +385R, düşüş 46R. 12 dilim kullanıcının isteğiyle seçildi; ölçüme göre 2h ve 6h çıkarılırsa sonuç iyileşir. Bu ikisine yer sınırı koymak denendi, belirgin fark etmedi (+419 ile +432R).
+24 dilim kullanıcının isteğiyle seçildi. 5 yer sınırı yüzünden dilim listesini değiştirmek hangi işlemlerin alındığını da değiştirir; aşağıdaki toplamlar arasındaki farkın çoğu şanstır:
+
+| Liste | İşlem | Toplam | En derin düşüş |
+|---|---|---|---|
+| 12h, 1d, 1w | 982 | +485R | 29R |
+| 12 dilim (kutu_4) | 1549 | +385R | 46R |
+| **24 dilim (kutu_5)** | 1700 | +512R | 51R |
+
+Dilim eklemek işlem sayısını artırır, düşüşü de artırır; kârı artırdığı söylenemez. 15m ve 30m kutular denendi, alınmadı: 15 dakikalık kırılımla 30m −53R; kısa dilimler listeye katılınca düşüş 121R'ye çıktı.
 
 **Tepe genişliği** (12h, 1d, 1w kutularında; sağda ve solda kaç mum):
 
@@ -100,11 +120,11 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 **Bu sayılara ne kadar güvenilir:**
 
 - Kural, aynı veride denenen çok sayıda ayarın içinden seçildi. Canlı sonuç büyük olasılıkla daha düşük olur.
-- Kazancın bir kısmı kutudan gelmez: aynı coine, aynı yönde, aynı trendde ve aynı stop yüzdesiyle rastgele saatte girmek işlem başı +0,12 / +0,06R verdi (4h, 8h, 12h, 1d, 2d, 3d, 6d, 1w kutularıyla kural, yer sınırı olmadan +0,43 / +0,27R). 12 rastgele tekrarın hepsi kuralın altında kaldı. 12 dilimle tekrarlanmadı.
+- Kazancın bir kısmı kutudan gelmez: aynı coine, aynı yönde, aynı trendde ve aynı stop yüzdesiyle rastgele saatte girmek işlem başı +0,12 / +0,06R verdi (4h, 8h, 12h, 1d, 2d, 3d, 6d, 1w kutularıyla kural, yer sınırı olmadan +0,43 / +0,27R). 12 rastgele tekrarın hepsi kuralın altında kaldı. 24 dilimle tekrarlanmadı.
 - Listeden kalkmış coinler veride yok; sonuç bu yüzden olduğundan iyi görünebilir.
-- Son dönemde 8h ve 1w kutuları tek başına neredeyse sıfır kazandırdı.
+- Son dönemde long işlemler ile 2h, 6h ve 2w kutuları tek başına kazandırmadı.
 
-`gecmis_test.py esit`: bot kodu ile ölçüm kodu 67 coinde 4633 an için karşılaştırıldı; 3319 girişin, 3319 trend ve oynaklık ölçüsünün, 2633 sonucun hepsi aynı çıktı.
+`gecmis_test.py esit`: bot kodu ile ölçüm kodu 26 coinde 1851 an için karşılaştırıldı; 1355 girişin, 1355 trend ve oynaklık ölçüsünün, 1085 sonucun hepsi aynı çıktı.
 
 ## Yol haritası
 
@@ -112,7 +132,7 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 |---|---|---|
 | 1 | Kural bota yazılır, testlerden geçer | Bu belgedeki testler ve `esit` hatasız |
 | 2 | Demo hesap ve kâğıt birlikte çalışır, 1R = kasanın %1'i | İlk 20 işlemde gerçek dolum (B9) kâğıtla aynı; fark varsa nedeni bulunur |
-| 3 | Demo sürer | 100 kapanan işlem (geçmişteki hızla 6 ay) ve kötümser tahmin sıfırın üstünde. Kural geçmişteki kadar iyi çalışsa bile bu şart 100 işlemde %7, 300 işlemde %17, 500 işlemde %34 ihtimalle geçilir: uzun sürebilir |
+| 3 | Demo sürer | 100 kapanan işlem (geçmişteki hızla 5 ay) ve kötümser tahmin sıfırın üstünde. Kural geçmişteki kadar iyi çalışsa bile bu şart 100 işlemde %13, 300 işlemde %35, 500 işlemde %43 ihtimalle geçilir: uzun sürebilir |
 | 4 | Gerçek hesap, küçük riskle (1R = kasanın en çok %0,5'i) | 3. aşama geçilmeden panel açmaz |
 
 Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. aşama tutmazsa kural bırakılır.
@@ -126,7 +146,7 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 3 | Veri | Trend ya da oynaklık verisi yok / bayat | İşlem yok; aday kaybolmaz, o saat bitene kadar her dakika yeniden denenir | test_veri_yoksa_islem_yok_sonra_denenir |
 | 4 | Ağ | Tek coinde hata bütün taramayı durdurur | Coin bazında yakalanır; %20'den çoğu hatalıysa sahibine saatte bir uyarı | test_veri_yok_coin_atlanir |
 | 5 | Limit/ban | Binance 429/418 | `data.py` bütün istekleri durdurur; tarama kesilir, süre bitince aynı saat yeniden denenir | test_ban_taramayi_keser |
-| 6 | Saat | Geç fark edilen sinyal | Yalnız son kapanan 1 saatlik mumun BoS'u işlem olur; daha eskisi olmaz | test_gec_sinyal |
+| 6 | Saat | Geç fark edilen sinyal | Yalnız son kapanan kırılım mumunun BoS'u işlem olur; daha eskisi olmaz | test_gec_sinyal |
 | 7 | Saat | Bilgisayar uykudan kalkar | Takip kaldığı mumdan sürer (gerekirse 15m mumla) | test_takip_uyku_sonrasi_ve_kayit |
 | 8 | Ayar | Yanlış coin sayısı / saat dilimi | Geçersizse varsayılan, log'a yazılır | test_ayar_hatali |
 | 9 | Sırlar | Token log'a/ekrana düşer | Log'un son metninden (hata dökümü dahil) silinir; anahtar DPAPI ile saklanır | test_token_loga_yazilmaz |
@@ -136,7 +156,7 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 13 | Eşzamanlılık | Panel durum dosyasını yarım okur | Atomik yazma | test_guvenli_dosya.py |
 | 14 | Sayısal | Stop sıfır / ters / aşırı | %0,3'ten yakın ya da %15'ten uzaksa işlem yok | test_stop_sinirlari |
 | 15 | Sayısal | Aynı mumda stop ve TP | Önce stop sayılır | test_ayni_mumda_once_stop |
-| 16 | Test↔canlı | Bot testten farklı davranır | `gecmis_test.py esit`: bot kodu ile ölçüm kodu geçmiş anlarda karşılaştırılır | test_olcum_kodu_ayni |
+| 16 | Test↔canlı | Bot testten farklı davranır | `gecmis_test.py esit`: bot kodu ile ölçüm kodu 26 coinde 1851 an için karşılaştırıldı; 1355 girişin, 1355 trend ve oynaklık ölçüsünün, 1085 sonucun hepsi aynı çıktı.
 | 17 | Test↔canlı | Kâğıtta stop sabit, borsada taşınıyor | Cüzdan stopu taşımaz | test_cuzdan_tek_hedef |
 | 18 | Kullanıcı | Eski bottan borsada pozisyon kaldı | Açılışta sahibine liste; bot dokunmaz | test_eski_pozisyon_uyarisi |
 | 19 | Kullanıcı | Kural değişince eski gerçek hesap onayı yeni kurala da geçer | Onay kuralın adına bağlıdır. Eski onayla yalnız açık kalan işlemler izlenir, yeni emir verilmez | test_eski_onay_yeni_kurala_gecmez |
@@ -174,7 +194,7 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 54 | Mantık | Bitmiş kutudan ikinci kez girilir | Bozulan, süresi dolan ya da BoS'u geçen kutu bir daha bakılmaz | test_bos_gectiyse_girilmez |
 | 55 | Mantık | Oynaklık sırası az coinle hesaplanır, anlamsız çıkar | Listenin en az yarısının verisi yoksa işlem yok; TOP_N en az 50 | test_oynaklik_sirasi, test_ayar_hatali |
 | 56 | Mantık | Aynı saatte 5'ten çok aday: sırayı coin listesi belirler | Bütün coinler taranır, adaylar kutu hacmine göre sıralanır, en hacimliler alınır | test_en_hacimli_once |
-| 57 | Veri | Haftalık kutu 1h mumla 112 gün geriye bakar, tek istek yetmez | Parça parça çekilir, sonra yalnız yeni mumlar | test_uzun_gecmis_parcali, test_gecmis_boyu |
+| 57 | Veri | 2 haftalık kutu 1h mumla 224 gün geriye bakar, tek istek yetmez | Parça parça çekilir, sonra yalnız yeni mumlar | test_uzun_gecmis_parcali, test_gecmis_boyu |
 | 58 | Saat | Bot 10 günden uzun kapalı kaldı, takip baştaki mumları atlar | Eksik mumlar parça parça çekilir | test_uzun_aradan_sonra_takip |
 | 59 | Test↔canlı | Tek hedefli işlemde borsaya pozisyonun üçte biri kadar hedef konur | Hedef sayısı kayıttan okunur | test_cuzdan_tek_hedef |
 | 60 | Test↔canlı | Kâğıtta hemen girildi, borsada emir günlerce bekler | Fiyata yakın limit, 15 dakikada dolmazsa silinir | test_borsa_girisi |
@@ -194,6 +214,9 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 74 | Ağ | İşlem listesi geç gelir ya da eksiktir, yarım sonuç yazılır | B9: giriş ve çıkış adedi tamamlanana kadar yazılmaz; 24 saat sonra "eksik" diye yazılır | test_dolum_gec_gelir |
 | 75 | Yeniden başlatma | Aynı dolum iki kez yazılır ya da kaybolur | Bekleyen kayıt durum dosyasında; yazılmış anahtar bir daha yazılmaz | test_dolum_kaydi |
 | 76 | Limit/ban | İşlem listesi en çok 7 günlük istenir, işlem 14 gün sürer | 7'şer günlük parçalarla istenir | test_dolum_yedi_gunluk_parca |
-| 77 | Veri | 2d-6d mumları Binance'te yok ya da başka günde başlar, bitmemiş mum kapanmış sayılır | Günlük mumlardan sabit başlangıçla toplanır; süresi dolmamış grup atılır | test_gunlukten_toplama, test_olcum_kodu_ayni |
+| 77 | Veri | Binance'te olmayan dilimler başka günde başlar, bitmemiş ya da yarım mum kapanmış sayılır | Temel mumlardan sabit başlangıçla toplanır; süresi dolmamış grup atılır, baştaki yarım grup kullanılmaz | test_gunlukten_toplama, test_olcum_kodu_ayni |
+| 78 | Limit/ban | Dilim sayısı arttıkça istek artar, Binance IP'yi yasaklar | Dilim sayısı isteği artırmaz: coin başına yalnız 15m, 1h, 1d. İlk taramadan sonra bir turda en çok 3 istek (200 coinde ağırlık 600, sınır 2400); botun kendi bütçesi dakikada 1200. İlk açılışta geçmiş 4-5 dakikaya yayılarak iner | test_dilim_istek_sayisi, test_hiz_siniri.py |
+| 79 | Saat | 45m mum saat başında kapanmaz, saatlik tarama sinyali geç görür | 45m mum kapanınca da taranır | test_kirkbes_dakika_taramasi |
+| 80 | Mantık | Saat başı dışındaki taramada bir önceki saatin 1h BoS'u yeniden açılır | Yalnız o anda kapanan dilimin BoS'u sayılır | test_kirkbes_dakika_taramasi |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.

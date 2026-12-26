@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Optional, Sequence
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)      # slots: yüz binlerce mum hafızada durur
 class Candle:
     time: int  # açılış zamanı, ms (epoch)
     open: float

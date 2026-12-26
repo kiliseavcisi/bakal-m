@@ -369,7 +369,7 @@ def arayuz() -> None:
     # ---- sekme: bekleyen kutular
     s7 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s7, text="Bekleyen kutular")
-    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh ve ardından BoS gelirse giriş adayı olur (saatte bir yenilenir)", style="Bolum.TLabel").pack(anchor="w")
+    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh ve ardından BoS gelirse giriş adayı olur (saatte en az bir kez yenilenir)", style="Bolum.TLabel").pack(anchor="w")
     c7, bekleyen_tv = tablo(s7, [("Coin", 130), ("Yön", 70), ("Kutu", 150), ("Alt", 110), ("Üst", 110), ("Hacim", 80), ("Aşama", 260)], satir=13)
     c7.pack(fill="both", expand=True, pady=(10, 0))
 
@@ -595,7 +595,7 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Bu kural geçmişte haftada 4 işlem verdi, 100 işlem yaklaşık 6 ay sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
+        cz.insert("end", "Bu kural geçmişte haftada 5 işlem verdi, 100 işlem yaklaşık 5 ay sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
                          "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "

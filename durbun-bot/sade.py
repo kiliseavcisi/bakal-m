@@ -11,7 +11,7 @@ import logging
 import os
 import sys
 import time
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,23 +20,27 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-26d"
+SURUM = "2026-12-26e"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
 LOG = HERE / "canli_log_sade.txt"
 log = logging.getLogger("sade")
 
-SAAT_MS, GUN_MS = 3_600_000, 86_400_000
-KUTU = {tf: ("durbun", "nal") if tf.endswith("h") else ("durbun", "nal", "engulf", "doji+engulf")
-        for tf in ("2h", "4h", "6h", "8h", "12h", "1d", "2d", "3d", "4d", "5d", "6d", "1w")}
-TOPLA = {"2d": 0, "3d": GUN_MS, "4d": 0, "5d": 0, "6d": 0}        # A2: günlükten toplanan dilimler ve başlangıç kayması (3d Binance'inkiyle aynı gün başlar)
+DK15_MS, SAAT_MS, GUN_MS = 900_000, 3_600_000, 86_400_000
+# A2: Binance'ten yalnız üç dilim istenir, kutu dilimlerinin hepsi bunlardan toplanır (katalog 78): {temel: (kaç mum, dilimler)}
+TEMEL = {"15m": (320, ("45m", "90m")),
+         "1h": (2000, ("1h", "2h", "3h", "4h", "5h", "6h", "8h", "9h", "10h", "12h", "16h", "18h", "36h")),
+         "1d": (720, ("1d", "2d", "3d", "4d", "5d", "6d", "1w", "10d", "2w"))}
+KUTU = {tf: ("durbun", "nal") if data.INTERVAL_MS[tf] < GUN_MS else ("durbun", "nal", "engulf", "doji+engulf")
+        for _, dilimler in TEMEL.values() for tf in dilimler}
+KAYMA = {"3d": GUN_MS, "1w": 4 * GUN_MS, "2w": 4 * GUN_MS}      # başlangıç günü: 3d Binance'inkiyle aynı, haftalıklar pazartesi
+KISA = {"45m": 45 * 60_000}      # A4: ChoCh ve BoS'u 1h yerine kendi diliminde aranan kutu
 AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 UST_MUM = 50             # üst dilimden kaç mum istenir (16 mumluk ömür + 20 mumluk hacim ortalaması + 4)
 HACIM = 1.5              # A3: son iki mumun büyüğü / önceki 20 mum ortalaması
-GUNLUK = 6 * UST_MUM     # 6 günlük mumlar için gereken günlük mum
 OMUR = 16                # A4: kutu kaç üst mum yaşar
-PIVOT, ONCE, UZAK = 9, 60, 3     # belirgin tepe: 9 sol 9 sağ mum; kutudan en çok 60 saat önceki tepe sayılır; en çok 3 kutu boyu uzaklaşma
+PIVOT, ONCE, UZAK = 9, 60, 3     # belirgin tepe: 9 sol 9 sağ mum; kutudan en çok 60 mum önceki tepe sayılır; en çok 3 kutu boyu uzaklaşma
 NEFES, STOP_AZ, STOP_COK = 1.0, 0.003, 0.15      # A5: ChoCh mumunun dibinden kaç ATR öte; en yakın ve en uzak stop
 OYNAK_SAAT, OYNAK_AZ, SAKIN = 168, 100, 0.5
 YER = 5                  # aynı anda en çok işlem
@@ -50,7 +54,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı saat içinde kaç kez (dakikada bir) yeniden denenir
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
 GIRIS = {"kutu": "Kutu + ChoCh + BoS"}
-KURGU = "kutu_4"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_5"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu"]
 
@@ -108,10 +112,10 @@ def kutular(c, adlar) -> list[tuple]:
 
 
 def birlestir(c, tf: str, an: int) -> list:
-    """A2: günlük mumlardan 2d-6d mumlar; `an`da süresi dolmamış grup atılır (katalog 77)."""
-    ms, out = data.INTERVAL_MS[tf], []
+    """A2: temel mumlardan tf dilimi; `an`da süresi dolmamış grup atılır (katalog 77)."""
+    ms, kay, out = data.INTERVAL_MS[tf], KAYMA.get(tf, 0), []
     for x in c:
-        t = (x.time - TOPLA[tf]) // ms * ms + TOPLA[tf]
+        t = (x.time - kay) // ms * ms + kay
         if out and out[-1].time == t:
             o = out[-1]
             out[-1] = type(x)(t, o.open, max(o.high, x.high), min(o.low, x.low), x.close, o.volume + x.volume, -1.0)
@@ -120,14 +124,24 @@ def birlestir(c, tf: str, an: int) -> list:
     return [x for x in out if x.time + ms <= an]
 
 
-def ust_mumlar(sym: str, tf: str, n: int, an: int) -> list:
-    """Üst dilimin kapanmış son n mumu. Günlük istek hep aynı boyda: hafıza boşuna yenilenmesin."""
-    gun = tf == "1d" or tf in TOPLA
-    c = data.fetch_artimli(sym, "1d" if gun else tf, GUNLUK if gun else n)
-    adim = data.INTERVAL_MS["1d" if gun else tf]
-    if c and c[-1].time + 2 * adim <= an:
-        raise RuntimeError(f"{tf} mumu bayat")
-    return (birlestir(c, tf, an) if tf in TOPLA else c)[-n:]
+def temel_dilim(tf: str) -> str:
+    return next(t for t, (_, dilimler) in TEMEL.items() if tf in dilimler)
+
+
+def dilim(c, tf: str, an: int, n: int = UST_MUM) -> list:
+    """Temel mumlardan tf'nin kapanmış son n mumu. Baştaki yarım grup, bir grup fazlası alınarak dışarıda kalır."""
+    kat = data.INTERVAL_MS[tf] // data.INTERVAL_MS[temel_dilim(tf)]
+    return birlestir(c[-(n + 2) * kat:], tf, an)[-n:]
+
+
+def temel_mumlar(sym: str, t: str, an: int, n: int = 0) -> list:
+    """Üç temel dilimden biri; beklenen son mum gelmemişse hata (coin yeniden denenir)."""
+    adim = data.INTERVAL_MS[t]
+    son = an // KISA["45m"] * KISA["45m"] if t == "15m" else an // adim * adim      # 15m yalnız 45 dakikada bir istenir
+    c = data.fetch_artimli(sym, t, max(n, TEMEL[t][0]), taze=son)
+    if c and c[-1].time + adim < son:
+        raise RuntimeError(f"{t} mumu bayat")
+    return c
 
 
 def hacim_orani(c, i: int) -> float:
@@ -137,8 +151,8 @@ def hacim_orani(c, i: int) -> float:
     return max(c[i].volume, c[i - 1].volume) / o if o > 0 else 0.0
 
 
-def izle(yon: int, lo: float, hi: float, ta: int, son: int, m, t: list) -> tuple:
-    """A4: 1h mumlarda kutunun durumu → (aşama, mum, dip). Aşama: cikis, donus, choch, bos (bekleniyor), giris (BoS bu
+def izle(yon: int, lo: float, hi: float, ta: int, son: int, m, t: list, adim: int = SAAT_MS) -> tuple:
+    """A4: kırılım mumlarında (1h, KISA kutuda 45m) kutunun durumu → (aşama, mum, dip). Aşama: cikis, donus, choch, bos (bekleniyor), giris (BoS bu
     mumda), bitti. dip: ChoCh mumunun dibi. `t`: mumların açılış zamanları. Short'ta fiyatlar eksiyle çarpılır, long gibi çözülür."""
     A, U = (lo, hi) if yon > 0 else (-hi, -lo)
     H, L, C = ([x.high for x in m], [x.low for x in m], [x.close for x in m]) if yon > 0 else \
@@ -147,7 +161,7 @@ def izle(yon: int, lo: float, hi: float, ta: int, son: int, m, t: list) -> tuple
     a = max(0, j0 - ONCE)
     tepe, asama, dip = float("inf"), "cikis", float("inf")
     for j in range(a, len(m)):
-        if t[j] + SAAT_MS > son:
+        if t[j] + adim > son:
             return "bitti", j, dip
         k = j - PIVOT
         if k - PIVOT >= a and H[k] >= max(H[k - PIVOT:k]) and H[k] > max(H[k + 1:j + 1]):
@@ -214,23 +228,35 @@ def canli_kutular(c, tf: str, an: int) -> list[tuple]:
             if an <= c[f[0]].time + (OMUR + 1) * ms and (h := hacim_orani(c, f[0])) > HACIM]
 
 
-def kurulumlar(canli: dict, saatlik) -> tuple[list, list]:
-    """A4-A5: canli {dilim: canli_kutular} → (son mumda BoS olanlar, aşaması ilerleyen kutular). Aynı yönde birden çok
-    kutu aynı anda BoS verirse en hacimlisi kalır."""
-    t, son = [x.time for x in saatlik], len(saatlik) - 1
+def kurulumlar(canli: dict, saatlik, kisa=()) -> tuple[list, list]:
+    """A4-A5: canli {dilim: canli_kutular} → (şu anda kapanan mumda BoS olanlar, aşaması ilerleyen kutular). `kisa`: 45m mumlar.
+    Aynı yönde birden çok kutu aynı anda BoS verirse en hacimlisi kalır. İki kırılım diliminden yalnız son kapananın BoS'u
+    yenidir; ötekininki önceki taramada görülmüştür (katalog 80)."""
+    yol = {adim: (m, [x.time for x in m]) for adim, m in ((SAAT_MS, saatlik), (KISA["45m"], kisa))}
+    simdi = max((t[-1] + adim for adim, (_, t) in yol.items() if t), default=0)
     giris, bekleyen = {}, []
     for tf, liste in canli.items():
+        adim = KISA.get(tf, SAAT_MS)
+        m, t = yol[adim]
         for (_, ad, y, lo, hi), h, ta in liste:
-            asama, j, dip = izle(y, lo, hi, ta, ta + OMUR * data.INTERVAL_MS[tf], saatlik, t)
-            if asama == "giris" and j == son:
-                g = saatlik[j].close
-                k = {"tf": tf, "ad": ad, "yon": y, "alt": lo, "ust": hi, "ta": ta, "hacim": h, "t": t[j] + SAAT_MS, "dip": dip,
-                     "giris": g, "stop": stop_yeri(g, dip, NEFES * atr(saatlik, j), y)}
+            asama, j, dip = izle(y, lo, hi, ta, ta + OMUR * data.INTERVAL_MS[tf], m, t, adim)
+            if asama == "giris" and t[j] + adim == simdi:
+                g = m[j].close
+                k = {"tf": tf, "ad": ad, "yon": y, "alt": lo, "ust": hi, "ta": ta, "hacim": h, "t": simdi, "dip": dip,
+                     "giris": g, "stop": stop_yeri(g, dip, NEFES * atr(m, j), y)}
                 if y not in giris or h > giris[y]["hacim"]:
                     giris[y] = k
             elif asama in ("choch", "bos"):
                 bekleyen.append([tf, ad, y, lo, hi, round(h, 1), asama])
     return list(giris.values()), bekleyen
+
+
+def tarama_ani(simdi: int) -> int:
+    """Son tarama anı: 1h ya da 45m mumun kapandığı en yakın geçmiş an (katalog 79)."""
+    an = simdi // DK15_MS * DK15_MS
+    while an % SAAT_MS and an % KISA["45m"]:
+        an -= DK15_MS
+    return an
 
 
 # --- A10
@@ -439,8 +465,8 @@ class Bot:
 
     # --- A2-A9
     def tara(self) -> None:
-        """Saatte bir, 1h mum kapanınca. Verisi gelmeyen coin aynı saat içinde dakikada bir yeniden denenir."""
-        an = now_ms() // SAAT_MS * SAAT_MS
+        """1h ya da 45m mum kapanınca. Verisi gelmeyen coin bir sonraki taramaya kadar dakikada bir yeniden denenir."""
+        an = tarama_ani(now_ms())
         if an == self.tarama_an and (not self.kalan or self.deneme >= DENEME):
             return
         liste = self.coinler()
@@ -462,11 +488,11 @@ class Bot:
                         tekrar.append(sym)
                         continue
                     try:
-                        canli, saatlik = v
+                        canli, saatlik, kisa = v
                         o = oynaklik(saatlik)
                         if o is not None:
                             self.oynak[sym] = o
-                        giris, bekleyen = kurulumlar(canli, saatlik)
+                        giris, bekleyen = kurulumlar(canli, saatlik, kisa)
                         aday += [(sym, k) for k in giris]
                         self.st["izlenen"] = [x for x in self.st["izlenen"] if x[0] != sym] + [[sym, *x] for x in bekleyen]
                     except Exception as e:  # noqa: BLE001
@@ -498,15 +524,18 @@ class Bot:
 
     @staticmethod
     def _mumlar(sym: str, an: int) -> tuple:
-        """({dilim: canlı kutular}, 1h mumlar). 1h geçmişi en eski canlı kutuya yetecek kadar istenir."""
-        canli = {}
-        for tf in KUTU:
-            canli[tf] = canli_kutular(ust_mumlar(sym, tf, UST_MUM, an), tf, an)
-        gerek = max([OYNAK_SAAT] + [(an - ta) // SAAT_MS + ONCE + 2 for x in canli.values() for _, _, ta in x])
-        m = data.fetch_artimli(sym, "1h", next(x for x in (480, 1000, 2000, 3000) if gerek <= x))
-        if not m or m[-1].time + SAAT_MS != an:
-            raise RuntimeError("son 1h mumu gelmedi")
-        return canli, m
+        """({dilim: canlı kutular}, 1h mumlar, 45m mumlar). Uzun kutular önce bulunur:
+        1h geçmişi en eskisine yetecek kadar, tek seferde istenir."""
+        kutu = lambda t, c: {tf: canli_kutular(dilim(c, tf, an), tf, an) for tf in TEMEL[t][1]}      # noqa: E731
+        canli = kutu("1d", temel_mumlar(sym, "1d", an))
+        gerek = max([0] + [(an - ta) // SAAT_MS + ONCE + 2 for x in canli.values() for _, _, ta in x])
+        m = temel_mumlar(sym, "1h", an, next(x for x in (2000, 3000, 4000, 6000) if gerek <= x))
+        if not m:
+            raise RuntimeError("1h mumu gelmedi")
+        k = temel_mumlar(sym, "15m", an)
+        canli |= kutu("1h", m) | kutu("15m", k)
+        m = m[:bisect_right(m, an - SAAT_MS, key=lambda x: x.time)]      # tarama uzarken kapanan mum sonraki taramanındır
+        return canli, m, birlestir(k, "45m", an)
 
     def _aday(self, sym: str, k: dict) -> str:
         """BoS veren kutu: "acildi", "elendi" ya da "veri" (eksik veri: kaybolmaz, yeniden denenir)."""
@@ -664,10 +693,11 @@ class Bot:
         s, sym = rec["setup"], rec["symbol"]
         y = 1 if s["direction"] == "UP" else -1
         r = abs(s["H"] - s["stop"]) / s["H"]
+        kir = rec["htf"] if rec["htf"] in KISA else "1h"
         yazi = (f"📝 <b>{sym}</b> {'🟢 LONG' if y > 0 else '🔴 SHORT'}\n"
-                f"{rec['htf']} {AD[rec['formasyon']]} kutusu → dönüş → 1h ChoCh → 1h BoS\n"
+                f"{rec['htf']} {AD[rec['formasyon']]} kutusu → dönüş → {kir} ChoCh → {kir} BoS\n"
                 f"Giriş (piyasadan): <code>{self.f(sym, s['H'])}</code>\n"
-                f"Stop (1h son {'dibin altı' if y > 0 else 'tepenin üstü'}): <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
+                f"Stop ({kir} son {'dibin altı' if y > 0 else 'tepenin üstü'}): <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 f"Hedef ({HEDEF:g}R, hepsi): <code>{self.f(sym, s['extra']['tps'][0])}</code>\n"
                 f"En geç {self.a.saat(s['entry_time'] + GUN * GUN_MS)} kapanır, stop taşınmaz"
                 + (f"\n<i>Neden (yüzdeler işlem yönünde): {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))
@@ -677,7 +707,7 @@ class Bot:
         if self.a.grafik:
             try:
                 import sade_grafik
-                png = sade_grafik.ciz(rec, ust_mumlar(sym, rec["htf"], 40, now_ms()), data.INTERVAL_MS[rec["htf"]], self.a.tz)
+                png = sade_grafik.ciz(rec, dilim(temel_mumlar(sym, temel_dilim(rec["htf"]), an := now_ms()), rec["htf"], an, 40), data.INTERVAL_MS[rec["htf"]], self.a.tz)
             except Exception as e:  # noqa: BLE001
                 log.warning("%s grafiği çizilemedi (%s)", sym, type(e).__name__)
         if not (png and self.tg.send_photo(png, yazi)):
@@ -806,7 +836,7 @@ def main() -> None:
         tg.send_sahip(f"ℹ️ Kural değişti: önceki kuralın dolmamış {n} emri silindi.")
     tg.tanitim_ayarla()
     tg.send_sahip(b.cuzdan.durum())
-    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n2 saatlikten haftalığa hacimli kutu (12 zaman dilimi) → kutuya dönüş → 1h ChoCh → 1h BoS → giriş\n"
+    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n45 dakikadan 2 haftaya hacimli kutu (24 zaman dilimi) → kutuya dönüş → ChoCh → BoS → giriş\n"
             f"Stop son dibin altı, tek hedef {HEDEF:g}R, en uzun {GUN} gün, aynı anda en çok {YER} işlem\n"
             f"{a.top_n} coin taranır. Ortalama iki üç günde bir işlem çıkar.\n📊 {ozet(islemler())}")
     while True:

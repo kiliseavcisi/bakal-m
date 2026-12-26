@@ -181,7 +181,10 @@ INTERVAL_MS = {
     "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000, "6h": 21_600_000,
     "8h": 28_800_000, "12h": 43_200_000, "1d": 86_400_000, "3d": 259_200_000,
     "1w": 604_800_000,
-    "2d": 172_800_000, "4d": 345_600_000, "5d": 432_000_000, "6d": 518_400_000,      # Binance'te yok: sade.birlestir günlükten toplar
+    # Binance'te olmayanlar: sade.birlestir temel mumlardan toplar
+    "45m": 2_700_000, "90m": 5_400_000, "3h": 10_800_000, "5h": 18_000_000, "9h": 32_400_000, "10h": 36_000_000, "16h": 57_600_000,
+    "18h": 64_800_000, "36h": 129_600_000, "2d": 172_800_000, "4d": 345_600_000, "5d": 432_000_000, "6d": 518_400_000,
+    "10d": 864_000_000, "2w": 1_209_600_000,
 }
 
 # Yahoo'nun interval adları
@@ -331,14 +334,14 @@ _MUM_OB: dict = {}
 _MUM_KILIT = threading.Lock()
 
 
-def fetch_artimli(symbol: str, interval: str, limit: int) -> List[Candle]:
+def fetch_artimli(symbol: str, interval: str, limit: int, taze: int | None = None) -> List[Candle]:
     """Kapanmış son `limit` mum, hafızadan: yeni mum kapanmadıysa istek yok, kapandıysa yalnız son 99 mum (ağırlık 1)
-    çekilip eklenir; boşluk ya da eksik varsa baştan çekilir."""
+    çekilip eklenir; boşluk ya da eksik varsa baştan çekilir. `taze`: bu ana kadar kapanmış mumlar yetiyorsa istek yok."""
     step, k = INTERVAL_MS[interval], (symbol.upper(), interval)
     with _MUM_KILIT:
         eski, adet = _MUM_OB.get(k, ([], 0))      # (mumlar, kaç mum istenmişti)
     if eski and limit <= adet:
-        if _now_ms() < eski[-1].time + 2 * step:    # son mumdan sonra kapanan yok (haftalık mum pazartesi kapanır)
+        if _now_ms() < eski[-1].time + 2 * step or (taze is not None and eski[-1].time + step >= taze):    # son mumdan sonra kapanan yok (haftalık mum pazartesi kapanır)
             return eski[-limit:]
         if (_now_ms() - eski[-1].time) // step < 95:
             yeni = fetch_binance(symbol, interval, 99)

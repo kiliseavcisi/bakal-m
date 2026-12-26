@@ -46,7 +46,7 @@ def sahne(tmp_path, monkeypatch):
     monkeypatch.setattr(data, "son_fiyat", lambda s: 104.6)
     monkeypatch.setattr(data, "binance_universe", lambda *a: ["AAAUSDT"])
     monkeypatch.setattr(data, "binance_ticks", lambda: {})
-    monkeypatch.setattr(data, "fetch_artimli", lambda sym, tf, n: {"1d": c, "1h": m}.get(tf, [])[-n:])
+    monkeypatch.setattr(data, "fetch_artimli", lambda sym, tf, n, taze=None: {"1d": c, "1h": m}.get(tf, [])[-n:])
     monkeypatch.setattr(data, "fetch_beri", lambda sym, tf, bas: list(mumlar))
     kok = logging.getLogger()
     eski, seviye = [], kok.level
