@@ -1,0 +1,4 @@
+requests>=2.28
+tzdata  # Windows saat dilimi
+matplotlib  # kurulum grafiği (yoksa bot yazıyla devam eder)
+# Geçmiş test (gecmis_test.py) için ayrıca: pip install numba pandas pyarrow
