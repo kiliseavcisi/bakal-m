@@ -45,6 +45,7 @@ Testler `tests/test_gemini_medya.py` içinde.
 | Saat | 48 saat sonra dosya düşer | Her çalıştırma yeniden yükler | - (durum tutulmaz) |
 | Ayar | `.env` BOM, CRLF, tırnak, `export` | Temizle | `test_env_parsing` |
 | Ayar | Ortam değişkeni eski `.env`'i ezer | Hata mesajında kaynak yazar | `test_env_priority` |
+| Ayar | Bulutta yer tutucu var, ağ sırrı yok | API reddeder, hata mesajında kaynak yazar; güvenli durur | `test_no_retry_on_4xx` |
 | Ayar | Bozuk model adı (URL'ye karışır) | Desenle doğrula | `test_bad_settings` |
 | Ayar | Model kaldırıldı (404) | Mesaj: `--model` / `GEMINI_MODEL` | `test_no_retry_on_4xx` |
 | Sırlar | Anahtar çıktıda, URL'de, argümanda | Yalnız başlıkta; tüm mesajlar maskelenir | `test_key_never_printed` |

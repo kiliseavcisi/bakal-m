@@ -13,6 +13,7 @@ python3 .claude/skills/gemini-medya/scripts/gemini_medya.py "DOSYA" "SORU"
 - `--model ad` ya da `GEMINI_MODEL`: başka model (varsayılan `gemini-3.8-flash`).
 - `--timeout sn`: büyük dosyalar için (varsayılan 600).
 - Anahtar: `GEMINI_API_KEY` ortam değişkeni ya da proje kökündeki `.env`. Windows'ta `python3` yerine `python`.
+- Bulut ortamı: `GEMINI_API_KEY=proxy-injected` yer tutucudur. Gerçek anahtar ortamın Network secrets bölümünde (`generativelanguage.googleapis.com`, başlık `x-goog-api-key`) durur.
 
 Kurallar:
 
