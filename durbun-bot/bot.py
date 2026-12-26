@@ -50,12 +50,11 @@ def csv(name: str, default: str = "") -> list[str]:
 ABONE_FILE = HERE / "aboneler.json"
 OFFSET_FILE = HERE / "telegram_offset.json"
 KARSILAMA = (
-    "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) formasyon (dürbün, at nalı, doji) + kırılım "
+    "👋 <b>Hoş geldin!</b> Bu bot kripto vadeli paritelerde (Binance USDT.P) hacimli kutu (dürbün, at nalı, engulf) + ChoCh + BoS "
     "kurulumlarını otomatik tarar ve <b>kâğıt üstünde</b> test eder.\n\n"
     "Gelecek mesajlar:\n"
-    "📝 yeni işlem (giriş, stop, TP1/2/3)\n"
-    "🎯 emir doldu · 🎉 TP · ✅/❌ sonuç\n"
-    "❎ emri sil (dolmadı)\n"
+    "📝 yeni işlem (giriş, stop, hedef)\n"
+    "✅/❌ kapanan işlemin sonucu\n"
     "🗓 her gece günlük özet\n\n"
     "Komutlar: /dur (mesajları durdur) · /yardim\n"
     "<i>Yatırım tavsiyesi değildir. Risk yönetimi sana aittir.</i>")
@@ -98,8 +97,8 @@ class Telegram:
                 log.warning("Telegram: botta webhook vardı (%s), kaldırıldı; /start artık bu programa gelir.",
                             wh["url"].split("/")[2] if "//" in wh["url"] else "?")
             self._api("setMyDescription", description=(
-                "Kripto vadeli paritelerde formasyon kutusu (dürbün, at nalı, doji), kırılım ve "
-                "kutuya dönüş kurulumlarını otomatik tarar; limit emir, TP/stop ve günlük özet mesajları gönderir. "
+                "Kripto vadeli paritelerde hacimli kutu (dürbün, at nalı, engulf), kutuya dönüş, "
+                "ChoCh ve BoS kurulumlarını otomatik tarar; giriş, stop, hedef ve günlük özet mesajları gönderir. "
                 "Kâğıt üstünde test, yatırım tavsiyesi değildir. Başlamak için BAŞLAT'a bas."))
             self._api("setMyShortDescription", short_description="Kripto kurulum sinyalleri (kâğıt üstünde test)")
             self._api("setMyCommands", commands=[

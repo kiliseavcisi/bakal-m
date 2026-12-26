@@ -9,7 +9,17 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import pytest  # noqa: E402
+
 import cuzdan  # noqa: E402
+import data  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def beklemesiz(monkeypatch):
+    """Bir testin istek sınırı ötekine taşmasın."""
+    for ad in ("_FREN", "_YASAK"):
+        monkeypatch.setattr(data, ad, [0.0])
 
 
 def test_imza_binance_ornegi():
@@ -190,7 +200,7 @@ def test_gercek_mod_onaysiz_kapali():
     assert not u.acik
     u.emir_ver("k1", {"symbol": "ETHUSDT"}, setup())
     assert not b.emirler
-    u2, *_ = kur("gercek", CUZDAN_ONAY="1")
+    u2, *_ = kur("gercek", CUZDAN_ONAY=cuzdan.KURAL)
     assert u2.acik
 
 
@@ -639,7 +649,9 @@ def test_koruma_veri_beklemesini_dinlemez(monkeypatch):
     b.istek("POST", "/x")
     assert len(giden) == 1
     u, sb, tg, st = kur()                  # tick: stopsuz kayıtta koruma açık, sonra kapanır
+    monkeypatch.setattr(cuzdan, "_ip_kalan", lambda: 0.0)
     ver(u)
+    monkeypatch.setattr(cuzdan, "_ip_kalan", lambda: 1800.0)
     sb.doldur(1)
     st["borsa"]["k1"]["stop_id"], gorulen, asil = None, [], sb.stop
     sb.stop = lambda *a: gorulen.append(sb.koruma) or asil(*a)
@@ -748,7 +760,86 @@ def test_marj_yetmezse_kuculur():
 
 
 def test_cekim_izni_reddedilir():
-    u, b, tg, st = kur("gercek", CUZDAN_ONAY="1")
+    u, b, tg, st = kur("gercek", CUZDAN_ONAY=cuzdan.KURAL)
     b.izinler = lambda: {"enableWithdrawals": True}
     ver(u)
     assert not b.emirler and any("ÇEKİM" in m for m in tg.sahip)
+
+
+def test_borsa_sonucu_bilinmiyor_derse_takip_edilir(monkeypatch):
+    """Katalog 34: borsa -1007 ya da 5xx döndü, emir aslında gitti ve doldu: kayıt düşmez, sonraki turda stop konur."""
+    monkeypatch.setattr(cuzdan.time, "sleep", lambda s: None)
+    for kod in (-1007, 503):
+        u, b, tg, st = kur()
+        asil, sor = b.limit, b.emir_cid
+
+        def limit(*a, **k):
+            asil(*a, **k)
+            raise cuzdan.BorsaHata(kod, "sonuç bilinmiyor")
+        b.limit, b.emir_cid = limit, lambda *a: None                          # sorguda daha görünmüyor
+        ver(u)
+        assert "k1" in st["borsa_belirsiz"] and "k1" not in st["borsa"]
+        b.emir_cid = sor
+        b.doldur(1)
+        u.tick({"k1": rec_("pozisyonda")})
+        u.tick({"k1": rec_("pozisyonda")})
+        assert [a["durum"] for a in b.algolar.values()] == ["NEW"] and st["borsa"]["k1"]["faz"] == "pozisyon"
+    u, b, tg, st = kur()
+    b.limit = lambda *a, **k: (_ for _ in ()).throw(cuzdan.BorsaHata(-2019, "marj yetersiz"))      # kesin ret: kayıt kalmaz
+    ver(u)
+    assert st["borsa_belirsiz"] == {} == st["borsa"]
+
+
+def test_hesap_degisince_acik_islem_dusmez():
+    """Katalog 65: gerçek hesapta pozisyon varken Demo seçildi: kayıt silinmez, gerçek hesapta izlenir, Demo'ya emir gitmez."""
+    os.environ["CUZDAN_MOD"] = "demo"
+    st = {"borsa": {"k1": {"sym": "ETHUSDT", "mod": "gercek", "faz": "pozisyon", "up": True, "stop": 1980.0, "stop_id": 9, "tp_bekleyen": [],
+                           "stop_bakildi": time.time()}}}
+    tg, b = TG(), SahteBorsa()
+    b.izinler = dict
+    b.poz["ETHUSDT"] = 0.5
+    u = cuzdan.Uygulayici(tg, st, borsa=b)
+    assert u.mod == "gercek" and "GERÇEK HESAP hesabında açık işlem var" in u.durum()
+    u.niyet("k2", {"symbol": "SOLUSDT"})
+    ver(u, "k2")
+    u.tick({"k1": rec_("pozisyonda")})
+    assert list(st["borsa"]) == ["k1"] and not b.emirler and not st["borsa_belirsiz"]
+    b.poz["ETHUSDT"] = 0
+    u.tick({"k1": rec_("pozisyonda")})
+    assert st["borsa"] == {} and any("Durdur → Başlat" in m for m in tg.sahip)
+    assert cuzdan.Uygulayici(tg, st, borsa=b).mod == "demo"
+
+
+def test_yasakta_acilis(monkeypatch):
+    """Katalog 36, 66: yasak sürerken açılan bot sahibine her dakika yazmaz; stopsuz kayıt varsa beklemeden bağlanır."""
+    saat = [1e9]
+    monkeypatch.setattr(cuzdan.time, "time", lambda: saat[0])
+    kalan = [7200.0]
+    monkeypatch.setattr(cuzdan, "_ip_kalan", lambda: kalan[0])
+    for stop_id, bagli in ((9, False), (None, True)):
+        u, b, tg, st = kur()
+        st["borsa"]["k1"] = {"sym": "ETHUSDT", "faz": "pozisyon", "up": False, "stop": 2020.0, "stop_id": stop_id, "tp_bekleyen": [], "adet": "0.5",
+                             "stop_bakildi": saat[0]}
+        b.poz["ETHUSDT"] = -0.5
+        gorulen = []
+        b.saat_esitle = lambda b=b, g=gorulen: g.append(b.koruma)
+        for _ in range(5):
+            saat[0] += 60
+            kalan[0] -= 60
+            u.tick({"k1": rec_("pozisyonda")})
+        assert u.hazir == bagli and gorulen == ([True] if bagli else []) and not any("bağlanamadı" in m for m in tg.sahip)
+        assert bool(b.algolar) == bagli and b.koruma is False
+
+
+def test_onbes_dakika_binance_saatiyle(monkeypatch):
+    """Katalog 63: bilgisayarın saati bir saat ileri: yeni emir hemen silinmez."""
+    monkeypatch.setattr(data, "_SAAT", [-3_600_000])
+    u, b, tg, st = kur()
+    ver(u)
+    r = rec_("pozisyonda")
+    r["setup"].setdefault("extra", {})["biter"] = time.time() * 1000 - 3_600_000 + 900_000
+    u.tick({"k1": r})
+    assert b.emirler[1]["status"] == "NEW"
+    monkeypatch.setattr(data, "_SAAT", [0])
+    u.tick({"k1": r})
+    assert b.emirler[1]["status"] == "CANCELED"

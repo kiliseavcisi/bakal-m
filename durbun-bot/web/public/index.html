@@ -87,17 +87,14 @@ a{color:var(--mavi);text-decoration:none}
     <div class="k"><div class="e">Kârda kapanan</div><div class="d" id="k_kar">-</div></div>
     <div class="k"><div class="e">İşlem başı</div><div class="d" id="k_ort">-</div></div>
     <div class="k"><div class="e">Açık pozisyon</div><div class="d" id="k_acik">-</div></div>
-    <div class="k"><div class="e">Bekleyen emir</div><div class="d" id="k_emir">-</div></div>
+    <div class="k"><div class="e">ChoCh / BoS bekleyen kutu</div><div class="d" id="k_emir">-</div></div>
   </div>
 
   <h2>Birikimli R</h2>
   <div class="grafik"><div id="egriYazi" class="e" style="font-size:14px;margin:0 0 4px 4px;font-variant-numeric:tabular-nums"></div><svg id="egri" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Birikimli R grafiği"></svg></div>
 
-  <h2>Açık pozisyonlar ve limit emirler</h2>
+  <h2>Açık işlemler</h2>
   <div id="acik" class="liste"></div>
-
-  <h2>Giriş türleri</h2>
-  <div id="turler" class="kartlar"></div>
 
   <h2>Kapanan işlemler</h2>
   <div class="filtre">
@@ -109,7 +106,7 @@ a{color:var(--mavi);text-decoration:none}
 
   <div id="dahaKap" style="text-align:center;margin-top:8px" class="gizli"><button id="daha" type="button">Daha Fazla Göster</button></div>
   <h2>Neden almadık?</h2>
-  <p class="not" style="margin-top:0">Kırılımı olup elenen son kurulumlar. Yukarıdaki coin araması burada da geçerlidir.</p>
+  <p class="not" style="margin-top:0">Giriş oluşup elenen son kutular. Yukarıdaki coin araması burada da geçerlidir.</p>
   <div class="tablo"><table class="t"><caption class="sr">Elenen kurulumlar</caption><thead><tr><th>Coin</th><th>Yön</th><th>Dilim</th><th>Neden</th><th>Zaman</th></tr></thead><tbody id="elenen"></tbody></table></div>
   <p class="not">Kâğıt üstünde test sonuçlarıdır, yatırım tavsiyesi değildir. Sayfa açıkken dakikada bir yenilenir.</p>
 </main>
@@ -185,22 +182,19 @@ function ciz() {
   $("k_n").textContent = o.islem ?? "-";
   $("k_kar").textContent = o.kar_orani != null ? "%" + Math.round(o.kar_orani * 100) : "-";
   $("k_ort").textContent = o.ort_r != null ? rYaz(o.ort_r) : "-"; $("k_ort").className = "d " + sinif(o.ort_r);
-  $("k_acik").textContent = o.acik ?? 0; $("k_emir").textContent = o.emir ?? 0;
-
-  $("turler").innerHTML = (veri.turler || []).map((t) => `<div class="k"><div class="e">${esc(t.ad)}</div><div class="d">` + (t.n
-    ? `<span class="${sinif(t.toplam)}">${rYaz(t.toplam)}</span> <small style="font-size:13px;color:var(--soluk)">${t.n} işlem</small>` : "-") + "</div></div>").join("");
+  $("k_acik").textContent = o.acik ?? 0; $("k_emir").textContent = o.bekleyen ?? 0;
 
   const acik = veri.acik || [];
   $("acik").innerHTML = acik.length ? acik.map((a) => `
     <div class="is ${a.yon === "LONG" ? "long" : "short"}">
       <div class="ust"><b><a href="${tv(a.sembol)}" target="_blank" rel="noopener">${esc(a.sembol)}</a></b>
-      <span class="etiket">${a.durum === "pozisyon" ? "🎯 pozisyonda" : "📝 limit emir"}</span></div>
+      <span class="etiket">🎯 pozisyonda</span></div>
       <div class="${a.yon === "LONG" ? "pos" : "neg"}">${a.yon}</div>
       <table><tr><td>Giriş</td><td>${fiyat(a.giris)}</td></tr><tr><td>Stop</td><td class="neg">${fiyat(a.stop)}</td></tr>
-      ${(a.tp || []).map((t, i) => `<tr><td>TP${i + 1}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}</table>
+      ${(a.tp || []).map((t, i) => `<tr><td>${a.tp.length > 1 ? "TP" + (i + 1) : "Hedef"}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}</table>
       <div class="alt">${esc(a.kurulum)} · ${tarih(a.zaman)}</div>${a.neden ? `
       <div class="alt">Neden (yüzdeler işlem yönünde): ${esc(a.neden)}</div>` : ""}
-    </div>`).join("") : '<div class="bos">Şu an açık pozisyon veya bekleyen emir yok.</div>';
+    </div>`).join("") : '<div class="bos">Şu an açık işlem yok.</div>';
   tabloCiz(); egriCiz();
 }
 

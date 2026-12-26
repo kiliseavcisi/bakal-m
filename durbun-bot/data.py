@@ -1,10 +1,11 @@
 """Mum verisi kaynakları: Binance (kripto) ve Yahoo Finance (BIST vb.)."""
 from __future__ import annotations
 
-import time
-from typing import List
-
+import json
 import os
+import time
+from pathlib import Path
+from typing import List
 
 import requests
 
@@ -38,6 +39,21 @@ class HizSiniri(RuntimeError):
 
 
 _YASAK = [0.0]  # 429/418 alındı: bu zamana kadar cüzdan dahil bu IP'den hiç istek yok
+_YASAK_DOSYA: list = [None]  # yasağın bitişi burada saklanır: bot kapanıp açılınca da beklenir (katalog 51)
+
+
+def yasak_dosyasi(yol: Path) -> float:
+    """Yasak dosyasını tanıt ve oku; süren yasak varsa kalan saniyesi döner."""
+    _YASAK_DOSYA[0] = Path(yol)
+    try:
+        t = float(json.loads(Path(yol).read_text(encoding="utf-8"))["bitis"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0.0
+    if not 0 < t - time.time() < 4 * 86_400:      # Binance yasağı en çok 3 gün sürer; ötesi bozuk kayıttır
+        return 0.0
+    with _KILIT:
+        _FREN[0], _YASAK[0] = max(_FREN[0], t), max(_YASAK[0], t)
+    return t - time.time()
 
 
 def ip_bekle(sn: float, neden: str = "", yasak: bool = False) -> None:
@@ -49,7 +65,12 @@ def ip_bekle(sn: float, neden: str = "", yasak: bool = False) -> None:
         _FREN[0] = max(_FREN[0], time.time() + sn)
         if yasak:
             _YASAK[0] = max(_YASAK[0], time.time() + sn)
-        yeni = _FREN[0] > once + 1
+        yeni, bitis = _FREN[0] > once + 1, _YASAK[0]
+    if yasak and _YASAK_DOSYA[0]:
+        try:
+            _YASAK_DOSYA[0].write_text(json.dumps({"bitis": bitis}), encoding="utf-8")
+        except OSError as e:
+            logging.getLogger("data").warning("Yasak süresi dosyaya yazılamadı: %s", e)
     if yeni and neden:
         logging.getLogger("data").warning("Binance hız sınırı (%s): %d sn hiç istek gönderilmeyecek", neden, int(sn))
 
@@ -88,8 +109,7 @@ def _butce(w: int) -> None:
     while True:
         with _KILIT:
             t = time.time()
-            while _GECMIS and _GECMIS[0][0] < t - 60:
-                _GECMIS.pop(0)
+            _GECMIS[:] = [x for x in _GECMIS if t - 60 <= x[0] <= t]      # saat geri alındıysa eski kayıt bekletmesin
             top = sum(x[1] for x in _GECMIS)
             if top + w <= sinir or not _GECMIS:
                 _GECMIS.append((t, w))
@@ -170,8 +190,37 @@ YF_PERIOD = {"1m": "5d", "5m": "5d", "15m": "1mo", "30m": "1mo",
              "1h": "3mo", "1d": "1y", "1w": "5y"}
 
 
+_SAAT = [0]  # Binance saati - bu bilgisayarın saati (ms)
+
+
+def saat_esitle() -> int:
+    """Bilgisayarın saati yanlışsa kapanmamış mum kapanmış sanılır (katalog 63): fark ölçülür, hep eklenir."""
+    t0 = time.time()
+    r = _kaynak(lambda: _get(f"{_fbase()}/fapi/v1/time"), lambda: _get(f"{_base()}/api/v3/time"))
+    _SAAT[0] = int(r["serverTime"] - (t0 + time.time()) * 500)
+    return _SAAT[0]
+
+
+_SAAT_KONTROL = [0.0, None]      # son ölçüm (monotonic), o andaki time() - monotonic()
+
+
+def saat_kontrol() -> None:
+    """Farkı saatte bir ve bilgisayarın saati değiştiği anda yeniden ölçer (Windows saati düzeltince eski fark yanlış olur)."""
+    mono, fark = time.monotonic(), time.time() - time.monotonic()
+    kayma = 0.0 if _SAAT_KONTROL[1] is None else fark - _SAAT_KONTROL[1]
+    if _SAAT_KONTROL[1] is not None and abs(kayma) <= 2 and mono - _SAAT_KONTROL[0] < 3600:
+        return
+    if kayma < -2:                   # saat geri alındı: bekleme süreleri de aynı kadar geri
+        with _KILIT:
+            _FREN[0], _YASAK[0] = _FREN[0] + kayma, _YASAK[0] + kayma
+        _SAAT_KONTROL[1] = fark
+        _SAAT_KONTROL[0] = -1e9      # ölçüm başarısız olursa sonraki turda yeniden denenir
+    saat_esitle()
+    _SAAT_KONTROL[:] = [mono, fark]
+
+
 def _now_ms() -> int:
-    return int(time.time() * 1000)
+    return int(time.time() * 1000) + _SAAT[0]
 
 
 def _only_closed(candles: List[Candle], interval: str) -> List[Candle]:
@@ -199,8 +248,7 @@ def _universe_fut(quote: str, top_n: int) -> List[str]:
 
 
 def _universe_spot(quote: str, top_n: int) -> List[str]:
-    info = requests.get(f"{_base()}/api/v3/exchangeInfo",
-                        params={"permissions": "SPOT"}, timeout=30).json()
+    info = _get(f"{_base()}/api/v3/exchangeInfo", {"permissions": "SPOT"}, timeout=30)
     ok = set()
     for s in info["symbols"]:
         base = s["baseAsset"]
@@ -208,7 +256,7 @@ def _universe_spot(quote: str, top_n: int) -> List[str]:
                 and base not in STABLES
                 and not base.endswith(("UP", "DOWN", "BULL", "BEAR")) and not hisse_mi(base)):
             ok.add(s["symbol"])
-    tickers = requests.get(f"{_base()}/api/v3/ticker/24hr", timeout=30).json()
+    tickers = _get(f"{_base()}/api/v3/ticker/24hr", timeout=30)
     vols = sorted(((float(t["quoteVolume"]), t["symbol"]) for t in tickers
                    if t["symbol"] in ok), reverse=True)
     return [s for _, s in vols[:top_n]]
@@ -217,7 +265,7 @@ def _universe_spot(quote: str, top_n: int) -> List[str]:
 def binance_ticks() -> dict:
     """Her parite için en küçük fiyat adımı (PRICE_FILTER tickSize)."""
     info = _kaynak(lambda: _get(f"{_fbase()}/fapi/v1/exchangeInfo", timeout=30),
-                        lambda: requests.get(f"{_base()}/api/v3/exchangeInfo", timeout=30).json())
+                        lambda: _get(f"{_base()}/api/v3/exchangeInfo", timeout=30))
     out = {}
     for s in info.get("symbols", []):
         for f in s.get("filters", []):
@@ -226,10 +274,12 @@ def binance_ticks() -> dict:
     return out
 
 
-def fetch_binance(symbol: str, interval: str, limit: int = 20, end: int | None = None) -> List[Candle]:
+def fetch_binance(symbol: str, interval: str, limit: int = 20, end: int | None = None, start: int | None = None) -> List[Candle]:
     params = {"symbol": symbol.upper(), "interval": interval, "limit": limit}
     if end is not None:
         params["endTime"] = int(end)  # bu zamana kadar açılmış son `limit` mum
+    if start is not None:
+        params["startTime"] = int(start)  # bu zamandan başlayan ilk `limit` mum
     rows = _kaynak(lambda: _get(f"{_fbase()}/fapi/v1/klines", params),
                         lambda: _get(f"{_base()}/api/v3/klines", params))
     candles = [
@@ -238,6 +288,18 @@ def fetch_binance(symbol: str, interval: str, limit: int = 20, end: int | None =
         for k in rows
     ]
     return _only_closed(candles, interval)
+
+
+def fetch_beri(symbol: str, interval: str, bas: int) -> List[Candle]:
+    """`bas` anından bugüne kapanmış bütün mumlar, 1000'erlik parçalarla (katalog 57, 58)."""
+    step, out = INTERVAL_MS[interval], []
+    while bas < _now_ms():
+        m = fetch_binance(symbol, interval, min(1000, int((_now_ms() - bas) // step) + 2), start=bas)
+        out += m
+        if not m or m[-1].time + 2 * step > _now_ms():
+            break
+        bas = m[-1].time + step
+    return out
 
 
 def son_fiyat(symbol: str) -> float:
@@ -269,28 +331,25 @@ _MUM_KILIT = threading.Lock()
 
 
 def fetch_artimli(symbol: str, interval: str, limit: int) -> List[Candle]:
-    """Kapanmış son `limit` mum, hafızadan: aynı mum aralığında tekrar istek yok; yeni mum kapandıysa sadece son
-    99 mum (ağırlık 1) çekilip eklenir; boşluk / eksik varsa tam çekilir. Taramada 200 coin x 8 zaman dilimi
-    ve kurulum takibinde 1000 mumluk istekler her 15 dk'da baştan çekiliyordu (dakikalık sınıra yaklaşıyordu)."""
-    step = INTERVAL_MS[interval]
-    k = (symbol.upper(), interval)
-    kova = _now_ms() // step
+    """Kapanmış son `limit` mum, hafızadan: yeni mum kapanmadıysa istek yok, kapandıysa yalnız son 99 mum (ağırlık 1)
+    çekilip eklenir; boşluk ya da eksik varsa baştan çekilir."""
+    step, k = INTERVAL_MS[interval], (symbol.upper(), interval)
     with _MUM_KILIT:
-        eski = _MUM_OB.get(k)                     # (mum aralığı, mumlar, kaç mum tutuluyor)
-    if eski and limit <= eski[2] and eski[1]:
-        if eski[0] == kova:
-            return eski[1][-limit:]
-        if (_now_ms() - eski[1][-1].time) // step < 95:
+        eski, adet = _MUM_OB.get(k, ([], 0))      # (mumlar, kaç mum istenmişti)
+    if eski and limit <= adet:
+        if _now_ms() < eski[-1].time + 2 * step:    # son mumdan sonra kapanan yok (haftalık mum pazartesi kapanır)
+            return eski[-limit:]
+        if (_now_ms() - eski[-1].time) // step < 95:
             yeni = fetch_binance(symbol, interval, 99)
-            if yeni and yeni[0].time <= eski[1][-1].time + step:
-                m = ([c for c in eski[1] if c.time < yeni[0].time] + yeni)[-eski[2]:]
+            if yeni and yeni[0].time <= eski[-1].time + step:
+                m = ([c for c in eski if c.time < yeni[0].time] + yeni)[-adet:]
                 with _MUM_KILIT:
-                    _MUM_OB[k] = (kova, m, eski[2])
+                    _MUM_OB[k] = (m, adet)
                 return m[-limit:]
-    adet = min(1000, max(limit, eski[2] if eski else 0))
-    m = fetch_binance(symbol, interval, adet)
+    adet = max(limit, adet)
+    m = fetch_beri(symbol, interval, _now_ms() - (adet + 1) * step) if adet > 1000 else fetch_binance(symbol, interval, adet)
     with _MUM_KILIT:
-        _MUM_OB[k] = (kova, m, adet)
+        _MUM_OB[k] = (m, adet)
     return m[-limit:]
 
 

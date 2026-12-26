@@ -1,10 +1,10 @@
-"""Sade kurgunun emir grafiği: üst dilim mumları, kutu, giriş, stop ve TP çizgileri (PNG)."""
+"""İşlem grafiği: üst dilim mumları, kutu, giriş, stop ve hedef çizgisi (PNG)."""
 from __future__ import annotations
 
 import io
 from datetime import datetime
 
-AD = {"durbun": "dürbün", "nal": "at nalı", "doji": "doji"}
+AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf"}
 
 
 def ciz(rec: dict, c, ust_ms: int, tz) -> bytes | None:
@@ -16,7 +16,7 @@ def ciz(rec: dict, c, ust_ms: int, tz) -> bytes | None:
     s, (lo, hi) = rec["setup"], rec["kutu"]
     n = len(c)
     i = next((k for k, x in enumerate(c) if x.time == rec["form_t"]), n - 1)
-    i0 = i if rec["formasyon"] == "doji" else max(0, i - 3)
+    i0 = max(0, i - (1 if "engulf" in rec["formasyon"] else 3))
     fig = Figure(figsize=(9, 6), facecolor="#fcfcfb")
     ax = fig.add_axes([0.03, 0.09, 0.80, 0.82])
     ax.set_facecolor("#fcfcfb")
@@ -27,7 +27,7 @@ def ciz(rec: dict, c, ust_ms: int, tz) -> bytes | None:
     ax.fill_between([i0 - 0.5, n + 7], lo, hi, color="#2a78d6", alpha=0.15, lw=0, zorder=1)
     ax.axvspan(i0 - 0.5, i + 0.5, color="#2a78d6", alpha=0.08, lw=0, zorder=0)
     cizgi = [("Giriş", s["H"], "#0b0b0b"), ("Stop", s["stop"], "#d03b3b")] + \
-        [(f"TP{k + 1}", x, "#12876f") for k, x in enumerate(s["extra"]["tps"])]
+        [(f"TP{k + 1}" if len(s["extra"]["tps"]) > 1 else "Hedef", x, "#12876f") for k, x in enumerate(s["extra"]["tps"])]
     ys = [x.low for x in c] + [x.high for x in c] + [v for _, v, _ in cizgi]
     alt, ust = min(ys), max(ys)
     pay = (ust - alt) * 0.04
