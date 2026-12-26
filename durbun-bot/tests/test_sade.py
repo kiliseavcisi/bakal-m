@@ -377,9 +377,6 @@ def test_veri_yoksa_islem_yok_sonra_denenir(bot, monkeypatch):
     """3, 55: eksik ya da bayat veride işlem yok, aday kaybolmaz."""
     _eleme(bot, monkeypatch, son=T0 - 3 * GUN)                               # bayat 4h
     assert bot._aday("AAAUSDT", dict(K)) == "veri" and bot.st["gorulen"] == {} == bot.st["setups"]
-    bot.__dict__.pop("ele", None)
-    monkeypatch.setattr(bot, "ele", None, raising=False)
-    del bot.ele
     monkeypatch.setattr(sade, "ema_uzaklik", lambda *a: 0.05)
     bot.oynak = {f"C{i}": i for i in range(49)}                              # coinlerin yarısından azı ölçüldü
     assert bot._aday("AAAUSDT", dict(K)) == "veri" and bot.st["setups"] == {}
