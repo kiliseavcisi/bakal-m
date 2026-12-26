@@ -676,7 +676,7 @@ def test_eski_ayarlar_kurali_bozmaz(monkeypatch):
     monkeypatch.setenv("SADE_TP", "1,2,3")
     monkeypatch.setenv("SADE_DILIM", "30m,1h")
     a = sade.Ayar()
-    assert not hasattr(a, "tps") and not hasattr(a, "tfs") and tuple(sade.KUTU) == ("4h", "8h", "12h", "1d", "2d", "3d", "6d", "1w") and sade.HEDEF == 8
+    assert not hasattr(a, "tps") and not hasattr(a, "tfs") and tuple(sade.KUTU) == ("2h", "4h", "6h", "8h", "12h", "1d", "2d", "3d", "4d", "5d", "6d", "1w") and sade.HEDEF == 8
 
 
 def test_token_loga_yazilmaz(monkeypatch):

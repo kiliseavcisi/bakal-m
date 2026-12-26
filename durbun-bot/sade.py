@@ -20,7 +20,7 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-26c"
+SURUM = "2026-12-26d"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -28,9 +28,9 @@ LOG = HERE / "canli_log_sade.txt"
 log = logging.getLogger("sade")
 
 SAAT_MS, GUN_MS = 3_600_000, 86_400_000
-KUTU = {tf: ("durbun", "nal") if tf in ("4h", "8h", "12h") else ("durbun", "nal", "engulf", "doji+engulf")
-        for tf in ("4h", "8h", "12h", "1d", "2d", "3d", "6d", "1w")}
-TOPLA = {"2d": 0, "3d": GUN_MS, "6d": 0}        # A2: günlükten toplanan dilimler ve başlangıç kayması (3d Binance'inkiyle aynı gün başlar)
+KUTU = {tf: ("durbun", "nal") if tf.endswith("h") else ("durbun", "nal", "engulf", "doji+engulf")
+        for tf in ("2h", "4h", "6h", "8h", "12h", "1d", "2d", "3d", "4d", "5d", "6d", "1w")}
+TOPLA = {"2d": 0, "3d": GUN_MS, "4d": 0, "5d": 0, "6d": 0}        # A2: günlükten toplanan dilimler ve başlangıç kayması (3d Binance'inkiyle aynı gün başlar)
 AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 UST_MUM = 50             # üst dilimden kaç mum istenir (16 mumluk ömür + 20 mumluk hacim ortalaması + 4)
 HACIM = 1.5              # A3: son iki mumun büyüğü / önceki 20 mum ortalaması
@@ -50,7 +50,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı saat içinde kaç kez (dakikada bir) yeniden denenir
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
 GIRIS = {"kutu": "Kutu + ChoCh + BoS"}
-KURGU = "kutu_3"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_4"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu"]
 
@@ -108,7 +108,7 @@ def kutular(c, adlar) -> list[tuple]:
 
 
 def birlestir(c, tf: str, an: int) -> list:
-    """A2: günlük mumlardan 2d / 3d / 6d mumlar; `an`da süresi dolmamış grup atılır (katalog 77)."""
+    """A2: günlük mumlardan 2d-6d mumlar; `an`da süresi dolmamış grup atılır (katalog 77)."""
     ms, out = data.INTERVAL_MS[tf], []
     for x in c:
         t = (x.time - TOPLA[tf]) // ms * ms + TOPLA[tf]
@@ -806,7 +806,7 @@ def main() -> None:
         tg.send_sahip(f"ℹ️ Kural değişti: önceki kuralın dolmamış {n} emri silindi.")
     tg.tanitim_ayarla()
     tg.send_sahip(b.cuzdan.durum())
-    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n4 saatlikten haftalığa hacimli kutu (4h, 8h, 12h, 1d, 2d, 3d, 6d, 1w) → kutuya dönüş → 1h ChoCh → 1h BoS → giriş\n"
+    tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n2 saatlikten haftalığa hacimli kutu (12 zaman dilimi) → kutuya dönüş → 1h ChoCh → 1h BoS → giriş\n"
             f"Stop son dibin altı, tek hedef {HEDEF:g}R, en uzun {GUN} gün, aynı anda en çok {YER} işlem\n"
             f"{a.top_n} coin taranır. Ortalama iki üç günde bir işlem çıkar.\n📊 {ozet(islemler())}")
     while True:

@@ -2,7 +2,7 @@
 
 Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a yazar ve kâğıt üstünde takip eder. Tek kural vardır:
 
-1. **Kutu:** 4h, 8h, 12h, 1d, 2d, 3d, 6d ya da 1w'de dürbün ya da at nalı; 1d ve üstünde engulf ve doji+engulf de olur. Kutunun son mumları önceki 20 mumun ortalamasından en az 1,5 kat hacimli olmalı. Tek doji kutu sayılmaz.
+1. **Kutu:** 2h, 4h, 6h, 8h, 12h, 1d, 2d, 3d, 4d, 5d, 6d ya da 1w'de dürbün ya da at nalı; 1d ve üstünde engulf ve doji+engulf de olur. Kutunun son mumları önceki 20 mumun ortalamasından en az 1,5 kat hacimli olmalı. Tek doji kutu sayılmaz.
 2. **Coin:** 4h EMA200'e göre işlem yönünde trendde ve taranan coinlerin sakin yarısında. BTC'ye bakılmaz.
 3. **Kırılım (1h):** fiyat kutudan yönünde çıkıp kapanır, kutuya geri döner, sonra ChoCh, sonra BoS gelir.
 4. **Giriş:** BoS mumu kapanınca.
@@ -12,7 +12,7 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte 1407 işlemin %31'i kârla bitti, işlem başı ortalama +0,35R kaldı; art arda 23 kayıp ve 35R düşüş de oldu. İşlem başı risk %1 iken bu, kasanın %30'u kadar düşüş demektir.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte 1549 işlemin %30'u kârla bitti, işlem başı ortalama +0,25R kaldı; art arda 24 kayıp ve 46R düşüş de oldu. İşlem başı risk %1 iken bu, kasanın %38'i kadar düşüş demektir.
 
 ## Kurulum (Windows)
 

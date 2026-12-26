@@ -21,7 +21,7 @@ from numba import njit
 
 VERI = Path(os.getenv("GECMIS_VERI") or Path(__file__).parent / "gecmis_veri")
 DK15, SAAT, GUN = 900_000, 3_600_000, 86_400_000
-TF = {"4h": 4 * SAAT, "8h": 8 * SAAT, "12h": 12 * SAAT, "1d": GUN, "2d": 2 * GUN, "3d": 3 * GUN, "6d": 6 * GUN, "1w": 7 * GUN}
+TF = {"2h": 2 * SAAT, "4h": 4 * SAAT, "6h": 6 * SAAT, "8h": 8 * SAAT, "12h": 12 * SAAT, "1d": GUN, "2d": 2 * GUN, "3d": 3 * GUN, "4d": 4 * GUN, "5d": 5 * GUN, "6d": 6 * GUN, "1w": 7 * GUN}
 KAYMA = {3 * GUN: GUN, 7 * GUN: 4 * GUN}               # Binance: 3 günlük mum 2 Ocak 1970'ten sayılır, haftalık pazartesi başlar
 AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
 PV = int(os.getenv("PV", "9"))                      # belirgin tepe: solunda ve sağında kaç mum
