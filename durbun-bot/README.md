@@ -6,13 +6,13 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 2. **Coin:** 4h EMA200'e göre işlem yönünde trendde ve taranan coinlerin sakin yarısında. BTC'ye bakılmaz.
 3. **Kırılım (1h):** fiyat kutudan yönünde çıkıp kapanır, kutuya geri döner, sonra ChoCh, sonra BoS gelir.
 4. **Giriş:** BoS mumu kapanınca.
-5. **Stop:** kutuya dönüşten beri en dibin biraz altı (short'ta tepenin üstü).
+5. **Stop:** ChoCh yapan 1h mumun dibinin 1 ATR altı (short'ta tepesinin üstü). Fiyat BoS'tan önce o dibi kırıp altında kaldıysa işlem yok.
 6. **Hedef:** stop mesafesinin 8 katı, tek parça. Stop taşınmaz. 14 günde ikisi de gelmezse o anki fiyattan kapanır.
 7. **En çok 5 açık işlem.** Yer azsa en hacimli kutu alınır.
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte 930 işlemin %35-38'i kârla bitti, işlem başı ortalama +0,3R kaldı; art arda 23 kayıp ve 26R düşüş de oldu. 1R kasanın %2'siyken 26R, kasanın yaklaşık %40'ı demektir.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte 1078 işlemin %28'i kârla bitti, işlem başı ortalama +0,3R kaldı; art arda 25 kayıp ve 33R düşüş de oldu. 1R kasanın %2'siyken 33R, kasanın yaklaşık yarısı demektir.
 
 ## Kurulum (Windows)
 

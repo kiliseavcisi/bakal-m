@@ -2,7 +2,7 @@
 
 Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci kodu). Önceki modeller `eski/` klasöründedir, bot onları kullanmaz.
 
-**Yol:** hacimli kutu → çıkış → kutuya dönüş → ChoCh → BoS → giriş → stop son dibin altında → tek hedef 8R. Tek kural vardır. Bir adım eksikse işlem yok.
+**Yol:** hacimli kutu → çıkış → kutuya dönüş → ChoCh → BoS → giriş → stop ChoCh mumunun dibinin altında → tek hedef 8R. Tek kural vardır. Bir adım eksikse işlem yok.
 
 ## Adımlar
 
@@ -11,8 +11,8 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci 
 | A1 | Coin listesi: hacme göre ilk TOP_N vadeli coin (dolara sabitler hariç), 6 saatte bir yenilenir | Binance | liste | Eski liste kullanılır; hiç yoksa tur atlanır, sahibine haber. Vadeli veri yoksa spota GEÇİLMEZ |
 | A2 | Kutu: 12h, 1d, 1w kapanmış mumlarda. Dürbün (K-K-Y-Y) ve at nalı (K-Y-K-Y, 4. mum 3.'yü yutar) üç dilimde; engulf (2. mum 1.'yi yutar) ve doji+engulf (dojinin tepesini kapanışla geçen dolu mum) yalnız 1d ve 1w'de. Short'ta aynası. Tek doji kutu değildir | üst mumlar | kutu (alt, üst), yön | Coin atlanır, sayılır |
 | A3 | Hacim: formasyonun son iki mumundan büyüğü > 1,5 × önceki 20 mumun ortalaması (en az 8 mum) | üst mumlar | hacim oranı | Az mum → kutu sayılmaz |
-| A4 | 1 saatlik mumlarda sırayla: (1) kutudan yönünde çıkış **kapanışı**, (2) fiyat kutudan en çok 3 kutu boyu uzaklaşmışken kutuya **dönüş**, (3) **ChoCh:** son küçük tepenin (5 sol, 5 sağ mum) üstünde kapanış, (4) **BoS:** ChoCh'tan sonra oluşan yeni küçük tepenin üstünde kapanış. Kutu 16 üst mum yaşar | 1h mumlar | BoS mumu, dönüşten beri en dip | Uzak kenarın ötesinde kapanış, çok uzaklaşma ya da süre → kutu biter |
-| A5 | Stop: dönüşten BoS'a kadarki en dip − 0,5 × ATR14 (1h). Short'ta tepenin üstü | A4 | stop | %0,3'ten yakın ya da %15'ten uzak → işlem yok |
+| A4 | 1 saatlik mumlarda sırayla: (1) kutudan yönünde çıkış **kapanışı**, (2) fiyat kutudan en çok 3 kutu boyu uzaklaşmışken kutuya **dönüş**, (3) **ChoCh:** son küçük tepenin (5 sol, 5 sağ mum) üstünde kapanış, (4) **BoS:** ChoCh'tan sonra oluşan yeni küçük tepenin üstünde kapanış. Kutu 16 üst mum yaşar | 1h mumlar | BoS mumu, ChoCh mumunun dibi | Uzak kenarın ötesinde kapanış, çok uzaklaşma ya da süre → kutu biter |
+| A5 | Stop: ChoCh yapan 1h mumun dibi − 1 × ATR14 (1h, BoS mumunda ölçülür). ChoCh'tan sonra daha aşağı inen iğne stopun yerini değiştirmez. Short'ta mumun tepesinin üstü | A4 | stop | BoS kapanışı ChoCh mumunun dibinden aşağıdaysa (yön teyidi bozulmuş), stop %0,3'ten yakın ya da %15'ten uzaksa → işlem yok |
 | A6 | Coinin trendi: 4h EMA200 işlem yönünde. BTC'ye bakılmaz | 4h mumlar | geçti / neden | Veri yok ya da bayat → işlem yok, o saat yeniden denenir |
 | A7 | Sakin coin: son 168 saatin ortalama mum boyu (tepe − dip, %) taranan coinler arasında alt yarıda | bütün coinlerin 1h mumları | sıra | Coinlerin yarısından azı ölçülebildi → işlem yok |
 | A8 | Yer: aynı anda en çok 5 işlem, coinde 1. Aynı saatte çok aday varsa kutusu en hacimli olan önce | adaylar | seçim | Yer yok → işlem yok |
@@ -41,25 +41,38 @@ Veri: bugün listede olan 199 coin, 2020 - Aralık 2026, Binance 15m mumları. S
 
 | | 2020-2023 | 2024-2026 |
 |---|---|---|
-| **Kural** | 438 işlem, +0,375R (t 2,7), %35 kârda, en derin düşüş 23R | 492 işlem, +0,301R (t 2,5), %38 kârda, en derin düşüş 26R |
-| Coin trendi şartı olmadan | +0,184R | +0,024R |
-| Sakin coin şartı olmadan | +0,122R | +0,146R |
-| Oynak coinlerde | −0,048R | −0,061R |
-| Yalnız dürbün ve at nalı | +0,444R | +0,233R |
-| Yalnız engulf ve doji+engulf | +0,214R | +0,265R |
-| 12h / 1d / 1w | +0,523 / +0,357 / +0,543R | +0,206 / +0,234 / +0,043R |
-| Long / short | +0,683 / +0,108R | +0,211 / +0,286R |
+| **Kural** | 472 işlem, +0,353R (t 2,3), %27 kârda, en derin düşüş 29R | 606 işlem, +0,276R (t 2,3), %29 kârda, en derin düşüş 33R |
+| Coin trendi şartı olmadan | +0,179R | +0,199R |
+| Sakin coin şartı olmadan | +0,143R | +0,218R |
+| Oynak coinlerde | −0,028R | +0,054R |
+| Yalnız dürbün ve at nalı | +0,502R | +0,244R |
+| Yalnız engulf ve doji+engulf | −0,045R | +0,189R |
+| 12h / 1d / 1w | +0,614 / +0,139 / +0,934R | +0,185 / +0,234 / −0,187R |
+| Long / short | +0,450 / +0,254R | +0,249 / +0,214R |
 
-Toplam 930 işlem, +312R. Yıllara göre: 2020 +12, 2021 +59, 2022 +39, 2023 +56, 2024 +24, 2025 +73, 2026 +49. Stop ortancası %6,6, işlem ortalama 7,8 gün sürer, haftada 3 işlem kadar çıkar. Ayların üçte ikisine yakını artı kapanır; art arda 23 kayıp görülmüştür.
+Toplam 1078 işlem, +334R. Yıllara göre: 2020 +21, 2021 +22, 2022 +68, 2023 +60, 2024 +28, 2025 +37, 2026 +98. Stop ortancası %4,4, işlem ortalama 5,6 gün sürer, haftada 3 işlem kadar çıkar. Ayların %55'i artı kapanır; art arda 25 kayıp görülmüştür.
+
+**Stop yeri** (aynı kural, yalnız stop farklı):
+
+| Stop | Mesafe | İşlem | Kârlı | Toplam | En derin düşüş |
+|---|---|---|---|---|---|
+| Dönüşten beri en dip − 0,5 ATR (kutu_1, önceki kural) | %6,6 | 930 | %36 | +313R | 26R |
+| ChoCh mumunun dibi − 0,5 ATR | %3,8 | 1154 | %26 | +279R | 38R |
+| ChoCh mumunun dibi − 1 ATR | %4,3 | 1110 | %27 | +318R | 34R |
+| **ChoCh mumunun dibi − 1 ATR, dip BoS'tan önce kırıldıysa işlem yok (kutu_2)** | %4,4 | 1078 | %28 | +334R | 33R |
+
+Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büyür. Düşüşe göre kazanç önceki kuralda daha iyiydi (12,2'ye karşı 10,2). Son şart, zarar eden 33 işlem görüldükten sonra eklendi.
+
+**FVG** kurala girmedi. ChoCh-BoS hareketi zaten %92 FVG bırakıyor, eleme yapmıyor. FVG tek başına kutu sayılınca +0,210 / +0,061R; kurala eklenince toplam +334R'den +209R'ye, düşüş 33R'den 54R'ye gidiyor.
 
 **Bu sayılara ne kadar güvenilir:**
 
 - Kural, aynı veride denenen çok sayıda ayarın içinden seçildi. Canlı sonuç büyük olasılıkla daha düşük olur.
-- Kazancın bir kısmı kutudan gelmez: aynı coine, aynı yönde ve aynı trendde rastgele girip 8R beklemek de işlem başı +0,29 / +0,24R verdi (kural o ölçümde +0,47 / +0,27R). Son dönemde fark küçüktür.
+- Kazancın bir kısmı kutudan gelmez: aynı coine, aynı yönde ve aynı trendde rastgele girip 8R beklemek de işlem başı +0,29 / +0,24R verdi (kural o ölçümde +0,47 / +0,27R). Bu ölçüm önceki stopla yapıldı, yenisiyle tekrarlanmadı. Son dönemde fark küçüktür.
 - Listeden kalkmış coinler veride yok; sonuç bu yüzden olduğundan iyi görünebilir.
-- Haftalık kutunun son dönemi zayıf (79 işlem, +0,04R).
+- Haftalık kutunun son dönemi zayıf (82 işlem, −0,19R).
 
-`gecmis_test.py esit`: bot kodu ile ölçüm kodu 199 coinde 3798 an için karşılaştırıldı; 2483 girişin, 2483 trend ve oynaklık ölçüsünün, 2069 sonucun hepsi aynı çıktı.
+`gecmis_test.py esit`: bot kodu ile ölçüm kodu 199 coinde 3798 an için karşılaştırıldı; 2483 girişin, 2483 trend ve oynaklık ölçüsünün, 1929 sonucun hepsi aynı çıktı.
 
 ## Yol haritası
 
@@ -138,6 +151,9 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 63 | Saat | Bilgisayarın saati yanlış: açık mum kapanmış sanılır ya da sinyal geç kalır | Binance saatiyle fark saatte bir ve bilgisayarın saati değişince ölçülür, bütün hesaplara eklenir | test_saat_farki, test_saat_degisince_yeniden_olculur, test_onbes_dakika_binance_saatiyle |
 | 64 | Saat | Haftalık mum pazartesi kapanır, bot perşembeye kadar eskisini kullanır | Hafıza, son mumun açılışından sayılarak yenilenir | test_haftalik_mum_pazartesi_yenilenir |
 | 65 | Kullanıcı | Gerçek hesapta pozisyon açıkken Demo seçilir: bot pozisyonu Demo'da bulamaz, "kapandı" sanır, bırakır | Her kayıt hesabını taşır. Panel hesap değişikliğini kabul etmez; ayar elle değişse bile bot eski hesaptaki işlem bitene kadar onu izler, yeni emir vermez | test_hesap_degisince_acik_islem_dusmez |
+| 67 | Mantık | Stop, ChoCh mumu yerine başka bir mumun dibine konur | A4: dip yalnız ChoCh mumunda yazılır, sonraki mumlar değiştirmez | test_stop_choch_mumunda |
+| 68 | Mantık | Fiyat BoS'tan önce ChoCh mumunun dibini kırar, BoS onun altında gelir: yön teyidi bozulmuştur, stop da anlamsız dar kalır | A5: işlem yok, nedeni yazılır | test_choch_dibi_kirilmis |
+| 69 | Test↔canlı | Aynı mumda aynı hacimli iki formasyon: bot ile ölçüm kodu farklı kutuyu seçer | A2: iki kodda da sıra aynı (dürbün, at nalı, engulf, doji+engulf) | test_ayni_mumda_formasyon_sirasi |
 | 66 | Limit/ban | Yasak sürerken açılan bot sahibine her dakika "bağlanamadı" yazar | Yasak bitene kadar sessizce beklenir; yalnız kalan süresi değişen hata yeniden yazılmaz | test_yasakta_acilis |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.

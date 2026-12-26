@@ -1,4 +1,4 @@
-"""Dürbün Bot motoru: hacimli kutu → çıkış → kutuya dönüş → ChoCh → BoS → giriş → stop son dibin altı → 8R.
+"""Dürbün Bot motoru: hacimli kutu → çıkış → kutuya dönüş → ChoCh → BoS → giriş → stop ChoCh mumunun dibinin altı → 8R.
 
 Kurallar ve hata kataloğu: SADE_ALGORITMA.md (A1-A11). Çalıştırma: DurbunBot.exe / PANEL.bat / BASLAT.bat
 """
@@ -20,7 +20,7 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-26a"
+SURUM = "2026-12-26b"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -34,7 +34,7 @@ UST_MUM = 50             # üst dilimden kaç mum istenir (16 mumluk ömür + 20
 HACIM = 1.5              # A3: son iki mumun büyüğü / önceki 20 mum ortalaması
 OMUR = 16                # A4: kutu kaç üst mum yaşar
 PIVOT, ONCE, UZAK = 5, 60, 3     # küçük tepe: 5 sol 5 sağ mum; kutudan en çok 60 saat önceki tepe sayılır; en çok 3 kutu boyu uzaklaşma
-NEFES, STOP_AZ, STOP_COK = 0.5, 0.003, 0.15
+NEFES, STOP_AZ, STOP_COK = 1.0, 0.003, 0.15      # A5: ChoCh mumunun dibinden kaç ATR öte; en yakın ve en uzak stop
 OYNAK_SAAT, OYNAK_AZ, SAKIN = 168, 100, 0.5
 YER = 5                  # aynı anda en çok işlem
 KACTI = 0.25             # fiyat BoS kapanışından bu kadar R uzaklaştıysa girilmez
@@ -47,7 +47,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı saat içinde kaç kez (dakikada bir) yeniden denenir
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
 GIRIS = {"kutu": "Kutu + ChoCh + BoS"}
-KURGU = "kutu_1"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_2"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu"]
 
@@ -98,7 +98,7 @@ def kutular(c, adlar) -> list[tuple]:
             k = (y, min(x.low, p.low), p.high) if y > 0 else (y, p.low, max(x.high, p.high))
             out.append((i, "doji+engulf", *k))
     tek: dict = {}
-    for f in sorted(out):
+    for f in sorted(out, key=lambda x: (x[0], list(AD).index(x[1]))):        # ölçüm koduyla aynı sıra (katalog 69)
         if f[1] in adlar and f[4] > f[3]:
             tek.setdefault((f[0], *f[2:]), f)
     return list(tek.values())
@@ -113,7 +113,7 @@ def hacim_orani(c, i: int) -> float:
 
 def izle(yon: int, lo: float, hi: float, ta: int, son: int, m, t: list) -> tuple:
     """A4: 1h mumlarda kutunun durumu → (aşama, mum, dip). Aşama: cikis, donus, choch, bos (bekleniyor), giris (BoS bu
-    mumda), bitti. `t`: mumların açılış zamanları. Short'ta fiyatlar eksiyle çarpılır, long gibi çözülür."""
+    mumda), bitti. dip: ChoCh mumunun dibi. `t`: mumların açılış zamanları. Short'ta fiyatlar eksiyle çarpılır, long gibi çözülür."""
     A, U = (lo, hi) if yon > 0 else (-hi, -lo)
     H, L, C = ([x.high for x in m], [x.low for x in m], [x.close for x in m]) if yon > 0 else \
         ([-x.low for x in m], [-x.high for x in m], [-x.close for x in m])
@@ -140,11 +140,10 @@ def izle(yon: int, lo: float, hi: float, ta: int, son: int, m, t: list) -> tuple
             if L[j] > U:
                 continue
             asama = "choch"
-        dip = min(dip, L[j])
         if C[j] > tepe:
             if asama == "bos":
                 return "giris", j, dip * yon
-            asama, tepe = "bos", float("inf")       # ChoCh; BoS için yeni bir küçük tepe gerekir
+            asama, tepe, dip = "bos", float("inf"), L[j]       # ChoCh; BoS için yeni bir küçük tepe gerekir
     return asama, len(m) - 1, dip * yon
 
 
@@ -154,9 +153,9 @@ def atr(alt, j: int, n: int = 14) -> float:
 
 
 def stop_yeri(giris: float, dip: float, nefes: float, y: int):
-    """A5: dipten nefes kadar öte. Çok yakın ya da çok uzaksa None."""
+    """A5: ChoCh mumunun dibinden nefes kadar öte. Çok yakın, çok uzak ya da dip çoktan kırılmışsa None (katalog 68)."""
     risk = y * (giris - dip) + nefes
-    return giris - y * risk if giris > 0 and STOP_AZ * giris <= risk <= STOP_COK * giris else None
+    return giris - y * risk if y * (giris - dip) > 0 and STOP_AZ * giris <= risk <= STOP_COK * giris else None
 
 
 def ema_uzaklik(m, simdi: int, adim: int, n: int, en_az: int):
@@ -509,7 +508,8 @@ class Bot:
     def ele(self, sym: str, k: dict) -> str:
         """A5-A7: geçtiyse "", geçmediyse nedeni. Veri eksikse hata yükseltir."""
         if k["stop"] is None:
-            return "stop çok yakın ya da çok uzak (%0,3-15 dışında)"
+            return "ChoCh mumunun dibi BoS'tan önce kırılmış" if k["yon"] * (k["giris"] - k["dip"]) <= 0 else \
+                "stop çok yakın ya da çok uzak (%0,3-15 dışında)"
         c, adim = data.fetch_artimli(sym, "4h", 1000), data.INTERVAL_MS["4h"]
         u = ema_uzaklik(c, k["t"], adim, 200, 200)
         if u is None and c and len(c) < 200 and k["t"] - c[-1].time < 2 * adim:

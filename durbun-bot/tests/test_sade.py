@@ -151,8 +151,8 @@ def test_giris(yon):
     c, m, an = kurulum(yon)
     (k,), bekleyen = bak(c, m, an)
     p = (lambda x: x) if yon > 0 else (lambda x: 200 - x)
-    assert (k["tf"], k["ad"], k["yon"], k["t"], k["giris"], k["dip"]) == ("1d", "durbun", yon, an, pytest.approx(p(104.6)), p(100))
-    assert k["stop"] == pytest.approx(p(100) - yon * 0.5 * sade.atr(m, len(m) - 1)) and bekleyen == []
+    assert (k["tf"], k["ad"], k["yon"], k["t"], k["giris"], k["dip"]) == ("1d", "durbun", yon, an, pytest.approx(p(104.6)), pytest.approx(p(101.1)))
+    assert k["stop"] == pytest.approx(p(101.1) - yon * 1.0 * sade.atr(m, len(m) - 1)) and bekleyen == []
 
 
 def test_kirilim_sirasi():
@@ -185,6 +185,31 @@ def test_en_hacimli_kutu_kalir():
     kutu = sade.canli_kutular(c, "1d", an)[0]
     g, _ = sade.kurulumlar({"12h": [], "1d": [kutu, (kutu[0], 9.0, kutu[2])]}, m)
     assert [k["hacim"] for k in g] == [9.0]
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_stop_choch_mumunda(yon):
+    """67: ChoCh'tan önceki daha derin dip de, sonraki iğne de stopun yerini değiştirmez."""
+    igne = ARA[:3] + [(102.6, 103.1, 99.5, 102.5)] + ARA[4:]
+    (k,), _ = bak(*kurulum(yon, CIKIS + DONUS + CHOCH + igne + BOS))
+    assert k["dip"] == pytest.approx(101.1 if yon > 0 else 98.9)
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_choch_dibi_kirilmis(yon):
+    """68: BoS kapanışı ChoCh mumunun dibinden aşağıda → stop yok, işlem yok."""
+    duzluk = [(99.6, 99.9, 99.2, 99.5)] * 5
+    alcak = [(103.6, 103.7, 99.4, 99.6), *duzluk, (99.6, 100.3, 99.5, 100), *duzluk, (99.7, 101, 99.6, 100.8)]    # yeni küçük tepe 100.3, BoS 100.8 < 101.1
+    (k,), _ = bak(*kurulum(yon, CIKIS + DONUS + CHOCH + alcak))
+    assert k["giris"] == pytest.approx(100.8 if yon > 0 else 99.2) and k["dip"] == pytest.approx(101.1 if yon > 0 else 98.9)
+    assert k["stop"] is None
+
+
+def test_ayni_mumda_formasyon_sirasi():
+    """69: aynı mumda biten farklı kutular: önce dürbün, sonra at nalı, engulf, doji+engulf."""
+    c = duz(4, 0, 1) + [mum(4, 104, 104.2, 101.8, 102), mum(5, 102, 102.2, 100.4, 101), mum(6, 101, 101.6, 100.9, 101.05), mum(7, 101, 105, 100.8, 104.5)]
+    ad = [f[1] for f in sade.kutular(c, sade.KUTU["1d"]) if f[0] == 7]
+    assert "doji+engulf" in ad and len(ad) > 1 and ad == [x for x in sade.AD if x in ad]
 
 
 def test_stop_sinirlari():

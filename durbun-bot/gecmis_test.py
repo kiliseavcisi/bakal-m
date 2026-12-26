@@ -24,7 +24,7 @@ DK15, SAAT, GUN = 900_000, 3_600_000, 86_400_000
 TF = {"12h": 12 * SAAT, "1d": GUN, "1w": 7 * GUN}
 AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
 PV = int(os.getenv("PV", "5"))                      # küçük tepe: solunda ve sağında kaç mum
-HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 0.5
+HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 1.0
 HEDEF, SURE, MASRAF, FONLAMA, SAKIN, YER = 8.0, 14, 0.0015, 0.0003, 0.5, 5
 BOL = pd.Timestamp("2024-01-01").value // 10**6
 
@@ -86,7 +86,7 @@ def yutan(o, h, l, c):
 # ---------------------------------------------------------------- giriş ve çıkış (short: fiyatlar eksiyle çarpılıp long gibi çözülür)
 @njit(cache=True)
 def giris_bul(T, H, L, C, ta, son, A, U, pv):
-    """Çıkış → dönüş → ChoCh → BoS: (BoS mumu, dönüşten beri en dip); yoksa (-1, 0)."""
+    """Çıkış → dönüş → ChoCh → BoS: (BoS mumu, ChoCh mumunun dibi); yoksa (-1, 0)."""
     j0 = np.searchsorted(T, ta)
     a, tepe, adim, dip = max(0, j0 - ONCE), np.nan, 0, np.inf
     for j in range(a, len(T)):
@@ -108,11 +108,10 @@ def giris_bul(T, H, L, C, ta, son, A, U, pv):
             if L[j] > U:
                 continue
             adim = 2
-        dip = min(dip, L[j])
         if C[j] > tepe:
             if adim == 3:
                 return j, dip
-            adim, tepe = 3, np.nan
+            adim, tepe, dip = 3, np.nan, L[j]
     return -1, 0.0
 
 
@@ -187,7 +186,7 @@ def coin(s, tp=HEDEF, gun=SURE, masraf=MASRAF):
                 continue
             g, T = b[4][j], b[0][j] + SAAT
             r = y * g - dip + NEFES * atr[j]
-            ok, i0 = .003 * g <= r <= .15 * g, int(np.searchsorted(t, T))
+            ok, i0 = y * g > dip and .003 * g <= r <= .15 * g, int(np.searchsorted(t, T))
             R, son = np.nan, T
             if ok and i0 < len(t):
                 R, son = oyna(t, h, l, c, i0, o[i0], g - y * r, y, tp, gun, masraf) if y * (o[i0] - (g - y * r)) > 0 else (np.nan, T)
