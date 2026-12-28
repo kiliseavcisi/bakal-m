@@ -26,7 +26,7 @@ def sahne(tmp_path, monkeypatch):
     for ad, v in (("TELEGRAM_BOT_TOKEN", "1:GIZLI"), ("TELEGRAM_CHAT_ID", "1"), ("CUZDAN_MOD", "demo"), ("CUZDAN_RISK", "1"),
                   ("GRAFIK", "0")):
         monkeypatch.setenv(ad, v)
-    for ad in ("TOP_N", "KASA", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR", "CUZDAN_KALDIRAC", "WEB_URL"):
+    for ad in ("TOP_N", "KASA", "CUZDAN_EN_COK", "CUZDAN_GUNLUK_ZARAR", "CUZDAN_KALDIRAC", "WEB_URL"):
         monkeypatch.delenv(ad, raising=False)
     monkeypatch.setattr(sade, "load_env", lambda: None)
     for ad, dosya in (("HERE", ""), ("DURUM", "canli_state_sade.json"), ("ISLEM", "canli_islemler_sade.csv"), ("LOG", "log.txt")):
@@ -39,7 +39,7 @@ def sahne(tmp_path, monkeypatch):
     tg.tanitim_ayarla = lambda: None
     monkeypatch.setattr(sade.sys, "argv", ["sade.py"])
     monkeypatch.setattr(sade.time, "time", lambda: saat[0])
-    monkeypatch.setattr(sade.Bot, "ele", lambda self, s, k: "")
+    monkeypatch.setattr(sade.Bot, "ele", lambda self, s, k: k.update(pay=0.5) or "")
     monkeypatch.setattr(data, "saat_esitle", lambda: 0)
     monkeypatch.setattr(data, "_SAAT", [0])
     monkeypatch.setattr(data, "_SAAT_KONTROL", [0.0, None])

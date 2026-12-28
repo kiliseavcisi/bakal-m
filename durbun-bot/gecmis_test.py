@@ -1,7 +1,7 @@
 """Geçmiş test (sade.py'den bağımsız yazılmış ikinci kod; kurallar SADE_ALGORITMA.md).
 
   python gecmis_test.py indir            15m mumlar: Binance spot, hacme göre ilk 200 coin, 2020'den bugüne (~15 dk)
-  python gecmis_test.py                  kuralı ölçer, tabloyu yazar (~2 dk)
+  python gecmis_test.py                  kuralı ölçer, tabloyu yazar (~4 dk)
   python gecmis_test.py esit             bot kodu (sade.py) ile bu kod aynı sinyalleri mi veriyor
 
 Veri klasörü: GECMIS_VERI (varsayılan ./gecmis_veri, git'e girmez). Gerekenler: pip install pandas pyarrow numba
@@ -23,12 +23,16 @@ VERI = Path(os.getenv("GECMIS_VERI") or Path(__file__).parent / "gecmis_veri")
 DK15, SAAT, GUN = 900_000, 3_600_000, 86_400_000
 TF = {**{f"{d}m": d * 60_000 for d in (45, 90)}, **{f"{h}h": h * SAAT for h in (1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 16, 18, 36)},
       **{f"{d}d": d * GUN for d in (1, 2, 3, 4, 5, 6, 10)}, "1w": 7 * GUN, "2w": 14 * GUN}
-KIRILIM = {"45m": 45 * 60_000}                      # ChoCh ve BoS dilimi; yazmayanlarda 1h
+DK45, D4 = 45 * 60_000, 4 * SAAT
 KAYMA = {3 * GUN: GUN, 7 * GUN: 4 * GUN, 14 * GUN: 4 * GUN}               # Binance: 3 günlük mum 2 Ocak 1970'ten sayılır, haftalık pazartesi başlar
 AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
-PV = int(os.getenv("PV", "9"))                      # belirgin tepe: solunda ve sağında kaç mum
+KIRILIM = lambda ms: (DK45, 9) if ms == DK45 else (D4, 3) if ms >= 3 * GUN else (SAAT, 9)      # noqa: E731  8R: (ChoCh/BoS dilimi, tepenin iki yanında kaç mum)
 HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 1.0
-HEDEF, SURE, MASRAF, FONLAMA, SAKIN, YER = 8.0, 14, 0.0015, 0.0003, 0.5, 5
+SURE, MASRAF, FONLAMA, SAKIN, YER = 14, 0.0015, 0.0003, 0.5, 5
+DENGE = 0.06                                        # A4b
+GENIS_STOP, GENIS_OMUR = 0.12, 9 * GUN              # G5, G1
+KASA_RISK = 10.0                                    # 1000 USDT kasa, %1: risk payı bununla çarpılır
+H0 = pd.Timestamp("2020-01-01").value // 10**6      # piyasa ölçülerinin saat dizisi buradan başlar
 BOL = pd.Timestamp("2024-01-01").value // 10**6
 
 
@@ -88,8 +92,8 @@ def yutan(o, h, l, c):
 
 # ---------------------------------------------------------------- giriş ve çıkış (short: fiyatlar eksiyle çarpılıp long gibi çözülür)
 @njit(cache=True)
-def giris_bul(T, H, L, C, ta, son, A, U, pv, kir):
-    """Çıkış → dönüş → ChoCh → BoS: (BoS mumu, ChoCh mumunun dibi); yoksa (-1, 0)."""
+def giris_bul(T, H, L, C, X, ta, son, A, U, pv, kir, esik):
+    """Çıkış → dönüş → ChoCh → BoS → X > esik olan ilk kapanış (BoS mumu dahil): (giriş mumu, ChoCh mumunun dibi); yoksa (-1, 0)."""
     j0 = np.searchsorted(T, ta)
     a, tepe, adim, dip = max(0, j0 - ONCE), np.nan, 0, np.inf
     for j in range(a, len(T)):
@@ -111,10 +115,12 @@ def giris_bul(T, H, L, C, ta, son, A, U, pv, kir):
             if L[j] > U:
                 continue
             adim = 2
-        if C[j] > tepe:
-            if adim == 3:
-                return j, dip
+        if adim == 2 and C[j] > tepe:
             adim, tepe, dip = 3, np.nan, L[j]
+        elif adim == 4 or (adim == 3 and C[j] > tepe):
+            if X[j] > esik:
+                return j, dip
+            adim = 4
     return -1, 0.0
 
 
@@ -149,29 +155,139 @@ def zamanda(x, T, ms):
     return np.where((i >= 0) & (T - x[0][np.maximum(i, 0)] <= 2 * ms), x[1][np.maximum(i, 0)], np.nan)
 
 
+# ---------------------------------------------------------------- piyasa ölçüleri
+@njit(cache=True)
+def yapi(h, l, c, pv):
+    """A7b: her mumda son kırılan yapının yönü."""
+    d, tp, dp, s = np.zeros(len(c), np.int8), np.nan, np.nan, 0
+    for j in range(len(c)):
+        k = j - pv
+        if k - pv >= 0:
+            if h[k] >= h[k - pv:k].max() and h[k] > h[k + 1:j + 1].max():
+                tp = h[k]
+            if l[k] <= l[k - pv:k].min() and l[k] < l[k + 1:j + 1].min():
+                dp = l[k]
+        if c[j] > tp:
+            s, tp = 1, np.nan
+        elif c[j] < dp:
+            s, dp = -1, np.nan
+        d[j] = s
+    return d
+
+
+@njit(cache=True)
+def sanal(t, h, l, c):
+    """G4: 4 saatte bir iki yöne sanal giriş: (R, kapandığı mum)."""
+    n = len(c)
+    R, E = np.full((n, 2), np.nan), np.zeros((n, 2), np.int64)
+    for i in range(200, n - 1):
+        if t[i] // SAAT % 4:
+            continue
+        for q in range(2):
+            y = 1 if q == 0 else -1
+            e, r, k = c[i], np.nan, i
+            s, tp = e * (1 - y * .12), e * (1 + y * .12 * .35)
+            for j in range(i + 1, min(n, i + 337)):
+                k = j
+                if (l[j] <= s if y > 0 else h[j] >= s):
+                    r = -1.
+                    break
+                if (h[j] >= tp if y > 0 else l[j] <= tp):
+                    r = .35
+                    break
+            if np.isnan(r) and k == i + 336:
+                r = y * (c[k] / e - 1) / .12
+            R[i, q], E[i, q] = r - .0125, k
+    return R, E
+
+
+@njit(cache=True)
+def isi_dizi(gi, bi, q, r, n):
+    """G4: saat başına ortalama sanal R (long, short); gi, bi: giriş ve kapanış saati (bi sıralı)."""
+    o, a, b = np.full((n, 2), np.nan), 0, 0
+    for h in range(n):
+        while b < len(bi) and bi[b] <= h:
+            b += 1
+        while a < len(bi) and bi[a] <= h - 168:
+            a += 1
+        if h % 2:
+            o[h] = o[h - 1]
+            continue
+        s, k = np.zeros(2), np.zeros(2)
+        for x in range(a, b):
+            if gi[x] >= h - 336:
+                s[int(q[x])] += r[x]
+                k[int(q[x])] += 1
+        for z in range(2):
+            if k[z] >= 500:
+                o[h, z] = s[z] / k[z]
+    return o
+
+
+def _piyasa_coin(a):
+    """Bir coinin piyasa ölçülerine katkısı: (saat başına 1h EMA200'ün üstünde mi, sanal işlemler, oynaklık)."""
+    s, n = a
+    b = tuple(x[:-1] for x in topla(*oku(s), SAAT))
+    c, ix = b[4], (b[0] + SAAT - H0) // SAAT
+    e = pd.Series(c).ewm(span=200, adjust=False).mean().to_numpy()
+    ust, ok = np.full(n, np.nan, np.float32), (ix >= 0) & (ix < n) & (np.arange(len(c)) > 200)
+    ust[ix[ok]] = (c >= e)[ok]
+    R, E = sanal(b[0], b[2], b[3], c)
+    i, q = np.nonzero(~np.isnan(R))
+    return ust, np.c_[ix[i], ix[E[i, q]], q, R[i, q]].astype(np.float32), oynaklik(s)
+
+
+def piyasa(p):
+    """Saat dizileri: genişlik (EMA200 üstü pay), ısı (long, short), BTC'nin 4h EMA200 uzaklığı ve 1h yapısı; ayrıca oynaklık sırası."""
+    B = topla(*oku("BTCUSDT"), SAAT)
+    n = int((B[0][-1] - H0) // SAAT) + 2
+    Q = p.map(_piyasa_coin, [(s, n) for s in liste()], chunksize=2)
+    Y = np.array([q[0] for q in Q])
+    adet = (~np.isnan(Y)).sum(0)
+    gen = np.where(adet >= 50, np.nansum(Y, 0) / np.maximum(adet, 1), np.nan)
+    S = np.vstack([q[1] for q in Q])
+    S = S[np.argsort(S[:, 1], kind="stable")]
+    saat = H0 + np.arange(n) * SAAT
+    b4 = tuple(x[:-1] for x in topla(*oku("BTCUSDT"), D4))
+    b1 = tuple(x[:-1] for x in B)
+    P = {"gen": gen, "isi": isi_dizi(*S.T, n), "btc4": zamanda(ema_uzak(b4[0], b4[4], D4, 200, 200), saat, D4),
+         "btc1": zamanda((b1[0] + SAAT, yapi(b1[2], b1[3], b1[4], 9).astype(float)), saat, SAAT)}
+    return P, pd.concat([q[2] for q in Q], axis=1).sort_index().rank(axis=1, pct=True)
+
+
 # ---------------------------------------------------------------- coin
 def oku(s):
     d = pd.read_parquet(VERI / f"{s}.parquet")
     return tuple(d[k].to_numpy(np.int64 if k == "t" else float) for k in ("t", "o", "h", "l", "c", "v"))
 
 
-SUTUN = "coin tf ad yon T hacim giris dip stop risk e200 R bitis".split()
+def denge(s, X):
+    """A4b: (1h kapanış zamanları, son 4 saatin alıcı payı eksi son 720 saatinki)."""
+    b = pd.read_parquet(VERI / f"{s}.parquet", columns=["b"]).b.to_numpy(float)
+    q = topla(*X[:5], X[5], SAAT)
+    al = topla(*X[:5], b, SAAT)[5]
+    pay = lambda n: 2 * pd.Series(al).rolling(n).sum() / pd.Series(q[5]).rolling(n).sum().clip(lower=1e-12) - 1      # noqa: E731
+    return q[0] + SAAT, (pay(4) - pay(720)).to_numpy()
 
 
-def coin(s, tp=HEDEF, gun=SURE, masraf=MASRAF):
-    """Bir coinin bütün BoS'ları (stop sınırı dışında elenmemiş hali; stop yoksa nan)."""
+SUTUN = "coin kurgu tf ad yon T hacim giris dip stop risk yas e200 e50 ed R bitis".split()
+
+
+def coin(s, masraf=MASRAF):
+    """Bir coinin bütün girişleri, elemelerden önce. kurgu: ana (8R), ana0 (8R, denge şartsız), genis. Stop yoksa nan."""
     X = oku(s)
     t, o, h, l, c, _ = X
-    YOL = {}
-    for kir in {SAAT, *KIRILIM.values()}:
+    YOL, dz, dx = {}, *denge(s, X)
+    for kir in (DK15, DK45, SAAT, D4):
         b = tuple(x[:-1] for x in topla(*X, kir))
         kap = np.r_[b[4][0], b[4][:-1]]
-        YOL[kir] = b, (b[0], -b[3], -b[2], -b[4]), pd.Series(np.maximum(b[2], kap) - np.minimum(b[3], kap)).rolling(14, min_periods=1).mean().to_numpy()
-    q = topla(*X, 4 * SAAT)
-    em, out = ema_uzak(q[0], q[4], 4 * SAAT, 200, 200), []
+        i = np.searchsorted(dz, b[0] + kir, "right") - 1                    # o ana kadar kapanmış son saat
+        YOL[kir] = (b, (b[0], -b[3], -b[2], -b[4]), pd.Series(np.maximum(b[2], kap) - np.minimum(b[3], kap)).rolling(14, min_periods=1).mean().to_numpy(),
+                    np.where(i >= 0, dx[np.maximum(i, 0)], np.nan))
+    uzak = lambda ms, n, k: (lambda q: ema_uzak(q[0], q[4], ms, n, k))(topla(*X, ms))      # noqa: E731
+    E = (uzak(D4, 200, 200), D4), (uzak(D4, 50, 50), D4), (uzak(GUN, 50, 32), GUN)
+    out = []
     for tf, ms in TF.items():
-        kir = KIRILIM.get(tf, SAAT)
-        b, N, atr = YOL[kir]
         U = tuple(x[:-1] for x in topla(*X, ms))
         if len(U[0]) < 9:                                  # hacim ortalaması için öncesinde 8 mum gerekir
             continue
@@ -186,17 +302,24 @@ def coin(s, tp=HEDEF, gun=SURE, masraf=MASRAF):
             v = U[5][i - 1:i + 1].max() / ort[i]
             if v <= HACIM:
                 continue
-            ta = U[0][i] + ms
-            j, dip = giris_bul(*((b[0], b[2], b[3], b[4]) if y > 0 else N), ta, ta + OMUR * ms, *((lo, hi) if y > 0 else (-hi, -lo)), PV, kir)
-            if j < 0:
-                continue
-            g, T = b[4][j], b[0][j] + kir
-            r = y * g - dip + NEFES * atr[j]
-            ok, i0 = y * g > dip and .003 * g <= r <= .15 * g, int(np.searchsorted(t, T))
-            R, son = np.nan, T
-            if ok and i0 < len(t):
-                R, son = oyna(t, h, l, c, i0, o[i0], g - y * r, y, tp, gun, masraf) if y * (o[i0] - (g - y * r)) > 0 else (np.nan, T)
-            out.append((s, tf, ad, y, T, v, g, y * dip, g - y * r if ok else np.nan, r / g, y * zamanda(em, np.array([T]), 4 * SAAT)[0], R, son))
+            ta, q = U[0][i] + ms, (lo, hi) if y > 0 else (-hi, -lo)
+            for kurgu, (kir, pv), omur, esik in (("ana", KIRILIM(ms), OMUR * ms, DENGE), ("ana0", KIRILIM(ms), OMUR * ms, -9.0),
+                                                 ("genis", (DK15, 9), min(OMUR * ms, GENIS_OMUR), None)):
+                b, N, atr, x = YOL[kir]
+                x = np.zeros(len(x)) if esik in (None, -9.0) else y * x
+                j, dip = giris_bul(*((b[0], b[2], b[3], b[4]) if y > 0 else N), x, ta, ta + omur, *q, pv, kir, -9.0 if esik is None else esik)
+                if j < 0:
+                    continue
+                g, T, genis = b[4][j], b[0][j] + kir, kurgu == "genis"
+                r = GENIS_STOP * g if genis else y * g - dip + NEFES * atr[j]
+                ok, i0 = genis or (y * g > dip and .003 * g <= r <= .15 * g), int(np.searchsorted(t, T))
+                R, son = np.nan, T
+                if ok and i0 < len(t) and t[i0] - T <= SAAT:
+                    stop = o[i0] * (1 - y * GENIS_STOP) if genis else g - y * r
+                    if y * (o[i0] - stop) > 0:
+                        R, son = oyna(t, h, l, c, i0, o[i0], stop, y, .5 if genis else 8., SURE, masraf)
+                out.append((s, kurgu, tf, ad, y, T, v, g, y * dip, g - y * r if ok else np.nan, r / g, T - ta,
+                            *(y * zamanda(e, np.array([T]), z)[0] for e, z in E), R, son))
     return pd.DataFrame(out, columns=SUTUN)
 
 
@@ -207,118 +330,179 @@ def oynaklik(s):
 
 
 def liste():
-    return [s for s in (VERI / "liste.txt").read_text().split() if (VERI / f"{s}.parquet").exists()]
+    from data import hisse_mi
+    return [s for s in (VERI / "liste.txt").read_text().split() if (VERI / f"{s}.parquet").exists() and not hisse_mi(s[:-4])]
 
 
 def kurulumlar():
-    """Bütün coinlerin BoS'ları, oynaklık sırasıyla birlikte."""
+    """Bütün coinlerin girişleri, piyasa ölçüleri ve risk payıyla birlikte."""
     with Pool(os.cpu_count()) as p:
-        d = pd.concat([x for x in p.map(coin, liste(), chunksize=2) if len(x)], ignore_index=True)
-        v = pd.concat(p.map(oynaklik, liste(), chunksize=2), axis=1).sort_index().rank(axis=1, pct=True)
-    d["sakin"] = v.to_numpy()[np.searchsorted(v.index.to_numpy(), d["T"].to_numpy(), "right") - 1, v.columns.get_indexer(d.coin)]
-    return d
+        P, v = piyasa(p)
+        d = pd.concat([x for x in p.imap_unordered(coin, liste(), chunksize=2) if len(x)], ignore_index=True)
+    T, y = d["T"].to_numpy(), d.yon.to_numpy()
+    k = np.clip((T - H0) // SAAT, 0, len(P["gen"]) - 1)
+    d["sakin"] = v.to_numpy()[np.searchsorted(v.index.to_numpy(), T, "right") - 1, v.columns.get_indexer(d.coin)]
+    d["gen"] = np.where(y > 0, P["gen"][k], 1 - P["gen"][k])
+    d["isi"], d["btc4"], d["btc1"] = P["isi"][k, np.where(y > 0, 0, 1)], y * P["btc4"][k], y * P["btc1"][k]
+    d["pay"] = np.where(d.kurgu == "genis", .8, np.where((d.sakin <= .25) & (d.btc1 > 0), .5, .25))
+    return d[T >= H0 + 30 * GUN].reset_index(drop=True)
 
 
-def gecen(d):
-    return d[d.stop.notna() & (d.e200 > 0) & (d.sakin <= SAKIN)]
+def sart(d, ana="ana", cikar=""):
+    """Elemelerden geçenler. cikar: ölçüm için kaldırılan şart."""
+    A = {"trend": d.e200 > 0, "sakin": d.sakin <= SAKIN}
+    G = {"trend": d.e200 > 0, "btc": d.btc4 > 0, "genişlik": d.gen >= .6, "yürüyor": d.e50 >= .04, "kaçmış": d.ed <= .20, "ısı": d.isi < .22}
+    g = lambda S: np.logical_and.reduce([m for k, m in S.items() if k != cikar])      # noqa: E731
+    return d[(d.kurgu == ana) & d.stop.notna() & g(A) | (d.kurgu == "genis") & g(G)]
 
 
 def sec(d, yer=YER):
-    """A8: aynı anda en çok `yer` işlem, coinde 1; aynı saatte en hacimli kutu önce."""
-    d, acik, al = d[d.R.notna()].sort_values(["T", "hacim"], ascending=[True, False], kind="stable"), {}, []
-    for i, s, T, b in zip(d.index, d.coin, d["T"], d.bitis):
-        acik = {k: v for k, v in acik.items() if v > T}
-        if s not in acik and len(acik) < yer:
-            acik[s] = b
+    """A8: kurgu başına en çok `yer` işlem, coinde iki kurgu birlikte 1; aynı anda önce 8R, sonra en hacimli kutu."""
+    d = d[d.R.notna()]
+    d = d.assign(s=(d.kurgu == "genis").astype(int)).sort_values(["T", "s", "hacim"], ascending=[True, True, False], kind="stable")
+    acik, al = [{}, {}], []
+    for i, s, q, T, b in zip(d.index, d.coin, d.s, d["T"], d.bitis):
+        for z in (0, 1):
+            acik[z] = {k: v for k, v in acik[z].items() if v > T}
+        if s not in acik[0] and s not in acik[1] and len(acik[q]) < yer:
+            acik[q][s] = b
             al.append(i)
     return d.loc[al]
 
 
-def ozet(d, R="R"):
-    """n, işlem başı R, haftaya göre kümelenmiş t, toplam, en büyük düşüş."""
-    d = d[d[R].notna()].sort_values("bitis")
+def ozet(d):
+    """n, kârlı, işlem başı R, haftaya göre kümelenmiş t, dolar (1000 USDT kasa, risk %1), en derin düşüş."""
+    d = d.sort_values("bitis", kind="stable")
     if len(d) < 5:
         return f"n{len(d)}"
-    x = d[R] - d[R].mean()
-    k = x.groupby(d["T"] // (7 * GUN)).sum()
-    se = np.sqrt((k**2).sum()) / len(d)
-    e = d[R].cumsum()
-    return f"n{len(d):5d}  {d[R].mean():+.3f}R  t{d[R].mean() / se:+5.1f}  %{100 * (d[R] > 0).mean():.0f} kârda  toplam {d[R].sum():+6.0f}R  düşüş {(e.cummax() - e).max():.0f}R"
+    u = d.R * d.pay * KASA_RISK
+    k = (u - u.mean()).groupby(d["T"] // (7 * GUN)).sum()
+    e = np.r_[0, u.cumsum()]
+    return f"n{len(d):5d} %{100 * (d.R > 0).mean():.0f} {d.R.mean():+.3f}R t{u.sum() / np.sqrt((k**2).sum()):+4.1f} {u.sum():+6.0f}$ düşüş {(np.maximum.accumulate(e) - e).max():.0f}$"
 
 
 def tablo(d):
-    g = gecen(d)
-    for ad, x in (("KURAL (5 yer)", g), ("trend şartı yok", d[d.stop.notna() & (d.sakin <= SAKIN)]), ("sakin şartı yok", d[d.stop.notna() & (d.e200 > 0)]),
-                  ("oynak yarı", d[d.stop.notna() & (d.e200 > 0) & (d.sakin > SAKIN)]), ("yalnız dürbün/at nalı", g[g.ad < 2]), ("yalnız engulf'lar", g[g.ad > 2]),
-                  *((tf, g[g.tf == tf]) for tf in TF), ("long", g[g.yon > 0]), ("short", g[g.yon < 0])):
-        x = sec(x)
-        print(f"{ad:22s} 2020-23  {ozet(x[x['T'] < BOL])}   | 2024-26  {ozet(x[x['T'] >= BOL])}")
-    x = sec(g)
-    yil = x.groupby(pd.to_datetime(x.bitis, unit="ms").dt.year).R.agg(["size", "sum"]).round(1)
-    print(yil.T.to_string(), "\nstop medyanı %", round(100 * x.risk.median(), 1), " ortalama süre", round(((x.bitis - x["T"]) / GUN).mean(), 1), "gün")
+    def yaz(ad, x):
+        print(f"{ad:34s} 2020-23  {ozet(x[x['T'] < BOL])}   | 2024-26  {ozet(x[x['T'] >= BOL])}")
+    x = sec(sart(d))
+    yaz("KURAL (iki kurgu birlikte)", x)
+    for k in ("ana", "genis"):
+        yaz(f"  içinde {k}", x[x.kurgu == k])
+        for ad, m in (("long", x.yon > 0), ("short", x.yon < 0)):
+            yaz(f"    {ad}", x[(x.kurgu == k) & m])
+    yaz("denge şartı yok", sec(sart(d, "ana0")))
+    yaz("  içinde ana0", (lambda z: z[z.kurgu == "ana0"])(sec(sart(d, "ana0"))))
+    for k in ("trend", "sakin", "btc", "genişlik", "yürüyor", "kaçmış", "ısı"):
+        yaz(f"{k} şartı yok", sec(sart(d, cikar=k)))
+    u = x.R * x.pay * KASA_RISK
+    yil = pd.to_datetime(x.bitis, unit="ms").dt
+    print(u.groupby([yil.year, x.kurgu]).sum().unstack().round().T.to_string())
+    ay, gun = u.groupby(yil.to_period("M")).sum(), u.groupby(yil.date).sum()
+    seri = m = 0
+    for r in x.sort_values("bitis", kind="stable").R:
+        seri = seri + 1 if r <= 0 else 0
+        m = max(m, seri)
+    son = x["T"] >= BOL
+    print(f"art arda kayıp {m} · artı ay %{100 * (ay > 0).mean():.0f} · en kötü ay {ay.min():.0f}$ · en kötü gün {gun.min():.0f}$ · "
+          f"günde {son.sum() / ((x['T'].max() - BOL) / GUN):.2f} işlem · 8R stop ortancası %{100 * x.risk[x.kurgu == 'ana'].median():.1f}")
 
 
 # ---------------------------------------------------------------- bot koduyla eşitlik
+def _mumlar(A, ms, T, n, al=None):
+    """`T`ye kadar kapanmış son n mum, botun gördüğü biçimde."""
+    from pattern import Candle
+    j = int(np.searchsorted(A[0], T - ms, "right"))
+    return [Candle(int(A[0][i]), *(float(A[z][i]) for z in range(1, 6)), -1.0 if al is None else float(al[i])) for i in range(max(0, j - n), j)]
+
+
 def _esit(s):
-    """Bot kodu rastgele saatlerde ve bütün BoS saatlerinde, canlıdaki kadar geçmişle çalıştırılır."""
+    """Bot kodu rastgele anlarda ve giriş anlarında, canlıdaki kadar geçmişle çalıştırılır."""
     import random
 
     import sade
-    from pattern import Candle
-    X, rnd, r = oku(s), random.Random(s), dict.fromkeys("an kurulum ayni eksik fazla trend trend_ayni oynak oynak_ayni sonuc sonuc_ayni".split(), 0)
-    d, o = coin(s), oynaklik(s)
-    M = {ms: topla(*X, ms) for ms in (SAAT, 4 * SAAT, GUN)} | {DK15: X}
-    mum = lambda A, i0, i1: [Candle(int(A[0][i]), *(float(A[z][i]) for z in range(1, 6)), -1.0) for i in range(max(0, i0), i1)]  # noqa: E731
-    HEP = {ms: mum(M[ms], 0, len(M[ms][0])) for ms in (SAAT, 4 * SAAT, GUN)}
-    pen = lambda ms, T, n: (lambda j: HEP[ms][max(0, j - n):j] if ms in HEP else mum(X, j - n, j))(int(np.searchsorted(M[ms][0], T - ms, "right")))   # noqa: E731
+    X, rnd, r = oku(s), random.Random(s), dict.fromkeys("an kurulum ayni eksik fazla olcu olcu_ayni sonuc sonuc_ayni".split(), 0)
+    d, oy = coin(s), oynaklik(s)
+    d = d[d.kurgu != "ana0"]
+    b = pd.read_parquet(VERI / f"{s}.parquet", columns=["b"]).b.to_numpy(float)
+    MS = {"15m": DK15, "1h": SAAT, "4h": D4, "1d": GUN}
+    M = {k: X if ms == DK15 else topla(*X, ms) for k, ms in MS.items()}
+    AL = {k: topla(*X[:5], b, MS[k])[5] for k in ("1h", "4h")}
     bas = X[0][0] + 60 * GUN
-    z = d[d["T"] > bas]
-    saatler = [x for x in M[SAAT][0][:-1] + SAAT if x > bas]
-    anlar = set(rnd.sample(sorted(z["T"].unique()), min(60, z["T"].nunique()))) | set(rnd.sample(saatler, min(20, len(saatler))))
+    z = d[(d["T"] > bas) & (d["T"] < X[0][-1])]
+    sag = [x for x in range(int(bas // DK15 + 1) * DK15, int(X[0][-1]), 7 * DK15)]
+    ana, gen = (sorted(z["T"][z.kurgu == k].unique()) for k in ("ana", "genis"))
+    anlar = {*rnd.sample(ana, min(30, len(ana))), *rnd.sample(gen, min(20, len(gen))), *rnd.sample(sag, min(15, len(sag)))}
     for T in sorted(map(int, anlar)):
-        temel = {t: pen({"15m": DK15, "1h": SAAT, "1d": GUN}[t], T, n) for t, (n, _) in sade.TEMEL.items()}
-        canli = {tf: sade.canli_kutular(sade.dilim(temel[sade.temel_dilim(tf)], tf, T), tf, T) for tf in TF}
-        m, kisa = pen(SAAT, T, 6000), sade.birlestir(temel["15m"], "45m", T)
-        if max(m[-1].time + SAAT, kisa[-1].time + 45 * 60_000) != T:
-            continue
-        g, _ = sade.kurulumlar(canli, m, kisa)
-        b = z[z["T"] == T].sort_values("hacim", ascending=False, kind="stable").drop_duplicates("yon")     # bot da yön başına en hacimliyi alır
+        c = {k: _mumlar(M[k], MS[k], T, n, AL.get(k)) for k, (n, _) in sade.TEMEL.items()}
+        if not c["1d"] or any(m[-1].time + MS[k] != T // MS[k] * MS[k] for k, m in c.items() if m):
+            continue                                                        # borsanın mum vermediği saat
+        canli = {tf: sade.canli_kutular(sade.dilim(c[k], tf, T), tf, T) for k, (_, L) in sade.TEMEL.items() for tf in L}
+        c["45m"] = sade.birlestir(c["15m"], "45m", T)
+        g, _ = sade.kurulumlar(canli, c, T)
+        q = z[z["T"] == T].assign(v=lambda x: x.stop.notna()).sort_values(["v", "hacim"], ascending=False, kind="stable").drop_duplicates(["kurgu", "yon"])
         r["an"] += 1
-        r["kurulum"] += len(b)
-        r["fazla"] += len(g) > len(b)
-        for x in b.itertuples():
-            k = next((k for k in g if k["yon"] == x.yon), None)
+        r["kurulum"] += len(q)
+        r["fazla"] += len(g) > len(q)
+        for x in q.itertuples():
+            k = next((k for k in g if (k["kurgu"], k["yon"]) == (x.kurgu, x.yon)), None)
             ayni = k and k["tf"] == x.tf and abs(k["hacim"] - x.hacim) < 1e-6 and k["giris"] == x.giris and abs(k["dip"] - x.dip) < 1e-9 * x.giris \
                 and (k["stop"] is None) == np.isnan(x.stop) and (k["stop"] is None or abs(k["stop"] / x.stop - 1) < 1e-9)
             r["ayni"] += bool(ayni)
             r["eksik"] += not k
-            v = sade.ema_uzaklik(pen(4 * SAAT, T, 1000), T, 4 * SAAT, 200, 200)
-            r["trend"] += 1
-            r["trend_ayni"] += np.isnan(x.e200) if v is None else abs(x.yon * v - x.e200) < .003
-            w, w2 = sade.oynaklik(m), o.get(T // SAAT * SAAT, np.nan)
-            r["oynak"] += 1
-            r["oynak_ayni"] += np.isnan(w2) if w is None else abs(w - w2) < 1e-9
+            for v, w, pay in ((sade.ema_uzaklik(c["4h"], T, D4, 200, 200), x.e200, .003), (sade.ema_uzaklik(c["4h"], T, D4, 50, 50), x.e50, 1e-6),
+                              (sade.ema_uzaklik(c["1d"], T, GUN, 50, 32), x.ed, 1e-6), (sade.oynaklik(c["1h"]), x.yon * oy.get(T // SAAT * SAAT, np.nan), 1e-9)):
+                r["olcu"] += 1
+                r["olcu_ayni"] += np.isnan(w) if v is None else abs(x.yon * v - w) < pay
             if ayni and not np.isnan(x.R):
                 i0 = int(np.searchsorted(X[0], T))
-                e = float(X[1][i0])
-                S = {"direction": "UP" if x.yon > 0 else "DOWN", "stage": sade.ACIK, "H": e, "stop": k["stop"], "son": T, "entry_time": int(X[0][i0]),
-                     "extra": {"gun": sade.GUN, "tps_r": [sade.HEDEF], "tps": [0], "tp_n": 0}}
-                sade.ilerlet(S, mum(X, i0, min(len(X[0]), i0 + 15 * 96)), DK15)
+                e, h = float(X[1][i0]), sade.HEDEF[x.kurgu]
+                S = {"direction": "UP" if x.yon > 0 else "DOWN", "stage": sade.ACIK, "H": e, "stop": e * (1 - x.yon * sade.GENIS_STOP) if x.kurgu == "genis" else k["stop"],
+                     "son": T, "entry_time": int(X[0][i0]), "extra": {"gun": sade.GUN, "tps_r": [h], "tps": [0], "tp_n": 0}}
+                sade.ilerlet(S, _mumlar(X, DK15, int(X[0][min(len(X[0]) - 1, i0 + 15 * 96)]), 15 * 96 + 5), DK15)
                 r["sonuc"] += 1
                 r["sonuc_ayni"] += S["stage"] == "bitti" and abs(S["r"] - x.R) < 2e-4 and S["exit_time"] == x.bitis
     return r
+
+
+def _esit_piyasa(a):
+    """Bir coinin genişlik ve ısı katkısı, bot koduyla."""
+    import sade
+    s, anlar = a
+    M, out = topla(*oku(s), SAAT), []
+    for T in anlar:
+        m = _mumlar(M, SAAT, T, sade.TEMEL["1h"][0])
+        out.append((sade.ema_uzaklik(m, T, SAAT, 200, 202), sade.isi_payi(m, T)) if m and m[-1].time + SAAT == T else (None, [[0, 0], [0, 0]]))
+    return out
+
+
+def esit():
+    import sade
+    with Pool(os.cpu_count()) as p:
+        print(pd.DataFrame(p.map(_esit, liste()[::int(os.getenv("ESIT_ADIM", "3"))], chunksize=1)).sum().to_dict())
+        P, _ = piyasa(p)
+        k = np.arange(0, len(P["gen"]) - 60, 2)
+        k = np.random.default_rng(0).choice(k[~np.isnan(P["gen"][k])], 24, replace=False)
+        anlar = [int(H0 + x * SAAT) for x in k]
+        Z = p.map(_esit_piyasa, [(s, anlar) for s in liste()], chunksize=2)
+    B1, B4 = (topla(*oku("BTCUSDT"), ms) for ms in (SAAT, D4))
+    fark, olculemeyen = np.zeros(4), 0
+    for i, (x, T) in enumerate(zip(k, anlar)):
+        u = [z[i][0] >= 0 for z in Z if z[i][0] is not None]
+        isi = [t / n if (n := sum(z[i][1][q][1] for z in Z)) >= sade.ISI_AZ else np.nan for q in (0, 1) for t in [sum(z[i][1][q][0] for z in Z)]]
+        olculemeyen += (np.isnan(isi) != np.isnan(P["isi"][x])).sum()
+        fark = np.maximum(fark, [abs(np.mean(u) - P["gen"][x]), np.nan_to_num(np.abs(np.array(isi) - P["isi"][x])).max(),
+                                 abs(sade.yapi_yonu(_mumlar(B1, SAAT, T, 1600)) - P["btc1"][x]), abs(sade.ema_uzaklik(_mumlar(B4, D4, T, 1600), T, D4, 200, 200) - P["btc4"][x])])
+    print("piyasa ölçüleri, en büyük fark:", dict(zip(("genişlik", "ısı", "BTC yapısı", "BTC trendi"), fark.round(6).tolist())), "yalnız birinde ölçülemeyen ısı:", int(olculemeyen))
 
 
 def main():
     if "indir" in sys.argv:
         return indir()
     if "esit" in sys.argv:
-        with Pool(os.cpu_count()) as p:
-            print(pd.DataFrame(p.map(_esit, liste()[::int(os.getenv("ESIT_ADIM", "3"))], chunksize=1)).sum().to_dict())
-        return
+        return esit()
     d = kurulumlar()
     d.to_pickle(VERI / "kurulumlar.pkl")
-    print(f"{d.coin.nunique()} coin, {len(d)} BoS")
+    print(f"{d.coin.nunique()} coin, {len(d)} giriş")
     tablo(d)
 
 
@@ -355,11 +539,11 @@ def indir():
         t, son, P = pd.Timestamp("2020-01-01").value // 10**6, int(time.time() * 1000), []
         while t < son:
             k = al("klines", symbol=s, interval="15m", startTime=t, limit=1000)
-            P += [(int(x[0]), *map(float, x[1:6])) for x in k]
+            P += [(int(x[0]), *map(float, x[1:6]), float(x[9])) for x in k]
             if len(k) < 1000:
                 break
             t = P[-1][0] + DK15
-        pd.DataFrame([x for x in P if x[0] + DK15 <= son], columns=list("tohlcv")).to_parquet(VERI / f"{s}.parquet")
+        pd.DataFrame([x for x in P if x[0] + DK15 <= son], columns=list("tohlcvb")).to_parquet(VERI / f"{s}.parquet")
 
     from data import STABLES
     ok = {x["symbol"] for x in al("exchangeInfo")["symbols"] if x["quoteAsset"] == "USDT" and x["status"] == "TRADING"}

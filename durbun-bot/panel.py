@@ -106,28 +106,42 @@ def grup(rows: list[dict], tip: str) -> tuple[int, int, float]:
     return len(r), sum(v > 0 for v in r), sum(r)
 
 
+def dolar(rows: list[dict], e: dict) -> tuple[float, float, float]:
+    """(kâğıtta toplam USDT, kasa, risk %): kurguların 1R'leri farklı, ortak toplam risk payıyla dolara çevrilir (katalog 92)."""
+    def sayi(ad, vars_):
+        try:
+            return float((e.get(ad) or "").replace(",", ".")) or vars_
+        except ValueError:
+            return vars_
+    kasa, risk = sayi("KASA", 1000.0), sayi("RISK_YUZDE", 1.0)
+    return sum(float(x.get("r") or 0) * float(x.get("pay") or 0) for x in rows) * kasa * risk / 100, kasa, risk
+
+
 def dolum_ozeti(rows: list[dict], dolum: list[dict], kural: str) -> str:
-    """Borsadaki gerçek sonuç ile kâğıt yan yana (katalog 73)."""
-    kagit = {x.get("key"): float(x.get("r") or 0) for x in rows}
-    es = [(float(d["borsa_r"]), kagit[d["key"]], float(d["giris_farki_r"])) for d in dolum
-          if d.get("kurgu") == kural and d.get("tam") == "1" and d["key"] in kagit]
-    if not es:
-        return "Borsa ile kâğıt karşılaştırması: daha kapanan işlem yok."
-    n = len(es)
-    b, k, g = (sum(x[i] for x in es) / n for i in range(3))
-    return f"Borsa ile kâğıt ({n} işlem): borsada ortalama {b:+.2f}R, kâğıtta {k:+.2f}R. Giriş kâğıttan ortalama {abs(g):.2f}R {'kötü' if g > 0 else 'iyi'}."
+    """Borsadaki gerçek sonuç ile kâğıt yan yana, kurgu kurgu (katalog 73)."""
+    kagit, out = {x.get("key"): x for x in rows}, []
+    for tip, ad in GIRIS.items():
+        es = [(float(d["borsa_r"]), float(kagit[d["key"]].get("r") or 0), float(d["giris_farki_r"])) for d in dolum
+              if d.get("kurgu") == kural and d.get("tam") == "1" and kagit.get(d["key"], {}).get("tip") == tip]
+        if es:
+            n = len(es)
+            b, k, g = (sum(x[i] for x in es) / n for i in range(3))
+            out.append(f"Borsa ile kâğıt, {ad} ({n} işlem): borsada ortalama {b:+.2f}R, kâğıtta {k:+.2f}R. "
+                       f"Giriş kâğıttan ortalama {abs(g):.2f}R {'kötü' if g > 0 else 'iyi'}.")
+    return "\n".join(out) or "Borsa ile kâğıt karşılaştırması: daha kapanan işlem yok."
 
 
 def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
-    """Gerçek hesap şartları (katalog 46): en az 100 kapanan işlem ve kazancın
-    haftalara göre kümelenmiş alt sınırı (ortalama − 2 standart hata) sıfırın üstünde olmalı."""
+    """Gerçek hesap şartları (katalog 46): en az 100 kapanan işlem (kurgu başına en az 50) ve kazancın haftalara göre kümelenmiş
+    alt sınırı (ortalama − 2 standart hata) sıfırın üstünde olmalı. Ölçü, risk payıyla çarpılmış R."""
     from collections import defaultdict
-    r, hafta = [], defaultdict(float)
+    r, hafta, adet = [], defaultdict(float), dict.fromkeys(GIRIS, 0)
     for x in rows:
-        if x.get("tip") == "kutu":
+        if x.get("tip") in GIRIS:
             try:
                 h = datetime.strptime(x["giris_zamani"], "%d.%m.%Y %H:%M").isocalendar()[:2]
-                r.append((h, float(x["r"])))
+                r.append((h, float(x["r"]) * float(x["pay"])))
+                adet[x["tip"]] += 1
             except (KeyError, TypeError, ValueError):
                 continue
     n = len(r)
@@ -135,10 +149,11 @@ def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
     for h, v in r:
         hafta[h] += v - ort
     alt = ort - 2 * sum(v * v for v in hafta.values()) ** 0.5 / n if n and len(hafta) >= 8 else None
-    return [(f"En az 100 kapanan işlem (şu an {n})", n >= 100),
-            ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde ("
-             + (f"ortalama {ort:+.2f}R, kötümser {alt:+.2f}R)" if alt is not None else "henüz hesaplanamaz)"),
-             n >= 100 and alt is not None and alt > 0)]
+    yeter = n >= 100 and min(adet.values()) >= 50
+    return [(f"En az 100 kapanan işlem, kurgu başına en az 50 (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
+            ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde (kasanın %1'ine göre işlem başı "
+             + (f"ortalama {ort:+.2f}, kötümser {alt:+.2f})" if alt is not None else "henüz hesaplanamaz)"),
+             yeter and alt is not None and alt > 0)]
 
 
 def neden_yok(st: dict, coin: str) -> str:
@@ -151,22 +166,23 @@ def neden_yok(st: dict, coin: str) -> str:
     b = [x for x in bekleyenler(st) if c and c in x[0]]
     if b:
         return f"Bu coinde daha giriş oluşmadı: {b[0][2]} kutusu, {b[0][6]}."
-    return "Son 7 günde bu coinde giriş (ChoCh ve ardından BoS) oluşmadı ya da bot o sırada kapalıydı."
+    return "Son 7 günde bu coinde giriş (ChoCh, BoS) oluşmadı ya da bot o sırada kapalıydı."
 
 
-ASAMA_AD = {"choch": "kutuya döndü, ChoCh bekleniyor", "bos": "ChoCh oldu, BoS bekleniyor"}
+ASAMA_AD = {"choch": "kutuya döndü, ChoCh bekleniyor", "bos": "ChoCh oldu, BoS bekleniyor", "denge": "BoS oldu, alıcı-satıcı dengesi bekleniyor"}
+ASAMA_SIRA = ("denge", "bos", "choch")
 
 
 def bekleyenler(st: dict) -> list[tuple]:
-    """"Bekleyen kutular" tablosu: BoS bekleyenler üstte, sonra hacmi büyük olan."""
+    """"Bekleyen kutular" tablosu: girişe en yakın üstte, sonra hacmi büyük olan."""
     return [(x[0], "LONG" if x[3] > 0 else "SHORT", f"{x[1]} {FORMASYON.get(x[2], x[2])}", fiyat(x[4]), fiyat(x[5]), f"{x[6]:.1f}x", ASAMA_AD.get(x[7], x[7]))
-            for x in sorted(st.get("izlenen") or [], key=lambda x: (x[7] != "bos", -x[6]))]
+            for x in sorted(st.get("izlenen") or [], key=lambda x: (ASAMA_SIRA.index(x[7]) if x[7] in ASAMA_SIRA else 9, -x[6]))]
 
 
 def elenenler(st: dict, coin: str = "") -> list[tuple]:
     """"Neden almadık?" tablosu: en yeni üstte, coin adıyla süzülür."""
     c = coin.strip().upper()
-    return [(e[1], "LONG" if e[4] > 0 else "SHORT", f"{e[2]} {FORMASYON.get(e[3], '')}", e[6], zaman(e[0]))
+    return [(e[1], "LONG" if e[4] > 0 else "SHORT", f"{e[2]} {FORMASYON.get(e[3], '')} ({KISA_AD.get(e[5], 'eski kural')})", e[6], zaman(e[0]))
             for e in reversed(st.get("elenen") or []) if c in e[1]]
 
 
@@ -196,18 +212,19 @@ def zaman(ms) -> str:
 
 
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
-GIRIS = {"kutu": "Sonuç"}
+GIRIS = {"ana": "8R kurgusu", "genis": "Geniş stop kurgusu"}
+KISA_AD = {"ana": "8R", "genis": "geniş stop"}
 
 ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
     ("TELEGRAM_CHAT_ID", "Senin chat ID'n (birden fazlaysa virgülle)", "", None),
     ("ABONE_SIFRE", "Abone şifresi (boşsa herkes /start ile katılır)", "", None),
     ("TOP_N", "Taranacak coin sayısı", "", None),
-    ("KASA", "Kasa, USDT (mesajda pozisyon büyüklüğü için, boş olabilir)", "", None),
-    ("RISK_YUZDE", "İşlem başı risk (kasanın %'si)", "", None),
+    ("KASA", "Kasa, USDT (risk hep bu sayıdan hesaplanır, cüzdan dahil)", "", None),
+    ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,25-0,8'i)", "", None),
 ]
-VARSAYILAN = {"TOP_N": "200", "RISK_YUZDE": "1"}
-SAYI = {"TOP_N": (50, 600), "KASA": (0, 1e9), "RISK_YUZDE": (0.01, 10)}
+VARSAYILAN = {"TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
+SAYI = {"TOP_N": (50, 600), "KASA": (10, 1e9), "RISK_YUZDE": (0.01, 10)}
 
 
 def ayar_kontrol(yeni: dict[str, str]):
@@ -318,7 +335,7 @@ def arayuz() -> None:
     kartlar = ttk.Frame(kok, padding=(28, 0, 28, 20))
     kartlar.pack(fill="x")
     kart_deger = {}
-    for i, (anahtar, ad) in enumerate((*GIRIS.items(), ("acik", "Açık işlem"), ("bekleyen", "ChoCh / BoS bekleyen kutu"))):
+    for i, (anahtar, ad) in enumerate((*GIRIS.items(), ("dolar", "Kâğıtta toplam"), ("acik", "Açık işlem"), ("bekleyen", "Girişe yaklaşan kutu"))):
         k = ttk.Frame(kartlar, style="Kart.TFrame", padding=(20, 16))
         k.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 14, 0))
         kartlar.columnconfigure(i, weight=1)
@@ -369,7 +386,7 @@ def arayuz() -> None:
     # ---- sekme: bekleyen kutular
     s7 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s7, text="Bekleyen kutular")
-    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh ve ardından BoS gelirse giriş adayı olur (saatte en az bir kez yenilenir)", style="Bolum.TLabel").pack(anchor="w")
+    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh, BoS ve alıcı-satıcı dengesi gelirse 8R kurgusunun giriş adayı olur (15 dakikada bir yenilenir)", style="Bolum.TLabel").pack(anchor="w")
     c7, bekleyen_tv = tablo(s7, [("Coin", 130), ("Yön", 70), ("Kutu", 150), ("Alt", 110), ("Üst", 110), ("Hacim", 80), ("Aşama", 260)], satir=13)
     c7.pack(fill="both", expand=True, pady=(10, 0))
 
@@ -554,13 +571,13 @@ def arayuz() -> None:
     ab.pack(anchor="w", pady=6)
 
     ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
-        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_MAX_POZ", "5"), ("CUZDAN_GUNLUK_ZARAR", "5"))}
+        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_EN_COK", "10"), ("CUZDAN_GUNLUK_ZARAR", "5"))}
     ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
-    for k, ad in (("CUZDAN_RISK", "İşlem başı risk (% bakiye)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
-                  ("CUZDAN_MAX_POZ", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (%)")):
+    for k, ad in (("CUZDAN_RISK", "Risk (kasanın %'si)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
+                  ("CUZDAN_EN_COK", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
         f = ttk.Frame(sol)
         f.pack(anchor="w", fill="x", pady=1)
-        ttk.Label(f, text=ad, width=28).pack(side="left")
+        ttk.Label(f, text=ad, width=34).pack(side="left")
         ttk.Entry(f, textvariable=ayar[k], width=8).pack(side="left")
     alt_btn = ttk.Frame(sol)
     alt_btn.pack(anchor="w", pady=(8, 0))
@@ -582,10 +599,12 @@ def arayuz() -> None:
         cz.insert("end", "Nasıl çalışır\n", "b")
         cz.insert("end", "Bot işlem açtığında aynı işlem Binance vadeli hesabında da açılır: fiyatın biraz ötesine yazılan emir hemen dolar, "
                          "15 dakikada dolmazsa silinir. Stop emirle birlikte konur (bot kapansa da borsada durur; borsa kabul etmezse emir "
-                         "de geri çekilir). Emir dolunca hedef konur (8R, pozisyonun tamamı); bunun için bot açık olmalı. Bot işlemi "
+                         "de geri çekilir). Emir dolunca hedef konur (pozisyonun tamamı); bunun için bot açık olmalı. Bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n"
-                         "Önerilen ayar: işlem başı risk %1 (gerçek hesapta en çok %0,5), günlük zarar sınırı %5. Sınıra açık işlemlerin zararı da "
-                         "girer; aşılınca o gün yeni işlem açılmaz, açık işlemler sürer.\n\n")
+                         "Risk, Ayarlar'daki kasadan hesaplanır ve kazançla büyümez (hesapta daha az para varsa o sayılır). Kasa 1000 USDT ve risk %1 "
+                         "iken stop olan işlem yaklaşık şu kadar kaybettirir: 8R kurgusunda iyi işlem 5, diğeri 2,5 USDT; geniş stop kurgusunda 8 USDT. "
+                         "Önerilen risk %1 (gerçek hesapta en çok %0,5), günlük zarar sınırı %5. Sınıra açık işlemlerin zararı da girer; aşılınca o gün "
+                         "yeni işlem açılmaz, açık işlemler sürer.\n\n")
         if cz_durum["test"]:
             cz.insert("end", "Bağlantı testi\n", "b")
             for x in cz_durum["test"]:
@@ -595,7 +614,7 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Bu kural geçmişte haftada 5 işlem verdi, 100 işlem yaklaşık 5 ay sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
+        cz.insert("end", "Geçmişte günde 1-2 işlem çıktı, ilk şart yaklaşık 10 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
                          "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "
@@ -666,7 +685,7 @@ def arayuz() -> None:
         try:
             r_ = float(ayar["CUZDAN_RISK"].get())
             kal = int(float(ayar["CUZDAN_KALDIRAC"].get()))
-            int(float(ayar["CUZDAN_MAX_POZ"].get()))
+            int(float(ayar["CUZDAN_EN_COK"].get()))
             float(ayar["CUZDAN_GUNLUK_ZARAR"].get())
         except ValueError:
             messagebox.showwarning("Cüzdan", "Risk ayarlarında sayı olmayan bir değer var.")
@@ -884,6 +903,9 @@ def arayuz() -> None:
             renk = R["yesil"] if top > 0 else R["kirmizi"] if top < 0 else R["yazi"]
             kart_deger[tip].configure(text=f"{top:+.2f}R" if n else "-", foreground=renk)
             kart_deger[tip + "_n"].configure(text=f"{n} kapanan · %{100 * kar / n:.0f} kârda" if n else "henüz kapanan yok")
+        top, kasa, risk = dolar(rows, e_)
+        kart_deger["dolar"].configure(text=f"{top:+,.2f} USDT" if rows else "-", foreground=R["yesil"] if top > 0 else R["kirmizi"] if top < 0 else R["yazi"])
+        kart_deger["dolar_n"].configure(text=f"kasa {kasa:g}, risk %{risk:g}")
         if son_kayit["imza"] != len(rows):
             son_kayit["imza"] = len(rows)
             kapali_tv.delete(*kapali_tv.get_children())
@@ -893,7 +915,7 @@ def arayuz() -> None:
                                                   "cift" if j % 2 else ""), values=(
                     r.get("sembol"), "LONG" if r.get("yon") == "UP" else "SHORT",
                     r.get("sonuc"), f"{rr:+.2f}", fiyat(r.get("giris")), fiyat(r.get("stop")),
-                    f"{r.get('periyot')} {FORMASYON.get(r.get('formasyon'), '')}", r.get("giris_zamani"), r.get("cikis_zamani")))
+                    f"{r.get('periyot')} {FORMASYON.get(r.get('formasyon'), '')} ({KISA_AD.get(r.get('tip'), '')})", r.get("giris_zamani"), r.get("cikis_zamani")))
             cuzdan_yaz(rows)
 
         # açık / bekleyen
@@ -906,7 +928,7 @@ def arayuz() -> None:
             satirlar.append((-(s.get("entry_time") or 0), (
                 rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", fiyat(s.get("H")), fiyat(s.get("stop")),
                 fiyat(((s.get("extra") or {}).get("tps") or [0])[-1]),
-                f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')}" + ("" if rec.get("tip") == "kutu" else " (eski kural)"),
+                f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')} ({KISA_AD.get(rec.get('tip'), 'eski kural')})",
                 zaman(s.get("entry_time"))), key))
         secili = acik_tv.selection()
         acik_tv.delete(*acik_tv.get_children())
@@ -914,7 +936,9 @@ def arayuz() -> None:
             acik_tv.insert("", "end", iid=key, values=v, tags=("cift" if j % 2 else "",))
         acik_tv.selection_set([k for k in secili if acik_tv.exists(k)])
         eski = sum(v[5].endswith("(eski kural)") for _, v, _ in satirlar)                # önceki kuraldan kalan yer tutmaz
-        kart_deger["acik"].configure(text=f"{len(satirlar) - eski} / 5" + (f"  +{eski} eski" if eski else ""))
+        acik = {ad: sum(v[5].endswith(f"({ad})") for _, v, _ in satirlar) for ad in KISA_AD.values()}
+        kart_deger["acik"].configure(text=f"{sum(acik.values())} / 10" + (f"  +{eski} eski" if eski else ""))
+        kart_deger["acik_n"].configure(text=" · ".join(f"{ad}: {n}" for ad, n in acik.items()))
         bekleyen = bekleyenler(stt)
         kart_deger["bekleyen"].configure(text=str(len(bekleyen)))
         if son_kayit.get("bekleyen") != bekleyen:

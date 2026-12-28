@@ -82,16 +82,16 @@ a{color:var(--mavi);text-decoration:none}
   </header>
 
   <div class="kartlar">
-    <div class="k"><div class="e">Toplam R</div><div class="d" id="k_r">-</div></div>
+    <div class="k"><div class="e" id="k_usdt_ad">Toplam (USDT)</div><div class="d" id="k_r">-</div></div>
     <div class="k"><div class="e">Kapanan işlem</div><div class="d" id="k_n">-</div></div>
-    <div class="k"><div class="e">Kârda kapanan</div><div class="d" id="k_kar">-</div></div>
-    <div class="k"><div class="e">İşlem başı</div><div class="d" id="k_ort">-</div></div>
+    <div class="k"><div class="e" id="k_0_ad">8R kurgusu</div><div class="d" id="k_0">-</div></div>
+    <div class="k"><div class="e" id="k_1_ad">Geniş stop kurgusu</div><div class="d" id="k_1">-</div></div>
     <div class="k"><div class="e">Açık pozisyon</div><div class="d" id="k_acik">-</div></div>
-    <div class="k"><div class="e">ChoCh / BoS bekleyen kutu</div><div class="d" id="k_emir">-</div></div>
+    <div class="k"><div class="e">Girişe yaklaşan kutu</div><div class="d" id="k_emir">-</div></div>
   </div>
 
-  <h2>Birikimli R</h2>
-  <div class="grafik"><div id="egriYazi" class="e" style="font-size:14px;margin:0 0 4px 4px;font-variant-numeric:tabular-nums"></div><svg id="egri" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Birikimli R grafiği"></svg></div>
+  <h2>Birikimli kâr (USDT)</h2>
+  <div class="grafik"><div id="egriYazi" class="e" style="font-size:14px;margin:0 0 4px 4px;font-variant-numeric:tabular-nums"></div><svg id="egri" viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Birikimli kâr grafiği, USDT"></svg></div>
 
   <h2>Açık işlemler</h2>
   <div id="acik" class="liste"></div>
@@ -130,6 +130,7 @@ function fiyat(x) {
   const tam = String(Math.trunc(Math.abs(v))).length;
   return v.toFixed(Math.max(2, 6 - tam));
 }
+const uYaz = (u) => (u > 0 ? "+" : "") + Number(u || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " USDT";
 const rYaz = (r) => (r > 0 ? "+" : "") + Number(r).toFixed(2) + "R";
 const sinif = (r) => r > 0 ? "pos" : r < 0 ? "neg" : "";
 const tv = (s) => `https://www.tradingview.com/chart/?symbol=BINANCE:${encodeURIComponent(s)}.P`;
@@ -178,10 +179,13 @@ function ciz() {
   $("tazelik").textContent = yas < 180 ? "● canlı · " + Math.round(yas) + " sn önce" : "bot " + Math.round(yas / 60) + " dk'dır sessiz";
   $("tazelik").className = "rozet " + (yas < 180 ? "canli" : "eski");
   const o = veri.ozet || {};
-  $("k_r").textContent = o.islem ? rYaz(o.toplam_r) : "-"; $("k_r").className = "d " + sinif(o.toplam_r);
+  $("k_r").textContent = o.islem ? uYaz(o.toplam_usdt) : "-"; $("k_r").className = "d " + sinif(o.toplam_usdt);
+  if (o.kasa) $("k_usdt_ad").textContent = `Toplam (USDT, kasa ${o.kasa})`;
   $("k_n").textContent = o.islem ?? "-";
-  $("k_kar").textContent = o.kar_orani != null ? "%" + Math.round(o.kar_orani * 100) : "-";
-  $("k_ort").textContent = o.ort_r != null ? rYaz(o.ort_r) : "-"; $("k_ort").className = "d " + sinif(o.ort_r);
+  (o.kurgular || []).slice(0, 2).forEach((x, i) => {
+    $(`k_${i}_ad`).textContent = `${x.ad} kurgusu · ${x.islem} işlem` + (x.kar_orani != null ? `, %${Math.round(x.kar_orani * 100)} kârda` : "");
+    $(`k_${i}`).textContent = x.islem ? rYaz(x.toplam_r) : "-"; $(`k_${i}`).className = "d " + sinif(x.toplam_r);
+  });
   $("k_acik").textContent = o.acik ?? 0; $("k_emir").textContent = o.bekleyen ?? 0;
 
   const acik = veri.acik || [];
@@ -228,7 +232,7 @@ const q = new URLSearchParams(location.search);
 function egriCiz() {
   const k = veri?.kapali || [], svg = $("egri");
   if (k.length < 2) { svg.innerHTML = ""; $("egriYazi").textContent = "Grafik için en az 2 kapanan işlem gerekiyor."; return; }
-  let t = 0; const p = [0, ...k.map((r) => (t += Number(r.r) || 0))];
+  let t = 0; const p = [0, ...k.map((r) => (t += Number(r.usdt) || 0))];
   const mn = Math.min(0, ...p), mx = Math.max(0, ...p), W = 1000, H = 220, pad = 14;
   const x = (i) => pad + (i / (p.length - 1)) * (W - 2 * pad), yy = (v) => H - pad - ((v - mn) / ((mx - mn) || 1)) * (H - 2 * pad);
   const renk = t >= 0 ? "var(--yesil)" : "var(--kirmizi)";
@@ -236,7 +240,7 @@ function egriCiz() {
   svg.innerHTML = `<line x1="${pad}" x2="${W - pad}" y1="${yy(0)}" y2="${yy(0)}" stroke="var(--cizgi)" stroke-dasharray="4 4"/>
     <path d="${yol} L${x(p.length - 1)},${yy(0)} L${x(0)},${yy(0)} Z" fill="${renk}" opacity=".12"/>
     <path d="${yol}" fill="none" stroke="${renk}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
-  $("egriYazi").innerHTML = `<span class="${sinif(t)}">${rYaz(t)}</span> <span style="color:var(--soluk)">· son ${k.length} işlem</span>`;
+  $("egriYazi").innerHTML = `<span class="${sinif(t)}">${uYaz(t)}</span> <span style="color:var(--soluk)">· son ${k.length} işlem</span>`;
 }
 
 if (depo.al(AN)) { yenile(); basla(); } else girisGoster();

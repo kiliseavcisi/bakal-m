@@ -18,6 +18,7 @@ import requests
 
 log = logging.getLogger("web")
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
+KURGU = {"ana": "8R", "genis": "geniş stop"}
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 
 
@@ -39,6 +40,7 @@ def _f(x, v=0.0) -> float:
 def anlik(st: dict, surum: str = "") -> dict:
     """Sayfanın verisi."""
     islem = _csv("canli_islemler_sade.csv")
+    kasa, risk = _f(os.getenv("KASA"), 1000.0) or 1000.0, _f(os.getenv("RISK_YUZDE"), 1.0) or 1.0
     acik = []
     for rec in (st.get("setups") or {}).values():
         s = rec.get("setup") or {}
@@ -47,20 +49,24 @@ def anlik(st: dict, surum: str = "") -> dict:
         ex = s.get("extra") or {}
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if s.get("direction") == "UP" else "SHORT",
                      "durum": "pozisyon", "giris": _f(s.get("H")), "stop": _f(s.get("stop")), "tp": ex.get("tps") or [],
-                     "kurulum": f"{rec.get('htf') or ''} {FORMASYON.get(rec.get('formasyon'), '')}" + ("" if rec.get("tip") == "kutu" else " (eski kural)"),
+                     "kurulum": f"{rec.get('htf') or ''} {FORMASYON.get(rec.get('formasyon'), '')} ({KURGU.get(rec.get('tip'), 'eski kural')})",
                      "neden": " · ".join(rec.get("olcu") or []), "zaman": s.get("entry_time") or 0})
     kapali = [{"sembol": r.get("sembol"), "yon": "LONG" if r.get("yon") == "UP" else "SHORT",
-               "sonuc": r.get("sonuc"), "r": round(_f(r.get("r")), 3), "giris": _f(r.get("giris")), "stop": _f(r.get("stop")),
-               "kurulum": f"{r.get('periyot') or ''} {FORMASYON.get(r.get('formasyon'), '')}",
+               "sonuc": r.get("sonuc"), "r": round(_f(r.get("r")), 3), "usdt": round(_f(r.get("r")) * _f(r.get("pay")) * kasa * risk / 100, 2),
+               "giris": _f(r.get("giris")), "stop": _f(r.get("stop")),
+               "kurulum": f"{r.get('periyot') or ''} {FORMASYON.get(r.get('formasyon'), '')} ({KURGU.get(r.get('tip'), '')})",
                "giris_zamani": r.get("giris_zamani"), "cikis_zamani": r.get("cikis_zamani")} for r in islem[-500:]]
     rs = [_f(r.get("r")) for r in islem]
+    kurgular = {ad: [_f(r.get("r")) for r in islem if r.get("tip") == k] for k, ad in KURGU.items()}
     return {
         "t": int(time.time()), "surum": surum, "model": "yol",
-        "ozet": {"islem": len(rs), "toplam_r": round(sum(rs), 2),
+        "ozet": {"islem": len(rs), "toplam_usdt": round(sum(_f(r.get("r")) * _f(r.get("pay")) for r in islem) * kasa * risk / 100, 2), "kasa": kasa,
+                 "toplam_r": round(sum(_f(r.get("r")) * _f(r.get("pay")) for r in islem), 2),      # sayfanın eski sürümü okur; 1 = kasa × risk %
                  "kar_orani": round(sum(r > 0 for r in rs) / len(rs), 3) if rs else None,
-                 "ort_r": round(sum(rs) / len(rs), 3) if rs else None,
+                 "kurgular": [{"ad": ad, "islem": len(x), "toplam_r": round(sum(x), 2), "kar_orani": round(sum(v > 0 for v in x) / len(x), 3) if x else None}
+                              for ad, x in kurgular.items()],       # R'ler toplanmaz: 1R'leri farklı (katalog 92)
                  "acik": len(acik), "bekleyen": len(st.get("izlenen") or [])},
-        "elenen": [{"t": e[0], "sembol": e[1], "yon": "LONG" if e[4] > 0 else "SHORT", "kurulum": e[2], "neden": e[6]}
+        "elenen": [{"t": e[0], "sembol": e[1], "yon": "LONG" if e[4] > 0 else "SHORT", "kurulum": f"{e[2]} ({KURGU.get(e[5], '')})", "neden": e[6]}
                    for e in reversed((st.get("elenen") or [])[-200:])],
         "acik": sorted(acik, key=lambda a: -(a["zaman"] or 0)),
         "kapali": kapali,

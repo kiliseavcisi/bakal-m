@@ -1,11 +1,11 @@
 """Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md B1-B8).
 
 Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
-(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_5, kural değişince geçersiz olur).
+(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_6, kural değişince geçersiz olur).
 
 İşleyiş:
   bot işlem açınca         -> hemen dolacak LIMIT (fiyatın biraz ötesi) + STOP_MARKET (closePosition); 15 dk'da dolmazsa silinir
-                              miktar: bakiye x CUZDAN_RISK % / stop mesafesi
+                              miktar: KASA x CUZDAN_RISK % x işlemin risk payı / stop mesafesi (KASA sabittir)
   emir dolunca             -> hedefe reduceOnly LIMIT, pozisyonun tamamı; stop taşınmaz
   pozisyon kapanınca       -> o coindeki kalan emirler iptal
   bot kaydı kapatınca      -> dolmamış emir iptal, açık kalan pozisyon piyasadan kapatılır
@@ -14,8 +14,8 @@ Hata durumları: emir yanıtı gelmezse kimliğiyle borsaya sorulur (varsa takib
 kayıt arasında kapanırsa açılışta aynı kimlikle bulunur; kaldıraç yüksekse düşürülür; istek sınırında (429/418)
 beklenir; konamayan stop ve TP her turda yeniden denenir; stop 10 dakikada bir kontrol edilir.
 Acil durdurma: Telegram'da sahip /acil yazarsa botun açtığı her şey kapanır, /devam yazılana kadar yeni emir yok.
-Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_MAX_POZ emir + pozisyon, günlük zarar
-sınırı (CUZDAN_GUNLUK_ZARAR %, açık zarar dahil), gerçek hesapta risk en çok %0,5, gerçek modda çekim izni açık anahtar reddedilir.
+Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_EN_COK emir + pozisyon, günlük zarar
+sınırı (kasanın CUZDAN_GUNLUK_ZARAR %'i, açık zarar dahil), gerçek hesapta risk en çok %0,5, gerçek modda çekim izni açık anahtar reddedilir.
 API anahtarı bu bilgisayarda Windows DPAPI ile şifreli saklanır (cuzdan_anahtar.dat); hiçbir yere gönderilmez.
 """
 from __future__ import annotations
@@ -387,7 +387,7 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_5"      # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+KURAL = "kutu_6"      # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
 
 
 RISK_COK = {"demo": 3.0, "gercek": 0.5}      # işlem başı en çok risk, % (katalog 70)
@@ -432,6 +432,15 @@ def dolum_hesapla(k: dict, islem: list[dict], fonlama: float) -> dict:
             "borsa_r": net / (adet * risk) if tam and risk else None}
 
 
+def kasa_oku() -> float:
+    """B3: riskin hesaplandığı sabit kasa (panel > Ayarlar). Boş ya da geçersizse 1000 USDT."""
+    try:
+        x = float(os.getenv("KASA", "").strip().replace(",", ".") or 1000)
+    except ValueError:
+        return 1000.0
+    return x if 10 <= x <= 1e9 else 1000.0
+
+
 def guvenli_kaldirac(istenen: int, stop_oran: float) -> int:
     """B3: izole marjda tasfiye ≈ 1/kaldıraç − bakım payı. Stop, tasfiyeden %20 + 2 puan önce kalsın."""
     return max(1, min(istenen, int(1 / (1.2 * stop_oran + 0.02))))
@@ -464,7 +473,8 @@ class Uygulayici:
         self.kaldirac = int(float(os.getenv("CUZDAN_KALDIRAC", "5")))
         self.gunluk_zarar = float(os.getenv("CUZDAN_GUNLUK_ZARAR", "5"))
         self.risk = min(self.risk, RISK_COK.get(self.mod, self.risk))      # katalog 70
-        self.max_poz = int(float(os.getenv("CUZDAN_MAX_POZ", "5")))
+        self.max_poz = int(float(os.getenv("CUZDAN_EN_COK", "10")))        # eski CUZDAN_MAX_POZ=5 okunmaz (katalog 87)
+        self.kasa = kasa_oku()
         self.stop_kontrol_sn = 600
         self.b = borsa
         self.hazir = False
@@ -498,7 +508,7 @@ class Uygulayici:
     def durum(self) -> str:
         if not self.acik:
             return "💤 Cüzdan bağlantısı kapalı (sadece kâğıt test)" + (f" · {self.hata}" if self.hata else "")
-        return (f"🔗 Cüzdan: <b>{MOD_AD[self.mod]}</b> · işlem başı risk %{self.risk:g}"
+        return (f"🔗 Cüzdan: <b>{MOD_AD[self.mod]}</b> · kasa {self.kasa:g} USDT, risk %{self.risk:g} (işleme göre bunun 0,25-0,8'i)"
                 + (f" (⚠️ önerilen %{RISK_ONERI:g}, panel > Cüzdan)" if self.risk > RISK_ONERI else "") + f" · {self.kaldirac}x izole · "
                 f"en fazla {self.max_poz} pozisyon · günlük zarar sınırı %{self.gunluk_zarar:g}"
                 + ("" if self.yeni_emir else f" · ⚠️ {self.neden}: yalnız açık kalan işlemler izlenir, yeni emir gönderilmez")
@@ -642,7 +652,7 @@ class Uygulayici:
     def _gun_kontrol(self, bakiye: float) -> bool:
         """Günlük zarar sınırı aşıldıysa yeni emir verme."""
         g = self._gun_basi(bakiye)
-        if bakiye < g["bas"] * (1 - self.gunluk_zarar / 100):
+        if bakiye < g["bas"] - min(self.kasa, g["bas"]) * self.gunluk_zarar / 100:      # katalog 94
             if not g.get("uyarildi"):
                 g["uyarildi"] = True
                 self._sahip(f"🛑 Günlük zarar sınırı (%{self.gunluk_zarar:g}) aşıldı: bugün yeni emir verilmeyecek. "
@@ -675,7 +685,7 @@ class Uygulayici:
                 log.info("Cüzdan: %s'de zaten pozisyon/emir var, atlandı", sym)
                 return
             if len(dolu) >= self.max_poz:
-                self._sahip(f"ℹ️ {sym} borsaya gönderilmedi: zaten {self.max_poz} emir/pozisyon var (CUZDAN_MAX_POZ)")
+                self._sahip(f"ℹ️ {sym} borsaya gönderilmedi: zaten {self.max_poz} emir/pozisyon var (panel > Cüzdan)")
                 return
             bk = self.b.bakiye()
             if bk.get("acik", 0.0) is None:
@@ -685,7 +695,7 @@ class Uygulayici:
                 return
             giris, stop = float(s.H), float(s.stop)
             fiyat = self.b.fiyat_yuvarla(sym, float((s.extra or {}).get("borsa_fiyat") or giris))      # B4
-            risk_usdt = bk.get("cuzdan", bk["toplam"]) * self.risk / 100
+            risk_usdt = min(self.kasa, bk.get("cuzdan", bk["toplam"])) * self.risk / 100 * float(rec.get("pay") or 0.25)      # katalog 86
             adet = risk_usdt / abs(giris - stop)
             kald = guvenli_kaldirac(self.kaldirac, abs(giris - stop) / giris)
             marj_siniri = bk["kullanilabilir"] * 0.9 * kald / giris  # marj yetmezse küçült

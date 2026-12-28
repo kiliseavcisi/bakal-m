@@ -161,7 +161,8 @@ STABLES = {"RLUSD", "U", "USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "EUR", 
 HISSELER = {"NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "GOOG", "AMZN", "META", "NFLX", "AMD", "INTC", "PLTR", "MSTR",
             "COIN", "HOOD", "CRCL", "SPY", "QQQ", "TQQQ", "SQQQ", "SOXL", "SOXS", "BMNR", "SNDK", "NBIS", "CRWV",
             "CBRS", "CYPH", "LITE", "SNXX", "IBM", "ORCL", "AVGO", "TSM", "MU", "BABA", "UBER", "DIS", "JPM",
-            "GME", "AMC", "ARM", "SMCI", "RDDT", "IWM", "GLXY", "SBET", "BTGO", "QCOM", "ASML", "CRM"}
+            "GME", "AMC", "ARM", "SMCI", "RDDT", "IWM", "GLXY", "SBET", "BTGO", "QCOM", "ASML", "CRM",
+            "SPCX", "SKHY", "IREN", "USAR", "KORU", "BNC"}
 
 
 def hisse_mi(base: str, meta: dict | None = None) -> bool:
