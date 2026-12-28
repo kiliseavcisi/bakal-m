@@ -6,7 +6,7 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci 
 
 | | 8R kurgusu (`ana`) | Geniş stop kurgusu (`genis`) |
 |---|---|---|
-| ChoCh + BoS | 45m kutuda 45m, 90m-2d kutuda 1h, 3d-6d kutuda 4h, 1w-2w kutuda 1d mumda | 15 dakikalık mumda |
+| ChoCh + BoS | 45m kutuda 45m, 1h-2d kutuda 1h, 3d-6d kutuda 4h, 1w-2w kutuda 1d mumda | 15 dakikalık mumda |
 | Ek şart | alıcı-satıcı dengesi, coin trendi, sakin coin | güçlü trend (G2-G4) |
 | Stop | ChoCh mumunun dibi − 1 ATR | girişten %12 |
 | Hedef | 8R | 0,5R (fiyatta %6) |
@@ -20,7 +20,7 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci 
 | A1 | Coin listesi: hacme göre ilk TOP_N vadeli coin (dolara sabitler ve hisseler hariç), 6 saatte bir yenilenir | Binance | liste | Eski liste kullanılır; hiç yoksa tur atlanır, sahibine haber. Vadeli veri yoksa spota GEÇİLMEZ |
 | A2 | Kutu: 45m, 90m, 1h, 2h, 3h, 4h, 5h, 6h, 8h, 9h, 10h, 12h, 16h, 18h, 1d, 36h, 2d, 3d, 4d, 5d, 6d, 1w, 10d, 2w kapanmış mumlarda. Binance'ten yalnız 15m, 1h, 4h ve 1d istenir, 24 dilim bot içinde 15m, 1h ve 1d'den toplanır (3d Binance'inkiyle aynı gün, 1w ve 2w pazartesi başlar). Dürbün (K-K-Y-Y) ve at nalı (K-Y-K-Y, 4. mum 3.'yü yutar) hepsinde; engulf (2. mum 1.'yi yutar) ve doji+engulf (dojinin tepesini kapanışla geçen dolu mum) 1d ve üstünde. Short'ta aynası. Tek doji kutu değildir | üst mumlar | kutu (alt, üst), yön | Coin atlanır, sayılır |
 | A3 | Hacim: formasyonun son iki mumundan büyüğü > 1,5 × önceki 20 mumun ortalaması (en az 8 mum) | üst mumlar | hacim oranı | Az mum → kutu sayılmaz |
-| A4 | Kırılım mumlarında (45m kutu → 45m; 90m-2d kutu → 1h; 3d-6d kutu → 4h; 1w, 10d, 2w kutu → 1d) sırayla: (1) kutudan yönünde çıkış **kapanışı**, (2) fiyat kutudan en çok 3 kutu boyu uzaklaşmışken kutuya **dönüş**, (3) **ChoCh:** son belirgin tepenin üstünde kapanış, (4) **BoS:** ChoCh'tan sonra oluşan yeni belirgin tepenin üstünde kapanış. Belirgin tepe: iki yanında 9 mum (4h ve 1d'de 3 mum). Kutu 16 üst mum yaşar | kırılım mumları | BoS mumu, ChoCh mumunun dibi | Uzak kenarın ötesinde kapanış, çok uzaklaşma ya da süre → kutu biter |
+| A4 | Kırılım mumlarında (45m kutu → 45m; 1h-2d kutu → 1h; 3d-6d kutu → 4h; 1w, 10d, 2w kutu → 1d) sırayla: (1) kutudan yönünde çıkış **kapanışı**, (2) fiyat kutudan en çok 3 kutu boyu uzaklaşmışken kutuya **dönüş**, (3) **ChoCh:** son belirgin tepenin üstünde kapanış, (4) **BoS:** ChoCh'tan sonra oluşan yeni belirgin tepenin üstünde kapanış. Belirgin tepe: iki yanında 9 mum (4h ve 1d'de 3 mum). Kutu 16 üst mum yaşar | kırılım mumları | BoS mumu, ChoCh mumunun dibi | Uzak kenarın ötesinde kapanış, çok uzaklaşma ya da süre → kutu biter |
 | A4b | Denge: son 4 kapanmış saatteki alıcı payı (2 × alıcı hacmi ÷ hacim − 1) eksi coinin son 720 saatteki payı, işlem yönünde. 0,06'yı geçiyorsa giriş BoS mumunda; geçmiyorsa her kırılım mumu kapanışında yeniden bakılır, geçtiği mumda girilir | 1h mumların alıcı hacmi | giriş mumu | Alıcı hacmi yok → işlem yok, yeniden denenir. Beklerken kutu biterse giriş yok |
 | A5 | Stop: ChoCh yapan mumun dibi − 1 × ATR14 (kırılım diliminde, giriş mumunda ölçülür). Short'ta mumun tepesinin üstü | A4, A4b | stop | Giriş mumu ChoCh mumunun dibinden aşağıda kapandıysa, stop %0,3'ten yakın ya da %15'ten uzaksa → işlem yok |
 | A6 | Coinin trendi: 4h EMA200 işlem yönünde | 4h mumlar | geçti / neden | Veri yok ya da bayat → işlem yok, yeniden denenir |
@@ -197,6 +197,19 @@ Formasyonun payı (8R, yer sınırı olmadan): dürbün, nal ve engulf kutuları
 | 45m-60m, yalnız iyi işlem, stop kutunun ucunda, 8R | +804$ | −57$ |
 
 Sebep masraf: bu kurguda stop ortancası %1,4, gidiş-dönüş %0,15 masraf işlem başına 0,11R eder; 2R hedefte sonuç da işlem başına −0,11R. Kurgu masraftan önce başa baş. Aynı kutular 15m teyitle 177 coinde denendi, en iyisi +546$ (t 1,3) ve daha derin düşüş. Eklenmedi.
+
+**Küçük kutunun ChoCh'u kendi diliminden küçükte** (kutu_8, 177 coin, taban +4871$ / düşüş 373$; 8R, tepenin iki yanında 9 mum). Bugün 45m kutu 45m'de, 1h kutu 1h'te kırılım arar:
+
+| Değişiklik | İşlem başı (sinyal) | Toplam / en derin düşüş | Fark (t) |
+|---|---|---|---|
+| 45m → 15m | +0,25R (183) → 0,00R (1874) | +4367$ / 304$ | −504$ (−1,4) |
+| 1h → 15m | +0,19R (171) → +0,08R (2594) | +4589$ / 471$ | −282$ (−0,7) |
+| 45m ve 1h → 15m | +0,05R (4468) | +4503$ / 390$ | −368$ (−0,7) |
+| 45m, 90m, 1h → 15m | +0,07R (7459) | +4137$ / 378$ | −734$ (−1,3) |
+| 45m - 4h → 15m | +0,12R (15917) | +4355$ / 476$ | −516$ (−0,7) |
+| 45m → 30m | +0,24R (457) | +4608$ / 307$ | −263$ (−1,1) |
+
+15m'de on kat sinyal çıkar, işlem başı kazanç erir. 45m-1h, 45m-3h ve 45m-4h kutularda 5 mumluk tepe ve 3R hedef de denendi, toplam artmadı. Farkların çoğu şanstan ayrılmıyor, ama iyileşen de yok: dilimler değişmedi.
 
 **Coin sayısı** (28 Aralık 2026; 663 coin, sonradan kaldırılanlar dahil; liste her gün son 24 saatin spot hacmine göre yenilenir, sakinlik sırası, genişlik ve ısı o listeyle hesaplanır):
 

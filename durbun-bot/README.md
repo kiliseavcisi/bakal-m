@@ -6,7 +6,7 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 
 | | 8R kurgusu | Geniş stop kurgusu |
 |---|---|---|
-| ChoCh ve BoS | 45m kutuda 45m, 90m-2d kutuda 1h, 3d-6d kutuda 4h, 1w-2w kutuda 1d mumda | 15m mumda |
+| ChoCh ve BoS | 45m kutuda 45m, 1h-2d kutuda 1h, 3d-6d kutuda 4h, 1w-2w kutuda 1d mumda | 15m mumda |
 | Coin | 4h EMA200'e göre işlem yönünde ve taranan coinlerin sakin yarısında | coin, BTC ve coinlerin %60'ı işlem yönünde; trend yürüyor ama kaçmamış, piyasa aşırı ısınmamış |
 | Giriş | BoS'ta, alıcı-satıcı dengesi işlem yönündeyse; değilse dengeyi bekler | BoS mumu kapanınca |
 | Stop | ChoCh yapan mumun dibinin 1 ATR altı (short'ta tepesinin üstü) | girişin %12 ötesi |
