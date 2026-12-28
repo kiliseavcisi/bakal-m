@@ -185,6 +185,29 @@ Formasyonun payı (8R, yer sınırı olmadan): dürbün, nal ve engulf kutuları
 
 Sebep masraf: bu kurguda stop ortancası %1,4, gidiş-dönüş %0,15 masraf işlem başına 0,11R eder; 2R hedefte sonuç da işlem başına −0,11R. Kurgu masraftan önce başa baş. Aynı kutular 15m teyitle 177 coinde denendi, en iyisi +546$ (t 1,3) ve daha derin düşüş. Eklenmedi.
 
+**Coin sayısı** (28 Aralık 2026; 663 coin, sonradan kaldırılanlar dahil; liste her gün son 24 saatin spot hacmine göre yenilenir, sakinlik sırası, genişlik ve ısı o listeyle hesaplanır):
+
+| Taranan coin | Toplam | 2020-23 / 2024-26 | En derin düşüş | İşlem |
+|---|---|---|---|---|
+| 50 | +3651$ | +2338$ / +1313$ | 292$ | 4063 |
+| 100 | +4040$ | +2959$ / +1082$ | 247$ | 5589 |
+| 120 | +4247$ | +3158$ / +1090$ | 306$ | 5871 |
+| 150 | +4676$ | +3284$ / +1393$ | 330$ | 6106 |
+| **200** | **+4508$** | +2951$ / +1557$ | 291$ | 6386 |
+
+100 ile 200 arasındaki farkların hiçbiri şanstan ayrılmıyor (t en çok 0,8). Liste ayda bir ve son 30 günün hacmine göre kurulunca 300 coin +3788$, 200 coin +4329$. TOP_N 200 kaldı.
+
+**Oynak coinler neden elenir (A7, yalnız 8R kurgusu):** her ayın en hacimli 200 coininde, sakinlik elemesinden önceki 8R sinyalleri:
+
+| Coin | İşlem başına | 8R'ye ulaşan | Stop olan | Stop uzaklığı (ortanca) |
+|---|---|---|---|---|
+| En sakin çeyrek | +0,32R | %6,9 | %65 | %5,1 |
+| İkinci çeyrek | +0,19R | %5,2 | %68 | %6,6 |
+| Üçüncü çeyrek | +0,08R | %4,7 | %71 | %7,4 |
+| En oynak çeyrek | −0,03R | %3,7 | %73 | %8,4 |
+
+Stop da oynaklıkla genişlediği için büyük hareket daha çok R getirmez. Eleme kapatılınca toplam +4329$'dan +2763$'a iner. Oynak yarıda 4 stop ve 8 hedef (0,5R - 12R) denendi, iki dönemde de t'si 2'yi geçen ayar yok. Geniş stop kurgusunda bu eleme yoktur: en oynak çeyrekte de +0,07R (t 2,8) kazanır. Tersi, yalnız en sakin çeyrek: +6277$ ama düşüş 430$ (kurala göre kâr %39, düşüş %48 fazla), 177 coinlik kümede fark yok; alınmadı.
+
 **Önceki kural (kutu_5):** tek kurgu, bütün kırılımlar 1h'te, 1700 işlem, +512R, %29 kârda, art arda 22 kayıp, düşüş 51R. Aynı en derin düşüşe (270$) göre yılda 322-462$ veriyordu ama işlem sayısı yarısıydı.
 
 **Tepe genişliği** (önceki kuralda, 12h, 1d, 1w kutularında; sağda ve solda kaç mum):
