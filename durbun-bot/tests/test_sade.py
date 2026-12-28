@@ -67,7 +67,7 @@ def kurulum(yon=1, yol=YOL, hacim=300.0, once=800, al=0.6, adim=H):
 
 
 def bak(c, m, an, tf="1d"):
-    return sade.kurulumlar({tf: sade.canli_kutular(c, tf, an)}, {"15m": [], "45m": [], "1h": m, "4h": []}, an)
+    return sade.kurulumlar({tf: sade.canli_kutular(c, tf, an)}, {"15m": [], "45m": [], "1h": m, "4h": [], "1d": []}, an)
 
 
 class Tg:
@@ -189,7 +189,7 @@ def test_dilim_istek_sayisi(monkeypatch):
         an, once = t0 + i * sade.DK15_MS, len(say)
         simdi[0] = an + 2000
         _, m = sade.Bot._mumlar("A", an)
-        for d, a in (("15m", 1), ("45m", 3), ("1h", 4), ("4h", 16)):
+        for d, a in (("15m", 1), ("45m", 3), ("1h", 4), ("4h", 16), ("1d", 96)):
             assert m[d][-1].time + a * sade.DK15_MS == an // (a * sade.DK15_MS) * a * sade.DK15_MS
         assert i % 4 == 0 or len(say) == once + 1
     assert len(say) == 96 + 24 + 6 + 1 and all(w == 1 for _, w in say)
@@ -207,9 +207,9 @@ def test_kirkbes_dakika_taramasi(bot, monkeypatch):
     saatlik = duz(800, son // H * H - 800 * H, H)[:-4] + [mum(son // H * H - (4 - i) * H, 102, 102.3, 101.9, 102.2, al=0.6) for i in range(4)]
     kutu = ((3, "durbun", 1, 99.0, 104.0), 2.0, son - len(YOL) * kir)
     monkeypatch.setattr(sade, "OMUR", 60)
-    (k,), _ = sade.kurulumlar({"45m": [kutu]}, {"15m": [], "45m": kisa, "1h": saatlik, "4h": []}, son)
+    (k,), _ = sade.kurulumlar({"45m": [kutu]}, {"15m": [], "45m": kisa, "1h": saatlik, "4h": [], "1d": []}, son)
     assert (k["tf"], k["kir"], k["t"], k["dip"]) == ("45m", "45m", son, 101.1) and k["stop"] == pytest.approx(101.1 - sade.atr(kisa, len(kisa) - 1))
-    gun, mumlar = {"1d": sade.canli_kutular(c, "1d", an)}, {"15m": [], "45m": [], "1h": m, "4h": []}
+    gun, mumlar = {"1d": sade.canli_kutular(c, "1d", an)}, {"15m": [], "45m": [], "1h": m, "4h": [], "1d": []}
     assert len(sade.kurulumlar(gun, mumlar, an)[0]) == 1 and sade.kurulumlar(gun, mumlar, an + q)[0] == []
 
 
@@ -250,7 +250,7 @@ def test_bos_gectiyse_girilmez():
 
 def test_en_hacimli_kutu_kalir():
     c, m, an = kurulum()
-    kutu, mumlar = sade.canli_kutular(c, "1d", an)[0], {"15m": [], "45m": [], "1h": m, "4h": []}
+    kutu, mumlar = sade.canli_kutular(c, "1d", an)[0], {"15m": [], "45m": [], "1h": m, "4h": [], "1d": []}
     g, _ = sade.kurulumlar({"12h": [], "1d": [kutu, (kutu[0], 9.0, kutu[2])]}, mumlar, an)
     assert [k["hacim"] for k in g] == [9.0]
     erken = (kutu[0][0], "durbun", 1, 90.0, 104.0), 99.0, kutu[2] + 26 * H          # ChoCh'u başka mumda
@@ -436,7 +436,7 @@ def test_gecmis_boyu():
         ms, d = data.INTERVAL_MS[tf], sade.kirilim(tf)
         omur = sade.OMUR * ms / H
         tepe = sade.ONCE * data.INTERVAL_MS[d] / H
-        assert omur + sade.DENGE_NORMAL + 4 <= saat_["4h" if d == "4h" else "1h"], tf
+        assert omur + sade.DENGE_NORMAL + 4 <= saat_["4h" if d in ("4h", "1d") else "1h"], tf
         assert omur + tepe <= saat_["15m" if d == "45m" else d], tf
         assert min(omur, sade.GENIS_OMUR / H) + sade.ONCE / 4 <= saat_["15m"], tf
         assert (sade.OMUR + 1 + 20 + 4) * ms / H <= saat_[sade.temel_dilim(tf)], tf
@@ -823,18 +823,34 @@ def test_buyuk_kutu_dort_saatte_kirilir():
     _, m, an = kurulum(adim=4 * H)
     kutu = (3, "durbun", 1, 99.0, 104.0), 2.0, an - len(YOL) * 4 * H
     m1 = duz(800, an - 800 * H, H, 102.0)
-    g = lambda tf, **ek: sade.kurulumlar({tf: [kutu]}, {"15m": [], "45m": [], "1h": m1, "4h": m, **ek}, an)      # noqa: E731
+    g = lambda tf, **ek: sade.kurulumlar({tf: [kutu]}, {"15m": [], "45m": [], "1h": m1, "4h": m, "1d": [], **ek}, an)      # noqa: E731
     (k,), _ = g("3d")
     assert (k["kir"], k["t"], k["giris"]) == ("4h", an, 104.6)
     assert g("2d")[0] == []
-    assert [sade.kirilim(x) for x in ("45m", "90m", "2d", "3d", "2w")] == ["45m", "1h", "1h", "4h", "4h"] and sade.PIVOT["4h"] == 3
+    assert [sade.kirilim(x) for x in ("45m", "90m", "2d", "3d", "6d")] == ["45m", "1h", "1h", "4h", "4h"] and sade.PIVOT["4h"] == 3
+
+
+def test_haftalik_kutu_gunlukte_kirilir():
+    """85, 98-100: 1 hafta ve üstü kutunun ChoCh/BoS'u Binance'in kendi kapanmış 1d mumunda, 3 mumluk tepeyle aranır; denge 4h'ten ölçülür."""
+    _, m, an = kurulum(adim=GUN)
+    kutu = (3, "durbun", 1, 99.0, 104.0), 2.0, an - len(YOL) * GUN
+    d4 = duz(400, an - 400 * 4 * H, 4 * H, 102.0)
+    alici = [*d4[:-1], mum(d4[-1].time, 102, 102.3, 101.9, 102.2, al=0.6)]
+    g = lambda tf, gun=m, dort=alici, t=an: sade.kurulumlar({tf: [kutu]}, {"15m": [], "45m": [], "1h": duz(800, t - 800 * H, H, 102.0), "4h": dort, "1d": gun}, t)[0]      # noqa: E731
+    (k,) = g("1w")
+    assert (k["kir"], k["t"], k["giris"], k["dip"]) == ("1d", an, 104.6, 101.1) and k["stop"] == pytest.approx(101.1 - sade.atr(m, len(m) - 1))
+    assert all(len(g(x)) == 1 for x in ("10d", "2w")) and g("6d") == []           # 6d kutu 4h'e bakar, orada kırılım yok
+    assert g("1w", dort=d4) == []                                                  # alıcı üstün değil: bekler
+    assert g("1w", gun=m[:-1]) == []                                               # son gün kapanmadı: BoS yok
+    assert g("1w", gun=m[-5:]) == [] and g("1w", gun=[]) == []                     # yeni coin: tepe yok, işlem yok
+    assert [sade.kirilim(x) for x in ("1w", "10d", "2w")] == ["1d"] * 3 and sade.PIVOT["1d"] == 3
 
 
 def _genis(once=300):
     """(kutular, mumlar, an): 15 dakikalık mumda ChoCh + BoS; saatlikte hiçbir şey yok."""
     _, m, an = kurulum(adim=sade.DK15_MS, once=once, al=0.5)
     kutu = (3, "durbun", 1, 99.0, 104.0), 2.0, an - len(YOL) * sade.DK15_MS
-    return kutu, {"15m": m, "45m": [], "1h": duz(800, an // H * H - 800 * H, H, 102.0), "4h": []}, an
+    return kutu, {"15m": m, "45m": [], "1h": duz(800, an // H * H - 800 * H, H, 102.0), "4h": [], "1d": []}, an
 
 
 def test_genis_kurgu(bot, monkeypatch):

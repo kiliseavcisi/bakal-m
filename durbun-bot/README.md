@@ -6,7 +6,7 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 
 | | 8R kurgusu | Geniş stop kurgusu |
 |---|---|---|
-| ChoCh ve BoS | 1h mumda (45m kutuda 45m, 3 gün ve üstü kutuda 4h) | 15m mumda |
+| ChoCh ve BoS | 45m kutuda 45m, 90m-2d kutuda 1h, 3d-6d kutuda 4h, 1w-2w kutuda 1d mumda | 15m mumda |
 | Coin | 4h EMA200'e göre işlem yönünde ve taranan coinlerin sakin yarısında | coin, BTC ve coinlerin %60'ı işlem yönünde; trend yürüyor ama kaçmamış, piyasa aşırı ısınmamış |
 | Giriş | BoS'ta, alıcı-satıcı dengesi işlem yönündeyse; değilse dengeyi bekler | BoS mumu kapanınca |
 | Stop | ChoCh yapan mumun dibinin 1 ATR altı (short'ta tepesinin üstü) | girişin %12 ötesi |
@@ -17,7 +17,7 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) yılda ortalama 700 USDT kaldı; en derin düşüş 355, en kötü ay −145 USDT oldu, 8R kurgusunda art arda 24 kayıp görüldü. Canlı sonuç büyük olasılıkla daha düşük olur.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) yılda ortalama 700 USDT kaldı; en derin düşüş 373, en kötü ay −148 USDT oldu, 8R kurgusunda art arda 24 kayıp görüldü. Canlı sonuç büyük olasılıkla daha düşük olur.
 
 ## Kurulum (Windows)
 

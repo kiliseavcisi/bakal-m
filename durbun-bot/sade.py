@@ -20,7 +20,7 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-28b"
+SURUM = "2026-12-28c"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -31,7 +31,7 @@ DK15_MS, SAAT_MS, GUN_MS = 900_000, 3_600_000, 86_400_000
 # A2: Binance'ten yalnız bu dört dilim istenir, kutu dilimlerinin hepsi bunlardan toplanır (katalog 78): {temel: (kaç mum, kutu dilimleri)}
 TEMEL = {"15m": (1000, ("45m", "90m")),
          "1h": (1600, ("1h", "2h", "3h", "4h", "5h", "6h", "8h", "9h", "10h", "12h", "16h", "18h", "36h")),
-         "4h": (1600, ()),       # 3 gün ve üstü kutuların kırılımı, coin trendi
+         "4h": (1600, ()),       # 3-6 günlük kutuların kırılımı, coin trendi
          "1d": (720, ("1d", "2d", "3d", "4d", "5d", "6d", "1w", "10d", "2w"))}
 KUTU = {tf: ("durbun", "nal") if data.INTERVAL_MS[tf] < GUN_MS else ("durbun", "nal", "engulf", "doji+engulf")
         for _, dilimler in TEMEL.values() for tf in dilimler}
@@ -40,7 +40,7 @@ AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf"
 UST_MUM = 50             # üst dilimden kaç mum istenir (16 mumluk ömür + 20 mumluk hacim ortalaması + 4)
 HACIM = 1.5              # A3: son iki mumun büyüğü / önceki 20 mum ortalaması
 OMUR = 16                # A4: kutu kaç üst mum yaşar
-PIVOT = {"15m": 9, "45m": 9, "1h": 9, "4h": 3}       # A4: belirgin tepenin solunda ve sağında kaç mum
+PIVOT = {"15m": 9, "45m": 9, "1h": 9, "4h": 3, "1d": 3}       # A4: belirgin tepenin solunda ve sağında kaç mum
 ONCE, UZAK = 60, 3       # kutudan en çok 60 mum önceki tepe sayılır; en çok 3 kutu boyu uzaklaşma
 DENGE, DENGE_SAAT, DENGE_NORMAL = 0.06, 4, 720       # A4b: son 4 saatin alıcı payı, son 720 saatinkinden bu kadar yüksek olmalı
 NEFES, STOP_AZ, STOP_COK = 1.0, 0.003, 0.15      # A5: ChoCh mumunun dibinden kaç ATR öte; en yakın ve en uzak stop
@@ -63,7 +63,7 @@ ELENEN_GUN = 7           # "neden almadık" listesi kaç gün geriye gider
 VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt silinir
 DENEME = 15              # verisi gelmeyen coin aynı saat içinde kaç kez (dakikada bir) yeniden denenir
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_7"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_8"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -155,7 +155,8 @@ def temel_mumlar(sym: str, t: str, an: int) -> list:
 
 def kirilim(tf: str) -> str:
     """A4: 8R kurgusunda kutunun ChoCh ve BoS'u hangi mumda aranır."""
-    return "45m" if tf == "45m" else "4h" if data.INTERVAL_MS[tf] >= 3 * GUN_MS else "1h"
+    gun = data.INTERVAL_MS[tf] / GUN_MS
+    return "45m" if tf == "45m" else "1d" if gun >= 7 else "4h" if gun >= 3 else "1h"
 
 
 def hacim_orani(c, i: int) -> float:
@@ -327,7 +328,7 @@ def isi_payi(m: list, an: int) -> list:
 
 
 def kurulumlar(canli: dict, mumlar: dict, an: int, once: int = 0) -> tuple[list, list]:
-    """A4-A5, G1, G5: canli {dilim: canli_kutular}, mumlar {"15m", "45m", "1h", "4h": liste} → (giriş mumu yeni kapananlar, 8R kurgusunda aşaması
+    """A4-A5, G1, G5: canli {dilim: canli_kutular}, mumlar {"15m", "45m", "1h", "4h", "1d": liste} → (giriş mumu yeni kapananlar, 8R kurgusunda aşaması
     ilerleyen kutular). Yeni: `once` anından sonra kapanan mum (verilmezse son 15 dakika); eskisi önceki taramada görülmüştür
     (katalog 80). Bir kurguda aynı yönde birden çok kutu aynı anda giriş verirse stopu geçerli olanlardan en hacimlisi kalır."""
     once = once or an - DK15_MS
@@ -343,7 +344,7 @@ def kurulumlar(canli: dict, mumlar: dict, an: int, once: int = 0) -> tuple[list,
                 if an - ta > sure:
                     continue                                  # G1: eski kutunun 15m geçmişi zaten yetmez (katalog 95)
                 s = seri[d]
-                asama, j, dip = izle(y, lo, hi, ta, ta + sure, s, (dort if d == "4h" else saatlik) if ana else None)
+                asama, j, dip = izle(y, lo, hi, ta, ta + sure, s, (dort if d in ("4h", "1d") else saatlik) if ana else None)
                 if asama == "giris" and s.t[j] + s.adim > once:
                     g = s.m[j].close
                     k = {"kurgu": kurgu, "tf": tf, "kir": d, "ad": ad, "yon": y, "alt": lo, "ust": hi, "ta": ta, "hacim": h, "t": s.t[j] + s.adim,
@@ -651,7 +652,7 @@ class Bot:
 
     @staticmethod
     def _mumlar(sym: str, an: int) -> tuple:
-        """({dilim: canlı kutular}, {"15m", "45m", "1h", "4h": mumlar}), hepsi `an`a kadar kapanmış mumlardan."""
+        """({dilim: canlı kutular}, {"15m", "45m", "1h", "4h", "1d": mumlar}), hepsi `an`a kadar kapanmış mumlardan."""
         c = {t: temel_mumlar(sym, t, an) for t in TEMEL}
         if not c["1h"]:
             raise RuntimeError("1h mumu gelmedi")

@@ -26,7 +26,7 @@ TF = {**{f"{d}m": d * 60_000 for d in (45, 90)}, **{f"{h}h": h * SAAT for h in (
 DK45, D4 = 45 * 60_000, 4 * SAAT
 KAYMA = {3 * GUN: GUN, 7 * GUN: 4 * GUN, 14 * GUN: 4 * GUN}               # Binance: 3 günlük mum 2 Ocak 1970'ten sayılır, haftalık pazartesi başlar
 AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
-KIRILIM = lambda ms: (DK45, 9) if ms == DK45 else (D4, 3) if ms >= 3 * GUN else (SAAT, 9)      # noqa: E731  8R: (ChoCh/BoS dilimi, tepenin iki yanında kaç mum)
+KIRILIM = lambda ms: (DK45, 9) if ms == DK45 else (GUN, 3) if ms >= 7 * GUN else (D4, 3) if ms >= 3 * GUN else (SAAT, 9)      # noqa: E731  8R: (ChoCh/BoS dilimi, tepenin iki yanında kaç mum)
 HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 1.0
 SURE, MASRAF, FONLAMA, SAKIN = 14, 0.0015, 0.0003, 0.5
 YER = 10, 5              # A8: 8R, geniş stop
@@ -279,7 +279,7 @@ def coin(s, masraf=MASRAF):
     X = oku(s)
     t, o, h, l, c, _ = X
     YOL, dz, dx = {}, *denge(s, X)
-    for kir in (DK15, DK45, SAAT, D4):
+    for kir in (DK15, DK45, SAAT, D4, GUN):
         b = tuple(x[:-1] for x in topla(*X, kir))
         kap = np.r_[b[4][0], b[4][:-1]]
         i = np.searchsorted(dz, b[0] + kir, "right") - 1                    # o ana kadar kapanmış son saat
