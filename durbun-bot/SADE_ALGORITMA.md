@@ -109,12 +109,54 @@ Denge şartı toplamı neredeyse değiştirmez (3187$'a karşı 3097$); ilk dön
 | Giriş | Dolan emir | Toplam | En derin düşüş |
 |---|---|---|---|
 | **Piyasadan (kural)** | hepsi | +2103$ | 172$ |
-| Kırılan BoS seviyesine | %81 | +1740$ | 196$ |
-| Stopa giden yolun çeyreğine | %70 | +1025$ | 223$ |
-| Stopa giden yolun yarısına | %46 | +346$ | 497$ |
-| Kutunun kenarına | %25 | −1297$ | 1378$ |
+| Kırılan BoS seviyesine | %80 | +1768$ | 194$ |
+| Açık FVG'nin ortasına (FVG yoksa piyasadan) | %61 | +907$ | 308$ |
+| Stopa giden yolun yarısına | %45 | +472$ | 460$ |
+| Kutunun kenarına | %19 | −105$ | 466$ |
+| Kutunun ortasına (fib 0,5) | %2 | −27$ | 260$ |
+
+Stopu %0,3'ten yakın kalan dolumlar işlem sayılmadı (A5'teki en dar stop).
 
 BoS seviyesine geri dönmeyen 307 işlem piyasadan girilince ortalama +0,93R verdi, dönen 1308 işlem +0,17R. Limit emir en iyi işlemleri kaçırıyor. Geniş stop kurgusunda fark yok (+1103$'a karşı +1121$).
+
+**Bütün eski fikirler kutu_6 üstünde yeniden ölçüldü** (28 Aralık 2026, 674 değişiklik, iki kurgu birlikte, kural +3096$, düşüş 256$). Geçme şartı baştan kondu: iki dönemde de daha çok kâr, en çok %5 daha derin düşüş, farkın t'si en az 2.
+
+| Değişiklik | Toplam | En derin düşüş |
+|---|---|---|
+| **Kural** | **+3096$** | **256$** |
+| Hacim şartı yok | +2876$ | 233$ |
+| Yalnız dürbün / yalnız at nalı | +2790$ / +2572$ | 240$ / 190$ |
+| Tek doji de kutu sayılsın | +2330$ | 195$ |
+| 15m / 30m kutular eklensin | +2960$ / +2991$ | 280$ / 232$ |
+| Bütün teyitler 15m'de | +3093$ | 374$ |
+| Başka dilimde de hacimli kutu şart | +2831$ | 241$ |
+| Kutuda FVG şart | +2362$ | 193$ |
+| FVG'nin kendisi kutu olsun | +2915$ | 330$ |
+| Ters yönde kutu varsa alma | +1890$ | 197$ |
+| Trend / sakinlik elemesi yok | +2330$ / +1635$ | 317$ / 207$ |
+| Hedef 1R / 2R / 5R | +1408$ / +1610$ / +2400$ | 210$ / 185$ / 208$ |
+| Yarısı 1R'de, kalanı 8R'de | +2082$ | 205$ |
+| 2R görünce stop girişe | +2608$ | 240$ |
+| Stop kutunun ucunda | +2096$ | 189$ |
+| Mumlar TSİ gece yarısından | +2814$ | 263$ |
+| 8R'de 10 açık işlem | +4908$ | 355$ |
+
+5m teyit (40 coin, 2023-2026): 15m, 30m, 45m kutularda işlem başına −0,02 ile −0,18R arası, 1R'den 15R'ye bütün hedeflerde zararda (tepenin iki yanında 9 mum).
+
+Dört değişiklik geçti: yalnız en sakin çeyrek, stopu %6'dan uzak olanı almamak, yalnız iyi paylı 8R işlemleri, riski iyi işlemlere kaydırmak (0,7 / 0,15). Aynı liste değiştirilmeden başka coinlerde ölçüldü (toplam / en derin düşüş):
+
+| | Eldeki 177 | Hiç kullanılmamış 284 | Borsadan kaldırılmış 202 | O ayın en hacimli 200'ü |
+|---|---|---|---|---|
+| **Kural** | +3096$ / 256$ | +2413$ / 193$ | +987$ / 362$ | +3071$ / 245$ |
+| Yalnız en sakin çeyrek | +3940$ / 253$ | +3110$ / 311$ | +1426$ / 412$ | +3555$ / 297$ |
+| Stop en çok %6 | +3920$ / 229$ | +2430$ / 323$ | +916$ / 339$ | +3958$ / 294$ |
+| Yalnız iyi paylı | +4034$ / 262$ | +3076$ / 284$ | +1530$ / 543$ | +3864$ / 265$ |
+| Risk 0,7 / 0,15 | +3538$ / 262$ | +2375$ / 218$ | +890$ / 427$ | +3440$ / 283$ |
+| 8R'de 10 açık işlem | +4908$ / 355$ | +4002$ / 316$ | +2054$ / 402$ | +4329$ / 344$ |
+
+Hiçbiri öteki kümelerde bütün şartları sağlamadı; kural değişmedi. Son sütun botun gerçekte göreceği listeye en yakın olanı: her ay o ayın en hacimli 200 spot coini, sonradan kaldırılanlar dahil. Orada 2020-23 +2075$, 2024-26 +996$ ve yedi yılın hepsi artıda.
+
+Formasyonun payı (8R, yer sınırı olmadan): dürbün, nal ve engulf kutuları işlem başına +0,27R, kurayla seçilmiş hacimli mumlardan yapılan kutular +0,16R (6 kura, farkın t'si 2,2).
 
 **Önceki kural (kutu_5):** tek kurgu, bütün kırılımlar 1h'te, 1700 işlem, +512R, %29 kârda, art arda 22 kayıp, düşüş 51R. Aynı en derin düşüşe (270$) göre yılda 322-462$ veriyordu ama işlem sayısı yarısıydı.
 
@@ -147,7 +189,7 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 - Kural, aynı veride denenen çok sayıda ayarın içinden seçildi. Canlı sonuç büyük olasılıkla daha düşük olur.
 - Geniş stop kurgusunun son üç yıldaki kazancı şanstan ayırt edilemez (t 1,4). Ayrı sayılmasının bir nedeni bu.
 - Önceki kuralda ölçüldü: kazancın bir kısmı kutudan gelmez, aynı coine aynı trendde rastgele saatte girmek de işlem başı +0,12 / +0,06R verdi.
-- Listeden kalkmış coinler veride yok; sonuç bu yüzden olduğundan iyi görünebilir.
+- Yukarıdaki ana tablolarda listeden kalkmış coinler yok. Onlarla birlikte ölçülünce toplam aynı kaldı (+3071$), ama yalnız kalkmış coinlerde kâr üçte bire iniyor.
 - Dolar sabit kasayla sayılmıştır: kazanınca risk büyümez, kaybedince küçülmez.
 
 `gecmis_test.py esit`: bot kodu ile ölçüm kodu 59 coinde 3647 an için karşılaştırıldı; 2844 girişin, 11376 trend ve oynaklık ölçüsünün, 2457 sonucun hepsi aynı çıktı. Piyasa genişliği, ısısı ve BTC yapısı da rastgele 24 anda aynı.
