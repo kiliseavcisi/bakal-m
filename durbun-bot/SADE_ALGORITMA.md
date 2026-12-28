@@ -104,6 +104,18 @@ Denge şartı toplamı neredeyse değiştirmez (3187$'a karşı 3097$); ilk dön
 
 **Denenip alınmayanlar:** yarım giriş, +2R'de öteki yarıyı eklemek (denge şartıyla birlikte aynı kazancı verdi, ama tek işlemde yazılan riskin 1,5 katı kaybedilebiliyor); 15m ve 30m kutular; hedefi parça parça almak; stopu girişe çekmek.
 
+**Piyasadan giriş yerine geri dönüşe limit emir** (8R kurgusu tek başına, emir 24 saat bekler, 2020-2026):
+
+| Giriş | Dolan emir | Toplam | En derin düşüş |
+|---|---|---|---|
+| **Piyasadan (kural)** | hepsi | +2103$ | 172$ |
+| Kırılan BoS seviyesine | %81 | +1740$ | 196$ |
+| Stopa giden yolun çeyreğine | %70 | +1025$ | 223$ |
+| Stopa giden yolun yarısına | %46 | +346$ | 497$ |
+| Kutunun kenarına | %25 | −1297$ | 1378$ |
+
+BoS seviyesine geri dönmeyen 307 işlem piyasadan girilince ortalama +0,93R verdi, dönen 1308 işlem +0,17R. Limit emir en iyi işlemleri kaçırıyor. Geniş stop kurgusunda fark yok (+1103$'a karşı +1121$).
+
 **Önceki kural (kutu_5):** tek kurgu, bütün kırılımlar 1h'te, 1700 işlem, +512R, %29 kârda, art arda 22 kayıp, düşüş 51R. Aynı en derin düşüşe (270$) göre yılda 322-462$ veriyordu ama işlem sayısı yarısıydı.
 
 **Tepe genişliği** (önceki kuralda, 12h, 1d, 1w kutularında; sağda ve solda kaç mum):
