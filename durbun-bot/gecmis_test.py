@@ -28,7 +28,8 @@ KAYMA = {3 * GUN: GUN, 7 * GUN: 4 * GUN, 14 * GUN: 4 * GUN}               # Bina
 AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
 KIRILIM = lambda ms: (DK45, 9) if ms == DK45 else (D4, 3) if ms >= 3 * GUN else (SAAT, 9)      # noqa: E731  8R: (ChoCh/BoS dilimi, tepenin iki yanında kaç mum)
 HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 1.0
-SURE, MASRAF, FONLAMA, SAKIN, YER = 14, 0.0015, 0.0003, 0.5, 5
+SURE, MASRAF, FONLAMA, SAKIN = 14, 0.0015, 0.0003, 0.5
+YER = 10, 5              # A8: 8R, geniş stop
 DENGE = 0.06                                        # A4b
 GENIS_STOP, GENIS_OMUR = 0.12, 9 * GUN              # G5, G1
 KASA_RISK = 10.0                                    # 1000 USDT kasa, %1: risk payı bununla çarpılır
@@ -357,14 +358,14 @@ def sart(d, ana="ana", cikar=""):
 
 
 def sec(d, yer=YER):
-    """A8: kurgu başına en çok `yer` işlem, coinde iki kurgu birlikte 1; aynı anda önce 8R, sonra en hacimli kutu."""
+    """A8: 8R kurgusunda en çok yer[0], geniş stopta yer[1] işlem, coinde iki kurgu birlikte 1; aynı anda önce 8R, sonra en hacimli kutu."""
     d = d[d.R.notna()]
     d = d.assign(s=(d.kurgu == "genis").astype(int)).sort_values(["T", "s", "hacim"], ascending=[True, True, False], kind="stable")
     acik, al = [{}, {}], []
     for i, s, q, T, b in zip(d.index, d.coin, d.s, d["T"], d.bitis):
         for z in (0, 1):
             acik[z] = {k: v for k, v in acik[z].items() if v > T}
-        if s not in acik[0] and s not in acik[1] and len(acik[q]) < yer:
+        if s not in acik[0] and s not in acik[1] and len(acik[q]) < yer[q]:
             acik[q][s] = b
             al.append(i)
     return d.loc[al]

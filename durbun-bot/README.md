@@ -13,11 +13,11 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 | Hedef | stop mesafesinin 8 katı | %6 (0,5R) |
 | Risk (kasa 1000 USDT, risk %1) | iyi işlemde 5, diğerinde 2,5 USDT | 8 USDT |
 
-İyi işlem: coin en sakin çeyrekte ve BTC'nin 1h yapısı işlem yönünde. Her kurguda en çok 5 açık işlem olur, bir coinde tek işlem. Stop taşınmaz, hedef tek parçadır, 14 günde ikisi de gelmezse o anki fiyattan kapanır. Risk yazdığın kasadan hesaplanır, kazandıkça büyümez.
+İyi işlem: coin en sakin çeyrekte ve BTC'nin 1h yapısı işlem yönünde. Aynı anda en çok 10 tane 8R, 5 tane geniş stop işlemi açık olur, bir coinde tek işlem. Stop taşınmaz, hedef tek parçadır, 14 günde ikisi de gelmezse o anki fiyattan kapanır. Risk yazdığın kasadan hesaplanır, kazandıkça büyümez.
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) yılda ortalama 440 USDT kaldı; en derin düşüş 256, en kötü ay −107 USDT oldu, art arda 19 kayıp görüldü. Canlı sonuç büyük olasılıkla daha düşük olur.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) yılda ortalama 700 USDT kaldı; en derin düşüş 355, en kötü ay −145 USDT oldu, 8R kurgusunda art arda 24 kayıp görüldü. Canlı sonuç büyük olasılıkla daha düşük olur.
 
 ## Kurulum (Windows)
 
@@ -31,7 +31,7 @@ Exe yapmadan da çalışır: `PANEL.bat` (pencereli) ya da `KURULUM.bat` + `BASL
 **Bilmen gerekenler**
 
 - Bilgisayar açık, internete bağlı ve uyanık olmalı. Bot çalışırken Windows'un kendiliğinden uyumasını engeller; laptop kapağını kapatırsan yine uyur. Bot kapalıyken doğan kurulum kaçar, 10 dakikadan uzun aradan sonra bot bunu sana yazar.
-- Bir iki gün işlem çıkmaması normaldir. Geçmişte günde ortalama 1,5 işlem çıktı.
+- Bir iki gün işlem çıkmaması normaldir. Geçmişte günde ortalama 2 işlem çıktı.
 - Veri Binance vadeliden gelir. Vadeliye ulaşılamazsa bot işlem açmaz ve haber verir.
 
 **Güncelleme:** önce programı kapat. Yeni dosyaları eskilerin üstüne kopyala, `EXE_OLUSTUR.bat`'ı yeniden çalıştır. `.env` ve `canli_*` dosyaların zip'te yoktur, silinmez.

@@ -10,7 +10,7 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci 
 | Ek şart | alıcı-satıcı dengesi, coin trendi, sakin coin | güçlü trend (G2-G4) |
 | Stop | ChoCh mumunun dibi − 1 ATR | girişten %12 |
 | Hedef | 8R | 0,5R (fiyatta %6) |
-| Yer | 5 | 5 |
+| Yer (aynı anda açık işlem) | 10 | 5 |
 | Risk (1000 USDT kasa) | iyi işlem 5, diğeri 2,5 USDT | 8 USDT |
 
 ## Adımlar
@@ -26,7 +26,7 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci 
 | A6 | Coinin trendi: 4h EMA200 işlem yönünde | 4h mumlar | geçti / neden | Veri yok ya da bayat → işlem yok, yeniden denenir |
 | A7 | Sakin coin: son 168 saatin ortalama mum boyu (tepe − dip, %) taranan coinler arasında alt yarıda | bütün coinlerin 1h mumları | sıra | Coinlerin yarısından azı ölçülebildi → işlem yok |
 | A7b | Boy: coin en sakin çeyrekteyse VE BTC'nin 1h yapısı (son kırılan belirgin tepe ya da dip, 9 mum) işlem yönündeyse "iyi işlem" (risk payı 0,50), değilse 0,25 | A7, BTC 1h | risk payı | BTC verisi yok → 0,25 |
-| A8 | Yer: kurgu başına en çok 5 işlem, coinde iki kurgu birlikte 1. Aynı anda çok aday varsa önce 8R kurgusu, sonra kutusu en hacimli olan | adaylar | seçim | Yer yok → işlem yok |
+| A8 | Yer: 8R kurgusunda en çok 10, geniş stopta en çok 5 işlem, coinde iki kurgu birlikte 1. Aynı anda çok aday varsa önce 8R kurgusu, sonra kutusu en hacimli olan | adaylar | seçim | Yer yok → işlem yok |
 | A9 | Giriş: giriş mumu kapanınca o anki fiyattan. Hedef stop mesafesinin 8 katı (geniş stopta 0,5 katı), tek parça | anlık fiyat | kayıt | Fiyat kapanıştan 0,25R'den (geniş stopta 0,1R) çok uzaksa → işlem yok |
 | A10 | Takip (dakikada bir, 1m mumla): aynı mumda önce stop, sonra hedef. 14 günde bitmezse o anki fiyattan kapanır. Stop taşınmaz, ara satış yok | 1m mumlar | sonuç R | Veri yok → tur atlanır, kaldığı mumdan sürer |
 | A11 | Kayıt, mesaj ve (cüzdan açıksa) borsa emri | A9, A10 | CSV, Telegram | Yazılamazsa sahibine uyarı |
@@ -48,7 +48,7 @@ Tarama 15 dakikada bir, mum kapanınca yapılır. Sonuçtan işlem başı (giri�
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
 | B1 | Niyet: emir gitmeden önce "belirsiz" listesine yazılır, durum kaydedilir | A10 | kayıt | Kaydedilemezse 3. turda uyarı |
-| B2 | Kontrol: acil durdurma yok, coinde pozisyon/emir yok, yer var (varsayılan 10), günlük zarar sınırı (kasanın %5'i) aşılmamış (gün başı ile şimdi, ikisi de açık kâr/zarar dahil); gerçek hesapta onay bu kural için verilmiş | hesap | izin | Emir yok, nedeni sahibine |
+| B2 | Kontrol: acil durdurma yok, coinde pozisyon/emir yok, yer var (varsayılan 15 = 10 + 5), günlük zarar sınırı (kasanın %5'i) aşılmamış (gün başı ile şimdi, ikisi de açık kâr/zarar dahil); gerçek hesapta onay bu kural için verilmiş | hesap | izin | Emir yok, nedeni sahibine |
 | B3 | Adet = kasa × risk × risk payı ÷ stop mesafesi. Kasa panelde yazılan sabit sayıdır (varsayılan 1000 USDT), hesapta bundan az para varsa hesaptaki para sayılır: 1R kazançla büyümez. Risk varsayılan %1, gerçek hesapta en çok %0,5; pay A7b ve G5'ten. Kaldıraç, tasfiye fiyatı stopun ötesinde kalacak kadar düşürülür | hesap | adet, kaldıraç | Adet küçükse emir yok |
 | B4 | Hemen dolacak limit emir: o anki fiyatın en çok %0,3 (ya da 0,1R) ötesi. 15 dakikada dolmazsa silinir | B3 | emir no | Sonuç bilinmiyorsa B1 kaydı kalır, her turda emir kimliğiyle sorulur |
 | B5 | **Stop, emir dolmadan hemen konur** (bot kapansa da borsada durur) | B4 | stop no | Konamazsa giriş emri geri çekilir: stopsuz emir beklemez |
@@ -59,48 +59,51 @@ Tarama 15 dakikada bir, mum kapanınca yapılır. Sonuçtan işlem başı (giri�
 
 ## Geçmiş test
 
-Veri: bugün listede olan 177 coin (hisse token'ları çıkarıldı), 2020 - Aralık 2026, Binance 15m mumları. Sonuçlar masraf ve fonlamadan sonradır, kurgu başına en çok 5 açık işlemle. Dolar: 1000 USDT sabit kasa, risk %1, yani işleme göre 2,5, 5 ya da 8 USDT.
+Veri: bugün listede olan 177 coin (hisse token'ları çıkarıldı), 2020 - Aralık 2026, Binance 15m mumları. Sonuçlar masraf ve fonlamadan sonradır, aynı anda en çok 10 (8R) + 5 (geniş stop) açık işlemle. Dolar: 1000 USDT sabit kasa, risk %1, yani işleme göre 2,5, 5 ya da 8 USDT.
 
 | | 2020-2023 | 2024-2026 |
 |---|---|---|
-| **Kural (kutu_6)** | 1552 işlem, +1650$, en derin düşüş 121$ | 1631 işlem, +1447$, en derin düşüş 256$ |
-| içinde 8R kurgusu | 861 işlem, %30 kârda, +0,301R (t 3,0), +987$ | 754 işlem, %32 kârda, +0,339R (t 3,3), +1099$ |
-| içinde geniş stop kurgusu | 691 işlem, %75 kârda, +0,120R (t 3,7), +663$ | 877 işlem, %70 kârda, +0,050R (t 1,4), +348$ |
+| **Kural (kutu_7)** | 2101 işlem, +2810$, en derin düşüş 182$ | 2311 işlem, +2099$, en derin düşüş 355$ |
+| içinde 8R kurgusu | 1415 işlem, %31 kârda, +0,411R (t 4,2), +2153$ | 1443 işlem, %31 kârda, +0,287R (t 3,2), +1739$ |
+| içinde geniş stop kurgusu | 686 işlem, %75 kârda, +0,120R (t 3,6), +657$ | 868 işlem, %70 kârda, +0,052R (t 1,5), +361$ |
+| Önceki kural (kutu_6: aynı kurgular, 8R'de 5 yer) | 1552 işlem, +1650$, en derin düşüş 121$ | 1631 işlem, +1447$, en derin düşüş 256$ |
 
 | | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---|---|---|---|---|---|
-| 8R | +67$ | +236$ | +412$ | +209$ | +450$ | +242$ | +470$ |
-| Geniş stop | veri yok | +373$ | +310$ | −11$ | +53$ | +157$ | +129$ |
+| 8R | +423$ | +573$ | +721$ | +376$ | +759$ | +307$ | +733$ |
+| Geniş stop | veri yok | +393$ | +306$ | −27$ | +23$ | +170$ | +153$ |
 
-Toplam 3183 işlem, +3097$; yılda ortalama 440$ kadar. Ortalama ay +37$, en kötü ay −107$, en iyi ay +222$, en kötü gün −51$; ayların %71'i artı. Günde 1,5 işlem çıkar. Art arda 19 kayıp görülmüştür (8R kurgusunda 19, geniş stopta 9). En iyi 60 işlem çıkarılınca +851$ kalır. 8R kurgusunda stop ortancası %5,3, işlem ortalama 6,4 gün sürer; geniş stopta 2,8 gün.
+Toplam 4412 işlem, +4909$; yılda ortalama 700$ kadar. Ortalama ay +59$, en kötü ay −145$, en iyi ay +381$, en kötü gün −46$; ayların %70'i artı. Günde 2 işlem çıkar (son 12 ayda 2,3). Art arda 21 kayıp görülmüştür (8R kurgusu tek başına 24, geniş stop 9). En iyi 60 işlem çıkarılınca +2527$ kalır. 8R kurgusunda stop ortancası %5,3, işlem ortalama 6,5 gün sürer; geniş stopta 2,7 gün. 8R kurgusunda aynı anda ortalama 7 işlem açıktır, 10 yer zamanın üçte birinde doludur.
+
+Her ay o ayın en hacimli 200 coini tarandığında (sonradan kaldırılanlar dahil, botun gerçekte göreceği listeye en yakın ölçüm) aynı kural +4329$, en derin düşüş 344$: 2020-23 +2708$, 2024-26 +1621$. Günlük %5 zarar sınırı kapanan işlemlere göre orada yedi yılda 26 girişi engelledi. Aynı anda riske açılan para en çok 90$ oldu.
 
 **Bir şart çıkarılınca** (iki kurgu birlikte):
 
 | Çıkarılan | 2020-2023 | 2024-2026 |
 |---|---|---|
-| (kural) | +1650$, düşüş 121$ | +1447$, düşüş 256$ |
-| Alıcı-satıcı dengesi (A4b) | +2019$, düşüş 124$ | +1168$, düşüş 249$ |
-| Coin trendi (A6, G2) | +1358$, düşüş 224$ | +874$, düşüş 313$ |
-| Sakin coin (A7) | +1113$, düşüş 202$ | +523$, düşüş 185$ |
-| BTC trendi (G2) | +1551$, düşüş 137$ | +1549$, düşüş 266$ |
-| Piyasa genişliği (G2) | +1783$, düşüş 139$ | +1197$, düşüş 212$ |
-| Trend yürüyor (G3) | +1510$, düşüş 137$ | +1216$, düşüş 318$ |
-| Kaçmamış (G3) | +1561$, düşüş 172$ | +1202$, düşüş 272$ |
-| Piyasa ısısı (G4) | +1783$, düşüş 219$ | +1427$, düşüş 227$ |
+| (kural) | +2810$, düşüş 182$ | +2099$, düşüş 355$ |
+| Alıcı-satıcı dengesi (A4b) | +2713$, düşüş 196$ | +1836$, düşüş 372$ |
+| Coin trendi (A6, G2) | +2482$, düşüş 296$ | +1630$, düşüş 283$ |
+| Sakin coin (A7) | +1828$, düşüş 203$ | +1020$, düşüş 262$ |
+| BTC trendi (G2) | +2735$, düşüş 208$ | +2339$, düşüş 336$ |
+| Piyasa genişliği (G2) | +2833$, düşüş 168$ | +1775$, düşüş 382$ |
+| Trend yürüyor (G3) | +2635$, düşüş 189$ | +1764$, düşüş 413$ |
+| Kaçmamış (G3) | +2643$, düşüş 245$ | +1815$, düşüş 371$ |
+| Piyasa ısısı (G4) | +2840$, düşüş 259$ | +2161$, düşüş 320$ |
 
-Denge şartı toplamı neredeyse değiştirmez (3187$'a karşı 3097$); ilk dönemde kazancı azalttı, son dönemde artırdı. BTC trendi şartının da belirgin katkısı yok.
+En çok işe yarayan şart sakin coin, sonra coin trendi. BTC trendi ve piyasa ısısı şartlarının belirgin katkısı yok.
 
-**Risk payı (A7b):** iyi işlem (coin en sakin çeyrekte, BTC 1h yapısı aynı yönde) +0,47 / +0,63R; diğerleri +0,22 / +0,16R.
+**Risk payı (A7b):** iyi işlem (coin en sakin çeyrekte, BTC 1h yapısı aynı yönde) +0,55 / +0,50R; diğerleri +0,33 / +0,15R.
 
 **8R kurgusu, kutu dilimine göre:**
 
 | Kutu | 2020-2023 | 2024-2026 |
 |---|---|---|
-| 45m, 90m | 48 işlem, −31$ | 36 işlem, +213$ |
-| 1h - 4h | 171 işlem, +222$ | 151 işlem, +186$ |
-| 5h - 18h | 397 işlem, +643$ | 342 işlem, +352$ |
-| 1d, 36h, 2d | 144 işlem, +109$ | 134 işlem, +256$ |
-| 3d - 2w | 101 işlem, +44$ | 91 işlem, +92$ |
+| 45m, 90m | 74 işlem, +37$ | 78 işlem, +241$ |
+| 1h - 4h | 284 işlem, +595$ | 304 işlem, +296$ |
+| 5h - 18h | 659 işlem, +1201$ | 655 işlem, +619$ |
+| 1d, 36h, 2d | 232 işlem, +193$ | 232 işlem, +440$ |
+| 3d - 2w | 166 işlem, +126$ | 174 işlem, +142$ |
 
 **Denenip alınmayanlar:** yarım giriş, +2R'de öteki yarıyı eklemek (denge şartıyla birlikte aynı kazancı verdi, ama tek işlemde yazılan riskin 1,5 katı kaybedilebiliyor); 15m ve 30m kutular; hedefi parça parça almak; stopu girişe çekmek.
 
@@ -157,6 +160,30 @@ Dört değişiklik geçti: yalnız en sakin çeyrek, stopu %6'dan uzak olanı al
 Hiçbiri öteki kümelerde bütün şartları sağlamadı; kural değişmedi. Son sütun botun gerçekte göreceği listeye en yakın olanı: her ay o ayın en hacimli 200 spot coini, sonradan kaldırılanlar dahil. Orada 2020-23 +2075$, 2024-26 +996$ ve yedi yılın hepsi artıda.
 
 Formasyonun payı (8R, yer sınırı olmadan): dürbün, nal ve engulf kutuları işlem başına +0,27R, kurayla seçilmiş hacimli mumlardan yapılan kutular +0,16R (6 kura, farkın t'si 2,2).
+
+**Hedef kutu boyuna göre değişsin mi** (kutu_7, 177 coin, taban +4908$ / düşüş 355$): hayır, küçük kutuda da 8R bırakmak daha iyi.
+
+| 8R yalnız büyük kutuda, küçüğünde | Sınır 2h | Sınır 4h | Sınır 8h |
+|---|---|---|---|
+| küçük kutuya hiç girme | +4613$ | +4244$ | +4294$ |
+| 1R | +4500$ | +3989$ | +3706$ |
+| 2R | +4502$ | +4160$ | +3767$ |
+| 3R | +4620$ | +4257$ | +4051$ |
+| 5R | +4801$ | +4702$ | +4663$ |
+
+**Küçük kutu + 5m ChoCh** (15m, 20m, 25m, 30m, 35m, 40m, 45m, 50m, 55m, 60m kutular; üçüncü kurgu, ayrı 5 yer, 2,5$ risk, coin başına tek işlem). Adaylar 40 coinde seçildi, 5m verisine hiç bakılmamış 24 coinde değiştirilmeden sınandı; sütunlar kurala eklenince toplamın değişimi:
+
+| Kutu, stop, hedef | 40 coin | Yeni 24 coin |
+|---|---|---|
+| 20m, ChoCh mumunun altı, 2R | −333$ | −205$ |
+| 35m + 50m, ChoCh mumunun altı, 2R | −1059$ | −602$ |
+| 15m-60m, ChoCh mumunun altı, 1R | −3796$ | −1781$ |
+| 15m-60m, ChoCh mumunun altı, 2R | −2619$ | −1848$ |
+| 15m-60m, ChoCh mumunun altı, 3R | −1486$ | −1702$ |
+| 15m-60m, yalnız iyi işlem, stop %3, 8R | +922$ | −79$ |
+| 45m-60m, yalnız iyi işlem, stop kutunun ucunda, 8R | +804$ | −57$ |
+
+Sebep masraf: bu kurguda stop ortancası %1,4, gidiş-dönüş %0,15 masraf işlem başına 0,11R eder; 2R hedefte sonuç da işlem başına −0,11R. Kurgu masraftan önce başa baş. Aynı kutular 15m teyitle 177 coinde denendi, en iyisi +546$ (t 1,3) ve daha derin düşüş. Eklenmedi.
 
 **Önceki kural (kutu_5):** tek kurgu, bütün kırılımlar 1h'te, 1700 işlem, +512R, %29 kârda, art arda 22 kayıp, düşüş 51R. Aynı en derin düşüşe (270$) göre yılda 322-462$ veriyordu ama işlem sayısı yarısıydı.
 
@@ -292,7 +319,7 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 84 | Mantık | 45m ya da 4h kırılım mumunda kapanmamış saatin dengesi kullanılır | Yalnız o ana kadar kapanmış son 1h mumun dengesi | test_denge_kapanmis_saatten |
 | 85 | Mantık | Büyük kutunun 4h kırılım mumu yarım saatlerden toplanır, sahte tepe çıkar | 4h mum Binance'in kendisinden istenir | test_buyuk_kutu_dort_saatte_kirilir |
 | 86 | Sayısal | Kasa küçülür, sabit risk büyük kalır; hesap büyük, risk kasadan taşar | Risk, yazılan kasa ile hesaptaki paranın küçüğünden hesaplanır | test_sabit_risk |
-| 87 | Ayar | Eski `.env` dosyasındaki "en fazla 5 pozisyon" ikinci kurgunun emirlerini engeller | Sınır yeni adla okunur (CUZDAN_EN_COK, 10); eski satır okunmaz | test_eski_pozisyon_siniri_okunmaz |
+| 87 | Ayar | Eski `.env` dosyasındaki sınır ("en fazla 5", sonra "en fazla 10") yeni kuralın emirlerini engeller, kâğıtta olan işlem borsada olmaz | Sınır yeni adla okunur (CUZDAN_YER, 15). Yeni ad yoksa eski CUZDAN_EN_COK'a bakılır: eski varsayılan 10 ise 15 sayılır, kullanıcı başka sayı yazdıysa o geçerlidir. CUZDAN_MAX_POZ okunmaz | test_eski_pozisyon_siniri_okunmaz, test_yer_siniri |
 | 88 | Eşzamanlılık | İki kurgu aynı coinde işlem açar: tek yönlü hesapta pozisyonlar birbirine karışır | Coinde tek işlem, aynı anda gelirse 8R kurgusu önce | test_iki_kurgu_ayni_coin |
 | 89 | Veri | BTC verisi gelmez | 8R kurgusu küçük riskle girer; geniş stop kurgusu girmez, yeniden denenir | test_btc_verisi_yok |
 | 90 | Mantık | Piyasa genişliği ya da ısı az coinle hesaplanır | 50 coinden, listenin yarısından ya da 500 sanal işlemden az → işlem yok | test_genislik_ve_isi |

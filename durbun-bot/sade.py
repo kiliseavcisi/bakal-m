@@ -20,7 +20,7 @@ import data
 from bot import Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-28a"
+SURUM = "2026-12-28b"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -47,7 +47,7 @@ NEFES, STOP_AZ, STOP_COK = 1.0, 0.003, 0.15      # A5: ChoCh mumunun dibinden ka
 OYNAK_SAAT, OYNAK_AZ, SAKIN = 168, 100, 0.5
 ANA, GENIS = "ana", "genis"
 KURGULAR = {ANA: "8R", GENIS: "Geniş stop"}
-YER = 5                  # kurgu başına aynı anda en çok işlem
+YER = {ANA: 10, GENIS: 5}             # A8: aynı anda en çok açık işlem
 KACTI = {ANA: 0.25, GENIS: 0.1}       # A9: fiyat giriş mumunun kapanışından bu kadar R uzaklaştıysa girilmez
 HEDEF, GUN = {ANA: 8.0, GENIS: 0.5}, 14      # tek hedef (R), en uzun süre
 IYI, DIGER, PAY_GENIS = 0.5, 0.25, 0.8       # A7b, G5: risk payı (kasa × risk % bununla çarpılır)
@@ -63,7 +63,7 @@ ELENEN_GUN = 7           # "neden almadık" listesi kaç gün geriye gider
 VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt silinir
 DENEME = 15              # verisi gelmeyen coin aynı saat içinde kaç kez (dakikada bir) yeniden denenir
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_6"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_7"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -765,8 +765,8 @@ class Bot:
         kurgu = k["kurgu"]
         if any(r["symbol"] == sym for r in self.st["setups"].values()):
             return "bu coinde zaten açık işlem var"
-        if self._acik(kurgu) >= YER:
-            return f"yer yok ({KURGULAR[kurgu]} kurgusunda {YER} işlem açık)"
+        if self._acik(kurgu) >= YER[kurgu]:
+            return f"yer yok ({KURGULAR[kurgu]} kurgusunda {YER[kurgu]} işlem açık)"
         f = data.son_fiyat(sym)
         if not abs(f - k["giris"]) <= KACTI[kurgu] * abs(k["giris"] - k["stop"]):
             return f"fiyat kapanıştan uzaklaştı ({self.f(sym, f)})"
@@ -901,7 +901,7 @@ class Bot:
     # --- tur
     def sayim(self) -> str:
         eski = sum(r.get("kurgu") != KURGU for r in self.st["setups"].values())
-        return " · ".join(f"{ad} {self._acik(k)}/{YER} açık" for k, ad in KURGULAR.items()) + (f" · eski kuraldan {eski}" if eski else "")
+        return " · ".join(f"{ad} {self._acik(k)}/{YER[k]} açık" for k, ad in KURGULAR.items()) + (f" · eski kuraldan {eski}" if eski else "")
 
     def gunluk(self) -> None:
         bugun = datetime.fromtimestamp(now_ms() / 1000, self.a.tz).date().isoformat()
@@ -1026,7 +1026,7 @@ def main() -> None:
     tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n45 dakikadan 2 haftaya hacimli kutu (24 zaman dilimi) → kutuya dönüş → ChoCh → BoS → giriş\n"
             f"• 8R kurgusu: stop ChoCh mumunun altı, hedef {HEDEF[ANA]:g}R, risk {birim * IYI:g} ya da {birim * DIGER:g} USDT\n"
             f"• Geniş stop kurgusu: stop %{100 * GENIS_STOP:.0f}, hedef %{100 * GENIS_STOP * HEDEF[GENIS]:.0f}, risk {birim * PAY_GENIS:g} USDT\n"
-            f"Her kurguda en çok {YER} açık işlem, en uzun {GUN} gün. {a.top_n} coin taranır, geçmişte günde 1-2 işlem çıktı.\n📊 {ozet(islemler(), a)}")
+            f"Aynı anda en çok {YER[ANA]} + {YER[GENIS]} açık işlem, en uzun {GUN} gün. {a.top_n} coin taranır, geçmişte günde 2 işlem kadar çıktı.\n📊 {ozet(islemler(), a)}")
     while True:
         try:
             b.tur()

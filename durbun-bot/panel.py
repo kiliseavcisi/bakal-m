@@ -570,11 +570,12 @@ def arayuz() -> None:
     ab = ttk.Frame(sol)
     ab.pack(anchor="w", pady=6)
 
+    from cuzdan import yer_oku
     ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
-        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_EN_COK", "10"), ("CUZDAN_GUNLUK_ZARAR", "5"))}
+        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_YER", yer_oku(env_oku())), ("CUZDAN_GUNLUK_ZARAR", "5"))}
     ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
     for k, ad in (("CUZDAN_RISK", "Risk (kasanın %'si)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
-                  ("CUZDAN_EN_COK", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
+                  ("CUZDAN_YER", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
         f = ttk.Frame(sol)
         f.pack(anchor="w", fill="x", pady=1)
         ttk.Label(f, text=ad, width=34).pack(side="left")
@@ -614,7 +615,7 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Geçmişte günde 1-2 işlem çıktı, ilk şart yaklaşık 10 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
+        cz.insert("end", "Geçmişte günde 2 işlem kadar çıktı, ilk şart yaklaşık 10 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
                          "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "
@@ -685,7 +686,7 @@ def arayuz() -> None:
         try:
             r_ = float(ayar["CUZDAN_RISK"].get())
             kal = int(float(ayar["CUZDAN_KALDIRAC"].get()))
-            int(float(ayar["CUZDAN_EN_COK"].get()))
+            int(float(ayar["CUZDAN_YER"].get()))
             float(ayar["CUZDAN_GUNLUK_ZARAR"].get())
         except ValueError:
             messagebox.showwarning("Cüzdan", "Risk ayarlarında sayı olmayan bir değer var.")

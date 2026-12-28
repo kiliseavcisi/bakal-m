@@ -1,7 +1,7 @@
 """Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md B1-B8).
 
 Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
-(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_6, kural değişince geçersiz olur).
+(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_7, kural değişince geçersiz olur).
 
 İşleyiş:
   bot işlem açınca         -> hemen dolacak LIMIT (fiyatın biraz ötesi) + STOP_MARKET (closePosition); 15 dk'da dolmazsa silinir
@@ -14,7 +14,7 @@ Hata durumları: emir yanıtı gelmezse kimliğiyle borsaya sorulur (varsa takib
 kayıt arasında kapanırsa açılışta aynı kimlikle bulunur; kaldıraç yüksekse düşürülür; istek sınırında (429/418)
 beklenir; konamayan stop ve TP her turda yeniden denenir; stop 10 dakikada bir kontrol edilir.
 Acil durdurma: Telegram'da sahip /acil yazarsa botun açtığı her şey kapanır, /devam yazılana kadar yeni emir yok.
-Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_EN_COK emir + pozisyon, günlük zarar
+Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_YER emir + pozisyon, günlük zarar
 sınırı (kasanın CUZDAN_GUNLUK_ZARAR %'i, açık zarar dahil), gerçek hesapta risk en çok %0,5, gerçek modda çekim izni açık anahtar reddedilir.
 API anahtarı bu bilgisayarda Windows DPAPI ile şifreli saklanır (cuzdan_anahtar.dat); hiçbir yere gönderilmez.
 """
@@ -387,7 +387,8 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_6"      # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+KURAL = "kutu_7"      # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+YER = "15"            # sade.YER toplamı: 10 + 5
 
 
 RISK_COK = {"demo": 3.0, "gercek": 0.5}      # işlem başı en çok risk, % (katalog 70)
@@ -465,6 +466,12 @@ def dolumlar() -> list[dict]:
         return []
 
 
+def yer_oku(env) -> str:
+    """Katalog 87: en fazla emir + pozisyon. Önceki sürümün varsayılanı (10) sayılmaz, kullanıcının kendi yazdığı sınır geçerli kalır."""
+    eski = (env.get("CUZDAN_EN_COK") or "10").strip()
+    return (env.get("CUZDAN_YER") or "").strip() or (YER if eski == "10" else eski)
+
+
 class Uygulayici:
     def __init__(self, tg, st: dict, borsa: Borsa | None = None):
         self.tg, self.st = tg, st
@@ -473,7 +480,7 @@ class Uygulayici:
         self.kaldirac = int(float(os.getenv("CUZDAN_KALDIRAC", "5")))
         self.gunluk_zarar = float(os.getenv("CUZDAN_GUNLUK_ZARAR", "5"))
         self.risk = min(self.risk, RISK_COK.get(self.mod, self.risk))      # katalog 70
-        self.max_poz = int(float(os.getenv("CUZDAN_EN_COK", "10")))        # eski CUZDAN_MAX_POZ=5 okunmaz (katalog 87)
+        self.max_poz = int(float(yer_oku(os.environ)))
         self.kasa = kasa_oku()
         self.stop_kontrol_sn = 600
         self.b = borsa

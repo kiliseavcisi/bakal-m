@@ -509,8 +509,8 @@ def test_yer_siniri(bot, monkeypatch):
     saat(monkeypatch, T0 + 3000)
     assert ac(bot, "C0USDT") == "acildi" and ac(bot, "C0USDT", ad="nal") == "elendi" and "zaten" in bot.st["elenen"][-1][6]
     next(iter(bot.st["setups"].values()))["kurgu"] = "eski"                 # önceki kuralın işlemi yer tutmaz
-    assert [ac(bot, f"C{i}USDT") for i in range(1, 8)] == ["acildi"] * 5 + ["elendi"] * 2
-    assert bot.st["elenen"][-1][6] == "yer yok (8R kurgusunda 5 işlem açık)"
+    assert [ac(bot, f"C{i}USDT") for i in range(1, 13)] == ["acildi"] * 10 + ["elendi"] * 2
+    assert bot.st["elenen"][-1][6] == "yer yok (8R kurgusunda 10 işlem açık)"
     g = {"kurgu": sade.GENIS, "stop": 104.6 * 0.88}                         # öteki kurgunun 5 yeri ayrı
     assert [ac(bot, f"D{i}USDT", **g) for i in range(6)] == ["acildi"] * 5 + ["elendi"] and "Geniş stop kurgusunda 5" in bot.st["elenen"][-1][6]
 
@@ -520,6 +520,7 @@ def test_en_hacimli_once(bot, monkeypatch):
     c, m, an = kurulum()
     saat(monkeypatch, an + 3000)
     bot.semboller = [f"C{i}USDT" for i in range(8)]
+    monkeypatch.setitem(sade.YER, sade.ANA, 5)
 
     def f(sym, tf, n, taze=None):
         g = kurulum(hacim=300.0 + 20 * int(sym[1]))[0]
@@ -614,7 +615,7 @@ def test_eski_sonuclar_arsivlenir(tmp_path, monkeypatch):
     sade.ISLEM.write_text(",".join(sade.ALANLAR) + "\n" + "A,UP,,1,1,1,1,STOP,-1,,1d,durbun,ana,k," + sade.KURGU + ",0.5\n", encoding="utf-8")
     assert sade.sonuc_arsivle() == "" and sade.ISLEM.exists()
     with open(sade.ISLEM, "a", encoding="utf-8") as f:
-        f.write("A,UP,,1,1,1,1,STOP,-1,,1d,durbun,ana,k2,kutu_5,0.5\n")
+        f.write("A,UP,,1,1,1,1,STOP,-1,,1d,durbun,ana,k2,kutu_6,0.5\n")
     assert "sıfırdan" in sade.sonuc_arsivle()
 
 
@@ -774,7 +775,7 @@ def test_grafik_hatasi(bot, monkeypatch):
         assert asil({**rec, "formasyon": ad}, c, GUN, bot.a.tz)[:4] == b"\x89PNG"
 
 
-# ---------------------------------------------------------------- kutu_6: denge, iki kurgu, piyasa ölçüleri
+# ---------------------------------------------------------------- denge, iki kurgu, piyasa ölçüleri
 def _denge_yolu(*son):
     """BoS mumunda denge yok (alıcı payı normal), sonra `son` mumları."""
     return kurulum(yol=[*((*x, 0.5) for x in YOL), *son])
@@ -1047,7 +1048,7 @@ def test_emir_hemen_kaydedilir(bot, monkeypatch):
 
 def test_eski_onay_yeni_kurala_gecmez(bot, monkeypatch):
     """19: gerçek hesap onayı kuralın adına bağlı; eski onayla yalnız açık kalan işlem izlenir."""
-    assert cuzdan.KURAL == sade.KURGU
+    assert cuzdan.KURAL == sade.KURGU and int(cuzdan.YER) == sum(sade.YER.values())
     monkeypatch.setenv("CUZDAN_MOD", "gercek")
     monkeypatch.setenv("CUZDAN_ONAY", "1")
     assert not cuzdan.Uygulayici(bot.tg, {}).acik                             # borsada kalan yok: kapalı
@@ -1130,6 +1131,7 @@ def test_olcum_kodu_ayni(tmp_path, monkeypatch):
     pytest.importorskip("numba")
     pytest.importorskip("pyarrow")
     import gecmis_test as g
+    assert g.YER == (sade.YER[sade.ANA], sade.YER[sade.GENIS])
     rng, n = np.random.default_rng(3), 96 * 900
     c = 100 * np.exp(np.cumsum(rng.normal(0, 0.004, n)))
     o = np.r_[100.0, c[:-1]]

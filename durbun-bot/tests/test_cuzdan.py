@@ -135,7 +135,7 @@ class TG:
 
 
 def kur(mod="demo", **env):
-    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_EN_COK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR", "KASA"):
+    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_YER", "CUZDAN_EN_COK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR", "KASA"):
         os.environ.pop(k, None)
     os.environ["CUZDAN_MOD"] = mod
     os.environ.update(env)
@@ -472,7 +472,7 @@ def test_baglanti_hatasi_bir_kez_soylenir():
 
 
 def test_max_poz_soylenir():
-    u, b, tg, st = kur(CUZDAN_EN_COK="1")
+    u, b, tg, st = kur(CUZDAN_YER="1")
     b._bilgi["BTCUSDT"] = dict(b._bilgi["ETHUSDT"])
     u.emir_ver("k1", {"symbol": "ETHUSDT", "pay": 1.0}, setup())
     u.emir_ver("k2", {"symbol": "BTCUSDT"}, setup())
@@ -1007,11 +1007,11 @@ def test_sabit_risk():
 
 
 def test_eski_pozisyon_siniri_okunmaz():
-    """87: önceki sürümün panelden yazdığı "en fazla 5" ikinci kurgunun emirlerini kesmez."""
-    u, *_ = kur(CUZDAN_MAX_POZ="5")
-    assert u.max_poz == 10
-    u, *_ = kur(CUZDAN_EN_COK="3")
-    assert u.max_poz == 3
+    """87: önceki sürümlerin panelden yazdığı varsayılan sınır emirleri kesmez, kullanıcının kendi yazdığı sınır kalır."""
+    for env, n in (({}, 15), ({"CUZDAN_MAX_POZ": "5"}, 15), ({"CUZDAN_EN_COK": "10"}, 15), ({"CUZDAN_EN_COK": "3"}, 3),
+                   ({"CUZDAN_EN_COK": "10", "CUZDAN_YER": "10"}, 10), ({"CUZDAN_EN_COK": "3", "CUZDAN_YER": "15"}, 15)):
+        u, *_ = kur(**env)
+        assert u.max_poz == n, env
 
 
 def test_gunluk_sinir_kasaya_gore():
