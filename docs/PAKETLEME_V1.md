@@ -74,6 +74,7 @@ Yapılan: `paketle.mjs` sertifika verilirse imzalar, verilmezse imzasız üretir
 | Gerçek telefonda denenmedi | açıkça belirtilir | — |
 | `usesCleartextTraffic` app.json'da düz anahtar olarak yok sayılır → APK sunucuya hiç bağlanamaz | `expo-build-properties` eklentisi | `aapt dump xmltree` ile bayrak denetlenir (yapıldı) |
 | Gereksiz izin (mikrofon, ekran üstü, biyometrik) | `blockedPermissions` | `aapt dump badging` (yapıldı) |
+| Maven Central art arda derlemede 429 verir | Google'ın aynası (`maven-central.storage-download.googleapis.com`) geçici Gradle `init` betiğiyle öne alınır | 29.12.2026 derlemesi |
 | Debug anahtarı herkese açık şablon anahtarıdır | yalnız elden/yan yükleme; dağıtım öncesi kendi keystore'unuz (V2) | — |
 
 **Derleme (yeniden üretmek için):** JDK 17, Android SDK `platforms;android-37.0`, `build-tools;37.0.0`, `ndk;27.1.12297006`, `cmake;3.22.1`; ağda `dl.google.com`, `repo.reactnative.dev`. `cd mobile && npx expo prebuild -p android --clean && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`. Yalnız 64-bit ARM telefonlar (arm64-v8a).
