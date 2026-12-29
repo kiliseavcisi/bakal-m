@@ -11,6 +11,10 @@ import { DOC_STATUS, when } from '../core/i18n.ts';
 import { C } from '../theme.ts';
 import { LangSwitch, Msg, Pill, useT, type Tone } from './parts.tsx';
 import { s } from './styles.ts';
+import { AskView, PayrollView, SummaryView } from './FinanceViews.tsx';
+
+type Tab = 'send' | 'summary' | 'payroll' | 'asks';
+const TABS: Array<[Tab, string]> = [['send', 'Fatura'], ['summary', 'Durum'], ['payroll', 'Bordro'], ['asks', 'İstekler']];
 
 const CACHE = 'cache-lists-v1';
 const STATE: Record<string, [Tone, string]> = { pending: ['warn', 'Sırada'], uploading: ['warn', 'Gönderiliyor'], done: ['ok', 'Gönderildi'], failed: ['err', 'Gönderilemedi'] };
@@ -24,18 +28,22 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [offline, setOffline] = useState(false);
   const [msg, setMsg] = useState<[Tone, string] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fin, setFin] = useState(false);
+  const [tab, setTab] = useState<Tab>('send');
+  const [tick, setTick] = useState(0); // artınca açık bölüm yeniden okunur
 
   const refresh = useCallback(async () => {
     if (!api) return;
     try {
       const [me, r, d] = await Promise.all([api.me(), api.requests(), api.documents()]);
+      setFin(me.finance === true); if (me.finance !== true) setTab('send');
       setCompany(me.companyName); setReqs(r); setDocs(d); setOffline(false);
-      await AsyncStorage.setItem(CACHE, JSON.stringify({ company: me.companyName, r, d })).catch(() => {});
+      await AsyncStorage.setItem(CACHE, JSON.stringify({ company: me.companyName, fin: me.finance === true, r, d })).catch(() => {});
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { await signOut(); onLoggedOut(); return; }
       setOffline(true);
       const raw = await AsyncStorage.getItem(CACHE).catch(() => null);
-      if (raw) { try { const c = JSON.parse(raw); setCompany(c.company ?? ''); setReqs(c.r ?? []); setDocs(c.d ?? []); } catch { /* bozuk önbellek yok sayılır */ } }
+      if (raw) { try { const c = JSON.parse(raw); setCompany(c.company ?? ''); setFin(c.fin === true); setReqs(c.r ?? []); setDocs(c.d ?? []); } catch { /* bozuk önbellek yok sayılır */ } }
     }
   }, [onLoggedOut]);
 
@@ -46,9 +54,10 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
     const kick = () => { void queue.drain().then(() => { const d = queue.nextDelay(); if (d !== null) { clearTimeout(timer); timer = setTimeout(kick, Math.max(d, 1000)); } else void refresh(); }); };
     kick();
     const net = NetInfo.addEventListener((st) => { if (st.isConnected) kick(); });
-    const app = AppState.addEventListener('change', (st) => { if (st === 'active') { kick(); void refresh(); } });
+    const app = AppState.addEventListener('change', (st) => { if (st === 'active') { kick(); void refresh(); setTick((x) => x + 1); } });
+    const every = setInterval(() => { if (AppState.currentState === 'active') { void refresh(); setTick((x) => x + 1); } }, 60_000);
     void refresh();
-    return () => { off(); net(); app.remove(); clearTimeout(timer); };
+    return () => { off(); net(); app.remove(); clearTimeout(timer); clearInterval(every); };
   }, [refresh, onLoggedOut]);
 
   async function capture(source: 'camera' | 'gallery', requestId: number | null) {
@@ -69,14 +78,20 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
     } finally { setBusy(false); }
   }
 
+  const expired = useCallback(() => { void signOut().then(onLoggedOut); }, [onLoggedOut]);
   const open = reqs.filter((r) => r.status !== 'closed');
   // Gönderilmiş olanlar aşağıdaki listede zaten görünür; burada yalnız bekleyen ve hatalılar kalır.
   const waiting = items.filter((it) => it.state !== 'done').slice().reverse();
   const removeItem = (it: QueueItem) => Alert.alert(t('Listeden kaldırılsın mı?'), t('Gönderilmemiş fotoğraf telefondan silinir.'), [{ text: t('Vazgeç') }, { text: t('Kaldır'), style: 'destructive', onPress: () => void queue.remove(it.id) }]);
   const out = () => Alert.alert(t('Çıkış yapılsın mı?'), queue.pendingCount() > 0 ? t('Gönderilmemiş fotoğraflar telefonda kalır, tekrar girince gönderilir.') : undefined, [{ text: t('Vazgeç') }, { text: t('Çıkış yap'), onPress: async () => { await signOut(); onLoggedOut(); } }]);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 48 }} refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 48 }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { void refresh(); setTick((x) => x + 1); }} />} keyboardShouldPersistTaps="handled">
       <View style={s.top}><Text style={[s.small, { flex: 1 }]} numberOfLines={1}>{company || 'Muhasebe'}</Text><LangSwitch /></View>
+      {fin ? <View style={s.tabs} accessibilityRole="tablist">{TABS.map(([k, n]) => <Pressable key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}><Text style={[s.tabT, tab === k && { color: C.ink }]} numberOfLines={1}>{t(n)}</Text></Pressable>)}</View> : null}
+      {tab === 'summary' ? <SummaryView tick={tick} onExpired={expired} /> : null}
+      {tab === 'payroll' ? <PayrollView tick={tick} company={company} onExpired={expired} /> : null}
+      {tab === 'asks' ? <AskView tick={tick} onExpired={expired} /> : null}
+      {tab === 'send' ? <>
       <Text style={s.h1}>{t('Faturanı çek, gerisi bizde')}</Text>
       <Pressable style={({ pressed }) => [s.big, (busy || pressed) && s.dis]} onPress={() => capture('camera', null)} disabled={busy} accessibilityRole="button"><Text style={s.bigT}>{t('Fatura çek')}</Text></Pressable>
       <Pressable style={({ pressed }) => [s.ghost, { marginTop: 10 }, (busy || pressed) && s.dis]} onPress={() => capture('gallery', null)} disabled={busy} accessibilityRole="button"><Text style={s.ghostT}>{t('Galeriden seç')}</Text></Pressable>
@@ -119,6 +134,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
           <Pill tone={tone} text={t(label)} />
         </View>); })}
 
+      </> : null}
       <View style={{ flexDirection: 'row', gap: 26, marginTop: 24 }}>
         <Pressable onPress={out} accessibilityRole="button"><Text style={s.link}>{t('Çıkış yap')}</Text></Pressable>
         <Pressable onPress={async () => { await changeServer(); onLoggedOut(); }} accessibilityRole="button"><Text style={s.link}>{t('Adresi değiştir')}</Text></Pressable>

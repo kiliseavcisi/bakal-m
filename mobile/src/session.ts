@@ -1,7 +1,8 @@
 // Oturum + kuyruk + istemci tek yerde. Ekranlar yalnız bunu kullanır.
 import { createApi, type Api } from './core/api.ts';
+import { clearCaches } from './core/finance.ts';
 import { UploadQueue } from './core/queue.ts';
-import { fetchFn, files, secure, settings, storage, uploader } from './platform/native.ts';
+import { fetchFn, files, secure, settings, shareRemote, storage, uploader } from './platform/native.ts';
 
 let token: string | null = null;
 let server: string | null = null;
@@ -15,6 +16,8 @@ export const queue = new UploadQueue(storage, files, async (item) => {
 function build(): void {
   api = server ? createApi(server, { fetchFn, uploader, getToken: () => token }) : null;
 }
+/** Muhasebecinin gönderdiği dosyayı geçici indirir, paylaşım/görüntüleme penceresini açar, sonra siler. */
+export async function openFile(id: number, name: string, mime: string): Promise<void> { if (api && token) await shareRemote(api.fileUrl(id), token, name, mime); }
 export function makeApi(url: string): Api {
   return createApi(url, { fetchFn, uploader, getToken: () => token });
 }
@@ -31,6 +34,6 @@ export async function saveToken(t: string): Promise<void> { await secure.setToke
 export async function dropToken(): Promise<void> { token = null; await secure.clearToken().catch(() => {}); }
 export async function signOut(): Promise<void> {
   try { await api?.logout(); } catch { /* sunucuya ulaşılamasa da yerelde çık */ }
-  await dropToken();
+  await dropToken(); await clearCaches(storage);
 }
-export async function changeServer(): Promise<void> { await dropToken(); server = null; await settings.clearServer().catch(() => {}); build(); }
+export async function changeServer(): Promise<void> { await dropToken(); await clearCaches(storage); server = null; await settings.clearServer().catch(() => {}); build(); }

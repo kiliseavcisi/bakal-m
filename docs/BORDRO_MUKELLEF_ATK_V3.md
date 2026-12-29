@@ -44,6 +44,14 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 ### 2E. Onay ve yükleme
 1. Son ekran: firma, dönem, tür, satır sayısı, toplamlar, uyarılar. 2. Muhasebeci **parolasını** yazıp onaylar. 3. Onay; verinin özeti (SHA-256), dosyanın kendisi, kişi ve saatle değişmez saklanır; yanlış parola → kayıt yok. 4. Dosya ancak onaydan sonra iner. 5. Muhasebeci EDI'ye yükler, onay numarası ve gününü programa yazar. 6. Onaydan sonra defter değişirse kayıt "veri değişti" olur; yeni onay "düzeltme" sayılır.
 
+### 2F. Büro dışından erişim (güvenli tünel, Yigit'in seçimi)
+1. Masaüstü program ikinci bir kapı açar: `127.0.0.1:47821`. Girdi: yalnız bu bilgisayardaki tünel programı (cloudflared). *Kapı açılamazsa:* günlüğe yazılır, büro ve Wi-Fi kullanımı sürer, dış erişim kapalı kalır.
+2. Bu kapı **yalnız telefon yollarını** verir; büro paneli, büro girişi ve büro API'si 403. `X-Forwarded-Proto: https` yoksa 403.
+3. İstemci adresi `CF-Connecting-IP`'den alınır; istek sınırı ve giriş kilidi kişiye göre işler.
+4. Tünel yanlışlıkla ana kapıya bağlanırsa: yerelden gelen ama vekil başlığı (`cf-ray`, `cf-connecting-ip`, `x-forwarded-for`, `forwarded`) taşıyan istek dışarıdan sayılır, panel yine kapalıdır.
+5. Telefon, alan adı yazılınca adresi kendiliğinden `https://` yapar; HTTP yalnız büro içi adreslerde çalışır.
+6. Cloudflare anahtarı programa girilmez ve saklanmaz. Kurulum: `docs/BURO_DISI_ERISIM.md`. Trafik Cloudflare'de çözülüp yeniden şifrelenir; Cloudflare teknik olarak içeriği görebilir.
+
 ## 3. Hata kataloğu → önlem → test (`v3:` = `app/test/v3.test.ts`, `mobil:` = `mobile/test/core.test.ts`)
 | Grup | Hata | Önlem | Test |
 |---|---|---|---|
@@ -63,6 +71,11 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 | Sır | EDI parolası | hiç istenmez, saklanmaz | tasarım |
 | Ağ | Telefon çevrimdışı | son özet + saat, bordro saklanmaz | mobil: önbellek |
 | Ağ | Ofis Wi-Fi'ında HTTP dinlenebilir | LAN'da kalan bilinen risk; dış erişimde HTTPS zorunlu | guvenlik: https |
+| Ağ/yetki | Tünelden büro paneline girilmesi | ayrı kapı, yalnız telefon yolları | v3: yalıtım |
+| Ayar | Tünel ana kapıya bağlanır | vekil başlığı olan istek dış sayılır | v3: tünel yanlış kapı |
+| Sır | Alan adı `http://` ile yazılır, parola açık gider | telefon https'e çevirir, sunucu HTTP'yi reddeder | mobil: sunucu adresi |
+| Limit/ban | Bütün dış telefonlar tek IP görünür, biri herkesi kilitler | adres Cloudflare başlığından | v3: tünel yanlış kapı |
+| Yeniden başlatma | Bilgisayar kapalı/uykuda | telefon son özeti saatiyle gösterir, fatura sırada bekler | mobil: önbellek |
 | Limit/ban | İstek yağmuru, büyük dosya | 20 açık istek, 10 MB, dakikalık sınır | v3: istek |
 | Yeniden başlatma | Yarım bordro | tek işlem | v3: bordro fişi |
 | Eşzamanlılık | Çift tıklama | istek anahtarı + tetikleyici | v3: bordro fişi |

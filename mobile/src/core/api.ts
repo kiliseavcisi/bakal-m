@@ -1,3 +1,4 @@
+import type { SlipLine } from './i18n.ts';
 // Sunucu istemcisi. Ağ/zaman aşımı/HTTP hataları ApiError'a çevrilir; çağıran güvenli tarafta kalır.
 export class ApiError extends Error {
   readonly status: number; // 0 = ağ/zaman aşımı (sunucudan yanıt yok)
@@ -29,6 +30,13 @@ export interface ApiDeps {
 export interface RequestItem { id: number; title: string; detail: string; dueDate: string | null; status: string }
 export interface DocItem { id: number; createdAt: string; status: string; detail: string; requestId: number | null; supplier?: string | null; total?: string | null }
 export interface UploadResult { documentId: number; duplicate: boolean }
+
+export interface Summary {
+  period: string; asOf: string; final: boolean; income: number; expense: number; result: number; months: Array<{ period: string; income: number; expense: number }>;
+  expenses: Array<{ code: string; name: string; amount: number }>; vat: { payable: number } | null; receivable: number; payable: number; wages: number | null; due: Array<{ kind: string; date: string; amount: number | null }>; waiting: number;
+}
+export interface Payroll { period: string; gross: number; net: number; tax: number; employeePension: number; employerPension: number; lines: SlipLine[] }
+export interface Ask { id: number; kind: string; note: string; status: string; reply: string; createdAt: string; files: Array<{ id: number; name: string; mime: string }> }
 
 function parseJson(text: string): unknown {
   try { return JSON.parse(text); } catch { return null; }
@@ -81,7 +89,13 @@ export function createApi(baseUrl: string, deps: ApiDeps) {
     },
     redeem: (code: string, label: string) => call<{ token: string }>('POST', '/api/device/redeem', { code, label }, false),
     login: (username: string, password: string, label: string) => call<{ token: string }>('POST', '/api/device/login', { username, password, label }, false),
-    me: () => call<{ companyName: string }>('GET', '/api/m/me'),
+    me: () => call<{ companyName: string; finance?: boolean }>('GET', '/api/m/me'),
+    summary: (period: string) => call<Summary>('GET', `/api/m/summary?period=${period}`),
+    payrolls: async (): Promise<Array<{ period: string; net: number; count: number }>> => (await call<{ payrolls: Array<{ period: string; net: number; count: number }> }>('GET', '/api/m/payrolls')).payrolls,
+    payroll: (period: string) => call<Payroll>('GET', `/api/m/payroll?period=${period}`),
+    asks: async (): Promise<Ask[]> => (await call<{ asks: Ask[] }>('GET', '/api/m/asks')).asks,
+    ask: (kind: string, note: string) => call<{ id: number }>('POST', '/api/m/asks', { kind, note }),
+    fileUrl: (id: number): string => `${baseUrl}/api/m/file?id=${id}`,
     requests: async (): Promise<RequestItem[]> => (await call<{ requests: RequestItem[] }>('GET', '/api/m/requests')).requests,
     documents: async (): Promise<DocItem[]> => (await call<{ documents: DocItem[] }>('GET', '/api/m/documents')).documents,
     logout: () => call<{ ok: boolean }>('POST', '/api/m/logout', {}),

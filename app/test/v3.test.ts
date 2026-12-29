@@ -155,7 +155,9 @@ test('tünel yanlış kapıya bağlanırsa büro paneli yine kapalı; istemci ad
   const rq = (h: Record<string, string>) => ({ socket: { remoteAddress: '127.0.0.1' }, headers: h }) as unknown as IncomingMessage;
   for (const h of ['cf-connecting-ip', 'cf-ray', 'x-forwarded-for', 'forwarded']) assert.throws(() => assertNetwork(rq({ [h]: 'x' }), '/', { lanPhoneOnly: true }), /yalnız programın/, h);
   assert.doesNotThrow(() => assertNetwork(rq({}), '/', { lanPhoneOnly: true }));
-  assert.equal(clientIp(rq({ 'cf-connecting-ip': '9.9.9.9', 'x-forwarded-for': '1.1.1.1' }), true), '9.9.9.9');
+  assert.equal(clientIp(rq({ 'cf-connecting-ip': '9.9.9.9', 'x-forwarded-for': '1.1.1.1' }), true, true), '9.9.9.9');
+  assert.equal(clientIp(rq({ 'cf-connecting-ip': '9.9.9.9', 'x-forwarded-for': '1.1.1.1' }), true), '1.1.1.1'); // Cloudflare dışı vekilde uydurulabilir
+  assert.throws(() => assertNetwork(rq({ 'x-forwarded-proto': 'http' }), '/m', { tunnel: true, trustProxy: true }), /HTTPS/);
   assert.equal(clientIp(rq({ 'cf-connecting-ip': '9.9.9.9' }), false), '127.0.0.1');
 });
 

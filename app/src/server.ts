@@ -586,7 +586,7 @@ export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: S
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const method = req.method ?? 'GET';
-      const ip = clientIp(req, net.trustProxy === true);
+      const ip = clientIp(req, net.trustProxy === true, net.tunnel === true);
       assertNetwork(req, url.pathname, net);
       if (url.pathname.startsWith('/api/')) limiter.hit(ip);
       if (!url.pathname.startsWith('/api/')) {

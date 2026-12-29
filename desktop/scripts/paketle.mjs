@@ -73,6 +73,7 @@ cpSync(join(repo, 'app', 'modeller'), join(srv, 'modeller'), { recursive: true }
 // 6. Adlandır
 renameSync(join(pkg, 'electron.exe'), join(pkg, 'Muhasebe.exe'));
 rmSync(join(res, 'default_app.asar'), { force: true });
+cpSync(join(repo, 'docs', 'BURO_DISI_ERISIM.md'), join(pkg, 'BURO_DISI_ERISIM.md'));
 writeFileSync(join(pkg, 'OKU.txt'), [
   'MUHASEBE — masaüstü (muhasebeci)',
   '',
@@ -102,7 +103,7 @@ if (pfx) {
 console.log(signed ? 'Muhasebe.exe İMZALANDI ve doğrulandı.' : 'UYARI: imzasız paket (SIGN_PFX/SIGN_PASSWORD verilmedi) — SmartScreen uyarısı çıkar.');
 
 // 7. Statik doğrulama
-const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/server/node_modules/pdfjs-dist/build/pdf.min.mjs', 'resources/server/node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'resources/server/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'resources/server/node_modules/pdfjs-dist/wasm/openjpeg.wasm', 'resources/server/modeller/bul.onnx', 'resources/server/modeller/tani.onnx', 'resources/server/modeller/LISANS.md', 'resources/server/src/ocr/isci.ts', 'resources/server/public/fonts/instrument-sans-latin.woff2', 'OKU.txt'];
+const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/server/node_modules/pdfjs-dist/build/pdf.min.mjs', 'resources/server/node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'resources/server/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'resources/server/node_modules/pdfjs-dist/wasm/openjpeg.wasm', 'resources/server/modeller/bul.onnx', 'resources/server/modeller/tani.onnx', 'resources/server/modeller/LISANS.md', 'resources/server/src/ocr/isci.ts', 'resources/server/public/fonts/instrument-sans-latin.woff2', 'OKU.txt', 'BURO_DISI_ERISIM.md', 'resources/server/public/bordro.js', 'resources/server/public/durum.js', 'resources/server/src/services/atk.ts'];
 for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: ${f}`);
 const bad = walk(pkg).filter((f) => {
   const rel = f.slice(pkg.length).replace(/\\/g, '/');

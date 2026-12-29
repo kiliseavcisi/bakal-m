@@ -83,11 +83,12 @@ function showPhoneInfo() {
   if (r === 1 && addrs[0]) clipboard.writeText(`http://${addrs[0].address}:${port}`);
 }
 
-function showTunnelInfo() {
+async function showTunnelInfo() {
+  const open = await fetch(`http://127.0.0.1:${TUNNEL_PORT}/api/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false);
   const r = dialog.showMessageBoxSync(win, {
     type: 'info', title: 'Büro dışından erişim', buttons: ['Tamam', 'Adresi kopyala'], defaultId: 0,
     message: 'Cloudflare tünelinde "Service URL" olarak şunu yazın:',
-    detail: `http://localhost:${TUNNEL_PORT}\n\nBu kapı yalnız telefon sayfalarını açar; büro paneli internetten görünmez. Tünel kurulmadıkça dışarıya hiçbir şey açılmaz.\nAdımlar: kurulum klasöründeki BURO_DISI_ERISIM.md dosyası. Bu bilgisayar kapalıyken müşteriler bağlanamaz.`,
+    detail: `http://localhost:${TUNNEL_PORT}   (${open ? 'kapı çalışıyor' : 'KAPI AÇILAMADI: numarayı başka bir program kullanıyor olabilir, bilgisayarı yeniden başlatın'})\n\nBu kapı yalnız telefon sayfalarını açar; büro paneli internetten görünmez. Tünel kurulmadıkça dışarıya hiçbir şey açılmaz.\nAdımlar: kurulum klasöründeki BURO_DISI_ERISIM.md dosyası. Bu bilgisayar kapalıyken müşteriler bağlanamaz.`,
   });
   if (r === 1) clipboard.writeText(`http://localhost:${TUNNEL_PORT}`);
 }

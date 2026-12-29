@@ -16,6 +16,7 @@ test('sunucu adresi normalleştirme: tablo', () => {
     ['10.0.0.7', 'http://10.0.0.7'],
   ];
   for (const [i, o] of ok) assert.equal(normalizeServerUrl(i), o, i);
+  for (const [i, o] of [['muhasebe.firma.com', 'https://muhasebe.firma.com'], ['http://muhasebe.firma.com', 'https://muhasebe.firma.com'], ['172.32.0.1', 'https://172.32.0.1'], ['172.20.0.1:3000', 'http://172.20.0.1:3000'], ['10.evil.com', 'https://10.evil.com'], ['bilgisayar:3000', 'http://bilgisayar:3000']] as const) assert.equal(normalizeServerUrl(i), o, i); // alan adında parola açık gitmez
   const bad = ['', '   ', 'ftp://x.com', 'http://user:pw@x.com', 'http://x.com/yol', 'http://x.com?a=1', 'http://x.com#a', 'x y', 'http://', 'http://:3000', '999.1.1.1:3000', 'http://x.com:0', 'http://x.com:70000', 'javascript:alert(1)', 'http://-bad-.com', 'a'.repeat(300)];
   for (const b of bad) assert.equal(normalizeServerUrl(b), null, b);
 });
@@ -119,5 +120,23 @@ test('dil: app/public/i18n.js ile birebir aynı; eksik çeviri Türkçe görün�
   assert.deepEqual([pickLang(null, 'tr-TR'), pickLang(null, 'sq-XK'), pickLang(null, undefined), pickLang('tr', 'sq'), pickLang('xx', 'en')], ['tr', 'sq', 'sq', 'tr', 'sq']);
   const now = new Date(2026, 11, 29, 20, 0); assert.equal(when('tr', new Date(2026, 11, 29, 18, 55).toISOString(), now), 'Bugün 18.55'); assert.equal(when('sq', '2027-01-10', now), '10 janar'); assert.equal(when('sq', 'bozuk', now), '');
   // Ekranlarda t('…') ile geçen her metnin çevirisi var
-  for (const f of ['../src/screens/MainScreen.tsx', '../src/screens/CodeScreen.tsx', '../src/screens/SetupScreen.tsx', '../../app/public/m.js']) for (const m of readFileSync(decodeURI(new URL(f, import.meta.url).pathname), 'utf8').matchAll(/\bt\('((?:[^'\\]|\\.)+)'\)/g)) assert.ok(Object.hasOwn(SQ, (m[1] as string).replace(/\\'/g, "'")), `${f}: ${m[1]}`);
+  for (const f of ['../src/screens/FinanceViews.tsx', '../../app/public/durum.js', '../src/screens/MainScreen.tsx', '../src/screens/CodeScreen.tsx', '../src/screens/SetupScreen.tsx', '../../app/public/m.js']) for (const m of readFileSync(decodeURI(new URL(f, import.meta.url).pathname), 'utf8').matchAll(/\bt\('((?:[^'\\]|\\.)+)'\)/g)) assert.ok(Object.hasOwn(SQ, (m[1] as string).replace(/\\'/g, "'")), `${f}: ${m[1]}`);
+});
+
+test('önbellek: yalnız aynı ayın özeti döner; bozuk veri yok sayılır; çıkışta hepsi silinir; bordro anahtarı yok', async () => {
+  const { CACHE_KEYS, clearCaches, loadSummary, saveSummary } = await import('../src/core/finance.ts');
+  const m = new Map<string, string>(); const st = { getItem: async (k: string) => m.get(k) ?? null, setItem: async (k: string, v: string) => { m.set(k, v); }, removeItem: async (k: string) => { m.delete(k); } };
+  const s = { period: '2026-11', asOf: '2026-12-01T10:00:00Z', months: [], income: 5 } as never;
+  assert.equal(await loadSummary(st, '2026-11'), null); await saveSummary(st, s);
+  assert.deepEqual(await loadSummary(st, '2026-11'), s); assert.equal(await loadSummary(st, '2026-12'), null);
+  m.set('cache-summary-v1', '{bozuk'); assert.equal(await loadSummary(st, '2026-11'), null);
+  m.set('cache-lists-v1', 'x'); await clearCaches(st); assert.equal(m.size, 0); assert.ok(CACHE_KEYS.every((k) => !/pay|bordro/i.test(k)));
+  await saveSummary({ ...st, setItem: async () => { throw new Error('dolu'); } }, s); // depolama dolu: uygulama düşmez
+});
+test('bordro kâğıdı: satırlar toplama uyar, metin kaçışlanır; ay hesabı', async () => {
+  const { slipHtml } = await import('../src/core/finance.ts'); const { slipRows, eur, addMonth, monthLabel, thisMonth } = await import('../src/core/i18n.ts');
+  const l = { id: 1, firstName: 'a', lastName: 'b', personalNo: '1', base: 100000, overtime: 0, holiday: 0, night: 0, bonus: 5000, gross: 105000, employeePension: 5250, employerPension: 5250, taxBase: 99750, tax: 7075, deduction: 1000, net: 91675 };
+  const r = slipRows(l); const v = (k: string) => r.find((x) => x[0] === k)?.[1] ?? 0; assert.equal(v('Brüt ücret') + v('Emeklilik kesintisi') + v('Ücret vergisi') + v('Avans ve diğer kesinti'), v('Ödenecek net ücret')); assert.ok(!r.some((x) => x[0] === 'Gece zammı'));
+  assert.ok(!slipHtml('<script>', 'x', '"&', '', [['<b>', '1', true]], 't').match(/<script>|<b><\/td>/));
+  assert.equal(eur(-123456789), '−1.234.567,89 €'); assert.equal(addMonth('2026-01', -1), '2025-12'); assert.equal(addMonth('2026-12', 1), '2027-01'); assert.equal(monthLabel('sq', '2026-12'), 'Dhjetor 2026'); assert.equal(thisMonth(new Date(2026, 0, 5)), '2026-01');
 });

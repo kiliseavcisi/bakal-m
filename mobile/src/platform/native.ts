@@ -2,10 +2,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as FS from 'expo-file-system/legacy';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import type { Store } from '../core/finance.ts';
 import type { FileOps, KeyValueStorage } from '../core/queue.ts';
 import type { FetchLike, Uploader } from '../core/api.ts';
 
-export const storage: KeyValueStorage = {
+export const storage: KeyValueStorage & Store = {
+  removeItem: (k) => AsyncStorage.removeItem(k),
   getItem: (k) => AsyncStorage.getItem(k),
   setItem: (k, v) => AsyncStorage.setItem(k, v),
 };
@@ -54,3 +58,13 @@ export const uploader: Uploader = async (url, fileUri, headers, timeoutMs) => {
     if (timer) clearTimeout(timer);
   }
 };
+
+export async function shareRemote(url: string, token: string, name: string, mime: string): Promise<void> {
+  const to = `${FS.cacheDirectory ?? ''}${name.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+  try {
+    const r = await FS.downloadAsync(url, to, { headers: { Authorization: `Bearer ${token}` } });
+    if (r.status !== 200) throw new Error('Dosya açılamadı');
+    await Sharing.shareAsync(r.uri, { mimeType: mime });
+  } finally { await FS.deleteAsync(to, { idempotent: true }).catch(() => {}); }
+}
+export const printHtml = (html: string): Promise<void> => Print.printAsync({ html });
