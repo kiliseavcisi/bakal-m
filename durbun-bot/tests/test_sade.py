@@ -1124,6 +1124,125 @@ def test_kirilan_kutu_kendi_yerinde(bot, monkeypatch):
     assert k["stop"] == pytest.approx(k["dip"] - sade.KUCUK_NEFES * sade.atr(s.m, len(s.m) - 1))
 
 
+# ---------------------------------------------------------------- A4d geri dönüşlü yol. Kutu 99-104, kenara çeyrek boy: 105,25
+def _inis(tepe=102.9):
+    """Kutuya iniş, içeride 5 mumluk tepe, sonra en derin dip 100."""
+    return [*CIKIS, (105.5, 105.6, 103, 103.2), (103.2, 103.3, 102.4, 102.6), (102.6, 102.8, 101.8, 102), *[(101.2, 101.8, 101, 101.4)] * 6, (101.4, tepe, 101.1, 102.5),
+            (102.5, 102.6, 101.5, 101.7), (101.7, 101.9, 100.8, 101), (101, 101.2, 100.3, 100.5), (100.5, 100.9, 100, 100.4), (100.4, 101.2, 100.1, 101)]
+
+
+G_CHOCH, G_DONUS, G_BOS = [(101, 103.4, 100.9, 103.2)], [(103.2, 104, 102.6, 102.8), (102.8, 103.1, 102.3, 102.9)], [(102.9, 104.8, 102.8, 104.6)]
+GERI = _inis() + G_CHOCH + G_DONUS + G_BOS
+
+
+def _geri(yol, yon=1, al=0.6):
+    """(aşama, giriş ya da son mumun sırası, geri dönüşün dibi)."""
+    c, m, an = kurulum(yon, yol, al=al)
+    (_, _, y, lo, hi), _, ta = sade.canli_kutular(c, "1d", an)[0]
+    asama, j, dip = sade.izle_geri(y, lo, hi, ta, ta + 16 * GUN, sade.Seri(m, "1h"), sade.GERI_PIVOT["1h"], sade.denge_olcer(m, H))
+    return asama, j - 800, dip
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_geri_donuslu_yol(yon):
+    """152, A4d: ChoCh, geri dönüş, BoS; her adım zorunlu. Stop geri dönüşün dibinin 0,25 ATR ötesinde, ilk yol bu mumda giriş vermez."""
+    c, m, an = kurulum(yon, GERI)
+    (k,), b = bak(c, m, an)
+    p = (lambda x: x) if yon > 0 else (lambda x: 200 - x)
+    assert (k["kurgu"], k["ad"], k["kir"], k["yon"], k["t"]) == ("ana", "geri durbun", "1h", yon, an) and [x[6] for x in b] == ["choch"] and (k["hedef"], k["gun"]) == (8, 14)
+    assert (k["giris"], k["dip"]) == (pytest.approx(p(104.6)), pytest.approx(p(102.3))) and k["stop"] == pytest.approx(p(102.3) - yon * 0.25 * sade.atr(m, len(m) - 1))
+    for yol, asama in ((_inis(), "choch"), (_inis() + G_CHOCH, "geri"), (GERI[:-1], "bos"), (_inis() + G_BOS, "geri"),      # ChoCh yokken yükseliş yalnız ChoCh'tur
+                       (GERI[:-1] + [(102.9, 104.8, 102.8, 104)], "bos"), (_inis() + [(101, 103.4, 100.9, 102.9)], "choch")):   # iğne yetmez, üstünde kapanış gerekir
+        assert _geri(yol, yon)[0] == asama
+    assert _geri(GERI[:-3] + [(103.2, 103.4, 98, 98.9)] + GERI[-2:], yon)[0] == "bitti"                       # uzak kenarın ötesinde kapandı
+    assert _geri([CIKIS[0], (105, 119.5, 104.9, 105.5)] + GERI[2:], yon)[0] == "bitti"                       # dönmeden 3 kutu boyu uzaklaştı
+    assert _geri(GERI + [(104.6, 105, 104.2, 104.8)], yon)[:2] == ("giris", len(GERI) - 1) and bak(*kurulum(yon, GERI + [(104.6, 105, 104.2, 104.8)]))[0] == []      # eskidi
+
+
+def test_geri_choch_kutu_icinde():
+    """151: kırılan tepe kutunun kenarını çeyrek boydan çok geçiyorsa ChoCh sayılmaz; yeni tepe beklenir."""
+    yol = lambda x: _inis(x) + [(101, x + 0.5, 100.9, x + 0.3)]      # noqa: E731
+    assert _geri(yol(105.25))[0] == "geri" and _geri(yol(105.26))[0] == "choch"
+    assert _geri(yol(105.26) + [(105.5, 106.5, 105, 106.2)])[0] == "choch"                                    # aynı tepe bir daha kırılmış sayılmaz
+    assert _geri(yol(105.26) + [(105.5, 105.6, 101, 101.5)] + _inis()[5:] + G_CHOCH)[0] == "geri"             # içeride yeni tepe
+
+
+def test_geri_dip_kirilirsa_bastan():
+    """153: ChoCh'tan sonra en derin dip kırılırsa ChoCh silinir; yeni ChoCh, geri dönüş ve BoS gerekir."""
+    yol = lambda dip: _inis() + G_CHOCH + [G_DONUS[0], (102.8, 103.1, dip, 102.9)] + G_BOS      # noqa: E731
+    assert _geri(yol(100))[::2] == ("giris", 100) and _geri(yol(99.9))[0] == "choch"
+    assert _geri(_inis() + G_CHOCH + [(103.2, 103.3, 99.9, 100.5)])[0] == "choch"                             # geri dönüş mumu dibi de kırdı
+    yeni = [(101.2, 101.8, 101, 101.4)] * 6 + _inis()[11:] + G_CHOCH + G_DONUS
+    assert _geri(yol(99.9)[:-1] + yeni)[0] == "bos" and _geri(yol(99.9)[:-1] + yeni + G_BOS)[::2] == ("giris", 102.3)
+
+
+def test_geri_donmeden_bos_yok():
+    """152, 154: kutuya dönmeden yükselen fiyat BoS sayılmaz; dönüş mumunun kendisi de."""
+    c, uzak = _inis(105) + [(101, 106.2, 100.9, 106)], [(106, 107, 105.5, 106.8), (106.8, 108, 106.5, 107.9)]
+    assert _geri(c + uzak)[0] == "geri"
+    donus = [(107.9, 109, 105.25, 108.9)]                                                                     # hem kenara değdi hem 108'in üstünde kapandı
+    assert _geri(c + uzak + [(107.9, 109, 105.26, 108.9)])[0] == "geri" and _geri(c + uzak + donus)[0] == "bos"
+    assert _geri(c + uzak + donus + [(108.9, 109.5, 108, 109)])[0] == "bos"                                   # tepe geri dönüş mumunu da sayar
+    assert _geri(c + uzak + donus + [(108.9, 109.5, 108, 109.2)])[::2] == ("giris", 105.25)
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_geri_denge_beklerken_dip(yon):
+    """155: denge yoksa her kapanışta yeniden bakılır; beklerken geri dönüşün dibi kırılırsa bu yol biter."""
+    g = lambda *son: _geri(GERI + list(son), yon, al=0.5)      # noqa: E731
+    assert g()[0] == "denge"
+    assert g((104.6, 105, 102.3, 103, 0.9)) == ("giris", len(GERI), pytest.approx(102.3 if yon > 0 else 97.7))
+    assert g((104.6, 105, 102.2, 103, 0.9))[0] == "bitti"
+
+
+def test_geri_yalniz_buyuk_kutuda():
+    """A4d: 4 saatten küçük ve kırılmış kutuda bu yol yok; 3 gün ve üstünde 4h mumla, 3 mumluk tepeyle."""
+    def g(tf, adim, kir):
+        _, m, an = kurulum(yol=GERI, adim=adim)
+        kutu = (3, "durbun", 1, 99.0, 104.0), 2.0, an - len(GERI) * adim
+        assert sade.izle_geri(1, 99.0, 104.0, kutu[2], an, sade.Seri(m, kir), 5, lambda t: 1)[0] == "giris"
+        return sade.kurulumlar({tf: [kutu]}, {"5m": [], "15m": [], "1h": duz(800, an - 800 * H, H, 102.0), "4h": [], "1d": [], kir: m}, an)
+    (k,), _ = g("4h", H, "1h")
+    assert k["ad"] == "geri durbun" and (k := g("5h", H, "1h")[0][0])["kurgu"] == "ana" and k["ad"] == "geri durbun"
+    (k,), _ = g("3d", 4 * H, "4h")
+    assert (k["ad"], k["kir"], sade.GERI_PIVOT) == ("geri durbun", "4h", {"1h": 5, "4h": 3, "1d": 3})
+    k, ((*_, asama),) = g("3h", 900_000, "15m")
+    assert k == [] and asama == "choch"
+    c, m, an = kurulum(yol=[(104, 104.2, 98, 98.5), *GERI])                                                   # önce uzak kenarın ötesinde kapandı
+    assert not any("geri" in x["ad"] for x in bak(c, m, an)[0])
+
+
+def test_iki_yol_tek_islem(bot, monkeypatch):
+    """156: iki yol aynı mumda giriş verirse ilk yol kalır; biri açıkken öteki aynı coinde açmaz."""
+    c, m, an = kurulum()
+    assert _geri(YOL)[0] == "giris" and [k["ad"] for k in bak(c, m, an)[0]] == ["durbun"]
+    assert ac(bot, ad="geri durbun") == "acildi" and ac(bot, ad="durbun", t=T0 + 5 * H) == "elendi"
+    assert len(bot.st["setups"]) == 1 and "zaten açık" in bot.st["elenen"][-1][6]
+
+
+def test_geri_yol_gorunur(bot, monkeypatch):
+    """157: mesajda, panelde, web sayfasında, grafikte ve sonuç dosyasında hangi yol olduğu yazar."""
+    import sade_grafik
+    assert ac(bot, ad="geri durbun", tf="12h", kir="1h") == "acildi"
+    for y in ("12h dürbün kutusu → dönüş → 1h ChoCh (kutuda) → kutuya geri dönüş → 1h BoS", "Stop (geri dönüş dibinin altı)"):
+        assert y in bot.tg.m[0], y
+    (key, r), = bot.st["setups"].items()
+    assert "geri dönüşlü dürbün" in web_yayin.anlik(bot.st)["acik"][0]["kurulum"]
+    assert {f"geri {k}" for k in ("durbun", "nal", "engulf", "doji+engulf")} <= set(panel.FORMASYON) & set(sade_grafik.AD)
+    r["setup"].update(sonuc="STOP", r=-1.0, exit_time=T0 + H)
+    bot._kaydet(key, r)
+    assert sade.islemler()[0]["formasyon"] == "geri durbun"
+    assert "geri dönüşün dibi" in sade.Bot.ele(bot, "AAAUSDT", {**G, "ad": "geri durbun", "stop": None, "dip": G["giris"] + 1})
+
+
+def test_iki_yol_bir_satir():
+    """159: iki yol da beklerken kutu listede bir kez, girişe yakın olan yolun aşamasıyla."""
+    x, = bak(*kurulum(yol=GERI[:-1]))[1]
+    y, = bak(*kurulum(yol=YOL[:-1]))[1]
+    assert (x[1], x[6], y[1], y[6]) == ("geri durbun", "bos", "durbun", "bos")
+    assert {*sade.ASAMA} == {*panel.ASAMA_AD} == {*panel.ASAMA_SIRA}
+
+
 def test_onbes_dakikalik_kutu_bes_dakikada_kirilir():
     """119-120, A4-A5: 15m kutunun ChoCh/BoS'u 5m mumda aranır, 15m mumdaki sayılmaz; stop daha geniş nefesle; 5m verisi yoksa giriş yok."""
     q = sade.DK5_MS
@@ -1588,7 +1707,7 @@ def test_olcum_kodu_ayni(tmp_path, monkeypatch):
     monkeypatch.setattr(g, "VERI", tmp_path)
     r = g._esit("AAAUSDT")
     assert r["kurulum"] >= 15 and r["ayni"] == r["kurulum"] and r["fazla"] == 0 == r["eksik"], r
-    assert r["olcu"] == r["olcu_ayni"] and r["sonuc"] == r["sonuc_ayni"] >= 5 and r["ic_ice"] >= 3 and r["kirik"] >= 5 and r["bes_dakika"] >= 3, r
+    assert r["olcu"] == r["olcu_ayni"] and r["sonuc"] == r["sonuc_ayni"] >= 5 and r["ic_ice"] >= 3 and r["kirik"] >= 5 and r["bes_dakika"] >= 3 and r["geri"] >= 3, r
     assert r["karsi"] == r["karsi_ayni"] >= 10 and 3 <= r["karsi_var"] < r["karsi"], r
     assert (g.GUCLU, g.ZAYIF, g.RISK_SINIR) == (sade.GUCLU, sade.ZAYIF, sade.RISK_SINIR)
     m = [Candle(int(x.t), x.o, x.h, x.l, x.c, x.v, -1.0) for x in pd.read_parquet(tmp_path / "AAAUSDT.parquet").itertuples()]

@@ -169,8 +169,8 @@ def neden_yok(st: dict, coin: str) -> str:
     return "Son 7 günde bu coinde giriş (ChoCh, BoS) oluşmadı ya da bot o sırada kapalıydı."
 
 
-ASAMA_AD = {"choch": "kutuya döndü, ChoCh bekleniyor", "bos": "ChoCh oldu, BoS bekleniyor", "denge": "BoS oldu, alıcı-satıcı dengesi bekleniyor"}
-ASAMA_SIRA = ("denge", "bos", "choch")
+ASAMA_AD = {"choch": "kutuya döndü, ChoCh bekleniyor", "geri": "ChoCh oldu, kutuya geri dönüş bekleniyor", "bos": "ChoCh oldu, BoS bekleniyor", "denge": "BoS oldu, alıcı-satıcı dengesi bekleniyor"}
+ASAMA_SIRA = ("denge", "bos", "geri", "choch")
 
 
 def bekleyenler(st: dict) -> list[tuple]:
@@ -221,7 +221,7 @@ def zaman(ms) -> str:
 
 
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
-FORMASYON |= {f"kirik {k}": f"kırılan {v}" for k, v in FORMASYON.items()}
+FORMASYON |= {f"{k} {f}": f"{a} {v}" for k, a in (("kirik", "kırılan"), ("geri", "geri dönüşlü")) for f, v in FORMASYON.items()}
 GIRIS = {"ana": "8R", "genis": "Geniş stop", "kucuk": "Küçük kutu", "her": "Her coin", "kirik": "Kırılan kutu"}
 KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu"}
 
@@ -401,7 +401,7 @@ def arayuz() -> None:
     s7 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s7, text="Bekleyen kutular")
     ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh, BoS ve alıcı-satıcı dengesi gelirse giriş adayı olur. Coin başına girişe en yakın 5 kutu, 5 dakikada bir yenilenir", style="Bolum.TLabel").pack(anchor="w")
-    c7, bekleyen_tv = tablo(s7, [("Coin", 130), ("Yön", 70), ("Kutu", 150), ("Alt", 110), ("Üst", 110), ("Hacim", 80), ("Aşama", 260)], satir=13)
+    c7, bekleyen_tv = tablo(s7, [("Coin", 120), ("Yön", 70), ("Kutu", 210), ("Alt", 110), ("Üst", 110), ("Hacim", 80), ("Aşama", 260)], satir=13)
     c7.pack(fill="both", expand=True, pady=(10, 0))
 
     # ---- sekme: neden almadık

@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-29d"
+SURUM = "2026-12-30a"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -43,10 +43,12 @@ KUTU = {tf: ("durbun", "nal") if data.INTERVAL_MS[tf] < GUN_MS else ("durbun", "
 GENIS_TF = {tf for tf in KUTU if data.INTERVAL_MS[tf] >= DORT_MS} - ARA | {"45m", "90m", "1h", "2h", "3h"}                            # G1
 KAYMA = {"3d": GUN_MS, "1w": 4 * GUN_MS, "2w": 4 * GUN_MS}      # başlangıç günü: 3d Binance'inkiyle aynı, haftalıklar pazartesi
 AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
+ON_AD = "kirik ", "geri "        # formasyon adının başı: kırılan kutu (A4c), geri dönüşlü yol (A4d)
 UST_MUM = 60             # üst dilimden kaç mum istenir (kutunun 16 + kırılınca 16 mumluk ömrü + 20 mumluk hacim ortalaması + 4)
 HACIM = 1.5              # A3: son iki mumun büyüğü / önceki 20 mum ortalaması
 OMUR = 16                # A4: kutu kaç üst mum yaşar
 PIVOT = {"5m": 9, "15m": 9, "1h": 9, "4h": 3, "1d": 3}       # A4: belirgin tepenin solunda ve sağında kaç mum
+GERI_PIVOT, GERI_PAY, GERI_NEFES = {"1h": 5, "4h": 3, "1d": 3}, 0.25, 0.25      # A4d: tepenin iki yanı; ChoCh ve geri dönüş kenara en çok kaç kutu boyu uzakta; dipten kaç ATR öte
 ONCE, UZAK = 60, 3       # kutudan en çok 60 mum önceki tepe sayılır; en çok 3 kutu boyu uzaklaşma
 DENGE, DENGE_SAAT, DENGE_NORMAL = 0.06, 4, 720       # A4b: son 4 saatin alıcı payı, son 720 saatinkinden bu kadar yüksek olmalı
 NEFES, KUCUK_NEFES, DAR_NEFES = 1.0, 2.0, 4.0    # A5: ChoCh mumunun dibinden kaç ATR öte: 4 saat ve üstü, 30m-3h45, 15m kutuda
@@ -76,9 +78,9 @@ ESKI_GUN = 20            # önceki kuraldan kalan açık işlemlerin süresi
 ELENEN_GUN = 7           # "neden almadık" listesi kaç gün geriye gider
 VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt silinir
 DENEME = 15              # verisi gelmeyen coin aynı taramada kaç kez (dakikada bir) yeniden denenir; 5 dakika sonra yeni tarama başlar
-ASAMA = "denge", "bos", "choch"      # bekleyen kutular, girişe en yakın önce
+ASAMA = "denge", "bos", "geri", "choch"      # bekleyen kutular, girişe en yakın önce
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_11"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_12"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -193,15 +195,15 @@ class Seri:
         self.t = [x.time for x in m]
         self._yon: dict = {}
 
-    def yon(self, y: int) -> tuple:
-        """(tepeler, dipler, kapanışlar, T): T[j] = j mumunun kapanışıyla belli olan belirgin tepe, yoksa None."""
-        if y not in self._yon:
+    def yon(self, y: int, pv: int = 0) -> tuple:
+        """(tepeler, dipler, kapanışlar, T): T[j] = j mumunun kapanışıyla belli olan belirgin tepe (iki yanında `pv` mum), yoksa None."""
+        p = pv or self.pv
+        if (y, p) not in self._yon:
             H, L, C = ([x.high for x in self.m], [x.low for x in self.m], [x.close for x in self.m]) if y > 0 else \
                 ([-x.low for x in self.m], [-x.high for x in self.m], [-x.close for x in self.m])
-            p = self.pv
             T = [H[k] if (k := j - p) >= p and H[k] >= max(H[k - p:k]) and H[k] > max(H[k + 1:j + 1]) else None for j in range(len(H))]
-            self._yon[y] = H, L, C, T
-        return self._yon[y]
+            self._yon[y, p] = H, L, C, T
+        return self._yon[y, p]
 
 
 def izle(yon: int, lo: float, hi: float, ta: int, son: int, s: Seri, denge=None) -> tuple:
@@ -238,6 +240,58 @@ def izle(yon: int, lo: float, hi: float, ta: int, son: int, s: Seri, denge=None)
                 return "giris", j, dip * yon
             else:
                 asama = "denge"
+    return asama, len(H) - 1, dip * yon
+
+
+def izle_geri(yon: int, lo: float, hi: float, ta: int, son: int, s: Seri, pv: int, denge) -> tuple:
+    """A4d: çıkış → dönüş → kutunun içinde ChoCh → kutuya geri dönüş → BoS → denge. (aşama, mum, dip) `izle` gibi; dip: geri dönüşün dibi."""
+    A, U = (lo, hi) if yon > 0 else (-hi, -lo)
+    H, L, C, T = s.yon(yon, pv)
+    j0, yakin = bisect_left(s.t, ta), U + GERI_PAY * (U - A)
+    a = max(0, j0 - ONCE)
+    tepe = derin = zirve = dip = float("inf")
+    asama = "cikis"
+    for j in range(a, len(H)):
+        if s.t[j] + s.adim > son:
+            return "bitti", j, dip
+        if T[j] is not None and j - 2 * pv >= a:
+            tepe = T[j]
+        if j < j0:
+            continue
+        if C[j] < A:
+            return "bitti", j, dip
+        if asama == "cikis":
+            if C[j] > U:
+                asama = "donus"
+            continue
+        if asama == "donus":
+            if H[j] - U > UZAK * (U - A):
+                return "bitti", j, dip
+            if L[j] > U:
+                continue
+            asama = "choch"
+        if asama == "choch":
+            derin = min(derin, L[j])
+            if C[j] > tepe:
+                if tepe <= yakin:
+                    asama, zirve, dip = "geri", H[j], float("inf")
+                tepe = float("inf")                 # kutunun uzağındaki tepe ChoCh sayılmaz (katalog 151)
+            continue
+        if L[j] < (dip if asama == "denge" else derin):
+            if asama == "denge":
+                return "bitti", j, dip              # beklerken stop yeri kırıldı (katalog 155)
+            asama, derin = "choch", L[j]            # en derin dip kırıldı: ChoCh bozuldu (katalog 153)
+            continue
+        if asama == "geri":
+            zirve = max(zirve, H[j])
+            if L[j] <= yakin:
+                asama, dip = "bos", L[j]
+            continue
+        dip = min(dip, L[j])
+        if asama == "denge" or C[j] > zirve:
+            if yon * denge(s.t[j] + s.adim) > DENGE:
+                return "giris", j, dip * yon
+            asama = "denge"
     return asama, len(H) - 1, dip * yon
 
 
@@ -425,38 +479,42 @@ def kurulumlar(canli: dict, mumlar: dict, an: int, once: int = 0) -> tuple[list,
     once = once or an - DK5_MS
     seri = {d: Seri(mumlar[d], d) for d in PIVOT}
     saatlik, dort = denge_olcer(mumlar["1h"], SAAT_MS), denge_olcer(mumlar["4h"], DORT_MS)
-    giris, bekleyen = {}, []
+    giris, bekleyen = {}, {}
     for tf, liste in canli.items():
         ms = data.INTERVAL_MS[tf]
         kucuk = ms < DORT_MS
         d = kirilim(tf)
-        for (_, ad, y, lo, hi), h, ta in liste:
-            isler = [(HER if tf in ARA else KUCUK if kucuk else ANA, ad, y, d, ta, OMUR * ms)]
+        for sira_no, ((_, ad, y, lo, hi), h, ta) in enumerate(liste):
+            isler = [(yer := HER if tf in ARA else KUCUK if kucuk else ANA, ad, y, d, ta, OMUR * ms)]
             if tf in GENIS_TF:
                 isler.append((GENIS, ad, y, "15m", ta, min(OMUR * ms, GENIS_OMUR)))
+            if not kucuk:
+                isler.append((yer, "geri " + ad, y, d, ta, OMUR * ms))      # A4d
             kt = None if tf in BES else kirilma(y, lo, hi, ta, ta + OMUR * ms, seri[d])
             if kt is not None:
                 isler.append((KIRIK, "kirik " + ad, -y, d, kt, OMUR * ms))
             for kurgu, ad_, yon, kir, bas, sure in isler:
                 if an - bas > sure:
                     continue                                  # ömrü bitti; G1: eski kutunun 15m geçmişi zaten yetmez (katalog 95)
-                genis, s = kurgu == GENIS, seri[kir]
-                asama, j, dip = izle(yon, lo, hi, bas, bas + sure, s, None if genis else dort if kir in ("4h", "1d") else saatlik)
+                genis, geri, s, denge = kurgu == GENIS, ad_.startswith("geri "), seri[kir], dort if kir in ("4h", "1d") else saatlik
+                asama, j, dip = izle_geri(yon, lo, hi, bas, bas + sure, s, GERI_PIVOT[kir], denge) if geri else izle(yon, lo, hi, bas, bas + sure, s, None if genis else denge)
                 if asama == "giris" and s.t[j] + s.adim > once:
                     g, t = s.m[j].close, s.t[j] + s.adim
-                    nefes = DAR_NEFES if kir == "5m" else KUCUK_NEFES if kucuk else NEFES
+                    nefes = GERI_NEFES if geri else DAR_NEFES if kir == "5m" else KUCUK_NEFES if kucuk else NEFES
                     k = {"kurgu": kurgu, "tf": tf, "kir": kir, "ad": ad_, "yon": yon, "alt": lo, "ust": hi, "ta": ta, "hacim": h, "t": t, "dip": dip, "giris": g,
                          "stop": g * (1 - yon * GENIS_STOP) if genis else stop_yeri(g, dip, nefes * atr(s.m, j), yon)}
                     sira_ = lambda k: (k["stop"] is not None, k["hacim"])      # noqa: E731
                     if (kurgu, yon) not in giris or sira_(k) > sira_(giris[kurgu, yon]):
                         giris[kurgu, yon] = k
-                elif not genis and asama in ASAMA:
-                    bekleyen.append([tf, ad_, yon, lo, hi, round(h, 1), asama])
+                elif not genis and asama in ASAMA:            # iki yol da bekliyorsa kutu bir kez, girişe yakın aşamasıyla yazılır (katalog 159)
+                    z = bekleyen.get((tf, sira_no, yon))
+                    if z is None or ASAMA.index(asama) < ASAMA.index(z[6]):
+                        bekleyen[tf, sira_no, yon] = [tf, ad_, yon, lo, hi, round(h, 1), asama]
     for k in giris.values():
         k["ic"] = icinde(canli, seri, k["tf"], k["yon"], k["alt"], k["ust"], k["t"]) if k["kurgu"] != GENIS and data.INTERVAL_MS[k["tf"]] < DORT_MS else ""
         k["karsi"] = karsi_kutu(canli, mumlar, seri, k) if k["kurgu"] != GENIS and k["stop"] is not None else None
         k["hedef"], k["gun"] = HEDEF_GENIS if k["kurgu"] == GENIS else UZUN if k["ic"] else HEDEF
-    return list(giris.values()), sorted(bekleyen, key=lambda x: (ASAMA.index(x[6]), -x[5]))[:BEKLEYEN]
+    return list(giris.values()), sorted(bekleyen.values(), key=lambda x: (ASAMA.index(x[6]), -x[5]))[:BEKLEYEN]
 
 
 def tarama_ani(simdi: int) -> int:
@@ -817,7 +875,7 @@ class Bot:
         """A5-A7b ya da G2-G4: geçtiyse "", geçmediyse nedeni. Veri eksikse hata yükseltir."""
         y, t, dort = k["yon"], k["t"], data.INTERVAL_MS["4h"]
         if k["stop"] is None:
-            return "ChoCh mumunun dibi girişten önce kırılmış" if y * (k["giris"] - k["dip"]) <= 0 else \
+            return f"{'geri dönüşün' if k['ad'].startswith('geri ') else 'ChoCh mumunun'} dibi girişten önce kırılmış" if y * (k["giris"] - k["dip"]) <= 0 else \
                 "stop çok yakın ya da çok uzak (%0,3-15 dışında)"
         c = temel_mumlar(sym, "4h", t)
         u = ema_uzaklik(c, t, dort, 200, 200)
@@ -1032,10 +1090,12 @@ class Bot:
         s, sym = rec["setup"], rec["symbol"]
         y = 1 if s["direction"] == "UP" else -1
         r = abs(s["H"] - s["stop"]) / s["H"]
-        genis, kir = rec["tip"] == GENIS, rec["kir"]
-        stop = "geniş" if genis else f"{kir} ChoCh mumunun {'altı' if y > 0 else 'üstü'}"
+        genis, geri, kir, ad = rec["tip"] == GENIS, rec["formasyon"].startswith("geri "), rec["kir"], rec["formasyon"]
+        stop = "geniş" if genis else f"{'geri dönüş dibinin' if y > 0 else 'geri dönüş tepesinin'} {'altı' if y > 0 else 'üstü'}" if geri else f"{kir} ChoCh mumunun {'altı' if y > 0 else 'üstü'}"
+        for on in ON_AD:
+            ad = ad.removeprefix(on)
         yazi = (f"📝 <b>{sym}</b> {'🟢 LONG' if y > 0 else '🔴 SHORT'} · {KURGULAR[rec['tip']]}\n"
-                f"{rec['htf']} {AD[rec['formasyon'].removeprefix('kirik ')]} kutusu{' ters yönde kırıldı' if rec['tip'] == KIRIK else ''} → dönüş → {kir} ChoCh → {kir} BoS{'' if genis else ' → alıcı-satıcı dengesi'}\n"
+                f"{rec['htf']} {AD[ad]} kutusu{' ters yönde kırıldı' if rec['tip'] == KIRIK else ''} → dönüş → {kir} ChoCh{' (kutuda) → kutuya geri dönüş' if geri else ''} → {kir} BoS{'' if genis else ' → alıcı-satıcı dengesi'}\n"
                 f"Giriş (piyasadan): <code>{self.f(sym, s['H'])}</code>\n"
                 f"Stop ({stop}): <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 + (f"Hedef ({s['extra']['tps_r'][0]:g}R, hepsi): <code>{self.f(sym, s['extra']['tps'][0])}</code>\n" if s["extra"]["tps"][0] > 0 else
@@ -1216,6 +1276,7 @@ def main() -> None:
             f"• {KURGULAR[KUCUK]}: 4 saatten küçük kutu, en sakin coinler; büyük kutunun içindeyse hedef {UZUN[0]:g}R, değilse {HEDEF[0]:g}R, risk {az} USDT, {YER[KUCUK]} yer\n"
             f"• {KURGULAR[HER]}: kalan bütün coin ve kutular; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[HER]} yer\n"
             f"• {KURGULAR[KIRIK]}: ters yönde kırılan kutu, kırıldığı yönde işlem; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[KIRIK]} yer\n"
+            f"4 saat ve üstü kutuda ikinci bir yol daha var: ChoCh kutunun içinde, fiyat kutuya geri döner, sonra BoS; stop geri dönüşün dibinin ötesinde.\n"
             f"Risk işleme göre değişir: büyük kutunun içinde mi, önü açık mı, BTC aynı yönde mi, coin sakin mi. En az üçü evetse büyük, değilse küçük. "
             f"Açık işlemlerin toplam riski en çok kasanın %{b._risk_siniri() * a.risk:.0f} kadarı.\n"
             f"Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı.\n📊 {ozet(islemler(), a)}")

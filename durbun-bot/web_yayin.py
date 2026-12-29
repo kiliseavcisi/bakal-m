@@ -20,7 +20,7 @@ log = logging.getLogger("web")
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 KURGU = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu"}
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
-FORMASYON |= {f"kirik {k}": f"kırılan {v}" for k, v in FORMASYON.items()}
+FORMASYON |= {f"{k} {f}": f"{a} {v}" for k, a in (("kirik", "kırılan"), ("geri", "geri dönüşlü")) for f, v in FORMASYON.items()}
 
 
 def _csv(ad: str) -> list[dict]:

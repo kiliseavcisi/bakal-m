@@ -1,7 +1,7 @@
 """Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md B1-B8).
 
 Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
-(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_11, kural değişince geçersiz olur).
+(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_12, kural değişince geçersiz olur).
 
 İşleyiş:
   bot işlem açınca         -> hemen dolacak LIMIT (fiyatın biraz ötesi) + STOP_MARKET (closePosition); 15 dk'da dolmazsa silinir
@@ -391,7 +391,7 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_11"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+KURAL = "kutu_12"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
 YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5
 
 

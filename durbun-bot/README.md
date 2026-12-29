@@ -12,13 +12,15 @@ Binance USDT vadeli coinlerinde hacimli kutu kurulumlarını arar, Telegram'a ya
 
 Bir kutu ters yönde kırılırsa (kırılım mumunda uzak kenarın ötesinde kapanış) ters yönün kutusu olur: kutuya dönüş, ChoCh ve BoS bu kez o yönde aranır.
 
+4 saat ve üstü kutuda ikinci bir giriş yolu daha var: ChoCh kutunun içinde olur, fiyat kutuya geri döner, sonra BoS gelir. ChoCh ve BoS'un ikisi de şarttır. Stop bu yolda geri dönüşün dibinin 0,25 ATR altındadır, bu yüzden daha yakındır. Hedef, yer ve risk öteki girişlerle aynıdır; mesajda ve panelde "geri dönüşlü" yazar.
+
 Girişler beş ayrı yere dağılır ve ayrı ayrı sayılır:
 
 | | 8R | Geniş stop | Küçük kutu | Her coin | Kırılan kutu |
 |---|---|---|---|---|---|
 | Kutu | 4h ve üstü | 45m ve üstü, 24 dilim | 4 saatten küçük | öteki yerlere girmeyen hepsi | ters yönde kırılmış kutu |
 | Coin | sakin yarı | güçlü trenddeki coinler | en sakin çeyrek, BTC aynı yönde | hepsi, oynaklar dahil | hepsi, oynaklar dahil |
-| Stop | ChoCh mumunun dibinin 1 ATR altı | girişin %12 ötesi | ChoCh mumunun dibinin 2 ATR altı (15m kutuda 4) | kutunun boyuna göre 1, 2 ya da 4 ATR | kutunun boyuna göre |
+| Stop | ChoCh mumunun dibinin 1 ATR altı (geri dönüşlü yolda 0,25 ATR) | girişin %12 ötesi | ChoCh mumunun dibinin 2 ATR altı (15m kutuda 4) | kutunun boyuna göre 1, 2 ya da 4 ATR | kutunun boyuna göre |
 | Hedef | 8R | %6 (0,5R) | 8R, büyük kutunun içindeyse 16R | kutunun boyuna göre | kutunun boyuna göre |
 | Aynı anda en çok | 10 işlem | 5 işlem | 5 işlem | 5 işlem | 5 işlem |
 | Risk (kasa 1000 USDT, risk %1) | 1,2 - 7,3 USDT | 8 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT |
