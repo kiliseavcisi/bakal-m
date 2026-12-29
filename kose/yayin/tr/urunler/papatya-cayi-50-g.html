@@ -2,7 +2,9 @@
 <html lang="tr" translate="no"><head><meta charset="utf-8">
 <meta name="google" content="notranslate">
 <script>/* Açılış ekranı: tarih panelden değişir (Marka ve görünüm). ?onizle=1 bu tarayıcıda siteyi açar, ?onizle=0 geri kapatır. */
-window.TUG=function(){var o={on:true,at:"2026-12-25T11:00:00.000Z"};try{if(localStorage.getItem("urime:gor")==="1")return 0;var c=(JSON.parse(localStorage.getItem("urime:cfg")||"{}")||{}).open;if(c&&typeof c==="object"){if(c.on===false)return 0;if(Date.parse(c.at))o.at=c.at}}catch(e){}window.TUG.at=o.at;return Math.max(0,Date.parse(o.at)-Date.now())};
+/* BAKIM: true iken ziyaretçi yalnız karşılama ekranını görür. Açmak için false yapıp yeniden yayınlayın. ?onizle=1 bu tarayıcıda siteyi gösterir. */
+window.TUM=true;try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localStorage.setItem("urime:bakim","gor");if(z==="0")localStorage.removeItem("urime:bakim");if(localStorage.getItem("urime:bakim")==="gor")window.TUM=false}catch(e){}
+window.TUG=function(){if(window.TUM)return 1;var o={on:true,at:"2026-12-25T11:00:00.000Z"};try{if(localStorage.getItem("urime:gor")==="1")return 0;var c=(JSON.parse(localStorage.getItem("urime:cfg")||"{}")||{}).open;if(c&&typeof c==="object"){if(c.on===false)return 0;if(Date.parse(c.at))o.at=c.at}}catch(e){}window.TUG.at=o.at;return Math.max(0,Date.parse(o.at)-Date.now())};
 try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localStorage.setItem("urime:gor","1");if(z==="0")localStorage.removeItem("urime:gor")}catch(e){}if(TUG())document.documentElement.classList.add("gate")</script>
 <script>try{var H={sq:"/",en:"/en/",tr:"/tr/",sr:"/sr/"},P=location.pathname,u=new URLSearchParams(location.search),q=u.get("lang"),s=JSON.parse(localStorage.getItem("urime:lang")||'"sq"');if(H[q]){u.delete("lang");localStorage.setItem("urime:lang",JSON.stringify(q));var r=u.toString();location.replace((P==="/"||P==="/index.html"?H[q]:P)+(r?"?"+r:"")+location.hash)}else if((P==="/"||P==="/index.html")&&H[s]&&s!=="sq")location.replace(H[s]+location.search+location.hash);else localStorage.setItem("urime:lang",'"tr"')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,7 +39,7 @@ try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localSto
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="preload" href="/fonts/onest-400-cebbb5.woff2" as="font" type="font/woff2" crossorigin="">
-<link rel="stylesheet" href="/assets/tuanas.f409d05792.css">
+<link rel="stylesheet" href="/assets/tuanas.e64b77a748.css">
 <script src="/config.js" defer=""></script>
 <script src="/assets/tuanas.88e4995fe7.js" defer=""></script>
 
@@ -68,7 +70,17 @@ try{var z=new URLSearchParams(location.search).get("onizle");if(z==="1")localSto
 </svg>
 
 <section id="gate" hidden=""></section>
-<script>(function(){if(!TUG())return;
+<script>(function(){if(!window.TUM)return;
+var G=document.getElementById("gate"),lg=document.documentElement.lang.slice(0,2),T={
+sq:["Së shpejti jemi sërish bashkë","Po rregullojmë produktet dhe çmimet. Porositë janë mbyllur për pak kohë.","Na ndiq në Instagram","Tabaka dhuratë me shirit bordo, lokume, fruta të thata dhe arra","Gjuha"],
+en:["We’ll be together again very soon","We’re updating our products and prices. Orders are closed for a short while.","Follow us on Instagram","Gift tray with a burgundy bow, Turkish delight, dried fruit and nuts","Language"],
+tr:["Çok yakında yine beraberiz","Ürünlerimizi ve fiyatlarımızı yeniliyoruz. Siparişler kısa bir süre kapalı.","Instagram’da takip et","Bordo kurdeleli, lokum, kuru meyve ve kuruyemiş dolu hediye tepsisi","Dil"],
+sr:["Uskoro smo opet zajedno","Sređujemo proizvode i cene. Porudžbine su nakratko zatvorene.","Prati nas na Instagramu","Poklon poslužavnik sa bordo mašnom, ratlukom, suvim voćem i orašastim plodovima","Jezik"]},t=T[lg]||T.sq;
+var kh=document.getElementById("kmark").innerHTML.replace(/url\(#tl-eo\)/g,"#ead7b0").replace(/url\(#tl-er\)/g,"#dcbf86").replace(/url\(#tl-eg\)/g,"#c39a4b").replace(/<defs>[\s\S]*?<\/defs>/g,"").replace(/url\(#tl-ed\)/g,"#fff3d6");
+G.className="mnt";G.setAttribute("aria-labelledby","mnth");
+G.innerHTML='<div class="m-t"><div class="m-top"><div class="m-logo"><svg viewBox="4 0 192 294" aria-hidden="true">'+kh+'</svg><span>Tuana<em>’</em>s</span></div><nav class="g-l" aria-label="'+t[4]+'">'+["sq","en","tr","sr"].map(function(l){return '<a href="?lang='+l+'"'+(l===lg?' aria-current="true"':'')+'>'+l.toUpperCase()+'</a>'}).join("")+'</nav></div><div class="m-c"><h1 id="mnth">'+t[0]+'</h1><p>'+t[1]+'</p><div class="m-b"><a class="m-ig" href="https://www.instagram.com/tuanas.ks/" rel="noopener">'+t[2]+'</a><a class="m-fb" href="https://www.facebook.com/1504072212794588" rel="noopener">Facebook</a></div></div></div><div class="m-p"><img src="/img/tepsi-altin.jpg" width="1000" height="914" alt="'+t[3]+'" fetchpriority="high"></div>';
+G.hidden=false})()</script>
+<script>(function(){if(window.TUM||!TUG())return;
 var G=document.getElementById("gate"),lg=document.documentElement.lang.slice(0,2),T={
 sq:["Së shpejti","Tabaka me ëmbëlsira dhe çanta dhuratash, sipas dëshirës tënde.","ora",["ditë","orë","minuta","sekonda"],"sq"],
 en:["Coming soon","Sweet trays and gift bags, put together your way.","at",["days","hours","minutes","seconds"],"en-GB"],

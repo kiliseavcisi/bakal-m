@@ -77,7 +77,7 @@ const fileOf=p=>p==="/"?"index.html":p.endsWith("/")?p.slice(1)+"index.html":p.s
   const dates=rd("tarihler.json",{}),today=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Belgrade"}),nd={},rep=[],errs=[];
   const work=async()=>{for(let j;(j=jobs.shift());){const [k,l,p]=j;
     const c=await ctxFor((r,q)=>r.request().resourceType()==="document"?r.fulfill({body:SH[l],contentType:MIME.html}):/^(image|font)$/.test(r.request().resourceType())||q.startsWith("/vendor/")?r.abort():send(r,path.join(OUT,q)));/* 3B ve görseller çizim için gerekmez */
-    await c.addInitScript(l=>{localStorage.setItem("urime:lang",JSON.stringify(l));localStorage.setItem("urime:gor","1")/* açılış ekranı hazır sayfaya yazılmasın */},l);
+    await c.addInitScript(l=>{localStorage.setItem("urime:lang",JSON.stringify(l));localStorage.setItem("urime:gor","1");localStorage.setItem("urime:bakim","gor")/* açılış ekranı hazır sayfaya yazılmasın */},l);
     const pg=await c.newPage();pg.on("pageerror",e=>errs.push(p+": "+e.message));
     await pg.goto(SITE+p,{waitUntil:"domcontentloaded"});await pg.waitForFunction(()=>document.querySelector("#app h1")&&!document.querySelector("#app .loading"));
     const r=await pg.evaluate(k=>{
