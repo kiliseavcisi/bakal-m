@@ -112,7 +112,17 @@ Toplam 10269 işlem, +8329$. Ortalama ay +100$, en kötü ay −303$, en iyi ay 
 | İkisi birlikte, ChoCh'un yeri serbest | +7371$ / 576$ |
 | İkisi birlikte, BoS son belirgin tepeden sayılır | +7481$ / 494$ |
 
-Kutu_11'e göre fark +588$, t 0,75: şanstan ayırt edilemez. Farkın tamamı 2020-2023'ten gelir; 2024-2026'da toplam aynıdır, en derin düşüş 79$ daha fazladır. Geri dönüşlü yolda stop ortancası %3,2 (ilk yolda %5,8), işlem başı kazanç +0,12R (ilk yolda +0,28R). 4 saatten küçük kutuda bu yol zarar etti, o yüzden orada yok. Ayarlar aynı veride seçildi, ayrı tutulmuş coinde sınanmadı.
+Kutu_11'e göre fark +588$, t 0,75: şanstan ayırt edilemez. Farkın tamamı 2020-2023'ten gelir; 2024-2026'da toplam aynıdır, en derin düşüş 79$ daha fazladır. Geri dönüşlü yolda stop ortancası %3,2 (ilk yolda %5,8), işlem başı kazanç +0,12R (ilk yolda +0,28R). Ayarlar aynı veride seçildi, ayrı tutulmuş coinde sınanmadı.
+
+**Geri dönüşlü yol 4 saatten küçük kutuda** (aynı kural, üç stop; toplam / en derin düşüş). Kutu_12 +8329$ / 555$; denemelerin hepsi altında kaldı, o yüzden orada yok:
+
+| Stop, geri dönüşün dibinden | İlk yola eklenince | İlk yolun yerine | Yalnız 1h - 3h55 kutuya eklenince |
+|---|---|---|---|
+| 0,25 ATR | +7368$ / 655$ | +7342$ / 933$ | denenmedi |
+| 1 ATR | +7231$ / 658$ | +7136$ / 607$ | +7491$ / 452$ |
+| 2 ATR | +7497$ / 742$ | +7636$ / 674$ | +7907$ / 574$ |
+
+Eleme öncesi bütün sinyallerde işlem başı 15m-25m kutuda −0,01 ile −0,08R, 30m-55m'de −0,04 ile −0,12R, 1h-3h55'te +0,04 ile +0,09R; sonuncusu da daha iyi işlemlerin yerini aldığı için toplamı düşürdü.
 
 **Dört soru (A7c)**, geniş stop dışındaki işlemler:
 
@@ -380,7 +390,7 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 - Yukarıdaki ana tablolarda listeden kalkmış coinler yok. En hacimli 200 listesi kalkmış coinleri de içerir; yalnız kalkmış coinlerin sonucu kutu_9'un dört kümeli tablosundadır, orada kazanç daha düşüktür.
 - Dolar sabit kasayla sayılmıştır: kazanınca risk büyümez, kaybedince küçülmez.
 
-`gecmis_test.py esit`: bot kodu ile ölçüm kodu 59 coinde 4980 an için karşılaştırıldı; 8129 girişin (3153'ü iç içe kutu, 1801'i kırılan kutu, 1327'si 5m onaylı), 32516 trend ve oynaklık ölçüsünün, 6307 karşı kutu uzaklığının (3485'inde önde kutu var), 7208 sonucun hepsi aynı çıktı. Piyasa genişliği, ısısı ve BTC yapısı da rastgele 24 anda aynı. Tarama hesabı coin başına bütün dilimler yeniden aranınca 115, hafızadan 12 milisaniye sürer (200 coinde yaklaşık 23 ve 3 saniye; Binance'ten mum indirme süresi hariç).
+`gecmis_test.py esit`: bot kodu ile ölçüm kodu 59 coinde 5735 an için karşılaştırıldı; 9572 girişin (3403'ü iç içe kutu, 1879'u kırılan kutu, 1423'ü geri dönüşlü yol, 1372'si 5m onaylı), 38288 trend ve oynaklık ölçüsünün, 7744 karşı kutu uzaklığının (4360'ında önde kutu var), 8699 sonucun hepsi aynı çıktı. Piyasa genişliği, ısısı ve BTC yapısı da rastgele 24 anda aynı. Tarama hesabı coin başına bütün dilimler yeniden aranınca 115, hafızadan 12 milisaniye sürer (200 coinde yaklaşık 23 ve 3 saniye; Binance'ten mum indirme süresi hariç).
 
 ## Yol haritası
 
