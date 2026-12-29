@@ -35,6 +35,9 @@ export function openDb(path: string): DB {
   // V3: hesap başına gelir-gider/bordro yetkisi; eski hesaplarda kapalı
   const lcols = db.prepare("SELECT name FROM pragma_table_info('customer_logins')").all() as Array<{ name: string }>;
   if (!lcols.some((c) => c.name === 'can_finance')) db.exec('ALTER TABLE customer_logins ADD COLUMN can_finance INTEGER NOT NULL DEFAULT 0');
+  // V4: dövizli belge (özgün tutarlar fx_json'da) ve kur farkı
+  const scol = db.prepare("SELECT name FROM pragma_table_info('sales')").all() as Array<{ name: string }>;
+  for (const [t, c] of [['invoices', cols], ['sales', scol]] as const) if (!c.some((x) => x.name === 'currency')) db.exec(`ALTER TABLE ${t} ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR'; ALTER TABLE ${t} ADD COLUMN fx_rate_micro INTEGER; ALTER TABLE ${t} ADD COLUMN fx_total_cents INTEGER; ALTER TABLE ${t} ADD COLUMN fx_json TEXT;`);
   return db;
 }
 

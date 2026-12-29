@@ -84,4 +84,4 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 | Kullanıcı | Asgarinin altında ücret | bilinçli onay | v3: asgari ücret |
 
 ## 4. Bu sürümde olmayanlar
-Banka ekstresi eşleme, sabit kıymet/amortisman, KDV alacağı devri, döviz, ithalat ve yatırım kutuları, KDV mükellefi olmayan firmanın üç aylık defteri, isteğe bağlı ek emeklilik payı, izin takibi, telefona anlık bildirim, EDI'ye çalışan kaydı (ayrı form; ATK son günü 31.10.2026 idi).
+(Banka ekstresi, demirbaş, KDV devri, döviz, yatırım kutuları ve telefona bildirim V4 ile geldi: `KALAN_KONULAR_V4.md`.) İthalat kutuları, KDV mükellefi olmayan firmanın üç aylık defteri, isteğe bağlı ek emeklilik payı, izin takibi, EDI'ye çalışan kaydı (ayrı form; ATK son günü 31.10.2026 idi).

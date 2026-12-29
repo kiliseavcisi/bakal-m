@@ -8,6 +8,7 @@ import type { LineInput } from '../core/ledger.ts';
 import { assertCents, formatCents } from '../core/money.ts';
 import { RULES_VERSION, isAllowedRate, splitGross, vatFromNet } from '../core/vat.ts';
 import { appendAudit } from './audit.ts';
+import { saleToEur } from './fx.ts';
 import { accountByCode, moneyAccount, postEntry, systemAccount } from './ledger.ts';
 
 export type SaleKind = 'invoice' | 'daily' | 'credit_note';
@@ -18,6 +19,7 @@ export interface SaleInput {
   priceMode: 'net' | 'gross';
   lines: Array<{ description: string; amountCents: number; vatPercent: number; zeroBox?: string | null }>;
   incomeAccountCode?: string; paidAccountCode?: string; acknowledgePossibleDuplicate?: boolean;
+  fx?: { currency: string; rateMicro: number } | null; // kalem tutarları bu para birimindedir; kayıt avroya çevrilir
 }
 const LABEL: Record<SaleKind, string> = { invoice: 'Satış faturası', daily: 'Günlük satış (Z raporu)', credit_note: 'Satış iadesi' };
 
@@ -31,8 +33,9 @@ export function computeSale(i: SaleInput): { net: number; vat: number; total: nu
   return { net, vat, total: net + vat, lines };
 }
 
-export function createSale(db: DB, userId: number, companyId: number, i: SaleInput, today = todayLocalDate()): { saleId: number; entryId: number; entryNo: number; total: number } {
+export function createSale(db: DB, userId: number, companyId: number, i0: SaleInput, today = todayLocalDate()): { saleId: number; entryId: number; entryNo: number; total: number } {
   const bad = (code: string, m: string): never => { throw new AppError(422, code, m); };
+  const { input: i, fxTotal } = saleToEur(i0);
   if (!(i.kind in LABEL)) bad('BAD_KIND', 'Satış türü geçersiz');
   if (!isValidDate(i.date)) bad('BAD_DATE', 'Tarih geçersiz');
   if (i.date > today) bad('FUTURE_DATE', 'Tarih gelecekte olamaz');
@@ -69,8 +72,8 @@ export function createSale(db: DB, userId: number, companyId: number, i: SaleInp
     if (c.vat > 0) lines.push({ accountId: systemAccount(db, companyId, ACCOUNT_CODES.vatOutput), debitCents: 0, creditCents: c.vat, memo: 'Hesaplanan KDV' });
     if (sign < 0) lines = reverseLines(lines);
     const e = postEntry(db, { companyId, date: i.date, userId, sourceType: 'sale', description: `${LABEL[i.kind]} ${i.docNo || '(no yok)'}${who ? ` - ${who}` : ''}`, lines });
-    const saleId = Number(db.prepare(`INSERT INTO sales (company_id, entry_id, kind, customer_name, customer_tax_id, customer_key, doc_no, doc_no_norm, sale_date, period, net_cents, vat_cents, total_cents, settlement_account_id, rules_version, created_by, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(companyId, e.entryId, i.kind, i.customerName.trim(), i.customerTaxId.trim(), custKey(i), i.docNo.trim(), no, i.date, periodOf(i.date), sign * c.net, sign * c.vat, sign * c.total, i.paidAccountCode ? debtor : null, RULES_VERSION, userId, nowIso()).lastInsertRowid);
+    const saleId = Number(db.prepare(`INSERT INTO sales (company_id, entry_id, kind, customer_name, customer_tax_id, customer_key, doc_no, doc_no_norm, sale_date, period, net_cents, vat_cents, total_cents, settlement_account_id, rules_version, created_by, created_at, currency, fx_rate_micro, fx_total_cents)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(companyId, e.entryId, i.kind, i.customerName.trim(), i.customerTaxId.trim(), custKey(i), i.docNo.trim(), no, i.date, periodOf(i.date), sign * c.net, sign * c.vat, sign * c.total, i.paidAccountCode ? debtor : null, RULES_VERSION, userId, nowIso(), i.fx?.currency ?? 'EUR', i.fx?.rateMicro ?? null, fxTotal === null ? null : sign * fxTotal).lastInsertRowid);
     const ins = db.prepare('INSERT INTO sale_lines (sale_id, line_no, description, net_cents, vat_percent, vat_cents, zero_box) VALUES (?,?,?,?,?,?,?)');
     c.lines.forEach((l, k) => ins.run(saleId, k + 1, (i.lines[k]?.description ?? '').slice(0, 200), sign * l.net, l.pct, sign * l.vat, l.pct === 0 ? (i.lines[k]?.zeroBox ?? null) : null));
     appendAudit(db, companyId, 'SALE_RECORDED', { by: userId, saleId, entryId: e.entryId, kind: i.kind, total: sign * c.total, no });
@@ -81,7 +84,7 @@ const custKey = (i: SaleInput): string => (i.customerName.trim() === '' && i.cus
 
 export function listSales(db: DB, companyId: number, period: string): unknown[] {
   return db.prepare(`SELECT i.id, i.entry_id AS entryId, i.kind, i.customer_name AS party, i.customer_tax_id AS taxId, i.doc_no AS no, i.sale_date AS date, i.net_cents AS net, i.vat_cents AS vat, i.total_cents AS total,
-    i.settlement_account_id IS NOT NULL AS paid, NOT ${live('i')} AS void FROM sales i WHERE i.company_id = ? AND i.period = ? ORDER BY i.sale_date DESC, i.id DESC LIMIT 1000`).all(companyId, period);
+    i.settlement_account_id IS NOT NULL AS paid, i.currency, i.fx_total_cents AS fxTotal, NOT ${live('i')} AS void FROM sales i WHERE i.company_id = ? AND i.period = ? ORDER BY i.sale_date DESC, i.id DESC LIMIT 1000`).all(companyId, period);
 }
 
 const COLS = ['9', '10a', '10b', '10c', '11', '12', '14', '16', '18'] as const;

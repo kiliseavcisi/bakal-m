@@ -4,6 +4,7 @@ import { AppError, live, tx } from '../db/db.ts';
 import { isValidDate, todayLocalDate } from '../core/dates.ts';
 import type { LineInput } from '../core/ledger.ts';
 import { normalizeVatRule } from '../core/vat.ts';
+import { assertAssetVoidable } from './assets.ts';
 import { appendAudit } from './audit.ts';
 import { addEvent } from './documents.ts';
 import { approveInvoice, invoiceAsInput } from './invoices.ts';
@@ -33,7 +34,9 @@ export function voidEntry(db: DB, userId: number, companyId: number, entryId: nu
     if (!e) throw new AppError(404, 'NOT_FOUND', 'Fiş bulunamadı');
     if (e.s === 'opening' || e.s === 'reversal') throw new AppError(409, 'NOT_REVERSIBLE', e.s === 'opening' ? 'Açılış fişi iptal edilemez; farkı elle fişle düzeltin' : 'Bu zaten bir ters kayıt');
     if (e.s === 'payroll' && db.prepare(`SELECT 1 FROM payroll_payments i JOIN payrolls p ON p.id = i.payroll_id WHERE p.entry_id = ? AND ${live('i')}`).get(entryId)) throw new AppError(409, 'PAYROLL_PAID', 'Bu bordronun ödemesi kayıtlı; önce ödemeyi iptal edin');
+    const after = assertAssetVoidable(db, companyId, entryId);
     const r = reverseEntry(db, userId, companyId, entryId, e.d, reason.trim());
+    if (after !== null) voidEntry(db, userId, companyId, after, reason); // elden çıkarmayla birlikte yazılan satış
     const inv = db.prepare('SELECT id, document_id AS doc FROM invoices WHERE entry_id = ?').get(entryId) as { id: number; doc: number | null } | undefined;
     if (inv && inv.doc !== null) addEvent(db, inv.doc, 'INCELEMEDE', `user:${userId}`, `Fatura #${inv.id} iptal edildi: ${reason.trim()}`);
     appendAudit(db, companyId, 'ENTRY_VOIDED', { by: userId, entryId, reversalId: r.entryId, invoiceId: inv?.id ?? null, reason: reason.trim().slice(0, 300) });

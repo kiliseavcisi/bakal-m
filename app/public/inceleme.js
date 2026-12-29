@@ -1,5 +1,6 @@
 // Belge inceleme masası ve alış faturası formu (docs/GELISTIRME_V2.md §2A, §2J).
 import { h, clear, call, keyed, state, company, go, day, euro, money, msg, pill, field, inp, sel, amount, btn, toast, dialog, fmt } from '/ui.js';
+import { ASSET_KINDS, fxFields } from '/banka.js';
 
 const drafts = new Map(); // belge → yarım kalan form (sayfadan çıkınca kaybolmasın; yalnız bellekte)
 const RULES = [['deductible', 'KDV indirilir', 'İşle ilgili, KDV\'li fatura.'], ['none', 'KDV indirilmez', 'Temsil, ağırlama, kişisel ya da satıcı mükellef değil.'], ['car50', 'Araç, yarısı indirilir', 'Hem iş hem özel kullanılan binek araç.'], ['suspect', 'Sonra karar vereceğim', 'Beyana girmez, kapanışta hatırlatılır.']];
@@ -47,7 +48,10 @@ export async function invoiceForm(c, { doc = null, initial = null, onDone }) {
   f.kind = sel([['invoice', 'Fatura'], ['credit_note', 'İade (alacak dekontu)']], 'invoice');
   for (const k of ['name', 'tax', 'no']) f[k] = inp({ maxlength: k === 'name' ? 200 : 40 });
   f.date = inp({ type: 'date' }); f.vat = amount(); f.total = amount();
-  f.exp = sel(accounts.map((a) => [a.code, `${a.code} ${a.name}`]), '5020'); f.pay = sel(PAY, '');
+  f.exp = sel([['', 'Hesap seçin']], ''); clear(f.exp); f.exp.append(h('optgroup', { label: 'Gider' }, accounts.map((a) => h('option', { value: a.code, selected: a.code === '5020' }, `${a.code} ${a.name}`))), h('optgroup', { label: 'Demirbaş' }, ASSET_KINDS.map(([k, t]) => h('option', { value: k }, t))));
+  const isAsset = () => ASSET_KINDS.some(([k]) => k === f.exp.value); f.assetName = inp({ maxlength: 200, placeholder: 'boşsa ilk kalemin adı' }); f.assetInUse = inp({ type: 'date' }); f.assetYears = inp({ inputmode: 'numeric', placeholder: '5' }); const yearsF = field('Kaç yılda biter (1-20)', f.assetYears); const assetBox = h('div', { class: 'g2', hidden: true, style: 'margin-top:10px' }, field('Demirbaşın adı', f.assetName), field('Kullanıma alındığı gün (boşsa fatura günü)', f.assetInUse), yearsF);
+  const showAsset = () => { assetBox.hidden = !isAsset(); yearsF.hidden = f.exp.value !== '1540'; };
+  const fx = fxFields(() => f.date.value, () => changed()); f.date.addEventListener('change', () => void fx.load()); f.pay = sel(PAY, '');
   const rules = RULES.map(([v, t, d]) => { const r = h('input', { type: 'radio', name: 'kdv', value: v, checked: v === 'suspect' }); return [r, h('label', { class: 'opt' }, r, h('span', {}, t, h('span', { class: 'small' }, d)))]; });
   const ruleVal = () => rules.find(([r]) => r.checked)?.[0].value ?? 'suspect'; const setRule = (v) => { for (const [r] of rules) r.checked = r.value === v; };
   const ack = h('input', { type: 'checkbox' }); const ackBox = h('label', { class: 'opt', hidden: true }, ack, 'Kontrol ettim, bu farklı bir fatura');
@@ -60,19 +64,19 @@ export async function invoiceForm(c, { doc = null, initial = null, onDone }) {
     lines.push(l); tb.append(tr);
   };
   const setLines = (ls) => { lines.length = 0; clear(tb); for (const x of ls.length ? ls : [{}]) addLine(x); };
-  const values = () => ({ kind: f.kind.value, name: f.name.value, tax: f.tax.value, no: f.no.value, date: f.date.value, vat: f.vat.value, total: f.total.value, exp: f.exp.value, pay: f.pay.value, rule: ruleVal(), lines: lines.map((l) => ({ description: l.d.value, net: l.n.value, vatPercent: Number(l.p.value) })) });
-  const fill = (v) => { for (const k of ['kind', 'name', 'tax', 'no', 'date', 'vat', 'total', 'exp', 'pay']) if (v[k] !== undefined && v[k] !== null) f[k].value = v[k]; if (v.rule) setRule(v.rule); setLines(v.lines ?? []); };
-  const body = () => { const v = values(); return { documentId: doc?.id ?? null, supplierName: v.name, supplierTaxId: v.tax, invoiceNo: v.no, date: v.date, moneyFormat: 'auto', kind: v.kind, lines: v.lines, vat: v.vat, total: v.total, expenseAccountCode: v.exp, paidAccountCode: v.pay, vatTreatment: v.rule, acknowledgePossibleDuplicate: ack.checked }; };
+  const values = () => ({ kind: f.kind.value, name: f.name.value, tax: f.tax.value, no: f.no.value, date: f.date.value, vat: f.vat.value, total: f.total.value, exp: f.exp.value, assetName: f.assetName.value, assetInUse: f.assetInUse.value, assetYears: f.assetYears.value, fx: fx.get(), pay: f.pay.value, rule: ruleVal(), lines: lines.map((l) => ({ description: l.d.value, net: l.n.value, vatPercent: Number(l.p.value) })) });
+  const fill = (v) => { for (const k of ['kind', 'name', 'tax', 'no', 'date', 'vat', 'total', 'exp', 'pay', 'assetName', 'assetInUse', 'assetYears']) if (v[k] !== undefined && v[k] !== null) f[k].value = v[k]; if (v.rule) setRule(v.rule); fx.set(v.fx); showAsset(); setLines(v.lines ?? []); };
+  const body = () => { const v = values(); return { documentId: doc?.id ?? null, supplierName: v.name, supplierTaxId: v.tax, invoiceNo: v.no, date: v.date, moneyFormat: 'auto', kind: v.kind, lines: v.lines, vat: v.vat, total: v.total, expenseAccountCode: v.exp, paidAccountCode: v.pay, vatTreatment: v.rule, acknowledgePossibleDuplicate: ack.checked, ...(isAsset() ? { assetName: v.assetName, assetInUse: v.assetInUse, assetYears: v.exp === '1540' ? v.assetYears : '' } : {}), ...fx.value() }; };
 
   const sum = h('div', { class: 'sum', 'aria-live': 'polite' }); const issues = h('div'); const out = h('div'); const note = h('div');
   const showIssues = (list) => { clear(issues); for (const i of list) issues.append(msg(i.level === 'error' ? 'err' : 'warn', i.message)); ackBox.hidden = !list.some((i) => ['POSSIBLE_DUPLICATE', 'SIMILAR_INVOICE'].includes(i.code)) && !ack.checked; };
   let timer = null, seq = 0;
   const changed = () => {
-    if (key) drafts.set(key, values());
+    if (key) drafts.set(key, values()); showAsset();
     let net = 0, vat = 0, ok = true; for (const l of lines) { const a = money(l.n.value); if (a === null) { ok = false; continue; } net += a; vat += Math.round((a * Number(l.p.value)) / 100); }
-    clear(sum); if (ok) sum.append(h('div', {}, h('span', {}, 'KDV\'siz'), fmt(net)), h('div', {}, h('span', {}, 'Hesaplanan KDV'), fmt(vat)), h('div', {}, h('span', {}, 'Hesaplanan toplam'), h('b', {}, fmt(net + vat))));
+    clear(sum); if (ok) sum.append(h('div', {}, h('span', {}, 'KDV\'siz'), fmt(net)), h('div', {}, h('span', {}, 'Hesaplanan KDV'), fmt(vat)), h('div', {}, h('span', {}, 'Hesaplanan toplam'), h('b', {}, fmt(net + vat) + (fx.foreign() ? ' ' + fx.name() : ''))), fx.eur(net + vat) === null ? '' : h('div', {}, h('span', {}, 'Deftere yaklaşık'), fmt(fx.eur(net + vat)) + ' €'));
     clearTimeout(timer); clear(issues);
-    if (ok && f.name.value && f.date.value && money(f.vat.value) !== null && money(f.total.value) !== null) timer = setTimeout(async () => { const my = ++seq; try { const r = await call('POST', `/api/companies/${c.id}/invoices/check`, body()); if (my === seq) showIssues(r.issues); } catch (e) { if (my === seq) { clear(issues); issues.append(msg('warn', e.message)); } } }, 500);
+    if (ok && f.name.value && f.date.value && money(f.vat.value) !== null && money(f.total.value) !== null) timer = setTimeout(async () => { const my = ++seq; try { const r = await call('POST', `/api/companies/${c.id}/invoices/check`, body()); if (my === seq) showIssues(r.issues); } catch (e) { if (my === seq) { clear(issues); fx.failed(e); issues.append(msg('warn', e.message)); } } }, 500);
   };
   let nameTyped = false;
   const suggest = async () => {
@@ -103,7 +107,7 @@ export async function invoiceForm(c, { doc = null, initial = null, onDone }) {
 
   const approve = btn('Onayla ve deftere işle', async () => {
     try { const r = await post('POST', `/api/companies/${c.id}/invoices`, body()); clearTimeout(timer); seq++; if (key) drafts.delete(key); toast(`Fatura deftere işlendi. Fiş no ${r.entryNo}.`, async () => { await call('POST', `/api/companies/${c.id}/entries/${r.entryId}/void`, { reason: 'Onay hemen geri alındı' }); if (doc) go(`#/f/${c.id}/belge/${doc.id}`); else onDone(r); }); onDone(r); }
-    catch (e) { if (Array.isArray(e.detail?.details)) showIssues(e.detail.details); else out.append(msg('err', e.message)); throw Object.assign(new Error('Kaydedilmedi. Yukarıdaki uyarıya bakın.'), {}); }
+    catch (e) { if (Array.isArray(e.detail?.details)) showIssues(e.detail.details); else { fx.failed(e); out.append(msg('err', e.message)); } throw Object.assign(new Error('Kaydedilmedi. Yukarıdaki uyarıya bakın.'), {}); }
   }, '', out);
   approve.title = 'Kısayol: Ctrl+Enter';
   const reject = doc ? btn('Geri gönder', async () => dialog('Belge geri gönderilsin mi?', (close) => {
@@ -114,17 +118,18 @@ export async function invoiceForm(c, { doc = null, initial = null, onDone }) {
 
   fill(initial ?? {}); if (!lines.length) addLine();
   const el = h('form', { class: 'form', onsubmit: (e) => e.preventDefault(), oninput: changed }, h('div', { class: 'in' }, readBox,
-    h('div', { class: 'g2' }, wrap('name', 'Satıcı', 'full'), wrap('tax', 'Satıcının vergi/NUI numarası'), wrap('no', 'Fatura numarası'), wrap('date', 'Fatura tarihi'), field('Belge türü', f.kind)),
+    h('div', { class: 'g2' }, wrap('name', 'Satıcı', 'full'), wrap('tax', 'Satıcının vergi/NUI numarası'), wrap('no', 'Fatura numarası'), wrap('date', 'Fatura tarihi'), field('Belge türü', f.kind), ...fx.nodes), fx.ackBox,
     h('h3', {}, 'Tutarlar'), h('table', { class: 'lines' }, h('thead', {}, h('tr', {}, h('th', {}, 'Kalem'), h('th', {}, 'KDV\'siz tutar'), h('th', {}, 'KDV'), h('th', {}, h('span', { class: 'printonly' }, 'Sil')))), tb), btn('Kalem ekle', async () => { addLine(); lines.at(-1).d.focus(); }, 'link'), sum,
     h('div', { class: 'g2' }, wrap('vat', 'Faturada yazan KDV'), wrap('total', 'Faturada yazan toplam')), issues, ackBox,
-    h('h3', {}, 'Kayıt'), h('div', { class: 'g2' }, field('Gider hesabı', f.exp), field('Ödeme', f.pay)), note, h('h3', {}, 'KDV kararı'), h('div', { class: 'rules', role: 'radiogroup', 'aria-label': 'KDV kararı' }, rules.map((x) => x[1])), out),
+    h('h3', {}, 'Kayıt'), h('div', { class: 'g2' }, field('Gider ya da demirbaş hesabı', f.exp), field('Ödeme', f.pay)), assetBox, note, h('h3', {}, 'KDV kararı'), h('div', { class: 'rules', role: 'radiogroup', 'aria-label': 'KDV kararı' }, rules.map((x) => x[1])), out),
     h('div', { class: 'foot' }, approve, reject));
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); approve.click(); } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
   if (key && drafts.has(key)) { fill(drafts.get(key)); readBox.append(h('p', { class: 'small' }, 'Yarım kalan girişiniz geri getirildi.')); } else if (doc && !initial) void read();
   changed(); return el;
 }
 
-export const toForm = (p) => ({ kind: p.kind, name: p.supplierName, tax: p.supplierTaxId, no: p.invoiceNo, date: p.date, vat: fmt(p.statedVatCents), total: fmt(p.statedTotalCents), exp: p.expenseAccountCode, pay: p.paidAccountCode ?? '', rule: p.vatTreatment === 'unknown' ? 'suspect' : p.vatTreatment, lines: p.lines.map((l) => ({ description: l.description, net: fmt(l.netCents), vatPercent: l.vatPercent })) });
+export const toForm = (p) => { const F = p.fx; const c = (o, e) => fmt(F ? o : e); return { kind: p.kind, name: p.supplierName, tax: p.supplierTaxId, no: p.invoiceNo, date: p.date, vat: c(F?.vatCents, p.statedVatCents), total: c(F?.totalCents, p.statedTotalCents), exp: p.expenseAccountCode, pay: p.paidAccountCode ?? '', rule: p.vatTreatment === 'unknown' ? 'suspect' : p.vatTreatment, fx: F ? { cur: F.currency, rate: String(F.rateMicro / 1e6).replace('.', ',') } : undefined,
+  assetName: p.asset?.name ?? '', assetInUse: p.asset?.inUse ?? '', assetYears: p.asset?.rateBp && p.expenseAccountCode === '1540' ? String(Math.round(10000 / p.asset.rateBp)) : '', lines: p.lines.map((l, i) => ({ description: l.description, net: c(F?.lineCents[i], l.netCents), vatPercent: l.vatPercent })) }; };
 
 /** Masa: solda belge, sağda form. Onaydan sonra sıradaki belgeye geçer (bütün firmalar, en eski önce). */
 export async function deskView(body, id) {

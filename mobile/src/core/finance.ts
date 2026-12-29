@@ -3,7 +3,8 @@ import type { Summary } from './api.ts';
 export interface Store { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void>; removeItem(k: string): Promise<void> }
 const KEY = 'cache-summary-v1';
 /** Telefonda duran bütün müşteri verisi: çıkışta ve adres değişince silinir. */
-export const CACHE_KEYS = ['cache-lists-v1', KEY];
+export const NEWS_KEY = 'news-seen-v1';
+export const CACHE_KEYS = ['cache-lists-v1', KEY, NEWS_KEY];
 
 export async function saveSummary(st: Store, s: Summary): Promise<void> { await st.setItem(KEY, JSON.stringify(s)).catch(() => {}); }
 /** İstenen ayın son görülen özeti; başka ay, bozuk veya yok → null (yanlış ayın rakamı gösterilmez). */

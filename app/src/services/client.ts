@@ -1,7 +1,7 @@
 // Mükellefin telefonu: yetki, canlı özet, istekler ve dosyalar (docs/BORDRO_MUKELLEF_ATK_V3.md §2C).
 import { createHash } from 'node:crypto';
 import type { DB } from '../db/db.ts';
-import { AppError, nowIso, tx } from '../db/db.ts';
+import { AppError, live, nowIso, tx } from '../db/db.ts';
 import { addMonths, filingDue, todayLocalDate } from '../core/dates.ts';
 import { lastDayOf } from '../core/payroll.ts';
 import { appendAudit } from './audit.ts';
@@ -40,17 +40,17 @@ export function clientSummary(db: DB, companyId: number, period: string, today =
   const months = [-5, -4, -3, -2, -1, 0].map((k) => month(addMonths(period, k)));
   const cur = (months[5] as ReturnType<typeof month>).r;
   const c = db.prepare('SELECT vat_registered AS vat FROM companies WHERE id = ?').get(companyId) as { vat: number };
-  const v = c.vat ? vatReturn(db, companyId, period, false) : null;
+  const v = c.vat ? vatReturn(db, companyId, period) : null;
   const pr = getPayroll(db, companyId, period);
   const pos = (d: 'in' | 'out'): number => partyBalances(db, companyId, d, today).reduce((s, x) => s + Math.max(0, x.balance), 0);
-  const due: Array<{ kind: string; date: string; amount: number | null }> = [{ kind: v ? 'vat' : 'quarter', date: filingDue(period, c.vat === 1), amount: v && v.payable > 0 ? v.payable : null }];
+  const due: Array<{ kind: string; date: string; amount: number | null }> = [{ kind: v ? 'vat' : 'quarter', date: filingDue(period, c.vat === 1), amount: v && v.carry && v.carry.pay > 0 ? v.carry.pay : null }];
   if (pr && !pr.payments.some((x) => x.kind === 'state')) due.push({ kind: 'payroll', date: `${addMonths(period, 1)}-15`, amount: pr.tax + pr.employeePension + pr.employerPension });
   const waiting = (db.prepare(`SELECT COUNT(*) AS n FROM documents d WHERE d.company_id = ? AND (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) = 'INCELEMEDE'`).get(companyId) as { n: number }).n;
   return {
     period, asOf: nowIso(), final: isPeriodLocked(db, companyId, period), income: cur.totalIncome, expense: cur.totalExpense, result: cur.result,
     months: months.map(({ period: p, income, expense }) => ({ period: p, income, expense })),
     expenses: [...cur.expense].sort((a, b) => b.amount - a.amount).slice(0, 6).map((x) => ({ code: x.code, name: x.name, amount: x.amount })),
-    vat: v ? { output: v.outputVat, input: v.inputVat, payable: v.payable, undecided: v.undecided } : null,
+    vat: v ? { output: v.outputVat, input: v.inputVat, payable: v.carry ? (v.carry.pay || -v.carry.left) : v.payable, carriedIn: v.carry?.in ?? 0, undecided: v.undecided } : null,
     receivable: pos('in'), payable: pos('out'), wages: pr ? pr.gross + pr.employerPension : null, due: due.filter((x) => x.date >= today).sort((a, b) => a.date.localeCompare(b.date)), waiting,
   };
 }
@@ -106,4 +106,16 @@ export function clientFile(db: DB, companyId: number, fileId: number): { data: B
   const data = Buffer.from(f.data);
   if (createHash('sha256').update(data).digest('hex') !== f.sha256) throw new AppError(500, 'INTEGRITY', 'Dosya bütünlük hatası');
   return { data, mime: f.mime, name: f.name };
+}
+
+/** Telefonun arka planda sorduğu haber listesi (docs/KALAN_KONULAR_V4.md §2E). Tutar ve ad taşımaz; bordro, yanıt ve vade yalnız finans yetkisiyle. */
+export function clientNews(db: DB, companyId: number, sessionId: number, today = todayLocalDate()): Array<{ key: string; kind: 'request' | 'resend' | 'answer' | 'payroll' | 'due' }> {
+  const out: ReturnType<typeof clientNews> = [];
+  for (const r of db.prepare("SELECT id FROM doc_requests WHERE company_id = ? AND status = 'open' ORDER BY id DESC LIMIT 50").all(companyId) as Array<{ id: number }>) out.push({ key: `request:${r.id}`, kind: 'request' });
+  for (const r of db.prepare(`SELECT e.id FROM document_events e JOIN documents d ON d.id = e.document_id WHERE d.company_id = ? AND e.status IN ('YENIDEN_ISTENDI','REDDEDILDI') AND e.id = (SELECT MAX(id) FROM document_events x WHERE x.document_id = d.id) ORDER BY e.id DESC LIMIT 50`).all(companyId) as Array<{ id: number }>) out.push({ key: `resend:${r.id}`, kind: 'resend' });
+  if (financeLogin(db, sessionId) === null) return out;
+  for (const r of db.prepare("SELECT id FROM client_asks WHERE company_id = ? AND status <> 'open' ORDER BY id DESC LIMIT 50").all(companyId) as Array<{ id: number }>) out.push({ key: `answer:${r.id}`, kind: 'answer' });
+  for (const r of db.prepare(`SELECT id FROM payrolls i WHERE company_id = ? AND ${live('i')} ORDER BY id DESC LIMIT 12`).all(companyId) as Array<{ id: number }>) out.push({ key: `payroll:${r.id}`, kind: 'payroll' });
+  for (const d of clientSummary(db, companyId, addMonths(today.slice(0, 7), -1), today).due as Array<{ kind: string; date: string; amount: number | null }>) if (d.amount && Date.parse(d.date) - Date.parse(today) <= 3 * 86_400_000) out.push({ key: `due:${d.kind}:${d.date}`, kind: 'due' });
+  return out;
 }

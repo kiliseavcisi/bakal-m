@@ -1,6 +1,6 @@
 // KDV beyan özeti, ay kapanışı ve bütün firmaların durumu (docs/GELISTIRME_V2.md §2F-2G).
 import type { DB } from '../db/db.ts';
-import { AppError, tx } from '../db/db.ts';
+import { AppError, nowIso, tx } from '../db/db.ts';
 import { addMonths, filingDue, todayLocalDate, workingPeriod } from '../core/dates.ts';
 import { vatFromNet } from '../core/vat.ts';
 import { appendAudit } from './audit.ts';
@@ -12,8 +12,10 @@ import { salesBook } from './sales.ts';
 export interface VatReturn {
   period: string; sales: Record<string, number>; purchases: Record<string, number>;
   outputVat: number; inputVat: number; payable: number; // eksi = alacak
-  rounding: number; undecided: number; salesCount: number; noSales: boolean; manualVatEntries: number; prevCredit: number; exemptReturns: number;
+  rounding: number; undecided: number; salesCount: number; noSales: boolean; manualVatEntries: number; prevCredit: number; exemptReturns: number; carry: Carry | null; // yalnız withPrev
 }
+/** Beyanın 68-72 kutuları. firm: önceki bütün aylar kilitli ve kararsız fatura yok. */
+export interface Carry { in: number; left: number; refund: number; out: number; pay: number; firm: boolean; refundable: boolean; start: string; opening: number | null }
 export function vatReturn(db: DB, companyId: number, period: string, withPrev = true): VatReturn {
   const s = salesBook(db, companyId, period);
   const p = atkSummary(db, companyId, period, { b18: s.ret18, b8: s.ret8 });
@@ -25,9 +27,40 @@ export function vatReturn(db: DB, companyId: number, period: string, withPrev = 
   const noSales = (db.prepare('SELECT no_sales AS n FROM periods WHERE company_id = ? AND period = ?').get(companyId, period) as { n: number } | undefined)?.n === 1;
   const manual = (db.prepare(`SELECT COUNT(DISTINCT e.id) AS n FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id JOIN accounts a ON a.id = l.account_id
     WHERE e.company_id = ? AND e.period = ? AND e.source_type = 'manual' AND a.code IN ('1810','1820','2210') AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = e.id)`).get(companyId, period) as { n: number }).n;
-  let prevCredit = 0;
-  if (withPrev) prevCredit = Math.max(0, -vatReturn(db, companyId, addMonths(period, -1), false).payable);
-  return { period, sales, purchases: p.boxes, outputVat, inputVat, payable: outputVat - inputVat, rounding: (outputVat - inputVat) - (s.ledgerVat - booked), undecided: p.undecided, salesCount: s.count, noSales, manualVatEntries: manual, prevCredit, exemptReturns: s.ret0 };
+  const payable = outputVat - inputVat; const carry = withPrev ? vatCarry(db, companyId, period, payable) : null;
+  return { period, sales, purchases: p.boxes, outputVat, inputVat, payable: outputVat - inputVat, rounding: (outputVat - inputVat) - (s.ledgerVat - booked), undecided: p.undecided, salesCount: s.count, noSales, manualVatEntries: manual, prevCredit: carry?.in ?? 0, carry, exemptReturns: s.ret0 };
+}
+
+/** KDV alacağı zinciri (05/L-037 m. 40). Saklanmaz: geçmiş ay değişirse kendiliğinden düzelir. */
+export function vatCarry(db: DB, companyId: number, period: string, payable: number): Carry {
+  const op = db.prepare("SELECT period, amount_cents AS a FROM vat_carry WHERE company_id = ? AND kind = 'opening' ORDER BY id DESC LIMIT 1").get(companyId) as { period: string; a: number } | undefined;
+  const opening = op && op.a > 0 ? op : undefined;
+  const months = (db.prepare(`SELECT period FROM invoices WHERE company_id = ?1 AND period < ?2 UNION SELECT period FROM sales WHERE company_id = ?1 AND period < ?2 ORDER BY 1`).all(companyId, period) as Array<{ period: string }>).map((r) => r.period);
+  const refundOf = (p: string): number => (db.prepare("SELECT amount_cents AS a FROM vat_carry WHERE company_id = ? AND kind = 'refund' AND period = ? ORDER BY id DESC LIMIT 1").get(companyId, p) as { a: number } | undefined)?.a ?? 0;
+  const start = opening && opening.period <= period ? opening.period : months[0] ?? period;
+  let credit = opening?.period === start ? opening.a : 0; let firm = true; let run = 0;
+  if (start < period) for (let p = start, n = 0; p < period && n < 600; p = addMonths(p, 1), n++) {
+    const v = months.includes(p) ? vatReturn(db, companyId, p, false) : null;
+    credit = Math.max(0, credit - (v?.payable ?? 0)); credit = Math.max(0, credit - refundOf(p)); run = credit > 0 ? run + 1 : 0;
+    if ((v?.undecided ?? 0) > 0 || !isPeriodLocked(db, companyId, p)) firm = false;
+  }
+  const left = Math.max(0, credit - payable), refund = Math.min(left, refundOf(period));
+  return { in: credit, left, refund, out: left - refund, pay: Math.max(0, payable - credit), firm, refundable: left > 300_000 && run >= 2, start, opening: opening?.a ?? null };
+}
+/** opening: programdan önceki alacak, o ayın başında. refund: o ay istenen iade ([70]). Son yazılan geçerlidir; 0 kaldırır. */
+export function setVatCarry(db: DB, userId: number, companyId: number, kind: string, period: string, amount: number): void {
+  if (kind !== 'opening' && kind !== 'refund') throw new AppError(400, 'BAD_INPUT', 'Tür geçersiz');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw new AppError(400, 'BAD_PERIOD', 'Dönem YYYY-AA olmalı');
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new AppError(422, 'BAD_AMOUNT', 'Tutar eksi olamaz');
+  tx(db, () => {
+    const c = db.prepare('SELECT vat_registered AS v FROM companies WHERE id = ? AND deleted_at IS NULL').get(companyId) as { v: number } | undefined;
+    if (!c) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı'); if (!c.v) throw new AppError(422, 'NOT_VAT_REGISTERED', 'Firma KDV mükellefi değil');
+    if (isPeriodLocked(db, companyId, period)) throw new AppError(409, 'PERIOD_LOCKED', 'Dönem kilitli');
+    if (kind === 'opening' && db.prepare('SELECT 1 FROM invoices WHERE company_id = ? AND period < ? UNION ALL SELECT 1 FROM sales WHERE company_id = ? AND period < ?').get(companyId, period, companyId, period)) throw new AppError(422, 'NOT_FIRST', 'Devir, programdaki ilk aya yazılır; daha önceki aylarda kayıt var');
+    if (kind === 'refund') { const left = (vatReturn(db, companyId, period).carry as Carry).left; if (amount > left) throw new AppError(422, 'REFUND_TOO_BIG', 'İade, o ayın kalan KDV alacağını aşamaz'); }
+    db.prepare('INSERT INTO vat_carry (company_id, period, kind, amount_cents, created_by, created_at) VALUES (?,?,?,?,?,?)').run(companyId, period, kind, amount, userId, nowIso());
+    appendAudit(db, companyId, 'VAT_CARRY_SET', { by: userId, kind, period, amount });
+  });
 }
 
 export function setNoSales(db: DB, userId: number, companyId: number, period: string, noSales: boolean): void {
@@ -47,7 +80,7 @@ export function companyStatus(db: DB, companyId: number, period: string, today =
   if (!c) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
   const waiting = (db.prepare(`SELECT COUNT(*) AS n FROM documents d WHERE d.company_id = ? AND (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) = 'INCELEMEDE'`).get(companyId) as { n: number }).n;
   const rq = db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(due_date IS NOT NULL AND due_date < ?),0) AS o FROM doc_requests WHERE company_id = ? AND status = 'open'`).get(today, companyId) as { n: number; o: number };
-  const v = vatReturn(db, companyId, period, false);
+  const v = vatReturn(db, companyId, period, c.vat === 1);
   const locked = isPeriodLocked(db, companyId, period);
   const steps: CloseStep[] = [
     { key: 'docs', done: waiting === 0, count: waiting }, { key: 'requests', done: rq.n === 0, count: rq.n },
@@ -55,7 +88,7 @@ export function companyStatus(db: DB, companyId: number, period: string, today =
     { key: 'sales', done: v.salesCount > 0 || v.noSales, count: v.salesCount }, { key: 'lock', done: locked, count: 0 },
   ];
   const due = filingDue(period, c.vat === 1);
-  return { id: c.id, name: c.name, vat: c.vat === 1, period, due, daysLeft: Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000), steps, percent: Math.round((steps.filter((s) => s.done).length / steps.length) * 100), payable: v.payable, waiting, openRequests: rq.n, overdueRequests: rq.o, locked, asks: (db.prepare("SELECT COUNT(*) AS n FROM client_asks WHERE company_id = ? AND status = 'open'").get(companyId) as { n: number }).n };
+  return { id: c.id, name: c.name, vat: c.vat === 1, period, due, daysLeft: Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000), steps, percent: Math.round((steps.filter((s) => s.done).length / steps.length) * 100), payable: v.carry ? (v.carry.pay || -v.carry.left) : v.payable, waiting, openRequests: rq.n, overdueRequests: rq.o, locked, asks: (db.prepare("SELECT COUNT(*) AS n FROM client_asks WHERE company_id = ? AND status = 'open'").get(companyId) as { n: number }).n };
 }
 
 export function overview(db: DB, period: string | undefined, today = todayLocalDate()): { period: string; today: string; companies: CompanyStatus[]; queue: Array<Record<string, unknown>> } {

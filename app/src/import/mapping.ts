@@ -26,6 +26,19 @@ export const TB_FIELDS = {
   net: { label: 'Net bakiye (+borç/−alacak)', required: false, synonyms: ['bakiye', 'balance', 'bilanci', 'net', 'saldo', 'netbakiye'] },
 } as const satisfies FieldSpec<string>;
 
+/** Banka dosyası başlıkları (Arnavutça, İngilizce, Sırpça, Türkçe). Gerçek banka dosyası görülmedi; tutmazsa sütun elle seçilir. */
+export const BANK_FIELDS = {
+  date: { label: 'Tarih', required: true, synonyms: ['data', 'date', 'datum', 'tarih', 'datatransaksionit', 'dataetransaksionit', 'dataeveprimit', 'dataepageses', 'datakontabel', 'transactiondate', 'bookingdate', 'postingdate', 'islemtarihi', 'datumtransakcije', 'datumknjizenja'] },
+  description: { label: 'Açıklama', required: false, synonyms: ['pershkrimi', 'pershkrim', 'pershkrimiitransaksionit', 'description', 'transactiondescription', 'aciklama', 'detajet', 'details', 'opis', 'qellimi', 'qellimiipageses', 'purpose', 'narrative', 'remarks', 'komenti'] },
+  party: { label: 'Karşı taraf', required: false, synonyms: ['perfituesi', 'beneficiary', 'partner', 'partneri', 'derguesi', 'paguesi', 'counterparty', 'perfituesiderguesi', 'karsitaraf', 'primalac'] },
+  amount: { label: 'Tutar (+giren/−çıkan)', required: false, synonyms: ['shuma', 'amount', 'tutar', 'iznos', 'vlera', 'shumaeur', 'amounteur', 'shumaneeur'] },
+  debit: { label: 'Çıkan (borç)', required: false, synonyms: ['debi', 'debit', 'debiti', 'debitim', 'dalje', 'daljet', 'terheqje', 'withdrawal', 'withdrawals', 'paidout', 'borc', 'cikan', 'zaduzenje', 'dugovna', 'debieur'] },
+  credit: { label: 'Giren (alacak)', required: false, synonyms: ['kredi', 'kredit', 'credit', 'krediti', 'kreditim', 'hyrje', 'hyrjet', 'depozitim', 'deposit', 'deposits', 'paidin', 'alacak', 'giren', 'odobrenje', 'potrazna', 'kredieur'] },
+  balance: { label: 'Bakiye', required: false, synonyms: ['bilanci', 'balanca', 'balance', 'gjendja', 'saldo', 'bakiye', 'runningbalance', 'stanje', 'bilancipas'] },
+  reference: { label: 'Referans', required: false, synonyms: ['referenca', 'reference', 'ref', 'refno', 'referans', 'nrreferences', 'numriireferences', 'nrtransaksionit', 'transactionid', 'transactionreference', 'referencenumber'] },
+  currency: { label: 'Para birimi', required: false, synonyms: ['valuta', 'monedha', 'currency', 'parabirimi', 'ccy'] },
+} as const satisfies FieldSpec<string>;
+
 export type Mapping<F extends string> = Partial<Record<F, number>>;
 
 export function autoMap<F extends string>(headers: string[], spec: FieldSpec<F>): { mapping: Mapping<F>; ambiguous: F[]; missingRequired: F[] } {

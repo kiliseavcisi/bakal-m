@@ -52,7 +52,7 @@ test('fiş: indirilemeyen KDV gidere yazılır, defter dengeli kalır; ATK özet
   assert.equal(bal('1820'), 0);
   assert.ok(tb.balanced && reconcileLedger(c.db, co).ok);
   const a = atkSummary(c.db, co, '2026-12');
-  assert.deepEqual(a.boxes, { '31': 700, '33': 5003 + 10000, '43': 10000 + 5002, '45': 5000, '53': 0, '55': 0, K1: 2700, K2: 400, '67': 3100 });
+  assert.deepEqual(a.boxes, { '31': 700, '32': 0, '34': 0, '47': 0, '49': 0, '33': 5003 + 10000, '43': 10000 + 5002, '45': 5000, '53': 0, '55': 0, K1: 2700, K2: 400, '67': 3100 });
   assert.equal(a.ready, true);
   approveInvoice(c.db, c.userId, co, inv());
   const b = atkSummary(c.db, co, '2026-12');
@@ -82,9 +82,9 @@ test('geçiş: eski veritabanındaki faturalar aynı yorumlanır', () => {
 
 test('hesap planı: ekleme, tekrar, geçersiz tür; sınıflandırma bir kez ve yalnız kendi firması', () => {
   const c = setup(); const co = mkCompany(c, 'A'); const other = mkCompany(c, 'B');
-  addAccount(c.db, c.userId, co, '5040', 'Yakıt', 'expense');
-  approveInvoice(c.db, c.userId, co, inv({ expenseAccountCode: '5040' }));
-  assert.throws(() => addAccount(c.db, c.userId, co, '5040', 'Yine', 'expense'), /zaten var/);
+  addAccount(c.db, c.userId, co, '5045', 'Yakıt', 'expense');
+  approveInvoice(c.db, c.userId, co, inv({ expenseAccountCode: '5045' }));
+  assert.throws(() => addAccount(c.db, c.userId, co, '5045', 'Yine', 'expense'), /zaten var/);
   assert.throws(() => addAccount(c.db, c.userId, co, '50a', 'X', 'expense'), /rakam/);
   assert.throws(() => addAccount(c.db, c.userId, co, '5050', 'X', 'unclassified'), /türü/);
   const id = Number(c.db.prepare("INSERT INTO accounts (company_id, code, name, type, source) VALUES (?,'7000','E','unclassified','import')").run(co).lastInsertRowid);

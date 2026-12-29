@@ -20,6 +20,10 @@ export const SQ = {
   'Muhasebecinin adresi': 'Adresa e kontabilistit', 'Bilgisayardaki programda "Telefon bağlantı adresi" menüsünde yazan adresi girin.': 'Shkruani adresën që shfaqet në programin e kontabilistit, te menyja "Telefon bağlantı adresi".',
   'Bağlan': 'Lidhu', 'Adresi değiştir': 'Ndrysho adresën', 'Yalnız muhasebecinizin verdiği adresi kullanın.': 'Përdorni vetëm adresën që jua dha kontabilisti.',
   'Adres geçersiz. Örnek: 192.168.1.20:3000': 'Adresa nuk është e saktë. Shembull: 192.168.1.20:3000', 'Programa ulaşılamadı. Telefon ve bilgisayar aynı Wi-Fi\'de mi, adres doğru mu?': 'Programi nuk u gjet. A janë telefoni dhe kompjuteri në të njëjtin Wi-Fi dhe a është adresa e saktë?',
+  // Bildirimler (ad ve tutar taşımaz: kilit ekranında görünür)
+  'Muhasebecin bir belge istiyor': 'Kontabilisti kërkon një dokument', 'Gönderdiğin bir belge geri geldi': 'Një dokument që dërguat u kthye', 'İsteğin yanıtlandı': 'Kërkesa juaj mori përgjigje', 'Yeni bordro hazır': 'Lista e re e pagave është gati',
+  'Yaklaşan bir vergi ödemesi var': 'Po afrohet një pagesë tatimore', 'Görmek için uygulamayı açın.': 'Hapni aplikacionin për ta parë.', 'Haberler': 'Njoftimet',
+  'Yeni bir haber olunca telefonuna bildirim gelsin.': 'Merrni njoftim në telefon kur ka diçka të re.', 'Bildirimleri aç': 'Aktivizo njoftimet', 'Bildirimler kapalı kaldı. Telefon ayarlarından açabilirsiniz.': 'Njoftimet mbetën të çaktivizuara. Mund t\'i aktivizoni te cilësimet e telefonit.',
   // Gelir gider, bordro ve istekler
   'Fatura': 'Fatura', 'Durum': 'Gjendja', 'Bordro': 'Pagat', 'İstekler': 'Kërkesat', 'Bölümler': 'Pjesët',
   'Gelir': 'Të ardhurat', 'Gider': 'Shpenzimet', 'Kalan': 'Mbetja', 'Son 6 ay': '6 muajt e fundit', 'En büyük giderler': 'Shpenzimet më të mëdha', 'Yaklaşan ödemeler': 'Pagesat e ardhshme', 'KDV': 'TVSH', 'Ödenecek KDV': 'TVSH për pagesë', 'Alacak KDV': 'TVSH e kreditueshme',

@@ -96,6 +96,7 @@ export function createApi(baseUrl: string, deps: ApiDeps) {
     asks: async (): Promise<Ask[]> => (await call<{ asks: Ask[] }>('GET', '/api/m/asks')).asks,
     ask: (kind: string, note: string) => call<{ id: number }>('POST', '/api/m/asks', { kind, note }),
     fileUrl: (id: number): string => `${baseUrl}/api/m/file?id=${id}`,
+    news: () => call<unknown>('GET', '/api/m/news'),
     requests: async (): Promise<RequestItem[]> => (await call<{ requests: RequestItem[] }>('GET', '/api/m/requests')).requests,
     documents: async (): Promise<DocItem[]> => (await call<{ documents: DocItem[] }>('GET', '/api/m/documents')).documents,
     logout: () => call<{ ok: boolean }>('POST', '/api/m/logout', {}),

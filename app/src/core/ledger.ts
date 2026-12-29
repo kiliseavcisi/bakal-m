@@ -38,6 +38,12 @@ export const DEMO_PLAN: ReadonlyArray<{ code: string; name: string; type: string
   { code: '1020', name: 'Banka', type: 'asset' },
   { code: '1200', name: 'Müşteriler (alacaklar)', type: 'asset' },
   { code: '1310', name: 'Personel avansları', type: 'asset' },
+  { code: '1500', name: 'Arsa ve arazi', type: 'asset' },
+  { code: '1510', name: 'Binalar', type: 'asset' },
+  { code: '1520', name: 'Taşıt, bilgisayar, mobilya, alet', type: 'asset' },
+  { code: '1530', name: 'Makine, tesis ve diğer demirbaş', type: 'asset' },
+  { code: '1540', name: 'Yazılım, lisans ve haklar', type: 'asset' },
+  { code: '1590', name: 'Birikmiş amortisman (eksi)', type: 'asset' },
   { code: '1810', name: 'KDV indirilebilir (girdi)', type: 'asset' },
   { code: '1820', name: 'KDV şüpheli havuz (indirilmedi)', type: 'asset' },
   { code: '2010', name: 'Satıcılar (borçlar)', type: 'liability' },
@@ -47,10 +53,18 @@ export const DEMO_PLAN: ReadonlyArray<{ code: string; name: string; type: string
   { code: '2330', name: 'Ödenecek emeklilik katkısı', type: 'liability' },
   { code: '3010', name: 'Açılış / özkaynak', type: 'equity' },
   { code: '4010', name: 'Satışlar', type: 'income' },
+  { code: '4080', name: 'Kur farkı geliri', type: 'income' },
+  { code: '4090', name: 'Demirbaş satış geliri', type: 'income' },
   { code: '5010', name: 'Mal alımı (gıda/içecek)', type: 'expense' },
   { code: '5020', name: 'Genel giderler', type: 'expense' },
   { code: '5030', name: 'Kira ve işletme giderleri', type: 'expense' },
+  { code: '5040', name: 'Banka giderleri', type: 'expense' },
   { code: '5110', name: 'Ücret giderleri', type: 'expense' },
   { code: '5120', name: 'İşveren emeklilik payı', type: 'expense' },
+  { code: '5210', name: 'Amortisman gideri', type: 'expense' },
+  { code: '5220', name: 'Elden çıkarılan demirbaşın kalan değeri', type: 'expense' },
+  { code: '5230', name: 'Kur farkı gideri', type: 'expense' },
 ];
-export const ACCOUNT_CODES = { vatInput: '1810', vatSuspect: '1820', payables: '2010', defaultExpense: '5020', vatOutput: '2210', receivables: '1200', sales: '4010', cash: '1010', bank: '1020', staffAdvance: '1310', wagesPayable: '2310', wageTax: '2320', pension: '2330', wages: '5110', employerPension: '5120' } as const;
+export const ACCOUNT_CODES = { vatInput: '1810', vatSuspect: '1820', payables: '2010', defaultExpense: '5020', vatOutput: '2210', receivables: '1200', sales: '4010', cash: '1010', bank: '1020', staffAdvance: '1310', wagesPayable: '2310', wageTax: '2320', pension: '2330', wages: '5110', employerPension: '5120', accumulated: '1590', fxGain: '4080', assetSale: '4090', bankFees: '5040', depreciation: '5210', assetBook: '5220', fxLoss: '5230' } as const;
+/** Demirbaş hesapları ve yıllık oran (yüzde birin yüzde biri). 06/L-105 m. 16; 1540'ta süre karta yazılır (m. 20). */
+export const ASSET_ACCOUNTS: Readonly<Record<string, number>> = { '1500': 0, '1510': 500, '1520': 2000, '1530': 1000, '1540': 500 };

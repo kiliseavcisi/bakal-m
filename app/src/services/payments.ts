@@ -7,23 +7,23 @@ import { formatCents } from '../core/money.ts';
 import { appendAudit } from './audit.ts';
 import { moneyAccount, postEntry, systemAccount } from './ledger.ts';
 
-export interface PartyBalance { key: string; name: string; taxId: string; invoiced: number; paid: number; balance: number; aging: [number, number, number, number] }
+export interface PartyBalance { key: string; name: string; taxId: string; invoiced: number; paid: number; balance: number; aging: [number, number, number, number]; fx: boolean }
 const days = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 /** direction 'out': satıcılara borç; 'in': müşterilerden alacak. Peşin (para hesabına yazılan) belgeler cariye girmez. */
 export function partyBalances(db: DB, companyId: number, direction: 'in' | 'out', today = todayLocalDate(), onlyKey?: string): PartyBalance[] {
   const src = direction === 'out'
-    ? `SELECT supplier_key AS k, supplier_name AS n, supplier_tax_id AS t, invoice_date AS d, total_cents AS c FROM invoices i WHERE company_id = ? AND settlement_account_id IS NULL AND ${live('i')}`
-    : `SELECT customer_key AS k, customer_name AS n, customer_tax_id AS t, sale_date AS d, total_cents AS c FROM sales i WHERE company_id = ? AND settlement_account_id IS NULL AND ${live('i')}`;
+    ? `SELECT supplier_key AS k, supplier_name AS n, supplier_tax_id AS t, invoice_date AS d, total_cents AS c, currency <> 'EUR' AS fx FROM invoices i WHERE company_id = ? AND settlement_account_id IS NULL AND ${live('i')}`
+    : `SELECT customer_key AS k, customer_name AS n, customer_tax_id AS t, sale_date AS d, total_cents AS c, currency <> 'EUR' AS fx FROM sales i WHERE company_id = ? AND settlement_account_id IS NULL AND ${live('i')}`;
   const m = new Map<string, PartyBalance & { items: Array<{ d: string; c: number }> }>();
   const get = (k: string, n: string, t: string) => {
     let p = m.get(k);
-    if (!p) { p = { key: k, name: n || 'Günlük satışlar', taxId: t, invoiced: 0, paid: 0, balance: 0, aging: [0, 0, 0, 0], items: [] }; m.set(k, p); }
+    if (!p) { p = { key: k, name: n || 'Günlük satışlar', taxId: t, invoiced: 0, paid: 0, balance: 0, aging: [0, 0, 0, 0], fx: false, items: [] }; m.set(k, p); }
     return p;
   };
-  for (const r of db.prepare(`${src} ORDER BY d`).all(companyId) as Array<{ k: string; n: string; t: string; d: string; c: number }>) {
+  for (const r of db.prepare(`${src} ORDER BY d`).all(companyId) as Array<{ k: string; n: string; t: string; d: string; c: number; fx: number }>) {
     if (onlyKey !== undefined && r.k !== onlyKey) continue;
-    const p = get(r.k, r.n, r.t); if (r.n) p.name = r.n; p.invoiced += r.c; p.items.push({ d: r.d, c: r.c });
+    const p = get(r.k, r.n, r.t); if (r.n) p.name = r.n; if (r.fx) p.fx = true; p.invoiced += r.c; p.items.push({ d: r.d, c: r.c });
   }
   for (const r of db.prepare(`SELECT party_key AS k, party_name AS n, SUM(amount_cents) AS c FROM payments i WHERE company_id = ? AND direction = ? AND ${live('i')} GROUP BY party_key`).all(companyId, direction) as Array<{ k: string; n: string; c: number }>) {
     if (onlyKey !== undefined && r.k !== onlyKey) continue;
@@ -43,7 +43,7 @@ export function partyBalances(db: DB, companyId: number, direction: 'in' | 'out'
   }).sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name, 'tr'));
 }
 
-export interface PaymentInput { direction: 'in' | 'out'; partyKey: string; date: string; amountCents: number; accountCode: string; note: string; acknowledgeAdvance?: boolean }
+export interface PaymentInput { direction: 'in' | 'out'; partyKey: string; date: string; amountCents: number; accountCode: string; note: string; acknowledgeAdvance?: boolean; closeFx?: boolean } // closeFx: açık bakiyenin tamamı kapanır, fark kur farkına gider
 export function recordPayment(db: DB, userId: number, companyId: number, i: PaymentInput, today = todayLocalDate()): { paymentId: number; entryId: number; entryNo: number; remaining: number } {
   if (i.direction !== 'in' && i.direction !== 'out') throw new AppError(400, 'BAD_INPUT', 'Yön geçersiz');
   if (!isValidDate(i.date) || i.date > today) throw new AppError(422, 'BAD_DATE', 'Tarih geçersiz veya gelecekte');
@@ -52,16 +52,26 @@ export function recordPayment(db: DB, userId: number, companyId: number, i: Paym
     if (!db.prepare('SELECT 1 FROM companies WHERE id = ? AND deleted_at IS NULL').get(companyId)) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
     const p = partyBalances(db, companyId, i.direction, today, i.partyKey)[0];
     if (!p) throw new AppError(404, 'NO_PARTY', 'Bu tarafın kaydı yok; önce fatura girin');
-    if (i.amountCents > p.balance && !i.acknowledgeAdvance) throw new AppError(409, 'ADVANCE', `Tutar açık bakiyeyi (${formatCents(Math.max(p.balance, 0))} €) aşıyor. Avanssa onay kutusunu işaretleyin.`);
+    let settle = i.amountCents;
+    if (i.closeFx) {
+      const [t, k] = i.direction === 'out' ? ['invoices', 'supplier_key'] : ['sales', 'customer_key'];
+      if (!db.prepare(`SELECT 1 FROM ${t} i WHERE company_id = ? AND ${k} = ? AND currency <> 'EUR' AND ${live('i')}`).get(companyId, i.partyKey)) throw new AppError(422, 'NO_FX', 'Bu tarafın dövizli belgesi yok; kur farkı yazılamaz');
+      if (p.balance <= 0 || Math.abs(p.balance - i.amountCents) * 5 > p.balance) throw new AppError(422, 'FX_TOO_BIG', 'Fark, bakiyenin %20\'sinden büyük; kur farkı sayılmaz. Tutarı kontrol edin.');
+      settle = p.balance;
+    }
+    if (settle > p.balance && !i.acknowledgeAdvance) throw new AppError(409, 'ADVANCE', `Tutar açık bakiyeyi (${formatCents(Math.max(p.balance, 0))} €) aşıyor. Avanssa onay kutusunu işaretleyin.`);
     const money = moneyAccount(db, companyId, i.accountCode);
     const party = systemAccount(db, companyId, i.direction === 'out' ? ACCOUNT_CODES.payables : ACCOUNT_CODES.receivables);
-    const [dr, cr] = i.direction === 'out' ? [party, money] : [money, party];
+    const diff = i.direction === 'out' ? settle - i.amountCents : i.amountCents - settle; // artı: kazanç
+    const memo = p.name.slice(0, 60);
+    const side = (accountId: number, d: number, c: number) => ({ accountId, debitCents: d, creditCents: c, memo });
     const e = postEntry(db, { companyId, date: i.date, userId, sourceType: 'payment', description: `${i.direction === 'out' ? 'Ödeme' : 'Tahsilat'} - ${p.name.slice(0, 80)}${i.note ? ` (${i.note.slice(0, 80)})` : ''}`,
-      lines: [{ accountId: dr, debitCents: i.amountCents, creditCents: 0, memo: p.name.slice(0, 60) }, { accountId: cr, debitCents: 0, creditCents: i.amountCents, memo: p.name.slice(0, 60) }] });
+      lines: [...(i.direction === 'out' ? [side(party, settle, 0), side(money, 0, i.amountCents)] : [side(money, i.amountCents, 0), side(party, 0, settle)]),
+        ...(diff > 0 ? [side(systemAccount(db, companyId, ACCOUNT_CODES.fxGain), 0, diff)] : diff < 0 ? [side(systemAccount(db, companyId, ACCOUNT_CODES.fxLoss), -diff, 0)] : [])] });
     const paymentId = Number(db.prepare('INSERT INTO payments (company_id, entry_id, direction, party_key, party_name, pay_date, amount_cents, note, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .run(companyId, e.entryId, i.direction, i.partyKey, p.name, i.date, i.amountCents, i.note.slice(0, 200), userId, nowIso()).lastInsertRowid);
-    appendAudit(db, companyId, 'PAYMENT_RECORDED', { by: userId, paymentId, entryId: e.entryId, direction: i.direction, amount: i.amountCents });
-    return { paymentId, entryId: e.entryId, entryNo: e.entryNo, remaining: p.balance - i.amountCents };
+      .run(companyId, e.entryId, i.direction, i.partyKey, p.name, i.date, settle, i.note.slice(0, 200), userId, nowIso()).lastInsertRowid);
+    appendAudit(db, companyId, 'PAYMENT_RECORDED', { by: userId, paymentId, entryId: e.entryId, direction: i.direction, amount: settle, money: i.amountCents });
+    return { paymentId, entryId: e.entryId, entryNo: e.entryNo, remaining: p.balance - settle };
   });
 }
 export function listPayments(db: DB, companyId: number): unknown[] {

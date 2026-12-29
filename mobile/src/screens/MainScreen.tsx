@@ -6,7 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { DocItem, RequestItem } from '../core/api.ts';
 import { ApiError } from '../core/api.ts';
 import type { QueueItem } from '../core/queue.ts';
-import { api, changeServer, queue, signOut } from '../session.ts';
+import { api, changeServer, news, queue, signOut, watchNews } from '../session.ts';
+import { askNotify, notifyState } from '../platform/notify.ts';
 import { DOC_STATUS, when } from '../core/i18n.ts';
 import { C } from '../theme.ts';
 import { LangSwitch, Msg, Pill, useT, type Tone } from './parts.tsx';
@@ -30,6 +31,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [busy, setBusy] = useState(false);
   const [fin, setFin] = useState(false);
   const [tab, setTab] = useState<Tab>('send');
+  const [bell, setBell] = useState<'ask' | 'on' | 'off'>('on');
   const [tick, setTick] = useState(0); // artınca açık bölüm yeniden okunur
 
   const refresh = useCallback(async () => {
@@ -54,9 +56,9 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
     const kick = () => { void queue.drain().then(() => { const d = queue.nextDelay(); if (d !== null) { clearTimeout(timer); timer = setTimeout(kick, Math.max(d, 1000)); } else void refresh(); }); };
     kick();
     const net = NetInfo.addEventListener((st) => { if (st.isConnected) kick(); });
-    const app = AppState.addEventListener('change', (st) => { if (st === 'active') { kick(); void refresh(); setTick((x) => x + 1); } });
-    const every = setInterval(() => { if (AppState.currentState === 'active') { void refresh(); setTick((x) => x + 1); } }, 60_000);
-    void refresh();
+    const app = AppState.addEventListener('change', (st) => { if (st === 'active') { void news(true); void notifyState().then(setBell); kick(); void refresh(); setTick((x) => x + 1); } });
+    const every = setInterval(() => { if (AppState.currentState === 'active') { void news(); void refresh(); setTick((x) => x + 1); } }, 60_000);
+    void refresh(); void notifyState().then(setBell); void watchNews(); void news(true);
     return () => { off(); net(); app.remove(); clearTimeout(timer); clearInterval(every); };
   }, [refresh, onLoggedOut]);
 
@@ -135,6 +137,8 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
         </View>); })}
 
       </> : null}
+      {bell === 'ask' ? <View style={{ marginTop: 28 }}><Text style={s.small}>{t('Yeni bir haber olunca telefonuna bildirim gelsin.')}</Text><Pressable style={({ pressed }) => [s.ghost, { marginTop: 8 }, pressed && s.dis]} onPress={() => { void askNotify(t('Haberler')).catch(() => false).then(async (ok) => { setBell(ok ? 'on' : await notifyState()); if (ok) { await news(true); await watchNews(); } }); }} accessibilityRole="button"><Text style={s.ghostT}>{t('Bildirimleri aç')}</Text></Pressable></View> : null}
+      {bell === 'off' ? <Text style={[s.small, { marginTop: 28 }]}>{t('Bildirimler kapalı kaldı. Telefon ayarlarından açabilirsiniz.')}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 26, marginTop: 24 }}>
         <Pressable onPress={out} accessibilityRole="button"><Text style={s.link}>{t('Çıkış yap')}</Text></Pressable>
         <Pressable onPress={async () => { await changeServer(); onLoggedOut(); }} accessibilityRole="button"><Text style={s.link}>{t('Adresi değiştir')}</Text></Pressable>

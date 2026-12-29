@@ -12,6 +12,9 @@ import { approveInvoice } from './services/invoices.ts';
 import { createSale } from './services/sales.ts';
 import { createRequest } from './services/requests.ts';
 import { todayLocalDate, addMonths } from './core/dates.ts';
+import { findBankHeader } from './core/bank.ts';
+import { BANK_FIELDS } from './import/mapping.ts';
+import { importBank, previewBank } from './services/bank.ts';
 import { previewPayroll, postPayroll, saveEmployee } from './services/payroll.ts';
 
 export interface SeedResult { companies: number; opening: boolean; approvedInvoice: boolean; pendingDocument: boolean; request: boolean; warnings: string[] }
@@ -79,6 +82,15 @@ export async function seedDemo(db: DB, dataDir: string, secret: Buffer, userId: 
       saveEmployee(db, userId, co.id, null, { firstName, lastName, personalNo, birthDate, startDate: '2026-01-05', endDate: null, grossCents, weeklyHours: 40, primary: true, pension: true, taxable: true });
     const v = previewPayroll(db, co.id, p, []);
     postPayroll(db, userId, co.id, p, v.lines.map((l) => ({ employeeId: l.employeeId })), v.totals.net, false);
+  });
+  const today = todayLocalDate(); const upTo = (x: string): string => (x < today ? x : today);
+  await step('Demirbaş', () => {
+    approveInvoice(db, userId, co.id, { documentId: null, supplierName: 'Teknika Demo Sh.p.k.', supplierTaxId: '811111119', invoiceNo: 'TD-118', date: upTo('2026-12-08'), lines: [{ description: 'Endüstriyel fırın', netCents: 240_000, vatPercent: 18 }], statedVatCents: 43_200, statedTotalCents: 283_200, expenseAccountCode: '1520', vatTreatment: 'deductible' });
+  });
+  await step('Banka ekstresi', async () => {
+    const buf = readFileSync(join(samplesDir, 'banka-ekstresi.csv')); const f = findBankHeader(await readTable(buf, 'banka-ekstresi.csv', true)); const map = autoMap(f.table.headers, BANK_FIELDS).mapping;
+    const p = previewBank(db, co.id, '1020', f.table, f.offset, map, 'eu', today); if (p.errors.length) throw new Error(p.errors[0]);
+    importBank(db, userId, co.id, '1020', f.table, f.offset, map, 'eu', 'banka-ekstresi.csv', buf, { expectedNew: p.fresh, acknowledgeGap: false }, today);
   });
   return res;
 }

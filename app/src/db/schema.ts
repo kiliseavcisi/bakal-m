@@ -212,8 +212,59 @@ BEGIN
     AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
 END;
 
+-- V4: banka ekstresi, KDV devri, demirbaş, kur (docs/KALAN_KONULAR_V4.md)
+CREATE TABLE IF NOT EXISTS bank_batches (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), account_id INTEGER NOT NULL REFERENCES accounts(id), filename TEXT NOT NULL, sha256 TEXT NOT NULL,
+  from_date TEXT NOT NULL, to_date TEXT NOT NULL, line_count INTEGER NOT NULL, closing_cents INTEGER, created_by INTEGER NOT NULL, created_at TEXT NOT NULL, undone_at TEXT
+);
+CREATE TABLE IF NOT EXISTS bank_lines (
+  id INTEGER PRIMARY KEY, batch_id INTEGER NOT NULL REFERENCES bank_batches(id), company_id INTEGER NOT NULL REFERENCES companies(id), account_id INTEGER NOT NULL REFERENCES accounts(id), line_no INTEGER NOT NULL,
+  line_date TEXT NOT NULL, description TEXT NOT NULL, reference TEXT NOT NULL DEFAULT '', amount_cents INTEGER NOT NULL CHECK (amount_cents <> 0), balance_cents INTEGER, fingerprint TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_bank_lines ON bank_lines(company_id, account_id, line_date);
+CREATE INDEX IF NOT EXISTS ix_bank_fp ON bank_lines(account_id, fingerprint);
+CREATE TABLE IF NOT EXISTS bank_matches (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), line_id INTEGER NOT NULL REFERENCES bank_lines(id), account_id INTEGER NOT NULL, entry_id INTEGER NOT NULL REFERENCES journal_entries(id),
+  created_entry INTEGER NOT NULL CHECK (created_entry IN (0,1)), choice TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL, closed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_bank_match_line ON bank_matches(line_id);
+CREATE INDEX IF NOT EXISTS ix_bank_match_entry ON bank_matches(entry_id);
+CREATE TRIGGER IF NOT EXISTS bank_match_unique BEFORE INSERT ON bank_matches
+BEGIN
+  SELECT RAISE(ABORT, 'entry already matched') WHERE EXISTS (SELECT 1 FROM bank_matches m WHERE m.entry_id = NEW.entry_id AND m.account_id = NEW.account_id AND m.closed_at IS NULL);
+END;
+CREATE TABLE IF NOT EXISTS vat_carry (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), period TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('opening','refund')), amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+  created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_vat_carry ON vat_carry(company_id, kind, period);
+CREATE TABLE IF NOT EXISTS assets (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), entry_id INTEGER REFERENCES journal_entries(id), invoice_id INTEGER REFERENCES invoices(id), account_id INTEGER NOT NULL REFERENCES accounts(id),
+  name TEXT NOT NULL, in_use_date TEXT NOT NULL, cost_cents INTEGER NOT NULL CHECK (cost_cents > 0), rate_bp INTEGER NOT NULL CHECK (rate_bp BETWEEN 0 AND 10000),
+  opening_accum_cents INTEGER NOT NULL DEFAULT 0 CHECK (opening_accum_cents >= 0 AND opening_accum_cents <= cost_cents), first_year INTEGER NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL, cancelled_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_assets ON assets(company_id);
+CREATE TABLE IF NOT EXISTS dep_runs (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), year INTEGER NOT NULL, entry_id INTEGER NOT NULL REFERENCES journal_entries(id), total_cents INTEGER NOT NULL, rules_version TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS dep_lines (id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES dep_runs(id), asset_id INTEGER NOT NULL REFERENCES assets(id), amount_cents INTEGER NOT NULL CHECK (amount_cents > 0), UNIQUE (run_id, asset_id));
+CREATE TABLE IF NOT EXISTS disposals (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), asset_id INTEGER NOT NULL REFERENCES assets(id), entry_id INTEGER NOT NULL REFERENCES journal_entries(id), sale_id INTEGER REFERENCES sales(id),
+  date TEXT NOT NULL, book_cents INTEGER NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS dep_unique BEFORE INSERT ON dep_runs
+BEGIN
+  SELECT RAISE(ABORT, 'duplicate depreciation') WHERE EXISTS (SELECT 1 FROM dep_runs i WHERE i.company_id = NEW.company_id AND i.year = NEW.year AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
+END;
+CREATE TRIGGER IF NOT EXISTS disposal_unique BEFORE INSERT ON disposals
+BEGIN
+  SELECT RAISE(ABORT, 'duplicate disposal') WHERE EXISTS (SELECT 1 FROM disposals i WHERE i.asset_id = NEW.asset_id AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
+END;
+CREATE TABLE IF NOT EXISTS fx_rates (id INTEGER PRIMARY KEY, date TEXT NOT NULL, currency TEXT NOT NULL, rate_micro INTEGER NOT NULL CHECK (rate_micro > 0), created_by INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_fx ON fx_rates(currency, date);
+
 -- Değişmezlik tetikleyicileri
-${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts']
+${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates']
   .map(
     (t) => `
 CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;

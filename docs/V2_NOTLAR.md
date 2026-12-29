@@ -4,6 +4,8 @@
 
 **V2 ile kapananlar** (ayrıntı: `GELISTIRME_V2.md`): satış ve günlük Z kaydı, iade/alacak dekontu, kısmi ödeme ve avans, ödeme/tahsilat ve yaşlandırma, elle fiş, iptal ve düzeltme arayüzü, KDV kararını sonradan değiştirme, aylık KDV özeti ve son gün, ay kapanış adımları, kâr/zarar, bilanço, hesap ekstresi, açılışta bütün firmalar, istek anahtarı, arka plan okuma, yerleşik OCR, metinli PDF, telefonda Arnavutça, firma düzenleme, toplu talep. **Açık kalan:** ATK'ya gönderim, banka bağlantısı, bordro, sabit kıymet, döviz, ithalat/yatırım kutuları, KDV alacağının devri (yalnız uyarı), panelin Arnavutçası, Arnavutça metinlerin anadil kontrolü.
 
+**V4 ile kapananlar** (ayrıntı: `KALAN_KONULAR_V4.md`): banka ekstresi eşleme ve mutabakat, KDV alacağının devri ve iadesi, demirbaş ve amortisman, dövizli belge ve kur farkı, telefona bildirim.
+
 Durum: Demo V1 (app/) çalışır. Aşağıdakiler bilinçli olarak V1 dışında bırakıldı.
 Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 

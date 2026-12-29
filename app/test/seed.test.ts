@@ -11,7 +11,7 @@ import { searchInvoices } from '../src/services/archive.ts';
 
 const SAMPLES = new URL('../samples', import.meta.url).pathname;
 
-test('tohum veri: 3 firma, açılış mizanı, 1 onaylı fatura, 2 bekleyen belge, 1 talep; defter dengeli; açık cihaz oturumu yok', async () => {
+test('tohum veri: 3 firma, açılış mizanı, 2 onaylı fatura (biri demirbaş), banka ekstresi, 2 bekleyen belge, 1 talep; defter dengeli; açık cihaz oturumu yok', async () => {
   const c = setup();
   const r = await seedDemo(c.db, c.dir, c.secret, c.userId, SAMPLES);
   assert.deepEqual(r.warnings, []);
@@ -20,8 +20,10 @@ test('tohum veri: 3 firma, açılış mizanı, 1 onaylı fatura, 2 bekleyen belg
   const co = listCompanies(c.db).find((x) => String(x.name).includes('Pëllumbi')) as { id: number };
   const tb = trialBalance(c.db, co.id);
   assert.equal(tb.balanced, true);
-  assert.equal(searchInvoices(c.db, co.id, {}).total, 1);
-  assert.equal(searchInvoices(c.db, co.id, {}).rows[0]?.vatTreatment, 'deductible');
+  assert.equal(searchInvoices(c.db, co.id, {}).total, 2);
+  assert.ok(searchInvoices(c.db, co.id, {}).rows.every((x) => x.vatTreatment === 'deductible'));
+  assert.equal((c.db.prepare('SELECT COUNT(*) AS n FROM assets').get() as { n: number }).n, 1);
+  assert.equal((c.db.prepare('SELECT COUNT(*) AS n FROM bank_lines').get() as { n: number }).n, 8);
   const docs = listDocuments(c.db, co.id);
   assert.equal(docs.length, 3);
   assert.deepEqual(docs.map((d) => d.status).sort(), ['INCELEMEDE', 'INCELEMEDE', 'ONAYLANDI']);

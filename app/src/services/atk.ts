@@ -55,9 +55,10 @@ export function prepareFiling(db: DB, companyId: number, kind: FilingKind, perio
     if (v.exemptReturns) errors.push('KDV\'siz satış iadesi var; kutusu programda belirli değil');
     if (kind !== 'purchases' && v.salesCount === 0 && !v.noSales) errors.push('Satış girilmedi ve "bu ay satış yok" işaretlenmedi');
     if (kind === 'vat') {
-      if (v.prevCredit) warnings.push(`Önceki aydan ${formatCents(v.prevCredit)} € alacak görünüyor; devri sitede siz yazarsınız`);
+      if (v.carry && v.carry.in > 0 && !v.carry.firm) warnings.push(`Önceki aydan devreden ${formatCents(v.carry.in)} € kesin değil: önceki aylardan kilitlenmemiş ya da KDV kararı verilmemiş olan var`);
       for (const [side, box] of [['Shitjet', v.sales], ['Blerjet', v.purchases]] as const) for (const [k, a] of Object.entries(box)) rows.push({ text: [side, `[${k}]`], amounts: { a } });
       rows.push({ text: ['Rezultati', '30 - 67'], amounts: { a: v.payable } });
+      const c = v.carry; if (c) for (const [k, a] of [['68', c.in], ['69', c.left], ['70', c.refund], ['71', c.out], ['72', c.pay]] as const) rows.push({ text: ['Barazimi', `[${k}]`], amounts: { a } });
     } else {
       const share = (r: { treatment: string }, b: number): number => (r.treatment === 'deductible' ? b : r.treatment === 'car50' ? Math.sign(b) * Math.floor(Math.abs(b) / 2) : 0);
       const add = (date: string, no: string, name: string, id: string, amounts: Record<string, number>, person: boolean, code = false): void => {
@@ -72,7 +73,7 @@ export function prepareFiling(db: DB, companyId: number, kind: FilingKind, perio
       const buys = vatPurchaseBook(db, companyId, period).rows;
       const sales = salesBook(db, companyId, period);
       if (kind === 'purchases') {
-        for (const r of buys) if (!r.credit) add(r.date, r.invoiceNo, r.supplier, r.supplierTaxId, { 31: r.base0, 33: r.base18 - share(r, r.base18) + r.base8 - share(r, r.base8), 43: share(r, r.base18), 45: share(r, r.base8) }, true);
+        for (const r of buys) if (!r.credit) { const no = r.base18 - share(r, r.base18) + r.base8 - share(r, r.base8), a = share(r, r.base18), b = share(r, r.base8); add(r.date, r.invoiceNo, r.supplier, r.supplierTaxId, r.asset ? { 32: r.base0, 34: no, 47: a, 49: b } : { 31: r.base0, 33: no, 43: a, 45: b }, true); }
           else if (r.base0 || r.treatment !== 'deductible') errors.push(`${r.supplier} (${r.invoiceNo}): indirilmeyen veya KDV'siz alış iadesinin kutusu belirli değil`);
         const ret = db.prepare(`SELECT s.sale_date AS d, s.doc_no AS no, s.customer_name AS n, s.customer_tax_id AS t, -COALESCE(SUM(CASE l.vat_percent WHEN 18 THEN l.net_cents END),0) AS a, -COALESCE(SUM(CASE l.vat_percent WHEN 8 THEN l.net_cents END),0) AS b FROM sales s JOIN sale_lines l ON l.sale_id = s.id
           WHERE s.company_id = ? AND s.period = ? AND s.kind = 'credit_note' AND NOT EXISTS (SELECT 1 FROM journal_entries rv WHERE rv.reverses_entry_id = s.entry_id) GROUP BY s.id ORDER BY s.sale_date, s.id`).all(companyId, period) as Array<{ d: string; no: string; n: string; t: string; a: number; b: number }>;
@@ -83,7 +84,7 @@ export function prepareFiling(db: DB, companyId: number, kind: FilingKind, perio
       }
       for (const r of rows) {
         const g = (k: string): number => r.amounts[k] ?? 0;
-        const [k1, k2] = kind === 'purchases' ? [g('43') + g('53'), g('45') + g('55')] : [g('12') + g('16'), g('14') + g('18')];
+        const [k1, k2] = kind === 'purchases' ? [g('43') + g('47') + g('53'), g('45') + g('49') + g('55')] : [g('12') + g('16'), g('14') + g('18')];
         r.amounts.K1 = Math.round((k1 * 18) / 100); r.amounts.K2 = Math.round((k2 * 8) / 100);
         r.amounts[kind === 'purchases' ? '67' : '30'] = r.amounts.K1 + r.amounts.K2;
         if (kind === 'sales') r.amounts['10'] = g('10a') + g('10b') + g('10c');
@@ -92,7 +93,7 @@ export function prepareFiling(db: DB, companyId: number, kind: FilingKind, perio
     }
   }
   const totals: Record<string, number> = {};
-  if (kind === 'vat') totals.payable = rows.at(-1)?.amounts.a ?? 0;
+  if (kind === 'vat') totals.payable = rows.find((r) => r.text[1] === '[72]')?.amounts.a ?? rows.at(-1)?.amounts.a ?? 0;
   else for (const r of rows) for (const [k, a] of Object.entries(r.amounts)) totals[k] = (totals[k] ?? 0) + a;
   const hash = createHash('sha256').update(canonicalJson({ companyId, taxId: co.taxId, kind, period, rows })).digest('hex');
   return { kind, period, due: kind === 'payroll' ? `${addMonths(period, 1)}-15` : filingDue(period, true), rows, totals, errors: [...new Set(errors)], warnings: [...new Set(warnings)], hash };
