@@ -327,7 +327,7 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 - Yukarıdaki ana tablolarda listeden kalkmış coinler yok. En hacimli 200 listesi kalkmış coinleri de içerir; yalnız kalkmış coinlerin sonucu kutu_9'un dört kümeli tablosundadır, orada kazanç daha düşüktür.
 - Dolar sabit kasayla sayılmıştır: kazanınca risk büyümez, kaybedince küçülmez.
 
-`gecmis_test.py esit`: bot kodu ile ölçüm kodu 59 coinde 3577 an için karşılaştırıldı; 4351 girişin (965'i iç içe kutu), 17404 trend ve oynaklık ölçüsünün, 3614 sonucun hepsi aynı çıktı. Piyasa genişliği, ısısı ve BTC yapısı da rastgele 24 anda aynı. Tarama hesabı coin başına ilk turda 36, sonrakilerde 5 milisaniye sürer (200 coinde yaklaşık 7 ve 1 saniye; Binance'ten mum indirme süresi hariç).
+`gecmis_test.py esit`: bot kodu ile ölçüm kodu 59 coinde 4980 an için karşılaştırıldı; 8129 girişin (3153'ü iç içe kutu, 1801'i kırılan kutu, 1327'si 5m onaylı), 32516 trend ve oynaklık ölçüsünün, 7208 sonucun hepsi aynı çıktı. Piyasa genişliği, ısısı ve BTC yapısı da rastgele 24 anda aynı. Tarama hesabı coin başına bütün dilimler yeniden aranınca 115, hafızadan 12 milisaniye sürer (200 coinde yaklaşık 23 ve 3 saniye; Binance'ten mum indirme süresi hariç).
 
 ## Yol haritası
 
