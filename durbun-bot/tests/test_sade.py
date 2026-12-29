@@ -510,7 +510,7 @@ def test_gecmis_boyu():
 
 # ---------------------------------------------------------------- eleme ve yer
 K = {"kurgu": sade.ANA, "tf": "1d", "kir": "1h", "ad": "durbun", "yon": 1, "alt": 99.0, "ust": 104.0, "ta": T0 - 10 * H, "hacim": 2.0, "t": T0, "dip": 100.0,
-     "giris": 104.6, "stop": 99.6, "ic": "", "hedef": 8.0, "gun": 14}
+     "giris": 104.6, "stop": 99.6, "ic": "", "karsi": float("inf"), "hedef": 8.0, "gun": 14}
 G = {**K, "kurgu": sade.GENIS, "kir": "15m", "stop": 92.0, "hedef": 0.5}
 
 
@@ -562,11 +562,12 @@ def test_her_coin_kendi_yerinde(bot, monkeypatch):
     btc = [1]
     monkeypatch.setattr(sade, "yapi_yonu", lambda m: btc[0])
     A, U, R = sade.ANA, sade.KUCUK, sade.HER
-    for kurgu, sira_, yon, yer, pay in ((A, 9.5, 1, A, sade.IYI), (A, 9.5, -1, A, sade.AZ), (A, 39.5, 1, A, sade.AZ), (A, 60.5, 1, R, sade.AZ), (A, 98.5, 1, R, sade.AZ),
-                                        (U, 9.5, 1, U, sade.AZ), (U, 9.5, -1, R, sade.AZ), (U, 39.5, 1, R, sade.AZ), (U, 98.5, 1, R, sade.AZ), (R, 9.5, 1, R, sade.AZ)):
+    B, Z = 0.25 * 1.45, 0.25 * 0.48      # önü açık; BTC ters ya da coin oynaksa 2 puan, ikisi de iyiyse 3
+    for kurgu, sira_, yon, yer, pay in ((A, 9.5, 1, A, 0.5 * 1.45), (A, 9.5, -1, A, Z), (A, 39.5, 1, A, B), (A, 60.5, 1, R, Z), (A, 98.5, 1, R, Z),
+                                        (U, 9.5, 1, U, B), (U, 9.5, -1, R, Z), (U, 39.5, 1, R, B), (U, 98.5, 1, R, Z), (R, 9.5, 1, R, B)):
         bot.oynak["AAAUSDT"], btc[0] = sira_, yon
         k, neden = bakis(bot, kurgu=kurgu)
-        assert (neden, k["kurgu"], k["pay"]) == ("", yer, pay), (kurgu, sira_, yon)
+        assert (neden, k["kurgu"], k["pay"]) == ("", yer, pytest.approx(pay)), (kurgu, sira_, yon)
     c, m, an = kurulum()
     saat(monkeypatch, an + 3000)
     bot.semboller = [f"C{i}USDT" for i in range(8)]
@@ -1107,7 +1108,7 @@ def test_kirilan_kutu_kendi_yerinde(bot, monkeypatch):
     for sira_ in (9.5, 60.5, 98.5):
         bot.oynak["AAAUSDT"] = sira_
         k, neden = bakis(bot, kurgu=sade.KIRIK, ad="kirik durbun")
-        assert (neden, k["kurgu"], k["pay"]) == ("", sade.KIRIK, sade.AZ)
+        assert (neden, k["kurgu"], k["pay"]) == ("", sade.KIRIK, pytest.approx(0.25 * (1.45 if sira_ < 50 else 0.48)))
     assert list(sade.KURGULAR)[-1] == sade.KIRIK and sade.YER[sade.KIRIK] == 5
     assert ac(bot, kurgu=sade.KIRIK, ad="kirik durbun") == "acildi"
     r, = bot.st["setups"].values()
@@ -1214,6 +1215,112 @@ def test_yapi_yonu():
     assert sade.yapi_yonu(m) == 1 and sade.yapi_yonu([ters_mum(x) for x in m]) == -1 and sade.yapi_yonu(duz(30, 0, H)) == 0
 
 
+def _karsi(kutular, yon=1, tf="4h", t=T0, giris=100.0, stop=95.0, m=None, gun=(1,)):
+    m = duz(400, T0 - 400 * H, H) if m is None else m
+    seri = {"1h": sade.Seri(m, "1h")}
+    canli = {}
+    for d, y, lo, hi, ta in kutular:
+        canli.setdefault(d, []).append(((0, "durbun", y, lo, hi), 2.0, ta))
+    return sade.karsi_kutu(canli, {"1d": gun, "1h": m}, seri, {"yon": yon, "tf": tf, "t": t, "giris": giris, "stop": stop})
+
+
+def test_karsi_kutu():
+    """141-142, A5c: öndeki en yakın karşı kutu. 1R = 5; fiyat 99,9-100,3 arasında yatay."""
+    sonsuz, ta = float("inf"), T0 - 10 * H
+    assert _karsi([("4h", -1, 107, 112, ta)]) == pytest.approx(1.4) and _karsi([]) == sonsuz
+    assert _karsi([("1d", -1, 112, 115, ta), ("4h", -1, 108, 109, ta)]) == pytest.approx(1.6)             # en yakını
+    assert _karsi([("4h", -1, 104.9, 112, ta), ("8h", -1, 111, 112, ta)]) == pytest.approx(2.2)           # 1R'den yakın olan atlanır
+    assert _karsi([("4h", 1, 8.68, 8.99, ta)], yon=-1, giris=9.19, stop=9.39) == 1.0                      # tam 1R, ondalık hatası yutmaz
+    assert _karsi([("4h", 1, 107, 112, ta)]) == sonsuz                                                    # aynı yönün kutusu engel değil
+    assert _karsi([("3h", -1, 107, 112, ta)]) == sonsuz and _karsi([("3h", -1, 107, 112, ta)], tf="2h") == pytest.approx(1.4)      # küçük dilim sayılmaz
+    assert all(_karsi([(d, -1, 107, 112, ta)], tf="15m") == sonsuz for d in ("45m", "65m", "8d", "2w"))   # 1h - 1w, 5 dakikanın katları hariç
+    assert _karsi([("1w", -1, 107, 112, ta)], tf="8d") == sonsuz
+    assert _karsi([("4h", 1, 88, 93, ta)], yon=-1, stop=105.0) == pytest.approx(1.4)                      # short'ta long kutusunun üst kenarı
+    assert _karsi([("4h", -1, 107, 112, T0 + 1)]) == sonsuz and _karsi([("4h", -1, 107, 112, T0)]) == pytest.approx(1.4)      # girişten sonra oluşan sayılmaz
+    assert _karsi([("4h", -1, 107, 112, T0 - 64 * H)]) == sonsuz and _karsi([("4h", -1, 107, 112, T0 - 64 * H + 1)]) == pytest.approx(1.4)      # ömür
+    m = duz(400, T0 - 400 * H, H)
+    kir = lambda i, k: [*m[:i], mum(m[i].time, 100, 113, 100, k), *m[i + 1:]]      # noqa: E731
+    assert _karsi([("4h", -1, 107, 112, ta)], m=kir(-3, 112.5)) == sonsuz                                 # kapanışla kırıldı
+    assert _karsi([("4h", -1, 107, 112, ta)], m=kir(-3, 111.9)) == pytest.approx(1.4)                     # yalnız iğne
+    assert _karsi([("4h", -1, 107, 112, ta)], m=kir(-12, 112.5)) == pytest.approx(1.4)                    # kutudan önceki kapanış
+    assert _karsi([("4h", -1, 107, 112, ta)], m=kir(-3, 112.5), t=T0 - 3 * H) == pytest.approx(1.4)       # girişten sonra kırıldı
+    assert _karsi([("4h", 1, 88, 93, ta)], yon=-1, stop=105.0, m=[*m[:-3], mum(m[-3].time, 100, 100, 87, 87.5), *m[-2:]]) == sonsuz
+    assert _karsi([], gun=[]) is None is _karsi([], m=[])                                                 # ölçülemedi
+    c, m, an = kurulum()
+    engel = (0, "nal", -1, 104.6 * 1.05, 120.0), 2.0, an - 5 * H
+    mumlar = {"5m": [], "15m": [], "1h": m, "4h": [], "1d": c}
+    for ek, bekle in (({}, sonsuz), ({"2d": [engel]}, None)):
+        k, = [k for k in sade.kurulumlar({"1d": sade.canli_kutular(c, "1d", an), **ek}, mumlar, an)[0] if k["kurgu"] == sade.ANA]
+        r = k["giris"] - k["stop"]
+        assert k["karsi"] == (bekle or pytest.approx((104.6 * 1.05 - k["giris"]) / r)) and 1 < k["karsi"]
+
+
+def test_risk_dort_soruya_gore(bot, monkeypatch):
+    """143, A7c: dört sorudan en az üçü evetse pay x1,45, değilse x0,48. Cevapsız soru hayırdır. Pay kayda, mesaja ve cüzdana geçer."""
+    saat(monkeypatch, T0 + 3000)
+    _eleme(bot, monkeypatch)
+    btc, inf = [1], float("inf")
+    monkeypatch.setattr(sade, "yapi_yonu", lambda m: btc[0])
+    for ic, kk, b, s, puan in (("1d", inf, 1, 39.5, 4), ("", inf, 1, 39.5, 3), ("1d", 1.5, 1, 39.5, 3), ("1d", inf, -1, 39.5, 3), ("1d", inf, 1, 60.5, 3), ("1d", 2.0, 0, 39.5, 3),
+                               ("", 1.99, 1, 39.5, 2), ("", None, 1, 39.5, 2), ("", inf, 0, 39.5, 2), ("", inf, 1, 60.5, 2), ("", None, 0, 98.5, 0)):
+        bot.oynak["AAAUSDT"], btc[0] = s, b
+        k, neden = bakis(bot, kurgu=sade.KUCUK, ic=ic, karsi=kk)
+        assert neden == "" and k["pay"] == pytest.approx(0.25 * (1.45 if puan >= 3 else 0.48)), (ic, kk, b, s)
+        assert k["olcu"][-1] == f"güç {puan}/4, risk {'büyük' if puan >= 3 else 'küçük'}"
+        assert k["olcu"][-2] == ("karşı kutu ölçülemedi" if kk is None else "önü açık" if kk >= 2 else f"karşı kutu {kk:.1f}R ötede")
+    bot.oynak["AAAUSDT"], btc[0] = 9.5, 1
+    b = _cuzdan(monkeypatch, bot)
+    assert ac(bot) == "acildi"
+    r, = bot.st["setups"].values()
+    e, = b.emirler.values()
+    assert r["pay"] == 0.725 and "güç 3/4, risk büyük" in bot.tg.m[0] and float(e["adet"]) * 5 == pytest.approx(7.25, rel=0.01)
+
+
+def test_toplam_risk_siniri(bot, monkeypatch):
+    """144-146, A8: açık payların toplamı 10'u geçmez; eski kuralın işlemleri de sayılır; risk %1'den büyükse sınır küçülür."""
+    saat(monkeypatch, T0 + 3000)
+    _eleme(bot, monkeypatch)
+    monkeypatch.setattr(sade, "yapi_yonu", lambda m: 1)
+    bot.oynak["AAAUSDT"] = 39.5
+    acik = lambda *p: {f"k{i}": {"symbol": f"C{i}", "tip": "x", "kurgu": "kutu_10", **({} if x is None else {"pay": x}), "setup": {}} for i, x in enumerate(p)}      # noqa: E731
+    dene = lambda *p, **ek: (bot.st.update(setups=acik(*p), gorulen={}), ac(bot, **ek), bot.st["elenen"][-1][6] if bot.st["elenen"] else "")[1:]      # noqa: E731
+    assert dene(*[0.8] * 12) == ("acildi", "")                                  # 9,6 + 0,3625
+    assert bot._acik_risk() == pytest.approx(9.9625) and "toplam açık risk %10.0 (en çok %10)" in bot.sayim()
+    sonuc, neden = dene(*[0.8] * 12, 0.05)
+    assert sonuc == "elendi" and neden == "toplam risk sınırı dolu (şu an %9.7, en çok %10)" and "AAAUSDT" not in str(bot.st["setups"])
+    assert dene(*[0.8] * 12, 0.05, karsi=1.5)[0] == "acildi"                    # küçük paylı aday sığar
+    assert dene(*[None] * 39)[0] == "elendi" and dene(*[None] * 38)[0] == "acildi"      # payı yazmayan kayıt 0,25
+    assert dene(*[5.0] * 9, 0.6)[0] == "acildi"                                 # cüzdan gibi: pay en çok 1
+    bot.a.risk = 2.0
+    assert dene(*[0.8] * 6)[0] == "elendi" and "şu an %9.6, en çok %10" in bot.st["elenen"][-1][6] and dene(*[0.8] * 5)[0] == "acildi"
+    bot.a.risk = 0.5
+    assert dene(*[0.8] * 12)[0] == "acildi" and dene(*[0.8] * 12, 0.05)[0] == "elendi"
+
+
+def test_durma_siniri(bot, monkeypatch):
+    """148: Demo'nun durma sınırları kapanan işlemlerden hesaplanır, aşılınca günlük özette yazılır."""
+    from datetime import datetime, timedelta
+    bas = datetime(2026, 1, 1, 10, 0)
+    z = lambda gun: (bas + timedelta(days=gun)).strftime("%d.%m.%Y %H:%M")      # noqa: E731
+    satir = lambda *x: [{"giris_zamani": z(max(0, g - 1)), "cikis_zamani": z(g), "r": str(r), "pay": "0.5"} for g, r in x]      # noqa: E731
+    d = lambda gun, *x: sade.durma(satir(*x), bas + timedelta(days=gun), 10.0)      # noqa: E731
+    assert d(0) == "" == d(400, (5, 100))
+    assert d(80, (1, 40), (30, -108)) == "" and "ilk 3 ayda tepeden düşüş 545 USDT oldu (sınır 540)" == d(80, (1, 40), (30, -109))
+    assert d(150, (1, 40), (100, -130)) == "" and "ilk 6 ayda tepeden düşüş 700" in d(150, (1, 40), (100, -140))
+    assert d(150, (100, -140), (1, 40)) == d(150, (1, 40), (100, -140))         # sıra kapanış anına göre
+    assert d(200, (1, 0), (190, -300)) == ""                                    # sınırın süresi geçmiş
+    assert d(182, (1, -67)) == "" and "6. ay sonunda toplam -335 USDT (en az -330 olmalıydı)" == d(183, (1, -67)) and d(183, (1, -66)) == ""
+    assert "12. ay sonunda toplam -5 USDT" in d(365, (1, -1)) and d(364, (1, -1)) == "" == d(365, (1, 0))
+    assert sade.durma([{"r": "x"}, {}, *satir((30, -109))], bas, 10.0) and sade.durma([{"r": "x"}], bas, 10.0) == ""
+    satirlar = lambda r: "\n".join([",".join(sade.ALANLAR), *(",".join({**x, "tip": "ana", "kurgu": sade.KURGU, "sembol": "A"}.get(a, "1") for a in sade.ALANLAR) for x in satir((30, r)))]) + "\n"      # noqa: E731
+    for r, var in ((-109, True), (-50, False)):
+        sade.ISLEM.write_text(satirlar(r), encoding="utf-8")
+        saat(monkeypatch, datetime(2026, 2, 10, tzinfo=bot.a.tz).timestamp() * 1000)
+        bot.st["gun"] = "2026-02-09"
+        bot.gunluk()
+        assert ("⛔ Durma sınırı aşıldı: ilk 3 ayda tepeden düşüş 545 USDT" in bot.tg.m[-1]) is var
+
+
 def test_btc_verisi_yok(bot, monkeypatch):
     """89: BTC gelmezse 8R küçük riskle girer, küçük kutu "her coin" yerine geçer, geniş stop girmez ve yeniden denenir."""
     saat(monkeypatch, T0 + 3000)
@@ -1221,10 +1328,10 @@ def test_btc_verisi_yok(bot, monkeypatch):
     bot.oynak["AAAUSDT"], bot.ust = 9.5, {f"C{i}": True for i in range(99)}
     monkeypatch.setattr(sade, "yapi_yonu", lambda m: 1)
     yer = lambda kurgu: [(k["kurgu"], k["pay"]) for k in [bakis(bot, kurgu=kurgu)[0]]][0]      # noqa: E731
-    assert yer(sade.ANA) == (sade.ANA, sade.IYI) and yer(sade.KUCUK) == (sade.KUCUK, sade.AZ)
+    assert yer(sade.ANA) == (sade.ANA, pytest.approx(0.5 * 1.45)) and yer(sade.KUCUK) == (sade.KUCUK, pytest.approx(0.25 * 1.45))
     asil = data.fetch_artimli
     monkeypatch.setattr(data, "fetch_artimli", lambda s, *a, **k: 1 / 0 if s == "BTCUSDT" else asil(s, *a, **k))
-    assert yer(sade.ANA) == (sade.ANA, sade.AZ) and yer(sade.KUCUK) == (sade.HER, sade.AZ)
+    assert yer(sade.ANA) == (sade.ANA, pytest.approx(0.25 * 0.48)) and yer(sade.KUCUK) == (sade.HER, pytest.approx(0.25 * 0.48))
     assert ac(bot, **G) == "veri" and bot.st["setups"] == {} == bot.st["gorulen"]
 
 
@@ -1482,6 +1589,8 @@ def test_olcum_kodu_ayni(tmp_path, monkeypatch):
     r = g._esit("AAAUSDT")
     assert r["kurulum"] >= 15 and r["ayni"] == r["kurulum"] and r["fazla"] == 0 == r["eksik"], r
     assert r["olcu"] == r["olcu_ayni"] and r["sonuc"] == r["sonuc_ayni"] >= 5 and r["ic_ice"] >= 3 and r["kirik"] >= 5 and r["bes_dakika"] >= 3, r
+    assert r["karsi"] == r["karsi_ayni"] >= 10 and 3 <= r["karsi_var"] < r["karsi"], r
+    assert (g.GUCLU, g.ZAYIF, g.RISK_SINIR) == (sade.GUCLU, sade.ZAYIF, sade.RISK_SINIR)
     m = [Candle(int(x.t), x.o, x.h, x.l, x.c, x.v, -1.0) for x in pd.read_parquet(tmp_path / "AAAUSDT.parquet").itertuples()]
     s1 = sade.birlestir(m, "1h", T0)
     q = [np.array([getattr(x, k) for x in s1], float) for k in ("high", "low", "close")]

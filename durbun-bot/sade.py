@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-29c"
+SURUM = "2026-12-29d"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -58,7 +58,12 @@ YER = {ANA: 10, GENIS: 5, KUCUK: 5, HER: 5, KIRIK: 5}      # A8: aynı anda en �
 KACTI, KACTI_GENIS = 0.25, 0.1                   # A9: fiyat giriş mumunun kapanışından bu kadar R uzaklaştıysa girilmez
 HEDEF, UZUN, HEDEF_GENIS = (8.0, 14), (16.0, 30), (0.5, 14)      # A9, A5b, G5: (tek hedef R, en uzun süre gün)
 IC_KAT, IC_PAY = 4, 0.5                          # A5b: büyük kutu en az 4 kat dilimde, küçüğün en az yarısını kaplar
-IYI, AZ, PAY_GENIS = 0.5, 0.25, 0.8              # A7b, G5: risk payı (kasa × risk % bununla çarpılır)
+IYI, AZ, PAY_GENIS = 0.5, 0.25, 0.8              # A7b, G5: temel risk payı (kasa × risk % bununla çarpılır)
+KARSI_YAKIN, KARSI_UZAK = 1.0, 2.0               # A5c: girişten 1R-2R uzakta karşı kutu varsa yol kapalı
+PUAN, GUCLU, ZAYIF = 3, 1.45, 0.48               # A7c: dört sorudan en az üçü evetse temel pay büyür, değilse küçülür
+RISK_SINIR = 10.0        # A8: açık işlemlerin toplam payı; risk %1 iken kasanın %10'u
+DURMA = (91, 54.0), (183, 69.0)                  # yol haritası: (ilk kaç gün, tepeden en çok düşüş); 1 = kasa × risk %
+DURMA_TOPLAM = (183, -33.0), (365, 0.0)          # (kaçıncı gün, toplam en az)
 IYI_SAKIN = 0.25         # A7b: en sakin çeyrek
 GENIS_STOP, GENIS_OMUR = 0.12, 9 * GUN_MS    # G5 stop mesafesi, G1 kutunun en çok yaşı
 GENISLIK, COIN_AZ = 0.6, 50                  # G2: coinlerin en az bu kadarı işlem yönünde; en az kaç coin ölçülmeli
@@ -73,7 +78,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı taramada kaç kez (dakikada bir) yeniden denenir; 5 dakika sonra yeni tarama başlar
 ASAMA = "denge", "bos", "choch"      # bekleyen kutular, girişe en yakın önce
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_10"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_11"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -364,6 +369,55 @@ def icinde(canli: dict, seri: dict, tf: str, y: int, lo: float, hi: float, t: in
     return ""
 
 
+def karsi_kutu(canli: dict, mumlar: dict, seri: dict, k: dict) -> float | None:
+    """A5c: girişin önündeki en yakın karşı kutuya uzaklık, stop mesafesi cinsinden; yoksa sonsuz, ölçülemezse None.
+    Yalnız giriş anına (`t`) kadar oluşmuş ve o ana kadar kapanmış 1h mumla kırılmamış kutular sayılır (katalog 141, 142)."""
+    if not mumlar["1d"] or not mumlar["1h"]:
+        return None
+    y, t, giris, r, s = k["yon"], k["t"], k["giris"], abs(k["giris"] - k["stop"]), seri["1h"]
+    C, son = s.yon(-y)[2], bisect_right(s.t, t - s.adim)
+    en = float("inf")
+    for tf, liste in canli.items():
+        ms = data.INTERVAL_MS[tf]
+        if tf in BES or not max(SAAT_MS, data.INTERVAL_MS[k["tf"]]) <= ms <= 7 * GUN_MS:
+            continue
+        for (_, _, yon, lo, hi), _, ta in liste:
+            u = round(y * ((lo if y > 0 else hi) - giris) / r, 6)      # yuvarlama: tam 1R ondalık hatasıyla 0,9999R sayılmasın
+            if yon == -y and ta <= t < ta + OMUR * ms and KARSI_YAKIN <= u < en:
+                uzak = -hi if y > 0 else lo
+                if all(c >= uzak for c in C[bisect_left(s.t, ta):son]):
+                    en = u
+    return en
+
+
+def durma(rows: list[dict], simdi: datetime, birim: float) -> str:
+    """Yol haritası, katalog 148: Demo'nun durma sınırlarından aşılan varsa açıklaması. Süre ilk işlemden sayılır."""
+    z, u = lambda x: datetime.strptime(x, "%d.%m.%Y %H:%M"), []      # noqa: E731
+    for q in rows:
+        try:
+            u.append((z(q["cikis_zamani"]), z(q["giris_zamani"]), float(q["r"]) * float(q["pay"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if not u:
+        return ""
+    bas = min(x[1] for x in u)
+    for gun, sinir in DURMA:
+        top = tepe = 0.0
+        for cikis, _, r in sorted(u):
+            if cikis > bas + timedelta(days=gun):
+                break
+            top += r
+            tepe = max(tepe, top)
+            if tepe - top > sinir:
+                return f"ilk {gun // 30} ayda tepeden düşüş {(tepe - top) * birim:,.0f} USDT oldu (sınır {sinir * birim:,.0f})"
+    for gun, sinir in DURMA_TOPLAM:
+        son = bas + timedelta(days=gun)
+        top = sum(x[2] for x in u if x[0] <= son)
+        if simdi >= son and top < sinir:
+            return f"{gun // 30}. ay sonunda toplam {top * birim:+,.0f} USDT (en az {sinir * birim:+,.0f} olmalıydı)"
+    return ""
+
+
 def kurulumlar(canli: dict, mumlar: dict, an: int, once: int = 0) -> tuple[list, list]:
     """A4-A5b, G1, G5: canli {dilim: canli_kutular}, mumlar {"5m", "15m", "1h", "4h", "1d": liste} → (giriş mumu yeni kapananlar, girişe en yakın
     bekleyen kutular). Yeni: `once` anından sonra kapanan mum (verilmezse son 5 dakika); eskisi önceki taramada görülmüştür (katalog 80).
@@ -400,6 +454,7 @@ def kurulumlar(canli: dict, mumlar: dict, an: int, once: int = 0) -> tuple[list,
                     bekleyen.append([tf, ad_, yon, lo, hi, round(h, 1), asama])
     for k in giris.values():
         k["ic"] = icinde(canli, seri, k["tf"], k["yon"], k["alt"], k["ust"], k["t"]) if k["kurgu"] != GENIS and data.INTERVAL_MS[k["tf"]] < DORT_MS else ""
+        k["karsi"] = karsi_kutu(canli, mumlar, seri, k) if k["kurgu"] != GENIS and k["stop"] is not None else None
         k["hedef"], k["gun"] = HEDEF_GENIS if k["kurgu"] == GENIS else UZUN if k["ic"] else HEDEF
     return list(giris.values()), sorted(bekleyen, key=lambda x: (ASAMA.index(x[6]), -x[5]))[:BEKLEYEN]
 
@@ -776,7 +831,7 @@ class Bot:
         return self._ele_genis(sym, k, c) if k["kurgu"] == GENIS else self._ele_8r(sym, k)
 
     def _yerles(self, sym: str, k: dict) -> None:
-        """A7-A7b: 8R türü girişin yeri ve risk payı. Oynaklık ölçülemediyse olduğu gibi kalır, `ele` nedenini söyler."""
+        """A7-A7c: 8R türü girişin yeri ve risk payı. Oynaklık ölçülemediyse olduğu gibi kalır, `ele` nedenini söyler."""
         if k["kurgu"] == GENIS or sym not in self.oynak:
             return
         try:
@@ -793,7 +848,12 @@ class Bot:
             k["pay"] = IYI if iyi else AZ
         else:
             k["kurgu"], k["pay"] = KIRIK if k["kurgu"] == KIRIK else KUCUK if k["kurgu"] == KUCUK and iyi else HER, AZ
-        k["yer_olcu"] = [f"oynaklık sırası %{100 * s:.0f}", "BTC 1h yapısı " + ("aynı yönde" if btc > 0 else "ters" if btc < 0 else "belirsiz")]
+        kk = k["karsi"]      # A7c, katalog 143: cevapsız soru 0 puan
+        puan = sum((bool(k["ic"]), kk is not None and kk >= KARSI_UZAK, btc > 0, s <= SAKIN))
+        k["pay"] = round(k["pay"] * (GUCLU if puan >= PUAN else ZAYIF), 4)
+        k["yer_olcu"] = [f"oynaklık sırası %{100 * s:.0f}", "BTC 1h yapısı " + ("aynı yönde" if btc > 0 else "ters" if btc < 0 else "belirsiz"),
+                         "karşı kutu ölçülemedi" if kk is None else "önü açık" if kk >= KARSI_UZAK else f"karşı kutu {kk:.1f}R ötede",
+                         f"güç {puan}/4, risk {'büyük' if puan >= PUAN else 'küçük'}"]
 
     def _ele_8r(self, sym: str, k: dict) -> str:
         """A7."""
@@ -846,13 +906,23 @@ class Bot:
     def _acik(self, kurgu: str) -> int:
         return sum(r.get("kurgu") == KURGU and r["tip"] == kurgu for r in self.st["setups"].values())
 
+    def _acik_risk(self) -> float:
+        """A8, katalog 145: açık işlemlerin toplam payı, eski kuraldan kalanlar dahil."""
+        return sum(min(1.0, float(r.get("pay") or AZ)) for r in self.st["setups"].values())
+
+    def _risk_siniri(self) -> float:
+        """Katalog 146: risk %1'den büyük yazıldıysa sınır küçülür, toplam yine kasanın %10'unu geçmez."""
+        return RISK_SINIR / max(1.0, self.a.risk)
+
     def _yer(self, sym: str, k: dict) -> str:
-        """A8-A9: yer var mı, fiyat kaçtı mı. Kayıt mum kapanışına değil, o anki gerçek fiyata yazılır."""
+        """A8-A9: yer var mı, toplam risk sınırı aşılıyor mu, fiyat kaçtı mı. Kayıt mum kapanışına değil, o anki gerçek fiyata yazılır."""
         kurgu = k["kurgu"]
         if any(r["symbol"] == sym for r in self.st["setups"].values()):
             return "bu coinde zaten açık işlem var"
         if self._acik(kurgu) >= YER[kurgu]:
             return f"yer yok ({KURGULAR[kurgu]}: {YER[kurgu]} işlem açık)"
+        if (acik := self._acik_risk()) + k["pay"] > (sinir := self._risk_siniri()) + 1e-9:
+            return f"toplam risk sınırı dolu (şu an %{acik * self.a.risk:.1f}, en çok %{sinir * self.a.risk:.0f})"
         f = data.son_fiyat(sym)
         if not abs(f - k["giris"]) <= (KACTI_GENIS if kurgu == GENIS else KACTI) * abs(k["giris"] - k["stop"]):
             return f"fiyat kapanıştan uzaklaştı ({self.f(sym, f)})"
@@ -988,7 +1058,8 @@ class Bot:
     # --- tur
     def sayim(self) -> str:
         eski = sum(r.get("kurgu") != KURGU for r in self.st["setups"].values())
-        return " · ".join(f"{ad} {self._acik(k)}/{YER[k]} açık" for k, ad in KURGULAR.items()) + (f" · eski kuraldan {eski}" if eski else "")
+        return " · ".join(f"{ad} {self._acik(k)}/{YER[k]} açık" for k, ad in KURGULAR.items()) + (f" · eski kuraldan {eski}" if eski else "") + \
+            f" · toplam açık risk %{self._acik_risk() * self.a.risk:.1f} (en çok %{self._risk_siniri() * self.a.risk:.0f})"
 
     def gunluk(self) -> None:
         bugun = datetime.fromtimestamp(now_ms() / 1000, self.a.tz).date().isoformat()
@@ -998,10 +1069,12 @@ class Bot:
         g = datetime.fromisoformat(once).strftime("%d.%m.%Y")
         rows = islemler()
         dun = [r for r in rows if r["cikis_zamani"].startswith(g)]
+        dur = durma(rows, datetime.fromtimestamp(now_ms() / 1000, self.a.tz).replace(tzinfo=None), self.a.kasa * self.a.risk / 100)
         self.tg.send(f"🗓 <b>Günlük özet {g[:5]}</b>\n" + ("".join(
             f"{r['sembol']} {'LONG' if r['yon'] == 'UP' else 'SHORT'} ({KURGULAR.get(r['tip'], '')}): {r['sonuc']} {float(r['r']):+.2f}R\n"
             for r in dun) or "Kapanan işlem yok\n") + f"{self.sayim()} · ChoCh/BoS bekleyen kutu {len(self.st.get('izlenen') or [])} · "
-                     f"elenen {self._elenen(once)}\n📊 {ozet(rows, self.a)}")
+                     f"elenen {self._elenen(once)}\n📊 {ozet(rows, self.a)}"
+                     + (f"\n⛔ Durma sınırı aşıldı: {dur}. Plan, bu durumda botu durdurup sonuca bakmaktı." if dur else ""))
 
     def _elenen(self, gun: str) -> str:
         """O gün elenen kurulum sayısı ve en sık nedeni."""
@@ -1136,12 +1209,15 @@ def main() -> None:
     tg.tanitim_ayarla()
     tg.send_sahip(b.cuzdan.durum())
     birim = a.kasa * a.risk / 100
+    az = f"{birim * AZ * ZAYIF:.1f} ya da {birim * AZ * GUCLU:.1f}"
     tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n15 dakikadan 2 haftaya {len(KUTU)} zaman diliminde hacimli kutu → kutuya dönüş → ChoCh → BoS → giriş. {a.top_n} coin 5 dakikada bir taranır, hiçbiri baştan elenmez.\n"
-            f"• {KURGULAR[ANA]}: 4 saat ve üstü kutu, sakin coin; hedef {HEDEF[0]:g}R, risk {birim * IYI:g} ya da {birim * AZ:g} USDT, {YER[ANA]} yer\n"
+            f"• {KURGULAR[ANA]}: 4 saat ve üstü kutu, sakin coin; hedef {HEDEF[0]:g}R, risk {birim * AZ * ZAYIF:.1f}-{birim * IYI * GUCLU:.1f} USDT, {YER[ANA]} yer\n"
             f"• {KURGULAR[GENIS]}: stop %{100 * GENIS_STOP:.0f}, hedef %{100 * GENIS_STOP * HEDEF_GENIS[0]:.0f}, risk {birim * PAY_GENIS:g} USDT, {YER[GENIS]} yer\n"
-            f"• {KURGULAR[KUCUK]}: 4 saatten küçük kutu, en sakin coinler; büyük kutunun içindeyse hedef {UZUN[0]:g}R, değilse {HEDEF[0]:g}R, risk {birim * AZ:g} USDT, {YER[KUCUK]} yer\n"
-            f"• {KURGULAR[HER]}: kalan bütün coin ve kutular; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {birim * AZ:g} USDT, {YER[HER]} yer\n"
-            f"• {KURGULAR[KIRIK]}: ters yönde kırılan kutu, kırıldığı yönde işlem; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {birim * AZ:g} USDT, {YER[KIRIK]} yer\n"
+            f"• {KURGULAR[KUCUK]}: 4 saatten küçük kutu, en sakin coinler; büyük kutunun içindeyse hedef {UZUN[0]:g}R, değilse {HEDEF[0]:g}R, risk {az} USDT, {YER[KUCUK]} yer\n"
+            f"• {KURGULAR[HER]}: kalan bütün coin ve kutular; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[HER]} yer\n"
+            f"• {KURGULAR[KIRIK]}: ters yönde kırılan kutu, kırıldığı yönde işlem; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[KIRIK]} yer\n"
+            f"Risk işleme göre değişir: büyük kutunun içinde mi, önü açık mı, BTC aynı yönde mi, coin sakin mi. En az üçü evetse büyük, değilse küçük. "
+            f"Açık işlemlerin toplam riski en çok kasanın %{b._risk_siniri() * a.risk:.0f} kadarı.\n"
             f"Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı.\n📊 {ozet(islemler(), a)}")
     while True:
         try:

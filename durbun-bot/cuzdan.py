@@ -1,7 +1,7 @@
 """Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md B1-B8).
 
 Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
-(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_10, kural değişince geçersiz olur).
+(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_11, kural değişince geçersiz olur).
 
 İşleyiş:
   bot işlem açınca         -> hemen dolacak LIMIT (fiyatın biraz ötesi) + STOP_MARKET (closePosition); 15 dk'da dolmazsa silinir
@@ -391,12 +391,13 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_10"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+KURAL = "kutu_11"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
 YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5
 
 
 RISK_COK = {"demo": 3.0, "gercek": 0.5}      # işlem başı en çok risk, % (katalog 70)
 RISK_ONERI = 1.0
+TOPLAM_RISK = 10.0     # B2b: açık ve bekleyen işlemlerin riski birlikte kasanın en çok %10'u
 
 
 def risk_hatasi(mod: str, risk: float, kaldirac: int) -> str:
@@ -539,7 +540,7 @@ class Uygulayici:
     def durum(self) -> str:
         if not self.acik:
             return "💤 Cüzdan bağlantısı kapalı (sadece kâğıt test)" + (f" · {self.hata}" if self.hata else "")
-        return (f"🔗 Cüzdan: <b>{MOD_AD[self.mod]}</b> · kasa {self.kasa:g} USDT, risk %{self.risk:g} (işleme göre bunun 0,25-0,8'i)"
+        return (f"🔗 Cüzdan: <b>{MOD_AD[self.mod]}</b> · kasa {self.kasa:g} USDT, risk %{self.risk:g} (işleme göre bunun 0,12-0,8'i), toplam en çok %{TOPLAM_RISK:g}"
                 + (f" (⚠️ önerilen %{RISK_ONERI:g}, panel > Cüzdan)" if self.risk > RISK_ONERI else "") + f" · {self.kaldirac}x izole · "
                 f"en fazla {self.max_poz} pozisyon · günlük zarar sınırı %{self.gunluk_zarar:g}"
                 + ("" if self.yeni_emir else f" · ⚠️ {self.neden}: yalnız açık kalan işlemler izlenir, yeni emir gönderilmez")
@@ -802,7 +803,12 @@ class Uygulayici:
                 return
             giris, stop = float(s.H), float(s.stop)
             fiyat = self.b.fiyat_yuvarla(sym, float((s.extra or {}).get("borsa_fiyat") or giris))      # B4
-            risk_usdt = min(self.kasa, bk.get("cuzdan", bk["toplam"])) * self.risk / 100 * min(1.0, float(rec.get("pay") or 0.25))      # katalog 86, 138
+            kasa = min(self.kasa, bk.get("cuzdan", bk["toplam"]))
+            risk_usdt = kasa * self.risk / 100 * min(1.0, float(rec.get("pay") or 0.25))      # katalog 86, 138
+            acik = sum(float(k["adet"]) * abs(k["giris"] - k["stop"]) if k.get("adet") else kasa * self.risk / 100 for k in dolu.values())      # B2b, katalog 147
+            if acik + risk_usdt > kasa * TOPLAM_RISK / 100 * (1 + 1e-9):
+                self._gitmedi(sym, f"toplam risk sınırı dolu (açık işlemlerde {acik:,.0f} USDT, en çok kasanın %{TOPLAM_RISK:g}'u)")
+                return
             adet = risk_usdt / abs(giris - stop)
             kald = guvenli_kaldirac(self.kaldirac, abs(giris - stop) / giris)
             marj_siniri = bk["kullanilabilir"] * 0.9 * kald / giris  # marj yetmezse küçült

@@ -231,7 +231,7 @@ ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("ABONE_SIFRE", "Abone şifresi (boşsa herkes /start ile katılır)", "", None),
     ("TOP_N", "Taranacak coin sayısı", "", None),
     ("KASA", "Kasa, USDT (risk hep bu sayıdan hesaplanır, cüzdan dahil)", "", None),
-    ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,25-0,8'i)", "", None),
+    ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,12-0,8'i)", "", None),
 ]
 VARSAYILAN = {"TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
 SAYI = {"TOP_N": (50, 600), "KASA": (10, 1e9), "RISK_YUZDE": (0.01, 10)}
@@ -617,10 +617,10 @@ def arayuz() -> None:
                          "de geri çekilir). Emir dolunca hedef konur (pozisyonun tamamı); bunun için bot açık olmalı. Bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n"
                          "Risk, Ayarlar'daki kasadan hesaplanır ve kazançla büyümez (hesapta daha az para varsa o sayılır). Kasa 1000 USDT ve risk %1 "
-                         "iken stop olan işlem yaklaşık şu kadar kaybettirir: 8R yerinde iyi işlem 5, diğeri 2,5 USDT; geniş stopta 8 USDT; küçük kutu ve her coin yerlerinde 2,5 USDT. "
+                         "iken stop olan işlem yaklaşık şu kadar kaybettirir: geniş stopta 8 USDT; öteki yerlerde güçlü işlem 3,6 ya da 7,3, zayıf işlem 1,2 ya da 2,4 USDT. Açık işlemlerin toplam riski kasanın %10'unu geçmez. "
                          "Önerilen risk %1 (gerçek hesapta en çok %0,5), günlük zarar sınırı %5. Sınıra açık işlemlerin zararı da girer; aşılınca o gün "
                          "yeni işlem açılmaz, açık işlemler sürer. Hesap küçükse bazı işlemler Binance'in en küçük emrinin altında kalır ve gönderilmez: "
-                         "risk %0,5 iken 1000 USDT hesapta yüzde 3'ü, 100 USDT hesapta yüzde 79'u.\n\n")
+                         "risk %0,5 iken 1000 USDT hesapta yaklaşık yüzde 5'i, 100 USDT hesapta yüzde 80'i.\n\n")
         if cz_durum["test"]:
             cz.insert("end", "Bağlantı testi\n", "b")
             for x in cz_durum["test"]:
@@ -630,7 +630,7 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı; ilk şart 12-15 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n"
+        cz.insert("end", "Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı; ilk şart 12-15 hafta sürer. İkinci şartın tutması daha uzun sürebilir. Plan: şartlar erken tutsa da 12 ay Demo, bu sürede ayar değişmez.\n"
                          "Geçmiş sonuçlar Binance spot mumlarıyla ölçüldü, bot vadeli mumlarla çalışır; ikisi birkaç işlemde ayrışır.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "

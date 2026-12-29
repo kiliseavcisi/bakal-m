@@ -1253,3 +1253,23 @@ def test_hedef_sifirin_altinda():
     for _ in range(3):
         u.tick({"k1": rec_("pozisyonda")})
     assert len(b.emirler) == 1 and len(acik_stop(b)) == 1 and not any("TP" in m for m in tg.sahip)
+
+
+def test_cuzdan_toplam_risk():
+    """146-147, B2b: borsadaki açık ve bekleyen işlemlerin gerçek riski ile yenisi birlikte kasanın %10'unu (100 USDT) geçmez."""
+    acik = lambda adet: {"sym": "BTCUSDT", "giris": 100.0, "stop": 90.0, "up": True, "tps": [], "mod": "demo", "t": 0, "t_ms": 0, "faz": "pozisyon", "oid": 1, **adet}      # noqa: E731
+    for risk, onceki, gider in (("1", {"adet": "9.0"}, True), ("1", {"adet": "9.01"}, False), ("3", {"adet": "7.0"}, True), ("3", {"adet": "7.01"}, False)):
+        u, b, tg, st = kur(CUZDAN_RISK=risk)
+        u.k["eski"] = acik(onceki)
+        u.emir_ver("k1", {"symbol": "ETHUSDT", "pay": 1.0}, setup())
+        assert bool(b.emirler) is gider and any("toplam risk sınırı dolu" in x for x in tg.sahip) is not gider, (risk, onceki)
+        assert gider or not b.algolar
+    for n, gider in ((9, True), (10, False)):                                   # yanıtı bilinmeyen emir tam riskle sayılır
+        u, b, tg, st = kur(CUZDAN_RISK="1")
+        u.belirsiz.update({f"b{i}": acik({}) for i in range(n)})
+        u.emir_ver("k1", {"symbol": "ETHUSDT", "pay": 1.0}, setup())
+        assert bool(b.emirler) is gider
+    u, b, tg, st = kur(CUZDAN_RISK="1")                                         # kendi niyeti iki kez sayılmaz
+    u.belirsiz.update({"k1": acik({}), **{f"b{i}": acik({}) for i in range(9)}})
+    u.emir_ver("k1", {"symbol": "ETHUSDT", "pay": 1.0}, setup())
+    assert b.emirler and "toplam en çok %10" in u.durum()
