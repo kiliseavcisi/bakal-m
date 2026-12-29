@@ -21,7 +21,8 @@ Girişler beş ayrı yere dağılır ve ayrı ayrı sayılır:
 | Kutu | 4h ve üstü | 45m ve üstü, 24 dilim | 4 saatten küçük | öteki yerlere girmeyen hepsi | ters yönde kırılmış kutu |
 | Coin | sakin yarı | güçlü trenddeki coinler | en sakin çeyrek, BTC aynı yönde | hepsi, oynaklar dahil | hepsi, oynaklar dahil |
 | Stop | ChoCh mumunun dibinin 1 ATR altı (geri dönüşlü yolda 0,25 ATR) | girişin %12 ötesi | ChoCh mumunun dibinin 2 ATR altı (15m kutuda 4) | kutunun boyuna göre 1, 2 ya da 4 ATR | kutunun boyuna göre |
-| Hedef | 8R | %6 (0,5R) | 8R, büyük kutunun içindeyse 16R | kutunun boyuna göre | kutunun boyuna göre |
+| TP1 | dörtte biri 1R'de, stop girişe | yok | dörtte biri 1R'de, stop girişe | dörtte biri 1R'de, stop girişe | dörtte biri 1R'de, stop girişe |
+| Son hedef | 8R | %6 (0,5R) | 8R, büyük kutunun içindeyse 16R | kutunun boyuna göre | kutunun boyuna göre |
 | Aynı anda en çok | 10 işlem | 5 işlem | 5 işlem | 5 işlem | 5 işlem |
 | Risk (kasa 1000 USDT, risk %1) | 1,2 - 7,3 USDT | 8 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT |
 
@@ -29,11 +30,11 @@ Girişler beş ayrı yere dağılır ve ayrı ayrı sayılır:
 
 **Toplam risk sınırı:** açık işlemlerin hepsi birlikte kasanın en çok %10'unu riske atar. Yeni işlem sınırı aşacaksa açılmaz, nedeni **Neden almadık?** sekmesinde yazar.
 
-Her girişte coin 4h EMA200'e göre işlem yönünde olmalı. Geniş stop dışındaki dört yerde alıcı-satıcı dengesi de işlem yönünde olmalı; değilse bot bekler. Bir coinde aynı anda tek işlem. Stop taşınmaz, hedef tek parçadır, 14 günde (16R hedefte 30 günde) ikisi de gelmezse o anki fiyattan kapanır. Risk yazdığın kasadan hesaplanır, kazandıkça büyümez.
+Her girişte coin 4h EMA200'e göre işlem yönünde olmalı. Geniş stop dışındaki dört yerde alıcı-satıcı dengesi de işlem yönünde olmalı; değilse bot bekler. Bir coinde aynı anda tek işlem. Fiyat 1R'ye gelince dörtte biri kapanır ve kalanın stopu girişe çekilir; kalan son hedefi bekler (geniş stopta tek hedef vardır, stop taşınmaz). 14 günde (16R hedefte 30 günde) bitmezse o anki fiyattan kapanır. TP fiyatları giriş mesajında yazar. Risk yazdığın kasadan hesaplanır, kazandıkça büyümez.
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) ayda ortalama 100 USDT kaldı; en derin düşüş 555, en kötü ay −303 USDT oldu, art arda 40 kayıp görüldü. Testin iyimserliği düşülünce beklenti ayda 15-30 USDT, sıfır da çıkabilir; bir yılda 725 USDT düşüş olağan sayılmalı. Bu yüzden önce 12 ay Demo.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) işlemlerin %53'ü kârla kapandı, ayda ortalama 66 USDT kaldı; en derin düşüş 442 USDT oldu, art arda 23 kayıp görüldü. Testin iyimserliği düşülünce beklenti ayda 10-20 USDT, sıfır da çıkabilir; bir yılda birkaç yüz USDT düşüş olağan sayılmalı. Bu yüzden önce 12 ay Demo.
 
 ## Kurulum (Windows)
 
@@ -47,7 +48,7 @@ Exe yapmadan da çalışır: `PANEL.bat` (pencereli) ya da `KURULUM.bat` + `BASL
 **Bilmen gerekenler**
 
 - Bilgisayar açık, internete bağlı ve uyanık olmalı. Bot çalışırken Windows'un kendiliğinden uyumasını engeller; laptop kapağını kapatırsan yine uyur. Bot kapalıyken doğan kurulum kaçar, 10 dakikadan uzun aradan sonra bot bunu sana yazar.
-- Bir iki gün işlem çıkmaması normaldir. Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı. İlk açılışta geçmiş mumlar 10 dakika kadar iner.
+- Bir iki gün işlem çıkmaması normaldir. Geçmişte günde ortalama 5-6 işlem çıktı. İlk açılışta geçmiş mumlar 10 dakika kadar iner.
 - Veri Binance vadeliden gelir. Vadeliye ulaşılamazsa bot işlem açmaz ve haber verir.
 
 **Güncelleme:** önce programı kapat. Yeni dosyaları eskilerin üstüne kopyala, `EXE_OLUSTUR.bat`'ı yeniden çalıştır. `.env` ve `canli_*` dosyaların zip'te yoktur, silinmez.

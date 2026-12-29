@@ -35,6 +35,7 @@ KAYMA = {3 * GUN: GUN, 7 * GUN: 4 * GUN, 14 * GUN: 4 * GUN}               # Bina
 AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
 KIRILIM = lambda ms: (DK5, 9) if ms < 2 * DK15 else (DK15, 9) if ms < D4 else (GUN, 3) if ms >= 7 * GUN else (D4, 3) if ms >= 3 * GUN else (SAAT, 9)      # noqa: E731  (ChoCh/BoS dilimi, tepenin iki yanında kaç mum)
 HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 1.0
+TP1_PAY = 0.25                                      # A9b: 1R'de kapanan pay (geniş stopta yok)
 SURE, MASRAF, FONLAMA, SAKIN = 14, 0.0015, 0.0003, 0.5
 YERLER = "ana", "genis", "kucuk", "her", "kirik"
 YER = 10, 5, 5, 5, 5        # A8
@@ -189,8 +190,9 @@ def geri_bul(T, H, L, C, X, ta, son, A, U, pv, kir, esik):
 
 
 @njit(cache=True)
-def oyna(t, h, l, c, adim, dur, i0, T, e, s, y, tp, gun, masraf):
-    """`T` anında girilen işlem, i0. mumdan `dur` anına kadar. Aynı mumda önce stop. (R, bitiş); bitmediyse R=nan."""
+def oyna(t, h, l, c, adim, dur, i0, T, e, s, y, tp, gun, masraf, pay=0.0, goren=False):
+    """`T` anında girilen işlem, i0. mumdan `dur` anına kadar. Aynı mumda önce stop. (R, bitiş, TP1 görüldü mü); bitmediyse R=nan.
+    pay (A9b): 1R'de kapanan pay, 0 ise TP1 yok; görülünce stop bir sonraki mumdan başlayarak giriş fiyatıdır. goren: önceki aşamada görüldü (katalog 162)."""
     r = abs(e - s)
     for i in range(i0, len(t)):
         if t[i] >= dur:
@@ -198,13 +200,16 @@ def oyna(t, h, l, c, adim, dur, i0, T, e, s, y, tp, gun, masraf):
         kotu, iyi = (l[i], h[i]) if y > 0 else (h[i], l[i])
         fon = FONLAMA * (t[i] + adim - T) / GUN if y > 0 else 0.0
         m = (masraf + fon) * e / r
-        if y * (kotu - s) <= 0:
-            return -1 - m, t[i] + adim
+        if y * (kotu - (e if goren else s)) <= 0:
+            return (pay if goren else -1.0) - m, t[i] + adim, goren
+        if pay > 0 and y * (iyi - e) >= r:
+            goren = True
+        kalan, alinan = (1 - pay, pay) if goren else (1.0, 0.0)
         if y * (iyi - e) >= tp * r:
-            return tp - m, t[i] + adim
+            return alinan + kalan * tp - m, t[i] + adim, goren
         if t[i] + adim >= T + gun * GUN:
-            return y * (c[i] - e) / r - m, t[i] + adim
-    return np.nan, t[-1] + adim
+            return alinan + kalan * y * (c[i] - e) / r - m, t[i] + adim, goren
+    return np.nan, t[-1] + adim, goren
 
 
 def ema_uzak(t, c, ms, n, en_az):
@@ -433,7 +438,7 @@ def coin(s, masraf=MASRAF):
                 ic = B[m, 1].max() if m.any() else 0.0
             tp, gun = (.5, SURE) if genis else UZUN if ic else (8., SURE)
             ok = genis or (y * g > dip and .003 * g <= r <= .15 * g)
-            R, son, gecerli, karsi = np.nan, T, ok, np.nan
+            R, son, gecerli, karsi, goren = np.nan, T, ok, np.nan, False
             if ok and not genis:
                 karsi = karsi_bul(S, y, ms, T, g, r)
             for M, adim in ((X5, DK5), (X, DK15)) if T % DK15 else ((X, DK15),):      # 5m kırılımda çeyrek saate kadar 5m mumla
@@ -450,7 +455,7 @@ def coin(s, masraf=MASRAF):
                     stop = e * (1 - y * GENIS_STOP) if genis else g - y * r
                     ok = y * (e - stop) > 0
                 if ok:
-                    R, son = oyna(*M[:1], *M[2:5], adim, dur, i0, T0, e, stop, y, tp, gun, masraf)
+                    R, son, goren = oyna(*M[:1], *M[2:5], adim, dur, i0, T0, e, stop, y, tp, gun, masraf, 0.0 if genis else TP1_PAY, goren)
             out.append((s, kurgu, tf, ad, y, T, v, g, y * dip, g - y * r if gecerli else np.nan, r / g, T - ta, ic, karsi,
                         *(y * zamanda(e, np.array([T]), z)[0] for e, z in E), R, son, geri))
     return pd.DataFrame(out, columns=SUTUN)
@@ -616,7 +621,7 @@ def _esit(s):
                 i = int(np.searchsorted(A[0], T))
                 e = float(A[1][i])
                 S = {"direction": "UP" if x.yon > 0 else "DOWN", "stage": sade.ACIK, "H": e, "stop": e * (1 - x.yon * sade.GENIS_STOP) if genis else k["stop"],
-                     "son": T, "entry_time": int(A[0][i]), "extra": {"gun": k["gun"], "tps_r": [k["hedef"]], "tps": [0], "tp_n": 0}}
+                     "son": T, "entry_time": int(A[0][i]), "extra": {"gun": k["gun"], **sade.hedefler(k["kurgu"], k["hedef"]), "tp_n": 0}}
                 if T % DK15:
                     sade.ilerlet(S, _mumlar(X5, DK5, -(-T // DK15) * DK15, 2), DK5)
                 if S["stage"] != "bitti":

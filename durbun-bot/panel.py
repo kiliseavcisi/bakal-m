@@ -614,7 +614,7 @@ def arayuz() -> None:
         cz.insert("end", "Nasıl çalışır\n", "b")
         cz.insert("end", "Bot işlem açtığında aynı işlem Binance vadeli hesabında da açılır: fiyatın biraz ötesine yazılan emir hemen dolar, "
                          "15 dakikada dolmazsa silinir. Stop emirle birlikte konur (bot kapansa da borsada durur; borsa kabul etmezse emir "
-                         "de geri çekilir). Emir dolunca hedef konur (pozisyonun tamamı); bunun için bot açık olmalı. Bot işlemi "
+                         "de geri çekilir). Emir dolunca hedefler konur: dörtte biri 1R'de (TP1), kalanı son hedefte; TP1 gelince kalanın stopu girişe çekilir (geniş stopta tek hedef). Bunun için bot açık olmalı. Bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n"
                          "Risk, Ayarlar'daki kasadan hesaplanır ve kazançla büyümez (hesapta daha az para varsa o sayılır). Kasa 1000 USDT ve risk %1 "
                          "iken stop olan işlem yaklaşık şu kadar kaybettirir: geniş stopta 8 USDT; öteki yerlerde güçlü işlem 3,6 ya da 7,3, zayıf işlem 1,2 ya da 2,4 USDT. Açık işlemlerin toplam riski kasanın %10'unu geçmez. "
@@ -630,7 +630,7 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı; ilk şart 12-15 hafta sürer. İkinci şartın tutması daha uzun sürebilir. Plan: şartlar erken tutsa da 12 ay Demo, bu sürede ayar değişmez.\n"
+        cz.insert("end", "Geçmişte günde ortalama 5-6 işlem çıktı; ilk şart 12-15 hafta sürer. İkinci şartın tutması daha uzun sürebilir. Plan: şartlar erken tutsa da 12 ay Demo, bu sürede ayar değişmez.\n"
                          "Geçmiş sonuçlar Binance spot mumlarıyla ölçüldü, bot vadeli mumlarla çalışır; ikisi birkaç işlemde ayrışır.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "

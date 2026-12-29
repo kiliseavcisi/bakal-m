@@ -106,8 +106,8 @@ def test_emirden_kapanisa(sahne):
             b.doldur(1)
             sahne.saat[0] += 60
             dakika(sahne, 104.6, 105, 104, 104.5)
-        elif n == 2:                                                   # doldu: tek hedef, stop yerinde
-            assert [e["adet"] for e in b.emirler.values() if e["reduce"]] == [b.emirler[1]["adet"]] and len(stoplar(b)) == 1
+        elif n == 2:                                                   # doldu: TP1 ve son hedef, stop yerinde
+            assert sum(e["adet"] for e in b.emirler.values() if e["reduce"]) == b.emirler[1]["adet"] and len(stoplar(b)) == 1
             dakika(sahne, 101, 101.2, 90, 91)                          # kâğıt stop oldu, borsada pozisyon duruyor
         elif n == 3:
             assert b.poz["AAAUSDT"] == 0 and stoplar(b) == [] and durum(sahne)["borsa"] == {}
@@ -135,7 +135,7 @@ def test_kapanip_acilma(sahne):
     dakika(sahne, 104.6, 105, 104, 104.5)
 
     def tekrar(n):
-        assert sum(e["reduce"] for e in b.emirler.values()) == 1 and len(stoplar(b)) == 1
+        assert sum(e["reduce"] for e in b.emirler.values()) == 2 and len(stoplar(b)) == 1
         assert any("çalışmadı" in m for m in sahne.tg.s)
         raise Dur
     sahne(tekrar)

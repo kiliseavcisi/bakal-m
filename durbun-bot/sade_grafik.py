@@ -28,7 +28,7 @@ def ciz(rec: dict, c, ust_ms: int, tz) -> bytes | None:
     ax.fill_between([i0 - 0.5, n + 7], lo, hi, color="#2a78d6", alpha=0.15, lw=0, zorder=1)
     ax.axvspan(i0 - 0.5, i + 0.5, color="#2a78d6", alpha=0.08, lw=0, zorder=0)
     cizgi = [("Giriş", s["H"], "#0b0b0b"), ("Stop", s["stop"], "#d03b3b")] + \
-        [(f"TP{k + 1}" if len(s["extra"]["tps"]) > 1 else "Hedef", x, "#12876f") for k, x in enumerate(s["extra"]["tps"])]
+        [(f"TP{k + 1}" if len(s["extra"]["tps"]) > 1 else "Hedef", x, "#12876f") for k, x in enumerate(s["extra"]["tps"]) if x > 0]
     ys = [x.low for x in c] + [x.high for x in c] + [v for _, v, _ in cizgi]
     alt, ust = min(ys), max(ys)
     pay = (ust - alt) * 0.04

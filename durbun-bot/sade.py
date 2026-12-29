@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-30a"
+SURUM = "2026-12-30b"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -58,7 +58,8 @@ ANA, GENIS, KUCUK, HER, KIRIK = "ana", "genis", "kucuk", "her", "kirik"
 KURGULAR = {ANA: "8R", GENIS: "Geniş stop", KUCUK: "Küçük kutu", HER: "Her coin", KIRIK: "Kırılan kutu"}      # A8: aynı anda gelen adaylarda sıra da bu
 YER = {ANA: 10, GENIS: 5, KUCUK: 5, HER: 5, KIRIK: 5}      # A8: aynı anda en çok açık işlem
 KACTI, KACTI_GENIS = 0.25, 0.1                   # A9: fiyat giriş mumunun kapanışından bu kadar R uzaklaştıysa girilmez
-HEDEF, UZUN, HEDEF_GENIS = (8.0, 14), (16.0, 30), (0.5, 14)      # A9, A5b, G5: (tek hedef R, en uzun süre gün)
+HEDEF, UZUN, HEDEF_GENIS = (8.0, 14), (16.0, 30), (0.5, 14)      # A9, A5b, G5: (son hedef R, en uzun süre gün)
+TP1, TP1_PAY = 1.0, 0.25                         # A9b: 1R'de dörtte biri kapanır, kalanın stopu girişe çekilir (geniş stopta yok)
 IC_KAT, IC_PAY = 4, 0.5                          # A5b: büyük kutu en az 4 kat dilimde, küçüğün en az yarısını kaplar
 IYI, AZ, PAY_GENIS = 0.5, 0.25, 0.8              # A7b, G5: temel risk payı (kasa × risk % bununla çarpılır)
 KARSI_YAKIN, KARSI_UZAK = 1.0, 2.0               # A5c: girişten 1R-2R uzakta karşı kutu varsa yol kapalı
@@ -80,7 +81,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı taramada kaç kez (dakikada bir) yeniden denenir; 5 dakika sonra yeni tarama başlar
 ASAMA = "denge", "bos", "geri", "choch"      # bekleyen kutular, girişe en yakın önce
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_12"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_13"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -522,10 +523,23 @@ def tarama_ani(simdi: int) -> int:
     return simdi // DK5_MS * DK5_MS
 
 
+# --- A9b
+def hedefler(kurgu: str, hedef: float) -> dict:
+    """İşlemin kendi kaydına yazılan kapanış kuralı: hedefler (R), kapanan paylar, TP1'den sonra stop girişe çekilir mi."""
+    if kurgu == GENIS:
+        return {"tps_r": [hedef], "paylar": [1.0], "girise": False}
+    return {"tps_r": [TP1, hedef], "paylar": [TP1_PAY, 1 - TP1_PAY], "girise": True}
+
+
+def simdiki_stop(s: dict) -> float:
+    """A9b: TP1 görüldüyse giriş fiyatı, yoksa ilk stop. s["stop"] hiç değişmez, 1R onunla ölçülür (katalog 168)."""
+    return s["H"] if s["extra"].get("girise") and s["extra"].get("tp_n") else s["stop"]
+
+
 # --- A10
 def ilerlet(s: dict, m, adim: int) -> list[tuple]:
-    """Açık işlemi kapanmış mumlarla ilerlet. Dönen olaylar: ("tp", n), ("bitti",). Birden çok hedef yalnız önceki
-    kuraldan kalan işlemlerde olur."""
+    """Açık işlemi kapanmış mumlarla ilerlet. Dönen olaylar: ("tp", n), ("bitti",). Paylar kayıtta yoksa
+    (önceki kuraldan kalan işlem) hedefler eşit paylıdır ve stop taşınmaz (katalog 167)."""
     out, y, ex = [], 1 if s["direction"] == "UP" else -1, s["extra"]
     e, risk, tps = s["H"], abs(s["H"] - s["stop"]), ex["tps_r"]
     for x in m:
@@ -533,8 +547,9 @@ def ilerlet(s: dict, m, adim: int) -> list[tuple]:
             continue
         s["son"] = x.time + adim
         kotu, iyi = (x.low, x.high) if y > 0 else (x.high, x.low)
-        if y * (kotu - s["stop"]) <= 0:                       # aynı mumda önce stop
-            _bitir(s, s["stop"], x.time + adim, "STOP" if not ex["tp_n"] else f"TP{ex['tp_n']}+STOP")
+        stop = simdiki_stop(s)
+        if y * (kotu - stop) <= 0:                            # aynı mumda önce stop
+            _bitir(s, stop, x.time + adim, "STOP" if not ex["tp_n"] else f"TP{ex['tp_n']}+{'GİRİŞ' if ex.get('girise') else 'STOP'}")
             return out + [("bitti",)]
         while ex["tp_n"] < len(tps) and y * (iyi - e) >= tps[ex["tp_n"]] * risk:
             ex["tp_n"] += 1
@@ -550,9 +565,10 @@ def ilerlet(s: dict, m, adim: int) -> list[tuple]:
 
 def _bitir(s: dict, fiyat: float, t: int, sonuc: str) -> None:
     y, e, tps, n = 1 if s["direction"] == "UP" else -1, s["H"], s["extra"]["tps_r"], s["extra"]["tp_n"]
-    risk, kalan = abs(e - s["stop"]), 1 - n / len(tps)
+    pay = s["extra"].get("paylar") or [1 / len(tps)] * len(tps)
+    risk, kalan = abs(e - s["stop"]), sum(pay[n:])
     masraf = MASRAF + (FONLAMA * (t - s["entry_time"]) / GUN_MS if y > 0 else 0.0)
-    s["r"] = round(sum(tps[:n]) / len(tps) + kalan * y * (fiyat - e) / risk - masraf * e / risk, 4)
+    s["r"] = round(sum(p * r for p, r in zip(pay[:n], tps)) + kalan * y * (fiyat - e) / risk - masraf * e / risk, 4)
     s["stage"], s["exit_time"], s["sonuc"] = "bitti", t, sonuc
 
 
@@ -991,11 +1007,12 @@ class Bot:
 
     def _ac(self, key: str, sym: str, k: dict) -> None:
         e, y, hedef = k["giris"], k["yon"], k["hedef"]
-        risk = abs(e - k["stop"])
+        risk, h = abs(e - k["stop"]), hedefler(k["kurgu"], hedef)
+        fiyatlar = [e + y * r * risk for r in h["tps_r"]]
         s = {"direction": "UP" if y > 0 else "DOWN", "stage": ACIK, "H": e, "stop": k["stop"], "entry": e, "entry_time": k["giris_t"],
              "exit_time": 0, "r": 0.0, "son": k["giris_t"],
-             "extra": {"tetik": k["t"], "biter": k["giris_t"] + BORSA_DK * 60_000, "gun": k["gun"], "tps_r": [hedef],
-                       "tps": [max(e + y * hedef * risk, 0.01 * e)], "tp_n": 0, "borsa_fiyat": e + y * min(BORSA_PAY * e, 0.1 * risk)}}
+             "extra": {"tetik": k["t"], "biter": k["giris_t"] + BORSA_DK * 60_000, "gun": k["gun"], **h,
+                       "tps": [x if x > 0 else 0.0 for x in fiyatlar], "tp_n": 0, "borsa_fiyat": e + y * min(BORSA_PAY * e, 0.1 * risk)}}
         rec = {"symbol": sym, "htf": k["tf"], "kir": k["kir"], "formasyon": k["ad"], "tur": "sade", "kurgu": KURGU, "tip": k["kurgu"], "pay": k["pay"],
                "kutu": [k["alt"], k["ust"]], "form_t": k["ta"] - data.INTERVAL_MS[k["tf"]], "olcu": k.get("olcu") or [], "setup": s}
         self.st["setups"][key] = rec
@@ -1054,7 +1071,8 @@ class Bot:
         s, sym = rec["setup"], rec["symbol"]
         bas = f"<b>{sym}</b> {'LONG' if s['direction'] == 'UP' else 'SHORT'}"
         if o[0] == "tp" and o[1] < len(s["extra"]["tps_r"]):
-            self.tg.send(f"🎉 {bas} · TP{o[1]} alındı ({s['extra']['tps_r'][o[1] - 1]:g}R)")
+            self.tg.send(f"🎉 {bas} · TP{o[1]} alındı ({s['extra']['tps_r'][o[1] - 1]:g}R)"
+                         + (f": %{100 * s['extra']['paylar'][o[1] - 1]:.0f} kapandı, kalanın stopu girişe çekildi (<code>{self.f(sym, s['H'])}</code>)" if s["extra"].get("girise") else ""))
         elif o[0] == "bitti":
             del self.st["setups"][key]
             if s["sonuc"] == "SÜRE":
@@ -1086,6 +1104,14 @@ class Bot:
         log.error("İşlem dosyaya yazılamadı: %s", satir)
         self.tg.send_sahip(f"⚠️ {rec['symbol']} sonucu dosyaya yazılamadı ({ISLEM.name} Excel'de açık mı?): {s['r']:+.2f}R")
 
+    def _hedef_satiri(self, sym: str, ex: dict, i: int) -> str:
+        son = i == len(ex["tps"]) - 1
+        ad = ("Hedef" if i == 0 else "Son hedef") if son else f"TP{i + 1}"
+        if ex["tps"][i] <= 0:          # katalog 140
+            return f"{ad} ({ex['tps_r'][i]:g}R) sıfırın altına düşüyor: {'işlem' if i == 0 else 'kalan'} stopla ya da süre dolunca kapanır\n"
+        pay = "hepsi" if len(ex["tps"]) == 1 else f"%{100 * ex['paylar'][i]:.0f}"
+        return f"{ad} ({ex['tps_r'][i]:g}R, {pay}): <code>{self.f(sym, ex['tps'][i])}</code>\n"
+
     def _mesaj_giris(self, rec: dict) -> None:
         s, sym = rec["setup"], rec["symbol"]
         y = 1 if s["direction"] == "UP" else -1
@@ -1098,9 +1124,8 @@ class Bot:
                 f"{rec['htf']} {AD[ad]} kutusu{' ters yönde kırıldı' if rec['tip'] == KIRIK else ''} → dönüş → {kir} ChoCh{' (kutuda) → kutuya geri dönüş' if geri else ''} → {kir} BoS{'' if genis else ' → alıcı-satıcı dengesi'}\n"
                 f"Giriş (piyasadan): <code>{self.f(sym, s['H'])}</code>\n"
                 f"Stop ({stop}): <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
-                + (f"Hedef ({s['extra']['tps_r'][0]:g}R, hepsi): <code>{self.f(sym, s['extra']['tps'][0])}</code>\n" if s["extra"]["tps"][0] > 0 else
-                   f"Hedef ({s['extra']['tps_r'][0]:g}R) sıfırın altına düşüyor: işlem stopla ya da süre dolunca kapanır\n") +
-                f"En geç {self.a.saat(s['entry_time'] + s['extra']['gun'] * GUN_MS)} kapanır, stop taşınmaz"
+                + "".join(self._hedef_satiri(sym, s["extra"], i) for i in range(len(s["extra"]["tps"]))) +
+                f"En geç {self.a.saat(s['entry_time'] + s['extra']['gun'] * GUN_MS)} kapanır, {'TP1 gelince stop girişe çekilir' if s['extra'].get('girise') else 'stop taşınmaz'}"
                 + (f"\n<i>Neden (yüzdeler işlem yönünde): {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))
         if not (self.cuzdan and self.cuzdan.acik):   # borsadaki adedi cüzdan yazar
             risk = self.a.kasa * self.a.risk / 100 * rec["pay"]
@@ -1276,10 +1301,11 @@ def main() -> None:
             f"• {KURGULAR[KUCUK]}: 4 saatten küçük kutu, en sakin coinler; büyük kutunun içindeyse hedef {UZUN[0]:g}R, değilse {HEDEF[0]:g}R, risk {az} USDT, {YER[KUCUK]} yer\n"
             f"• {KURGULAR[HER]}: kalan bütün coin ve kutular; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[HER]} yer\n"
             f"• {KURGULAR[KIRIK]}: ters yönde kırılan kutu, kırıldığı yönde işlem; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[KIRIK]} yer\n"
+            f"TP1: geniş stop dışındaki işlemlerde {TP1:g}R'de %{100 * TP1_PAY:.0f} kapanır, kalanın stopu girişe çekilir.\n"
             f"4 saat ve üstü kutuda ikinci bir yol daha var: ChoCh kutunun içinde, fiyat kutuya geri döner, sonra BoS; stop geri dönüşün dibinin ötesinde.\n"
             f"Risk işleme göre değişir: büyük kutunun içinde mi, önü açık mı, BTC aynı yönde mi, coin sakin mi. En az üçü evetse büyük, değilse küçük. "
             f"Açık işlemlerin toplam riski en çok kasanın %{b._risk_siniri() * a.risk:.0f} kadarı.\n"
-            f"Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı.\n📊 {ozet(islemler(), a)}")
+            f"Geçmişte günde ortalama 5-6 işlem çıktı.\n📊 {ozet(islemler(), a)}")
     while True:
         try:
             b.tur()

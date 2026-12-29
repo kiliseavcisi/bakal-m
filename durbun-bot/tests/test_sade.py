@@ -398,6 +398,82 @@ def test_eski_uc_hedefli_islem_biter():
     assert o == [("tp", 1), ("tp", 2), ("bitti",)] and s["sonuc"] == "TP2+STOP"
 
 
+def _tp1(yon=1, giris=100.0, stop=98.0, hedef=8.0, **ek):
+    return _kayit(yon, giris, stop, **{**{"tps": (1.0, hedef)}, **{k: v for k, v in sade.hedefler(sade.ANA, hedef).items() if k != "tps_r"}, **ek})
+
+
+def test_tp1_stop_girise():
+    """161, 168, A9b: 1R'de dörtte biri kapanır, stop bir sonraki mumdan girişte; 1R hep ilk stopla ölçülür."""
+    m = 0.0015 / 0.02
+    for y in (1, -1):
+        f = lambda t, iyi, kotu, c=100: mum(t, 100, max(100 + y * iyi, 100 + y * kotu), min(100 + y * iyi, 100 + y * kotu), c)      # noqa: B023, E731
+        s = _tp1(y, 100, 100 - 2 * y)
+        assert sade.ilerlet(s, [f(0, 2, -1)], 60_000) == [("tp", 1)]                       # aynı mumda girişin altı da görüldü: stop daha taşınmamıştı
+        assert s["stop"] == 100 - 2 * y and sade.simdiki_stop(s) == 100
+        assert sade.ilerlet(s, [f(60_000, 1, 0)], 60_000) == [("bitti",)] and s["sonuc"] == "TP1+GİRİŞ" and s["r"] == pytest.approx(0.25 - m, abs=1e-3)
+        s = _tp1(y, 100, 100 - 2 * y)
+        assert sade.ilerlet(s, [f(0, 2, -2)], 60_000) == [("bitti",)] and s["sonuc"] == "STOP" and s["r"] == pytest.approx(-1 - m, abs=1e-3)
+        s = _tp1(y, 100, 100 - 2 * y)
+        assert sade.ilerlet(s, [f(0, 16, 0.5)], 60_000) == [("tp", 1), ("tp", 2), ("bitti",)] and s["r"] == pytest.approx(0.25 + 0.75 * 8 - m, abs=1e-3)
+    s = _tp1()
+    sade.ilerlet(s, [mum(0, 100, 103, 99, 102), mum(14 * GUN - 60_000, 104, 104, 103, 104)], 60_000)
+    assert s["sonuc"] == "SÜRE" and s["r"] == pytest.approx(0.25 + 0.75 * 2 - (0.0015 + 14 * 0.0003) / 0.02)
+    assert sade.hedefler(sade.GENIS, 0.5) == {"tps_r": [0.5], "paylar": [1.0], "girise": False}
+
+
+def test_eski_kayitta_stop_tasinmaz():
+    """167: paylar yazmayan kayıt (önceki kural) eskisi gibi sürer."""
+    s = _kayit()
+    assert sade.ilerlet(s, [mum(0, 100, 115, 99, 101), mum(60_000, 100, 101, 98.5, 99)], 60_000) == [] and sade.simdiki_stop(s) == 98
+    s = _kayit(tps=(1.0, 2.0, 3.0))
+    sade.ilerlet(s, [mum(0, 100, 102, 99, 101)], 60_000)
+    assert s["extra"]["tp_n"] == 1 and sade.simdiki_stop(s) == 98
+
+
+def test_tp1_mesajlari(bot, monkeypatch):
+    """TP1 haberi verilir; sıfırın altındaki hedef söylenir, eksi fiyat yazılmaz (katalog 140)."""
+    saat(monkeypatch, T0 + 3000)
+    ac(bot)
+    (key, rec), = bot.st["setups"].items()
+    bot._olay(key, rec, ("tp", 1))
+    assert "TP1 alındı (1R): %25 kapandı, kalanın stopu girişe çekildi" in bot.tg.m[-1]
+    ex = {"tps": [90.0, 0.0], "tps_r": [1.0, 16.0], "paylar": [0.25, 0.75]}
+    assert "sıfırın altına düşüyor: kalan stopla" in bot._hedef_satiri("AAAUSDT", ex, 1)
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 104.6)
+    assert ac(bot, "BBBUSDT", yon=-1, stop=104.6 * 1.13) == "acildi"
+    assert next(r for r in bot.st["setups"].values() if r["symbol"] == "BBBUSDT")["setup"]["extra"]["tps"] == [pytest.approx(104.6 * 0.87), 0.0]
+
+
+def test_tp1_iki_kod_ayni():
+    """161, 162: bot ile ölçüm kodu rastgele mumlarda aynı sonucu verir; işlem 5m mumda başlayıp 15m mumda sürer."""
+    np, _ = pytest.importorskip("numpy"), pytest.importorskip("numba")
+    pytest.importorskip("pyarrow")
+    import gecmis_test as g
+    rng, gorulen, sonuc = np.random.default_rng(5), 0, set()
+    for n in range(400):
+        c = 100 * np.exp(np.cumsum(rng.normal(0, 0.004, 3600)))
+        o = np.r_[100.0, c[:-1]]
+        h, l = np.maximum(o, c) * (1 + abs(rng.normal(0, .002, 3600))), np.minimum(o, c) * (1 - abs(rng.normal(0, .002, 3600)))      # noqa: E741
+        t = np.arange(3600, dtype=np.int64) * g.DK5
+        X = g.topla(t, o, h, l, c, c, g.DK15)
+        y, T, hedef = (1, -1)[n % 2], g.DK5, (3.0, 8.0)[n % 3 > 0]
+        e = float(o[1])
+        stop, goren = e * (1 - y * 0.008), False
+        for M, adim, i0, dur in (((t, h, l, c), g.DK5, 1, g.DK15), ((X[0], X[2], X[3], X[4]), g.DK15, 1, 1 << 62)):
+            R, son, goren = g.oyna(*M, adim, dur, i0, T, e, stop, y, hedef, 10, g.MASRAF, g.TP1_PAY, goren)
+            if not np.isnan(R):
+                break
+            gorulen += adim == g.DK5 and goren
+        s = _tp1(y, e, stop, hedef, gun=10)
+        s["son"] = s["entry_time"] = T
+        sade.ilerlet(s, [Candle(int(t[i]), o[i], h[i], l[i], c[i], 1.0, -1.0) for i in (1, 2)], g.DK5)
+        if s["stage"] != "bitti":
+            sade.ilerlet(s, [Candle(int(a), *map(float, z), 1.0, -1.0) for a, *z in zip(*X[:5])], g.DK15)
+        assert s["stage"] == "bitti" and s["r"] == pytest.approx(R, abs=2e-4) and s["exit_time"] == son, n
+        sonuc.add(s["sonuc"])
+    assert {"STOP", "TP1+GİRİŞ", "HEDEF"} <= sonuc and gorulen >= 3 and g.TP1_PAY == sade.TP1_PAY and sade.TP1 == 1
+
+
 # ---------------------------------------------------------------- tarama
 def test_tarama_ve_ayni_sinyal_bir_kez(bot, monkeypatch):
     c, m, an = kurulum()
@@ -406,8 +482,8 @@ def test_tarama_ve_ayni_sinyal_bir_kez(bot, monkeypatch):
     bot.tara()
     (key, rec), = bot.st["setups"].items()
     s = rec["setup"]
-    assert (s["stage"], s["H"], s["entry_time"]) == (sade.ACIK, 104.6, an) and s["extra"]["tps"] == pytest.approx([104.6 + 8 * (104.6 - s["stop"])])
-    for x in ("AAAUSDT", "LONG", "8R", "1d dürbün", "1h ChoCh", "1h BoS", "dengesi", "Hedef (8R, hepsi)", "Kasa 1000 USDT ile risk 2.50 USDT"):
+    assert (s["stage"], s["H"], s["entry_time"]) == (sade.ACIK, 104.6, an) and s["extra"]["tps"] == pytest.approx([104.6 + k * (104.6 - s["stop"]) for k in (1, 8)])
+    for x in ("AAAUSDT", "LONG", "8R", "1d dürbün", "1h ChoCh", "1h BoS", "dengesi", "TP1 (1R, %25)", "Son hedef (8R, %75)", "TP1 gelince stop girişe çekilir", "Kasa 1000 USDT ile risk 2.50 USDT"):
         assert x in bot.tg.m[0], x
     bot.kaydet()
     b2 = sade.Bot(sade.Ayar(), Tg(), sade.durum_oku()[0])                    # 10: yeniden başlatma
@@ -591,13 +667,13 @@ def test_ic_ice_hedef_ve_sure(bot, monkeypatch):
     e.update(status="FILLED", executedQty=str(e["adet"]))
     b.poz["AAAUSDT"] = float(e["adet"])
     bot.cuzdan.tick(bot.st["setups"])
-    (tp,) = [x for i, x in b.emirler.items() if i != oid]
+    _, tp = [x for i, x in b.emirler.items() if i != oid]
     r, = bot.st["setups"].values()
     x = r["setup"]
-    assert tp["fiyat"] == pytest.approx(184.6) == x["extra"]["tps"][0] and x["extra"]["gun"] == 30 and r["tip"] == "kucuk"
-    for y in ("Küçük kutu", "75m dürbün", "15m ChoCh", "Hedef (16R, hepsi)", bot.a.saat(T0 + 30 * GUN)):
+    assert tp["fiyat"] == pytest.approx(184.6) == x["extra"]["tps"][1] and x["extra"]["gun"] == 30 and r["tip"] == "kucuk"
+    for y in ("Küçük kutu", "75m dürbün", "15m ChoCh", "Son hedef (16R, %75)", bot.a.saat(T0 + 30 * GUN)):
         assert y in bot.tg.m[0], y
-    assert sade.ilerlet(x, [mum(T0 + 20 * GUN, 110, 150, 105, 145)], 60_000) == []
+    assert sade.ilerlet(x, [mum(T0 + 20 * GUN, 110, 150, 105, 145)], 60_000) == [("tp", 1)]
     sade.ilerlet(x, [mum(T0 + 30 * GUN - 60_000, 145, 146, 144, 145)], 60_000)
     assert x["sonuc"] == "SÜRE"
 
@@ -626,7 +702,7 @@ def test_fiyat_kacti(bot, monkeypatch):
     assert ac(bot, "BBBUSDT") == "acildi"
     s = next(iter(bot.st["setups"].values()))["setup"]
     assert (s["H"], s["entry_time"], s["extra"]["biter"]) == (105.5, T0 + 60_000, T0 + 16 * 60_000)
-    assert s["extra"]["tps"] == pytest.approx([105.5 + 8 * 5.9]) and s["extra"]["borsa_fiyat"] == pytest.approx(105.5 * 1.003)
+    assert s["extra"]["tps"] == pytest.approx([105.5 + 5.9, 105.5 + 8 * 5.9]) and s["extra"]["borsa_fiyat"] == pytest.approx(105.5 * 1.003)
 
 
 def test_yer_siniri(bot, monkeypatch):
@@ -776,7 +852,7 @@ def test_takip_uyku_sonrasi_ve_kayit(bot, monkeypatch):
     bot.takip()
     assert istek == [("15m", T0)] and bot.st["setups"] == {}
     r, = sade.islemler()
-    assert r["sonuc"] == "HEDEF" and (r["tip"], r["pay"]) == ("ana", "0.25") and float(r["r"]) > 7.9 and "8R: 1 işlem" in bot.tg.m[-1]
+    assert r["sonuc"] == "HEDEF" and (r["tip"], r["pay"]) == ("ana", "0.25") and 6.2 < float(r["r"]) < 6.25 and "8R: 1 işlem" in bot.tg.m[-1]
     monkeypatch.setattr(web_yayin, "HERE", sade.ISLEM.parent)
     monkeypatch.setattr(panel, "BASE", sade.ISLEM.parent)
     assert panel.grup(panel.islemler(), "ana")[0] == 1 and web_yayin.anlik(bot.st)["ozet"]["islem"] == 1
@@ -1570,7 +1646,7 @@ def test_borsa_girisi(bot, monkeypatch):
 
 
 def test_cuzdan_tek_hedef(bot, monkeypatch):
-    """17, 59: pozisyonun tamamı tek hedefe; stop yerinden oynamaz."""
+    """17, 59: dörtte biri TP1'e, kalanı son hedefe; geniş stopta tamamı tek hedefe. TP1'e kadar stop yerinde."""
     saat(monkeypatch, T0 + 3000)
     b = _cuzdan(monkeypatch, bot)
     ac(bot)
@@ -1578,10 +1654,12 @@ def test_cuzdan_tek_hedef(bot, monkeypatch):
     e.update(status="FILLED", executedQty=str(e["adet"]))
     b.poz["AAAUSDT"] = float(e["adet"])
     bot.cuzdan.tick(bot.st["setups"])
-    (tp,) = [x for i, x in b.emirler.items() if i != oid]
-    assert tp["reduce"] and tp["fiyat"] == pytest.approx(144.6) and tp["adet"] == e["adet"]
+    t1, tp = [x for i, x in b.emirler.items() if i != oid]
+    assert t1["reduce"] and tp["reduce"] and [t1["fiyat"], tp["fiyat"]] == pytest.approx([109.6, 144.6]) and t1["adet"] + tp["adet"] == e["adet"]
+    assert float(t1["adet"] / e["adet"]) == pytest.approx(0.25, abs=0.002)
+    assert bot.cuzdan._tp_bol({"sym": "ETHUSDT", "giris": 100, "adet": "2", "tps": [106.0], **sade.hedefler(sade.GENIS, 0.5)}) == [[0, "2", 106.0]]
     bot.cuzdan.tick(bot.st["setups"])
-    assert [a["tetik"] for a in b.algolar.values() if a["durum"] == "NEW"] == [99.6] and len(b.emirler) == 2
+    assert [a["tetik"] for a in b.algolar.values() if a["durum"] == "NEW"] == [99.6] and len(b.emirler) == 3
 
 
 def test_emir_hemen_kaydedilir(bot, monkeypatch):

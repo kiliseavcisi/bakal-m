@@ -1273,3 +1273,120 @@ def test_cuzdan_toplam_risk():
     u.belirsiz.update({"k1": acik({}), **{f"b{i}": acik({}) for i in range(9)}})
     u.emir_ver("k1", {"symbol": "ETHUSDT", "pay": 1.0}, setup())
     assert b.emirler and "toplam en çok %10" in u.durum()
+
+
+# ---------------------------------------------------------------- A9b, B6b: TP1 ve stopun girişe çekilmesi
+TP = {"tps": [1980.0, 1840.0], "tps_r": [1.0, 8.0], "paylar": [0.25, 0.75], "girise": True}
+
+
+def tp1_ac(adet=None):
+    """Dolmuş, TP'leri konmuş kutu_13 short'u; TP1 daha görülmedi."""
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    ver(u, rec=rec_("pozisyonda", **TP))
+    b.doldur(1)
+    u.tick({"k1": rec_("pozisyonda", **TP)})
+    return u, b, tg, st
+
+
+GORDU = {"k1": rec_("pozisyonda", **{**TP, "tp_n": 1})}
+GORMEDI = {"k1": rec_("pozisyonda", **TP)}
+
+
+def test_stop_girise_borsada():
+    """168, B6, B6b: dörtte biri TP1'e; kâğıt ya da borsa TP1'i görünce kalanın stopu girişe; ilk stop kayıtta kalır."""
+    u, b, tg, st = tp1_ac()
+    assert [(e["fiyat"], e["adet"]) for e in b.emirler.values() if e["reduce"]] == [(1980.0, Decimal("0.125")), (1840.0, Decimal("0.375"))]
+    u.tick(GORMEDI)
+    assert [a["tetik"] for a in acik_stop(b)] == [2020.0]
+    b.doldur(2)                                            # borsada TP1 doldu, kâğıt daha görmedi
+    u.tick(GORMEDI)
+    assert [a["tetik"] for a in acik_stop(b)] == [2000.0] and st["borsa"]["k1"]["stop"] == 2020.0
+    n = len(b.algolar)
+    u.tick(GORDU)
+    assert len(b.algolar) == n and sum("girişe çekildi" in m for m in tg.sahip) == 1      # bir kez
+    u, b, tg, st = tp1_ac()
+    u.tick(GORDU, tarama=True)                             # kâğıt gördü, borsa emri daha dolmadı; tarama sürerken de taşınır
+    assert [a["tetik"] for a in acik_stop(b)] == [2000.0]
+    b.algo_iptal(st["borsa"]["k1"]["stop_id"])             # sonradan silinirse giriş seviyesine konur
+    u.stop_kontrol_sn = -1
+    u.tick(GORDU)
+    assert [a["tetik"] for a in acik_stop(b)] == [2000.0]
+    u._kapat("k1", st["borsa"]["k1"], "deneme")
+    assert not acik_stop(b) and not st["borsa"]            # taşınan stop da botundur, kapanınca silinir
+
+
+def test_stop_tasinamazsa_eskisi_geri():
+    """163: yeni stop reddedilirse eski seviye hemen geri; iptal hatasında eski stop durur; sonraki tur yeniden denenir."""
+    u, b, tg, st = tp1_ac()
+    asil = b.stop
+    b.stop = lambda sym, side, tetik, cid: hata(-1111, "red")() if float(tetik) == 2000.0 else asil(sym, side, tetik, cid)
+    u.tick(GORDU)
+    assert [a["tetik"] for a in acik_stop(b)] == [2020.0] and not st["borsa"]["k1"].get("stop_giriste")
+    b.stop, sil = asil, b.algo_iptal
+    b.algo_iptal = hata()
+    u.tick(GORDU)
+    assert [a["tetik"] for a in acik_stop(b)] == [2020.0]
+    b.algo_iptal = sil
+    u.tick(GORDU)
+    assert [a["tetik"] for a in acik_stop(b)] == [2000.0]
+
+
+def test_stop_tasirken_fiyat_donmus():
+    """164: fiyat girişin ötesindeyse borsa stopu hemen tetiklenir diye reddeder; pozisyon kapatılır."""
+    u, b, tg, st = tp1_ac()
+    b.stop = hata(-2021, "hemen tetiklenir")
+    u.tick(GORDU)
+    assert b.poz["ETHUSDT"] == 0 and not st["borsa"] and not acik_stop(b) and all(e["status"] != "NEW" for e in b.emirler.values())
+
+
+def test_stop_tasirken_kapanirsa():
+    """165: bot stopu sildikten ya da yenisini koyduktan sonra, kayda yazamadan kapanır; açılışın ilk turunda düzelir."""
+    for konmus in (False, True):
+        u, b, tg, st = tp1_ac()
+        st["borsa"]["k1"]["stop_bakildi"] = time.time()
+        eski = st["borsa"]["k1"]["stop_id"]
+        b.algo_iptal(eski)
+        if konmus:
+            b.stop("ETHUSDT", "BUY", "2000", "mg" + cuzdan._oz("k1", 14) + "1")
+        u2 = cuzdan.Uygulayici(tg, json.loads(json.dumps(st)), b)
+        u2.tick(GORDU)
+        assert [a["tetik"] for a in acik_stop(b)] == [2000.0] and u2.k["k1"]["stop_giriste"] and b.poz["ETHUSDT"]
+
+
+def test_tp1_bolunemezse():
+    """166: dörtte bir en küçük emrin altındaysa tamamı son hedefe; stop yine girişe çekilir."""
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    b._bilgi["ETHUSDT"]["min_tutar"] = 300.0               # 0,125 x 1980 = 247
+    ver(u, rec=rec_("pozisyonda", **TP))
+    b.doldur(1)
+    u.tick(GORMEDI)
+    assert [(e["fiyat"], e["adet"]) for e in b.emirler.values() if e["reduce"]] == [(1840.0, Decimal("0.5"))]
+    u.tick(GORDU)
+    assert [a["tetik"] for a in acik_stop(b)] == [2000.0]
+
+
+def test_stop_tasirken_kullanici_stopu():
+    """169: kullanıcının koyduğu stop silinmez, bir kez söylenir."""
+    u, b, tg, st = tp1_ac()
+    b.algo_iptal(st["borsa"]["k1"]["stop_id"])
+    b.stop("ETHUSDT", "BUY", "2010", "web_1")
+    for _ in range(2):
+        u.tick(GORDU)
+    assert [a["tetik"] for a in acik_stop(b)] == [2010.0] and sum("senin koyduğun stop" in m for m in tg.sahip) == 1
+
+
+def test_belirsiz_emirde_kapanis_kurali(monkeypatch):
+    """167: sonucu sonradan öğrenilen emir de payları ve stop taşımayı bilir; eski kayıtta taşınmaz."""
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    u.niyet("k1", rec_("pozisyonda", **TP))
+    assert st["borsa_belirsiz"]["k1"]["paylar"] == [0.25, 0.75] and st["borsa_belirsiz"]["k1"]["girise"]
+    b.limit("ETHUSDT", "SELL", Decimal("0.5"), "2000", "mh" + cuzdan._oz("k1"))
+    b.doldur(1)
+    u.tick(GORDU)
+    assert u.k["k1"]["girise"]
+    u, b, tg, st = kur(CUZDAN_RISK="1")
+    ver(u, rec=rec_("pozisyonda"))
+    b.doldur(1)
+    for _ in range(2):
+        u.tick({"k1": rec_("pozisyonda", tp_n=1)})
+    assert [a["tetik"] for a in acik_stop(b)] == [2020.0]

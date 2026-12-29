@@ -10,7 +10,8 @@ Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci 
 | Coin | sakin yarı | hepsi, güçlü trendde (G2-G4) | en sakin çeyrek ve BTC'nin 1h yapısı aynı yönde | hepsi | hepsi |
 | ChoCh + BoS | 4h-2d kutuda 1h, 3d-6d kutuda 4h, 1w-2w kutuda 1d mumda | 15 dakikalık mumda | 15m kutuda 5 dakikalık, ötekilerde 15 dakikalık mumda | kutunun boyuna göre, soldaki gibi | kutunun boyuna göre, soldaki gibi |
 | Stop | ChoCh mumunun dibi − 1 ATR; geri dönüşlü yolda (A4d) geri dönüşün dibi − 0,25 ATR | girişten %12 | ChoCh mumunun dibi − 2 ATR, 15m kutuda − 4 ATR | kutunun boyuna göre, soldaki gibi | kutunun boyuna göre, soldaki gibi |
-| Hedef | 8R | 0,5R (fiyatta %6) | 8R; aynı yönde büyük bir kutunun içindeyse 16R | küçük kutuda soldaki gibi, büyükte 8R | soldaki gibi |
+| TP1 (A9b) | dörtte biri 1R'de, stop girişe | yok | dörtte biri 1R'de, stop girişe | dörtte biri 1R'de, stop girişe | dörtte biri 1R'de, stop girişe |
+| Son hedef | 8R | 0,5R (fiyatta %6) | 8R; aynı yönde büyük bir kutunun içindeyse 16R | küçük kutuda soldaki gibi, büyükte 8R | soldaki gibi |
 | En uzun süre | 14 gün | 14 gün | 14 gün, 16R'de 30 gün | soldaki gibi | soldaki gibi |
 | Yer (aynı anda açık işlem) | 10 | 5 | 5 | 5 | 5 |
 | Risk (1000 USDT kasa) | iyi işlemde 7,3 ya da 2,4; diğerinde 3,6 ya da 1,2 USDT (A7c) | 8 USDT | 3,6 ya da 1,2 USDT | 3,6 ya da 1,2 USDT | 3,6 ya da 1,2 USDT |
@@ -36,8 +37,9 @@ Beş yerin açık işlemleri birlikte kasanın en çok %10'unu riske atar (A8).
 | A7b | Yer: büyük kutu ve coin sakin yarıdaysa `ana`; kırılan kutu (A4c) hangi coin ve boyda olursa olsun `kirik`; küçük kutu, coin en sakin çeyrekte ve BTC aynı yöndeyse `kucuk`; kalan her şey (oynak coin, ara dilim, 5 dakikanın katları, BTC'si ters küçük kutu) `her`. Temel risk payı `ana`da en sakin çeyrek + BTC aynı yönde ise 0,50, kalan her girişte 0,25 | A7, kutunun dilimi | yer, temel pay | – |
 | A7c | Risk işleme göre değişir. Geniş stop dışındaki her girişe dört soru, her evet 1 puan: (1) büyük bir kutunun içinde mi (A5b; 4 saat ve üstü kutuda bakılmaz, 0 puan), (2) önü açık mı: 1R ile 2R arasında karşı kutu yok (A5c), (3) BTC'nin 1h yapısı işlem yönünde mi, (4) coin sakin yarıda mı. 3-4 puan: temel pay × 1,45. 0-2 puan: temel pay × 0,48. Giriş, stop, hedef ve yer değişmez | A5b, A5c, A7, A7b | risk payı 0,12 - 0,73 | Cevaplanamayan soru 0 sayılır: veri eksiği riski büyütmez |
 | A8 | Boş yer: 8R'de en çok 10, öteki dördünde 5'er işlem, coinde beşi birlikte 1 (iki giriş yolu aynı yerleri kullanır, aynı kutuda ikisi birden açılmaz). Aynı anda çok aday varsa sıra 8R, geniş stop, küçük kutu, her coin, kırılan kutu; aynı yerde kutusu en hacimli olan önce. **Toplam risk:** açık işlemlerin risk payları (eski kuraldan kalanlar dahil) ile yeni pay birlikte en çok 10, yani risk %1 iken kasanın %10'u. Risk %1'den büyük yazıldıysa sınır aynı oranda küçülür | adaylar, açık kayıtlar | seçim | Yer yok ya da sınır aşılacak → işlem yok, nedeni yazılır. Başka yere taşmaz, pay sığsın diye küçültülmez |
-| A9 | Giriş: giriş mumu kapanınca o anki fiyattan. Hedef stop mesafesinin 8 katı (A5b'de 16, geniş stopta 0,5 katı), tek parça | anlık fiyat | kayıt | Fiyat kapanıştan 0,25R'den (geniş stopta 0,1R) çok uzaksa → işlem yok |
-| A10 | Takip (dakikada bir, 1m mumla): aynı mumda önce stop, sonra hedef. 14 günde (16R hedefte 30 günde) bitmezse o anki fiyattan kapanır. Stop taşınmaz, ara satış yok | 1m mumlar | sonuç R | Veri yok → tur atlanır, kaldığı mumdan sürer |
+| A9 | Giriş: giriş mumu kapanınca o anki fiyattan. Son hedef stop mesafesinin 8 katı (A5b'de 16, geniş stopta 0,5 katı) | anlık fiyat | kayıt | Fiyat kapanıştan 0,25R'den (geniş stopta 0,1R) çok uzaksa → işlem yok |
+| A9b | **TP1** (geniş stop dışındaki dört yerde): fiyat 1R'ye değince pozisyonun dörtte biri kapanır, kalan dörtte üçün stopu giriş fiyatına çekilir. Yeni stop bir sonraki mumdan başlar. TP1 ve son hedefin fiyatı giriş mesajında yazar | A9 | iki hedef, paylar (%25, %75) | Geniş stopta ve önceki kuraldan kalan işlemde TP1 yok, kendi kaydındaki kural sürer |
+| A10 | Takip (dakikada bir, 1m mumla): aynı mumda önce stop, sonra TP1, sonra son hedef. 14 günde (16R hedefte 30 günde) bitmezse kalan o anki fiyattan kapanır. R = kapanan payların R toplamı − masraf; 1R hep ilk stop mesafesidir | 1m mumlar | sonuç R; TP1'den sonra girişe dönen işlem `TP1+GİRİŞ`, yaklaşık +0,25R eksi masraf | Veri yok → tur atlanır, kaldığı mumdan sürer |
 | A11 | Kayıt, mesaj ve (cüzdan açıksa) borsa emri | A9, A10 | CSV, Telegram | Yazılamazsa sahibine uyarı |
 
 Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlara bakılmaz, o dilimde yeni giriş çıkmaz. Sonuçtan işlem başı (giriş + çıkış) %0,15 masraf ve long'da günde %0,03 fonlama düşülür.
@@ -62,9 +64,10 @@ Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlar
 | B3 | Adet = kasa × risk × risk payı ÷ stop mesafesi. Kasa panelde yazılan sabit sayıdır (varsayılan 1000 USDT), hesapta bundan az para varsa hesaptaki para sayılır: 1R kazançla büyümez. Risk varsayılan %1, gerçek hesapta en çok %0,5; pay A7c ve G5'ten. Kaldıraç, tasfiye fiyatı stopun ötesinde kalacak kadar düşürülür | hesap | adet, kaldıraç | Adet küçükse emir yok |
 | B4 | **Önce stop konur**: emir gitmeden, coindeki bütün pozisyonu kapatan stop borsaya yazılır (bot o anda kapansa da pozisyon stopsuz kalmaz) | B3 | stop no | Fiyat stopun ötesindeyse emir hiç gitmez. Borsa pozisyon yokken stop kabul etmezse ya da yanıt gelmezse stop B5'ten hemen sonra konur |
 | B5 | Hemen dolacak limit emir: o anki fiyatın en çok %0,3 (ya da 0,1R) ötesi. 15 dakikada dolmazsa silinir. Emirden sonra stop hâlâ yoksa konur, konamazsa emir geri çekilir | B4 | emir no | Emir gitmezse B4'teki stop silinir. Sonuç bilinmiyorsa B1 kaydı kalır, her turda emir kimliğiyle sorulur; emir yoksa stop silinir, sahibine yazılır |
-| B6 | Dolunca hedef emri konur (tek hedef, pozisyonun tamamı) | dolum | hedef emri | Her turda yeniden denenir |
+| B6 | Dolunca hedef emirleri konur: dörtte biri TP1'e, kalanı son hedefe; geniş stopta tamamı tek hedefe | dolum | hedef emirleri | Her turda yeniden denenir. Dörtte bir, borsanın en küçük emrinden azsa bölünmez: tamamı son hedefe, stop yine B6b'yle taşınır |
+| B6b | Stopu girişe çekme: kâğıt TP1'i gördüyse ya da borsadaki pozisyon küçüldüyse (TP1 doldu) botun eski stopu silinir, giriş fiyatına yenisi konur. Borsa aynı yönde ikinci tam stopu kabul etmediği için sıra budur | A9b, pozisyon | yeni stop | Eski stop silinemezse yerinde kalır, her turda denenir. Yenisi konamazsa eski seviyeye hemen geri konur. Fiyat girişin ötesine dönmüşse (-2021) pozisyon piyasadan kapatılır |
 | B7 | 15 dakika geçti ya da kâğıttaki işlem bitti, borsada hâlâ dolmadı → emir silinir | A9 | – | Her turda yeniden denenir |
-| B8 | Kapatma: önce giriş emri iptal edilir ve doğrulanır, sonra pozisyon kapatılır, sonra botun kendi emirleri (kimliği mh, ms, mt ile başlayanlar) silinir. "Pozisyon yok" yanıtına tek başına güvenilmez: takipte aradan en az 45 saniye geçen iki sorgu, kapatmada 1 saniye arayla iki sorgu ister | A9, /acil | "kapandı" | Borsada bir şey kaldıkça kayıt silinmez, her turda yeniden denenir; ikinci sorguya kadar stop durur |
+| B8 | Kapatma: önce giriş emri iptal edilir ve doğrulanır, sonra pozisyon kapatılır, sonra botun kendi emirleri (kimliği mh, ms, mt, mg ile başlayanlar) silinir. "Pozisyon yok" yanıtına tek başına güvenilmez: takipte aradan en az 45 saniye geçen iki sorgu, kapatmada 1 saniye arayla iki sorgu ister | A9, /acil | "kapandı" | Borsada bir şey kaldıkça kayıt silinmez, her turda yeniden denenir; ikinci sorguya kadar stop durur |
 | B9 | Pozisyon kapandıktan 1 dakika sonra borsadaki gerçek alış satışlar ve fonlama okunur, `canli_dolum_sade.csv` dosyasına yazılır, sahibine kâğıtla farkı söylenir | kapanan pozisyon | borsa giriş/çıkış fiyatı, net R | Liste eksikse artan aralıklarla yeniden sorulur; 24 saatte gelmezse eldekiyle, eksik diye yazılır. İşlemleri etkilemez |
 
 ## Geçmiş test
@@ -101,6 +104,17 @@ Veri: bugün listede olan 177 coin (hisse token'ları çıkarıldı), 2020 - Ara
 | Kırılan kutu | +174$ | +177$ | +140$ | +230$ | +113$ | +83$ | −13$ |
 
 Toplam 10269 işlem, +8329$. Ortalama ay +100$, en kötü ay −303$, en iyi ay +694$, en kötü gün −77$; ayların %66'sı artı. Günde 4,1 işlem çıkar (son 12 ayda 4,8). Art arda 40 kayıp görülmüştür. En iyi 60 işlem çıkarılınca +4867$, en iyi 100 çıkarılınca +2568$ kalır. Ek %0,1 kaymayla +7432$ / 589$, %0,2 ile +6535$ / 623$. Aynı anda ortalama 21 işlem açıktır, toplam açık risk ortancası kasanın %7,2'si.
+
+**Kutu_13: TP1.** Yukarıdaki tablolar kutu_12'nindir (hepsi son hedefte). Kullanıcı isabeti yüksek olan yolu seçti (30 Aralık 2026). Girişler aynıdır, yalnız kapanış değişir; boşalan yere yeni işlem de girer (177 coin, 2020 - Aralık 2026):
+
+| Kapanış | İşlem | Kârda | Toplam | En derin düşüş | 2020-23 / 2024-26 | Art arda kayıp | Ek %0,1 kaymayla |
+|---|---|---|---|---|---|---|---|
+| Hepsi son hedefte (kutu_12) | 10269 | %28 | +8329$ | 555$ | +5318 / +3011$ | 40 | +7432$ |
+| **Dörtte biri 1R'de, stop girişe (kutu_13)** | 13903 | %53 | +5562$ | 442$ | +3244 / +2318$ | 23 | +4329$ |
+| Yarısı 1R'de, stop girişe | 13903 | %53 | +3881$ | 417$ | +2273 / +1608$ | 23 | +2648$ |
+| Hepsi 1R'de | 26225 | %53 | +330$ | 1077$ | −134 / +463$ | 34 | ölçülmedi |
+
+İsabet artar, toplam kazancın üçte biri gider. Beklenti aynı oranda düşer: ayda 10-20$ (kutu_12'de 15-30$). Ölçüm 15m mumla yapıldı; canlıda stop 1m mumla izlendiği için girişe dönüş biraz daha sık görülür.
 
 **Kutu_12 nasıl seçildi.** ChoCh ile BoS'un arasına kutuya geri dönüş koyan sıra, 4 saat ve üstü kutuda üç ayarla ölçüldü (denge beklenmez, beklenir, ChoCh kutunun içinde olmak zorunda); hepsi bugünkü girişin yerine ve yanına konarak denendi.
 
@@ -403,7 +417,7 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 
 Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. aşama tutmazsa kural bırakılır.
 
-**Durma sınırları** (kâğıt sonuçlar, kasa 1000 USDT ve risk %1 iken; başka kasa ve riskte aynı oranda). Kutu_11 ile hesaplandı; kutu_12'nin aylık dalgalanması %10 fazla olduğu için uyarı biraz daha erken çalar. Biri aşılırsa her günlük özette yazılır, karar kullanıcınındır:
+**Durma sınırları** (kâğıt sonuçlar, kasa 1000 USDT ve risk %1 iken; başka kasa ve riskte aynı oranda). Kutu_11 ile hesaplandı; kutu_13'ün düşüşü daha sığ olduğu için uyarı biraz daha geç çalar. Biri aşılırsa her günlük özette yazılır, karar kullanıcınındır:
 
 | Ne zaman | Sınır | Test doğruysa boşuna çalma | Üstünlük yoksa çalma |
 |---|---|---|---|
@@ -576,5 +590,14 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 158 | Test↔canlı | İkinci yol botta ölçümdekinden başka yerde girer | `esit` giriş yolunu ve geri dönüş dibini de karşılaştırır | test_olcum_kodu_ayni |
 | 159 | Mesaj | İki yol da beklerken aynı kutu panelde iki kez görünür, beş kutuluk listeyi doldurur | Kutu bir kez, girişe yakın olan yolun aşamasıyla yazılır | test_iki_yol_bir_satir |
 | 160 | Test↔canlı | Borsa saatlerce durur; ölçüm duruş öncesinden kalan alıcı-satıcı dengesiyle girer, bot ise taze veri bekler | Bot bayat dengeyle girmez; ölçüm kodu da artık bayat dengeyi yok sayar | test_borsa_durunca_denge |
+| 161 | Test↔canlı | TP1 ile girişe dönüş aynı mumda olur, hangisinin önce olduğu bilinmez | Önce eski stop, sonra TP1 bakılır; girişe çekilen stop bir sonraki mumdan geçerlidir; iki kodda aynı | test_tp1_stop_girise, test_tp1_iki_kod_ayni |
+| 162 | Test↔canlı | 5m mumda TP1 gören işlem 15m muma geçerken bunu unutur, ölçüm eski stopla sürer | Ölçüm kodu TP1 bilgisini iki aşama arasında taşır | test_tp1_iki_kod_ayni |
+| 163 | Ağ | Eski stop silinir, yenisi konamaz: pozisyon stopsuz kalır | B6b: eski seviyeye hemen geri konur, o da olmazsa sahibine uyarı ve her turda deneme | test_stop_tasinamazsa_eskisi_geri |
+| 164 | Veri | Stop taşınırken fiyat girişin ötesine dönmüştür, borsa stopu reddeder | -2021: pozisyon piyasadan kapatılır | test_stop_tasirken_fiyat_donmus |
+| 165 | Yeniden başlatma | Stop silinip yenisi konmadan ya da kayda yazılmadan bot kapanır | Açılışta her pozisyonun stopu ilk turda borsadan sorulur; yoksa olması gereken seviyeye konur, taşınmamışsa taşınır | test_stop_tasirken_kapanirsa |
+| 166 | Limit | Pozisyon küçük, dörtte biri borsanın en küçük emrinden az | Bölünmez, tamamı son hedefe; stop kâğıt TP1'i görünce yine taşınır | test_tp1_bolunemezse |
+| 167 | Yeniden başlatma | Önceki kuraldan (tek ya da üç hedefli) kalan işlemin stopu yanlışlıkla taşınır, payı yanlış hesaplanır | Paylar ve stop taşıma işlemin kendi kaydında; kayıtta yoksa eski kural sürer | test_eski_uc_hedefli_islem_biter, test_eski_kayitta_stop_tasinmaz |
+| 168 | Sayısal | Girişe çekilen stop risk hesabını sıfıra böler ya da toplam risk sınırını gevşetir | İlk stop kayıtta kalır; R ve risk sınırı hep onunla hesaplanır, taşınan stop ayrı alandadır | test_tp1_stop_girise, test_stop_girise_borsada |
+| 169 | Kullanıcı | Kullanıcının kendi koyduğu stop, taşıma sırasında silinir | Yalnız botun kimliğini taşıyan stop silinir; kullanıcınınki varsa dokunulmaz | test_stop_tasirken_kullanici_stopu |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.
