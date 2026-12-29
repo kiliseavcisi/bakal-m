@@ -358,6 +358,13 @@ def fetch_artimli(symbol: str, interval: str, limit: int, taze: int | None = Non
     return m[-limit:]
 
 
+def unut(kalan: set) -> None:
+    """Katalog 137: listede olmayan coinlerin mumlarını bellekten sil."""
+    with _MUM_KILIT:
+        for k in [k for k in _MUM_OB if k[0] not in kalan]:
+            del _MUM_OB[k]
+
+
 def fetch(source: str, symbol: str, interval: str, limit: int = 20) -> List[Candle]:
     if source == "binance":
         return fetch_binance(symbol, interval, limit)

@@ -17,10 +17,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import data
-from bot import Telegram, csv, load_env
+from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-29b"
+SURUM = "2026-12-29c"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -477,19 +477,29 @@ class Ayar:
 def durum_oku() -> tuple[dict, str]:
     """(durum, uyarı). Bozuk dosya silinmez, yedeğe alınır."""
     bos = {"setups": {}, "gorulen": {}, "elenen": []}
+    for deneme in range(10):      # katalog 126: antivirüs ya da OneDrive bir an kilitlemiş olabilir
+        try:
+            ham = DURUM.read_bytes()
+            break
+        except FileNotFoundError:
+            return bos, ""
+        except OSError as e:
+            hata = type(e).__name__
+            time.sleep(1)
+    else:
+        sys.exit(f"{DURUM.name} açılamadı ({hata}). Açık işlemlerin kaydı bu dosyada, bot onsuz başlamaz. OneDrive ya da antivirüs "
+                 "tutuyor olabilir: birkaç dakika sonra yeniden başlat.")
     try:
-        st = json.loads(DURUM.read_text(encoding="utf-8"))
+        st = json.loads(ham.decode("utf-8"))
         if not isinstance(st, dict) or not isinstance(st.get("setups"), dict):
             raise ValueError("beklenmeyen içerik")
         return {**bos, **st}, ""
-    except FileNotFoundError:
-        return bos, ""
-    except (ValueError, OSError) as e:
+    except ValueError as e:
         yedek = DURUM.with_name(f"canli_state_sade_bozuk_{int(time.time())}.json")
         try:
             os.replace(DURUM, yedek)
-        except OSError:
-            pass
+        except OSError as e2:
+            sys.exit(f"{DURUM.name} bozuk ve yedeklenemedi ({type(e2).__name__}). Üstüne yazılmasın diye bot başlamadı: birkaç dakika sonra yeniden başlat.")
         return bos, f"⚠️ Durum dosyası okunamadı ({type(e).__name__}), {yedek.name} adıyla saklandı ve boş başlandı."
 
 
@@ -606,9 +616,19 @@ class Bot:
                 self.adim = data.binance_ticks() or self.adim
                 self.sembol_t = time.time()
                 self.st["coinler"] = self.semboller      # panel "bu coin taranmıyor" diyebilsin
+                self._unut()
             except Exception as e:  # noqa: BLE001
                 log.warning("Coin listesi alınamadı, eski liste kullanılıyor (%d coin): %s", len(self.semboller), e)
         return self.semboller
+
+    def _unut(self) -> None:
+        """Katalog 137: listede ve açık işlemde olmayan coinler bellekten silinir."""
+        kalan = {*self.semboller, "BTCUSDT", *(r["symbol"] for r in self.st["setups"].values())}
+        for d in (self.tarandi, self.isi):
+            for s in d.keys() - kalan:
+                del d[s]
+        self.kutular = {k: v for k, v in self.kutular.items() if k[0] in kalan}
+        data.unut(kalan)
 
     @staticmethod
     def _paralel(liste: list, is_) -> list:
@@ -659,7 +679,7 @@ class Bot:
                         tekrar.append(sym)
                         log.debug("%s taranamadı: %s", sym, e)
                 if self.cuzdan:      # uzun taramada dolan borsa emri korumasız beklemesin
-                    self.cuzdan.tick(self.st["setups"])
+                    self.cuzdan.tick(self.st["setups"], tarama=True)
             hata, acilan = len(tekrar), 0
             for sym, k in aday:
                 self._yerles(sym, k)                         # A7b: sıralamadan önce (katalog 102)
@@ -948,7 +968,8 @@ class Bot:
                 f"{rec['htf']} {AD[rec['formasyon'].removeprefix('kirik ')]} kutusu{' ters yönde kırıldı' if rec['tip'] == KIRIK else ''} → dönüş → {kir} ChoCh → {kir} BoS{'' if genis else ' → alıcı-satıcı dengesi'}\n"
                 f"Giriş (piyasadan): <code>{self.f(sym, s['H'])}</code>\n"
                 f"Stop ({stop}): <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
-                f"Hedef ({s['extra']['tps_r'][0]:g}R, hepsi): <code>{self.f(sym, s['extra']['tps'][0])}</code>\n"
+                + (f"Hedef ({s['extra']['tps_r'][0]:g}R, hepsi): <code>{self.f(sym, s['extra']['tps'][0])}</code>\n" if s["extra"]["tps"][0] > 0 else
+                   f"Hedef ({s['extra']['tps_r'][0]:g}R) sıfırın altına düşüyor: işlem stopla ya da süre dolunca kapanır\n") +
                 f"En geç {self.a.saat(s['entry_time'] + s['extra']['gun'] * GUN_MS)} kapanır, stop taşınmaz"
                 + (f"\n<i>Neden (yüzdeler işlem yönünde): {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))
         if not (self.cuzdan and self.cuzdan.acik):   # borsadaki adedi cüzdan yazar
@@ -999,22 +1020,48 @@ class Bot:
             log.warning("Bilgisayarın saati Binance'ten %.1f sn farklı, hesaba katıldı", data._SAAT[0] / 1000)
 
     def tur(self) -> None:
-        self._saat()
-        self._kimlik()
-        self._ara()
-        self.tg.sahip_kuyrugu()
-        self.tg.dinle(os.getenv("ABONE_SIFRE", "").strip())
-        self.takip()
-        self.tara()
+        """Katalog 132: bir adımın hatası ötekileri atlatmaz. Takip hata verdiyse yeni işlem aranmaz."""
+        hatali = []
+
+        def adim(ad: str, is_, *a) -> bool:
+            try:
+                is_(*a)
+                return True
+            except Exception:
+                log.exception("Tur hatası (%s)", ad)
+                hatali.append(ad)
+                return False
+        adim("saat", self._saat)
+        adim("kimlik", self._kimlik)
+        adim("ara", self._ara)
+        adim("mesaj kuyruğu", self.tg.sahip_kuyrugu)
+        adim("Telegram", self.tg.dinle, os.getenv("ABONE_SIFRE", "").strip())
+        if adim("takip", self.takip):
+            adim("tarama", self.tara)
         if self.cuzdan:
-            self.cuzdan.tick(self.st["setups"])
-        self.gunluk()
+            adim("cüzdan", self.cuzdan.tick, self.st["setups"])
+        adim("özet", self.gunluk)
+        adim("temizlik", self._temizle)
+        adim("kayıt", self.kaydet)
+        if self.web:
+            adim("web", self.web.gonder, self.st, SURUM)
+        self._tur_hatasi(hatali)
+
+    def _temizle(self) -> None:
         eski = now_ms() - 2 * GUN_MS          # sinyal zaten bir saatte bayatlar
         self.st["gorulen"] = {k: t for k, t in self.st["gorulen"].items() if t > eski}
         self.st["elenen"] = [e for e in self.st["elenen"] if e[0] > now_ms() - ELENEN_GUN * GUN_MS]
-        self.kaydet()
-        if self.web:
-            self.web.gonder(self.st, SURUM)
+
+    def _tur_hatasi(self, hatali: list) -> None:
+        """Katalog 133: 3 tur üst üste hata sahibine yazılır, düzelince de söylenir."""
+        n, self._hatali_tur = getattr(self, "_hatali_tur", 0), 0
+        if hatali:
+            self._hatali_tur = n + 1
+            if n + 1 == 3:
+                self.tg.send_sahip(f"🚨 Bot 3 turdur hata veriyor ({', '.join(hatali)}). Borsadaki işlemlerin stopu Binance'te durur. "
+                                   "Botu Durdur → Başlat yap; sürerse panel > Kayıt sekmesindeki son satırları gönder.")
+        elif n >= 3:
+            self.tg.send_sahip("✅ Bot yeniden hatasız çalışıyor.")
 
     def _ara(self) -> None:
         """Katalog 48: bot 10 dakikadan uzun çalışmadıysa (kapalı, uyku) sahibine söyle."""
@@ -1067,7 +1114,7 @@ def main() -> None:
     eski_tmp_temizle(HERE, DURUM.name)
     yasak = data.yasak_dosyasi(HERE / "canli_yasak.json")
     uyku_engelle()
-    a, tg = Ayar(), Telegram(token, chats)
+    a, tg = Ayar(), Postaci(Telegram(token, chats))
     st, uyari = durum_oku()
     uyari = "\n".join(x for x in (uyari, sonuc_arsivle()) if x)
     if uyari:
@@ -1095,7 +1142,7 @@ def main() -> None:
             f"• {KURGULAR[KUCUK]}: 4 saatten küçük kutu, en sakin coinler; büyük kutunun içindeyse hedef {UZUN[0]:g}R, değilse {HEDEF[0]:g}R, risk {birim * AZ:g} USDT, {YER[KUCUK]} yer\n"
             f"• {KURGULAR[HER]}: kalan bütün coin ve kutular; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {birim * AZ:g} USDT, {YER[HER]} yer\n"
             f"• {KURGULAR[KIRIK]}: ters yönde kırılan kutu, kırıldığı yönde işlem; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {birim * AZ:g} USDT, {YER[KIRIK]} yer\n"
-            f"Geçmişte günde 3-4 işlem çıktı.\n📊 {ozet(islemler(), a)}")
+            f"Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı.\n📊 {ozet(islemler(), a)}")
     while True:
         try:
             b.tur()

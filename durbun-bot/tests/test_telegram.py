@@ -1,5 +1,7 @@
 """Katalog 39: sahibine giden uyarılar kaybolmaz."""
 import logging
+import threading
+import time
 
 import bot
 
@@ -39,3 +41,52 @@ def test_kalici_ret_kuyrugu_tikamaz(monkeypatch):
     t.send_sahip("a")
     t.send_sahip("b")
     assert [g["text"] for g in giden] == ["a", "b"] and t.kuyruk == []
+
+
+def test_telegram_yavasken_bot_beklemez():
+    """131: Telegram yanıt vermezken bot beklemez; mesajlar sırasını korur, komut dinleme hepsinin önüne geçer."""
+    kapi, olan = threading.Event(), []
+
+    class Yavas:
+        chat_ids = ["7"]
+
+        def send(self, m):
+            kapi.wait(10)
+            if m == "hatalı":
+                raise RuntimeError("bot1:GIZLI")
+            olan.append(m)
+
+        def send_photo(self, png, yazi=""):
+            return 0
+
+        def dinle(self, sifre=""):
+            olan.append(f"dinle {sifre}")
+
+        def sahip_kuyrugu(self):
+            olan.append("kuyruk")
+        send_sahip = send
+    p, bas = bot.Postaci(Yavas()), time.monotonic()
+    p.send("1")
+    while p.is_.qsize():
+        time.sleep(0.01)
+    p.send_sahip("2")
+    p.send("hatalı")
+    assert p.send_photo(b"x", "resim yazısı") == 1
+    for _ in range(3):
+        p.sahip_kuyrugu()
+        p.dinle("s")
+    assert time.monotonic() - bas < 5 and olan == [] and p.chat_ids == ["7"]
+    kapi.set()
+    p.is_.join()
+    assert olan == ["1", "dinle s", "2", "resim yazısı", "kuyruk"]
+
+
+def test_telegram_sirasi_tasmaz(monkeypatch):
+    """131: uzun kesintide sıra sınırsız büyümez, dinleme yine de sıraya girer."""
+    monkeypatch.setattr(bot.Postaci, "EN_COK", 5)
+    monkeypatch.setattr(bot.Postaci, "_calis", lambda self: None)
+    p = bot.Postaci(None)
+    for i in range(20):
+        p._koy(1, print, i)
+    p._koy(0, print, tek="dinle")
+    assert p.is_.qsize() == 6 and p.is_.get()[2] == "dinle"

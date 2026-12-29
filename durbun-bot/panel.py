@@ -196,6 +196,15 @@ def son_satirlar(yol: Path, n: int = 400) -> list[str]:
         return []
 
 
+def durgun(yol: Path, basladi: float, simdi: float, sinir: float = 20 * 60) -> bool:
+    """Katalog 133: bot çalışıyor görünüyor ama durum dosyasını uzun süredir yazmıyor (ilk açılışta geçmiş iner, o yüzden 20 dakika)."""
+    try:
+        son = yol.stat().st_mtime
+    except OSError:
+        son = 0.0
+    return simdi - max(son, basladi) > sinir
+
+
 def fiyat(x) -> str:
     try:
         v = float(x)
@@ -610,7 +619,8 @@ def arayuz() -> None:
                          "Risk, Ayarlar'daki kasadan hesaplanır ve kazançla büyümez (hesapta daha az para varsa o sayılır). Kasa 1000 USDT ve risk %1 "
                          "iken stop olan işlem yaklaşık şu kadar kaybettirir: 8R yerinde iyi işlem 5, diğeri 2,5 USDT; geniş stopta 8 USDT; küçük kutu ve her coin yerlerinde 2,5 USDT. "
                          "Önerilen risk %1 (gerçek hesapta en çok %0,5), günlük zarar sınırı %5. Sınıra açık işlemlerin zararı da girer; aşılınca o gün "
-                         "yeni işlem açılmaz, açık işlemler sürer.\n\n")
+                         "yeni işlem açılmaz, açık işlemler sürer. Hesap küçükse bazı işlemler Binance'in en küçük emrinin altında kalır ve gönderilmez: "
+                         "risk %0,5 iken 1000 USDT hesapta yüzde 3'ü, 100 USDT hesapta yüzde 79'u.\n\n")
         if cz_durum["test"]:
             cz.insert("end", "Bağlantı testi\n", "b")
             for x in cz_durum["test"]:
@@ -620,7 +630,8 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Geçmişte günde 4-5 işlem çıktı, ilk şart yaklaşık 8-9 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
+        cz.insert("end", "Geçmişte günde ortalama 4, son 12 ayda 5 işlem çıktı; ilk şart 12-15 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n"
+                         "Geçmiş sonuçlar Binance spot mumlarıyla ölçüldü, bot vadeli mumlarla çalışır; ikisi birkaç işlemde ayrışır.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
                          "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "
@@ -631,7 +642,8 @@ def arayuz() -> None:
                          "kimseye gönderilmez.\n• Çekim izni açık anahtar gerçek modda reddedilir.\n"
                          "• İzole marj, coin başına tek pozisyon, günlük zarar sınırı. Yazdığın kaldıraç, tasfiye stoptan önce "
                          "gelmesin diye gerekirse düşürülür.\n"
-                         "• Bot sadece kendi açtığı pozisyonlara dokunur.\n")
+                         "• Bot yalnız kendi açtığı pozisyonlara dokunur. Botun işlemi olan coinde elle işlem açma: Binance ikisini "
+                         "tek pozisyonda birleştirir, bot kapatırken seninkini de kapatır.\n")
         cz.configure(state="disabled")
 
     def anahtar_goster():
@@ -745,9 +757,11 @@ def arayuz() -> None:
                         kapanan += k1
                         kalan += [k2] if k2 else []
                         atomik_yaz(y, json.dumps(d, ensure_ascii=False))
+                disi = sorted({x["symbol"] for x in C.Borsa(m, *a).pozisyonlar()} - set(kalan))      # katalog 129
+                ek = f"\n\nBorsada botun kaydında olmayan açık pozisyon: {', '.join(disi)}. Bot bunlara dokunmadı, Binance'ten kontrol et." if disi else ""
                 bitti = (messagebox.showerror, f"KAPATILAMAYAN: {', '.join(kalan)}. Stopları yerinde. Binance'ten elle kapat ya da "
-                                               f"yeniden dene!\nKapatılanlar: {', '.join(kapanan) or 'yok'}") if kalan else \
-                        (messagebox.showinfo, "Kapatıldı: " + (", ".join(kapanan) or "botun açık pozisyonu yoktu"))
+                                               f"yeniden dene!\nKapatılanlar: {', '.join(kapanan) or 'yok'}{ek}") if kalan else \
+                        (messagebox.showinfo, "Kapatıldı: " + (", ".join(kapanan) or "botun açık pozisyonu yoktu") + ek)
             except Exception as ex:  # noqa: BLE001
                 bitti = (messagebox.showerror, f"Hata: {ex}\nKapatılanlar: {', '.join(kapanan) or 'yok'}. "
                                                 "Binance'te açık pozisyon ve emirleri elle kontrol et!")
@@ -885,9 +899,11 @@ def arayuz() -> None:
         if p and p.poll() is None:
             durum["bildirildi"] = False
         if calisiyor:
-            isik.configure(fg=R["yesil"])
             dk = int((time.time() - durum.get("basladi", time.time())) // 60)
-            durum_yazi.configure(text=f"Çalışıyor · {dk // 60} sa {dk % 60} dk")
+            takildi = durgun(BASE / "canli_state_sade.json", durum.get("basladi", time.time()), time.time())
+            isik.configure(fg=R["sari" if takildi else "yesil"])
+            durum_yazi.configure(text="Açık ama 20 dakikadır kayıt yazmıyor: Durdur → Başlat yap" if takildi
+                                 else f"Çalışıyor · {dk // 60} sa {dk % 60} dk")
         elif disarida:
             isik.configure(fg=R["sari"])
             durum_yazi.configure(text="Başka pencerede (.bat) çalışıyor")

@@ -855,6 +855,85 @@ def test_bozuk_durum(tmp_path, monkeypatch):
     assert st["setups"] == {} and "bozuk" in uyari                           # 11
     assert [p.read_text(encoding="utf-8") for p in tmp_path.glob("*bozuk*")] == ["{yarım"]
 
+    sade.DURUM.write_text("{yarım", encoding="utf-8")                         # 126: yedeklenemeyen bozuk dosyanın üstüne yazılmaz
+
+    def kilitli(*a):
+        raise PermissionError(13, "x")
+    monkeypatch.setattr(sade.os, "replace", kilitli)
+    with pytest.raises(SystemExit, match="yedeklenemedi"):
+        sade.durum_oku()
+    assert sade.DURUM.read_text(encoding="utf-8") == "{yarım"
+
+
+def test_kilitli_durum_dosyasi(tmp_path, monkeypatch):
+    """126: dosya bir an kilitliyse beklenir; açılmıyorsa bot boş başlamaz, dosyaya dokunmaz."""
+    monkeypatch.setattr(sade, "DURUM", tmp_path / "canli_state_sade.json")
+    sade.DURUM.write_text(json.dumps({"setups": {"k": {"symbol": "AAAUSDT"}}}), encoding="utf-8")
+    say, asil = [0, 3], Path.read_bytes
+
+    def oku(self):
+        say[0] += 1
+        if say[0] <= say[1]:
+            raise PermissionError(13, "x")
+        return asil(self)
+    monkeypatch.setattr(Path, "read_bytes", oku)
+    monkeypatch.setattr(sade.time, "sleep", lambda s: None)
+    st, uyari = sade.durum_oku()
+    assert list(st["setups"]) == ["k"] and not uyari and say[0] == 4
+    say[:] = [0, 99]
+    with pytest.raises(SystemExit, match="onsuz başlamaz"):
+        sade.durum_oku()
+    assert say[0] == 10 and [x.name for x in tmp_path.iterdir()] == [sade.DURUM.name]
+
+
+def test_adim_hatasi_turu_durdurmaz(bot, monkeypatch):
+    """132, 133: bir adımın hatası ötekileri atlatmaz; takip hata verirse tarama yapılmaz; 3 tur sürerse sahibine bir kez yazılır."""
+    olan, bozuk = [], {"dinle"}
+
+    def adim(ad):
+        def f(*a, **k):
+            olan.append(ad)
+            if ad in bozuk:
+                raise RuntimeError(ad)
+        return f
+    for nesne, ad in ((bot, "_saat"), (bot, "takip"), (bot, "tara"), (bot, "gunluk"), (bot.tg, "dinle")):
+        monkeypatch.setattr(nesne, ad, adim(ad))
+    bot.cuzdan, bot.web = SimpleNamespace(tick=adim("tick")), None
+    bot.tur()
+    assert olan == ["_saat", "dinle", "takip", "tara", "tick", "gunluk"] and sade.DURUM.exists() and bot.tg.s == []
+    olan.clear()
+    bozuk.add("takip")
+    for _ in range(4):
+        bot.tur()
+    assert "tara" not in olan and olan.count("tick") == 4
+    assert len(bot.tg.s) == 1 and "3 turdur hata veriyor (Telegram, takip)" in bot.tg.s[0]
+    bozuk.clear()
+    bot.tur()
+    bot.tur()
+    assert len(bot.tg.s) == 2 and "yeniden hatasız" in bot.tg.s[1]
+
+
+def test_panel_durgun_bot(tmp_path):
+    """133: süreç yaşıyor ama durum dosyası 20 dakikadır yazılmıyorsa panel sarı yanar; yeni açılan bot durgun sayılmaz."""
+    yol, simdi = tmp_path / "canli_state_sade.json", time.time()
+    assert not panel.durgun(yol, simdi - 600, simdi) and panel.durgun(yol, simdi - 1500, simdi)
+    yol.write_text("{}", encoding="utf-8")
+    assert not panel.durgun(yol, simdi - 9000, simdi) and panel.durgun(yol, simdi - 9000, simdi + 1500)
+
+
+def test_listeden_cikan_bellekten_silinir(bot, monkeypatch):
+    """137: liste yenilenince listede, BTC'de ve açık işlemde olmayan coinlerin verisi silinir."""
+    hepsi = ["AAAUSDT", "ESKIUSDT", "ACIKUSDT", "BTCUSDT"]
+    monkeypatch.setattr(data, "_MUM_OB", {(s, tf): ([], 0) for s in hepsi for tf in ("1h", "1d")})
+    monkeypatch.setattr(data, "binance_universe", lambda *a: ["AAAUSDT"])
+    monkeypatch.setattr(data, "binance_ticks", dict)
+    bot.tarandi, bot.isi, bot.kutular = dict.fromkeys(hepsi, 1), dict.fromkeys(hepsi, (0, 0)), {(s, "1d"): (0, []) for s in hepsi}
+    bot.st["setups"]["k"] = {"symbol": "ACIKUSDT"}
+    bot.semboller = []
+    assert bot.coinler() == ["AAAUSDT"]
+    kalan = {"AAAUSDT", "ACIKUSDT", "BTCUSDT"}
+    assert set(bot.tarandi) == set(bot.isi) == {s for s, _ in bot.kutular} == {s for s, _ in data._MUM_OB} == kalan
+
 
 def test_iki_bot(tmp_path):
     kod = "import sade; print(sade.tek_bot()); input()"

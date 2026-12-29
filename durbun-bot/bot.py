@@ -12,8 +12,10 @@ import argparse
 import json
 import logging
 import os
+import queue
 import re
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -274,6 +276,67 @@ class Telegram:
             print("Hiç mesaj yok. Önce Telegram'da bota /start yaz, sonra tekrar dene.")
         for cid, name in seen.items():
             print(f"TELEGRAM_CHAT_ID={cid}   ({name})")
+
+
+class Postaci:
+    """Katalog 131: Telegram işleri tek bir yan iş parçacığında, sırayla yapılır; ulaşılamazsa bot beklemez.
+    Komut dinleme (/acil) bekleyen mesajların önüne geçer. Aynı anda en çok bir dinleme ve bir kuyruk işi sırada durur."""
+    EN_COK = 500
+
+    def __init__(self, tg: Telegram):
+        self.tg, self.is_, self.no = tg, queue.PriorityQueue(), 0
+        self.sirada, self.kilit = set(), threading.Lock()
+        threading.Thread(target=self._calis, daemon=True, name="telegram").start()
+
+    def __getattr__(self, ad):
+        return getattr(self.tg, ad)
+
+    def _koy(self, sira: int, f, *a, tek: str = "") -> None:
+        with self.kilit:
+            if tek in self.sirada:
+                return
+            if not tek and self.is_.qsize() >= self.EN_COK:
+                log.warning("Telegram sırası dolu, mesaj atlandı")
+                return
+            if tek:
+                self.sirada.add(tek)
+            self.no += 1
+            self.is_.put((sira, self.no, tek, f, a))
+
+    def _calis(self) -> None:
+        while True:
+            _, _, tek, f, a = self.is_.get()
+            with self.kilit:
+                self.sirada.discard(tek)
+            try:
+                f(*a)
+            except Exception as e:  # noqa: BLE001  hata metninde token'lı adres olabilir: yalnız türü
+                log.warning("Telegram işi yapılamadı: %s", type(e).__name__)
+            finally:
+                self.is_.task_done()
+
+    def tanitim_ayarla(self) -> None:
+        self._koy(1, self.tg.tanitim_ayarla)
+
+    def send(self, text: str) -> None:
+        self._koy(1, self.tg.send, text)
+
+    def send_sahip(self, text: str) -> None:
+        self._koy(1, self.tg.send_sahip, text)
+
+    def sahip_kuyrugu(self) -> None:
+        self._koy(1, self.tg.sahip_kuyrugu, tek="kuyruk")
+
+    def dinle(self, sifre: str = "") -> None:
+        self._koy(0, self.tg.dinle, sifre, tek="dinle")
+
+    def send_photo(self, png: bytes, yazi: str = "") -> int:
+        self._koy(1, self._resim, png, yazi)
+        return 1
+
+    def _resim(self, png: bytes, yazi: str) -> None:
+        if not self.tg.send_photo(png, yazi):
+            self.tg.send(yazi)
 
 
 # ---------------------------------------------------------------- Mesaj

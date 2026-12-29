@@ -36,6 +36,8 @@ def sahne(tmp_path, monkeypatch):
     monkeypatch.setattr(cuzdan, "anahtar_oku", lambda m: ("k" * 20, "s" * 20))
     monkeypatch.setattr(cuzdan, "Borsa", lambda *a, **k: b)
     monkeypatch.setattr(sade, "Telegram", lambda *a: tg)
+    sarili = []
+    monkeypatch.setattr(sade, "Postaci", lambda t: sarili.append(t) or t)      # sırası test_telegram'da; burada mesajlar anında görülsün
     tg.tanitim_ayarla = lambda: None
     monkeypatch.setattr(sade.sys, "argv", ["sade.py"])
     monkeypatch.setattr(sade.time, "time", lambda: saat[0])
@@ -69,6 +71,7 @@ def sahne(tmp_path, monkeypatch):
         try:
             with pytest.raises(Dur):
                 sade.main()
+            assert sarili.pop() is tg                                  # 131: bot Telegram'ı doğrudan beklemez
         finally:
             for h in kok.handlers:
                 h.close()
@@ -215,9 +218,9 @@ def test_uzun_taramada_borsa_izlenir(sahne, monkeypatch):
     monkeypatch.setattr(data, "binance_universe", lambda *a: ["AAAUSDT"] + [f"C{i}USDT" for i in range(45)])
     sayi, asil = [0], cuzdan.Uygulayici.tick
 
-    def tick(self, setups):
+    def tick(self, setups, tarama=False):
         sayi[0] += 1
-        return asil(self, setups)
+        return asil(self, setups, tarama)
     monkeypatch.setattr(cuzdan.Uygulayici, "tick", tick)
 
     def tur(n):

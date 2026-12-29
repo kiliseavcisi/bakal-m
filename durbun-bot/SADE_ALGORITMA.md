@@ -54,11 +54,11 @@ Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlar
 | B1 | Niyet: emir gitmeden önce "belirsiz" listesine yazılır, durum kaydedilir | A10 | kayıt | Kaydedilemezse 3. turda uyarı |
 | B2 | Kontrol: acil durdurma yok, coinde pozisyon/emir yok, yer var (varsayılan 30 = 10 + 5 + 5 + 5 + 5), günlük zarar sınırı (kasanın %5'i) aşılmamış (gün başı ile şimdi, ikisi de açık kâr/zarar dahil); gerçek hesapta onay bu kural için verilmiş | hesap | izin | Emir yok, nedeni sahibine |
 | B3 | Adet = kasa × risk × risk payı ÷ stop mesafesi. Kasa panelde yazılan sabit sayıdır (varsayılan 1000 USDT), hesapta bundan az para varsa hesaptaki para sayılır: 1R kazançla büyümez. Risk varsayılan %1, gerçek hesapta en çok %0,5; pay A7b ve G5'ten. Kaldıraç, tasfiye fiyatı stopun ötesinde kalacak kadar düşürülür | hesap | adet, kaldıraç | Adet küçükse emir yok |
-| B4 | Hemen dolacak limit emir: o anki fiyatın en çok %0,3 (ya da 0,1R) ötesi. 15 dakikada dolmazsa silinir | B3 | emir no | Sonuç bilinmiyorsa B1 kaydı kalır, her turda emir kimliğiyle sorulur |
-| B5 | **Stop, emir dolmadan hemen konur** (bot kapansa da borsada durur) | B4 | stop no | Konamazsa giriş emri geri çekilir: stopsuz emir beklemez |
+| B4 | **Önce stop konur**: emir gitmeden, coindeki bütün pozisyonu kapatan stop borsaya yazılır (bot o anda kapansa da pozisyon stopsuz kalmaz) | B3 | stop no | Fiyat stopun ötesindeyse emir hiç gitmez. Borsa pozisyon yokken stop kabul etmezse ya da yanıt gelmezse stop B5'ten hemen sonra konur |
+| B5 | Hemen dolacak limit emir: o anki fiyatın en çok %0,3 (ya da 0,1R) ötesi. 15 dakikada dolmazsa silinir. Emirden sonra stop hâlâ yoksa konur, konamazsa emir geri çekilir | B4 | emir no | Emir gitmezse B4'teki stop silinir. Sonuç bilinmiyorsa B1 kaydı kalır, her turda emir kimliğiyle sorulur; emir yoksa stop silinir, sahibine yazılır |
 | B6 | Dolunca hedef emri konur (tek hedef, pozisyonun tamamı) | dolum | hedef emri | Her turda yeniden denenir |
 | B7 | 15 dakika geçti ya da kâğıttaki işlem bitti, borsada hâlâ dolmadı → emir silinir | A9 | – | Her turda yeniden denenir |
-| B8 | Kapatma: önce giriş emri iptal edilir ve doğrulanır, sonra pozisyon kapatılır, sonra kalan emirler silinir | A9, /acil | "kapandı" | Borsada bir şey kaldıkça kayıt silinmez, her turda yeniden denenir |
+| B8 | Kapatma: önce giriş emri iptal edilir ve doğrulanır, sonra pozisyon kapatılır, sonra botun kendi emirleri (kimliği mh, ms, mt ile başlayanlar) silinir. "Pozisyon yok" yanıtına tek başına güvenilmez: takipte aradan en az 45 saniye geçen iki sorgu, kapatmada 1 saniye arayla iki sorgu ister | A9, /acil | "kapandı" | Borsada bir şey kaldıkça kayıt silinmez, her turda yeniden denenir; ikinci sorguya kadar stop durur |
 | B9 | Pozisyon kapandıktan 1 dakika sonra borsadaki gerçek alış satışlar ve fonlama okunur, `canli_dolum_sade.csv` dosyasına yazılır, sahibine kâğıtla farkı söylenir | kapanan pozisyon | borsa giriş/çıkış fiyatı, net R | Liste eksikse artan aralıklarla yeniden sorulur; 24 saatte gelmezse eldekiyle, eksik diye yazılır. İşlemleri etkilemez |
 
 ## Geçmiş test
@@ -335,7 +335,7 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 |---|---|---|
 | 1 | Kural bota yazılır, testlerden geçer | Bu belgedeki testler ve `esit` hatasız |
 | 2 | Demo hesap ve kâğıt birlikte çalışır, 1R = kasanın %1'i | İlk 20 işlemde gerçek dolum (B9) kâğıtla aynı; fark varsa nedeni bulunur |
-| 3 | Demo sürer | Beş yerin her birinde en az 50 kapanan işlem (geçmişteki hızla 8-9 hafta) ve kötümser tahmin sıfırın üstünde. İkinci şart daha uzun sürebilir |
+| 3 | Demo sürer | Beş yerin her birinde en az 50 kapanan işlem (geçmişteki hızla 12-15 hafta) ve kötümser tahmin sıfırın üstünde. İkinci şart daha uzun sürebilir |
 | 4 | Gerçek hesap, küçük riskle (1R = kasanın en çok %0,5'i) | 3. aşama geçilmeden panel açmaz |
 
 Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. aşama tutmazsa kural bırakılır.
@@ -374,8 +374,8 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 30 | Yeniden başlatma | Borsaya emir gitti, bot kaydedemeden kapandı: sahipsiz emir | B1: "belirsiz" kaydı; aynı kimlikli emir borsada varsa takibe alınır; botun sahipsiz emirleri 10 dakikada bir aranıp silinir | test_emir_hemen_kaydedilir, test_cuzdan_cift_kimlik, test_cuzdan_sahipsiz_emir |
 | 31 | Ağ | Hedef emri konamaz, pozisyon hedefsiz kalır | Her turda yeniden denenir, sahibine bir kez haber | test_cuzdan_tp_tekrar_dener |
 | 32 | Test↔canlı | Bot işlemi kapattı, borsada pozisyon açık kaldı | Bir sonraki turda piyasadan kapatılır | test_kagit_kapaninca_borsa_kapanir |
-| 33 | Yeniden başlatma | Bot kapalıyken (uyku, elektrik, panel kapandı) dolan emir stopsuz kalır | B5: stop emirle birlikte; konamazsa emir de yok | test_stop_emirle_birlikte, test_stop_kabul_edilmezse_emir_yok, test_bot_kapaliyken_dolup_stop_oldu |
-| 34 | Ağ | Emir gitti, yanıt da sorgu da gelmedi: bot unutur | B1/B4: belirsiz kaydı sonuç öğrenilene kadar her turda sorulur, o arada yer ve coin dolu sayılır | test_belirsiz_emir_bulunur, test_belirsiz_emir_yoksa_birakilir, test_borsa_sonucu_bilinmiyor_derse_takip_edilir |
+| 33 | Yeniden başlatma | Bot kapalıyken (uyku, elektrik, panel kapandı) dolan emir stopsuz kalır | B4-B5: önce stop, sonra emir; stop konamazsa emir de yok | test_stop_emirle_birlikte, test_stop_kabul_edilmezse_emir_yok, test_bot_kapaliyken_dolup_stop_oldu |
+| 34 | Ağ | Emir gitti, yanıt da sorgu da gelmedi: bot unutur | B1/B5: belirsiz kaydı sonuç öğrenilene kadar her turda sorulur, o arada yer ve coin dolu sayılır | test_belirsiz_emir_bulunur, test_belirsiz_emir_yoksa_birakilir, test_borsa_sonucu_bilinmiyor_derse_takip_edilir |
 | 35 | Ağ | İptal/kapatma başarısız ama "kapatıldı" denir | B8: borsadan doğrulanır, kalan varsa kayıt silinmez | test_acil_iptal_hatasi, test_kismi_dolumda_kapatma_sirasi, test_acil_panel |
 | 36 | Limit/ban | Veri tarafındaki bekleme stop koymayı da durdurur | Stopsuz kayıtta ve kapatmada cüzdan veri beklemesini dinlemez | test_koruma_veri_beklemesini_dinlemez, test_yasakta_acilis |
 | 37 | Yeniden başlatma | İlk bağlantı koparsa 10 dk hiçbir koruma yapılmaz | Borsada kaydı varken her turda yeniden bağlanılır | test_kayit_varken_hemen_baglanir |
@@ -400,7 +400,7 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 57 | Veri | 2 haftalık kutu 224 gün geriye bakar, tek istek yetmez | Parça parça çekilir, sonra yalnız yeni mumlar. İstenen boy (15m 1000, 1h 1700, 4h 1600, 1d 720) en eski canlı kutuya yeter | test_uzun_gecmis_parcali, test_gecmis_boyu |
 | 58 | Saat | Bot 10 günden uzun kapalı kaldı, takip baştaki mumları atlar | Eksik mumlar parça parça çekilir | test_uzun_aradan_sonra_takip |
 | 59 | Test↔canlı | Tek hedefli işlemde borsaya pozisyonun üçte biri kadar hedef konur | Hedef sayısı kayıttan okunur | test_cuzdan_tek_hedef |
-| 60 | Test↔canlı | Kâğıtta hemen girildi, borsada emir günlerce bekler | Fiyata yakın limit, 15 dakikada dolmazsa silinir | test_borsa_girisi |
+| 60 | Test↔canlı | Kâğıtta hemen girildi, borsada emir günlerce bekler (B5) | Fiyata yakın limit, 15 dakikada dolmazsa silinir | test_borsa_girisi |
 | 61 | Ağ | Taramada çok coin hatalı, o anın sinyali kaybolur | Yalnız hatalı coinler dakikada bir yeniden denenir; art arda 20 coin hatalıysa tur kesilir. Coinin en son hangi ana kadar tarandığı tutulur: son bir saatin girişi sonraki taramada hâlâ yeni sayılır | test_cok_hata_yeniden_tarar, test_atlanan_tarama |
 | 62 | Ayar | Eski `.env` dosyasındaki TP ve dilim ayarı yeni kuralı bozar | Kuralın sayıları ayarlanamaz, eski satırlar okunmaz | test_eski_ayarlar_kurali_bozmaz |
 | 63 | Saat | Bilgisayarın saati yanlış: açık mum kapanmış sanılır ya da sinyal geç kalır | Binance saatiyle fark saatte bir ve bilgisayarın saati değişince ölçülür, bütün hesaplara eklenir | test_saat_farki, test_saat_degisince_yeniden_olculur, test_onbes_dakika_binance_saatiyle |
@@ -451,7 +451,6 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 108 | Veri | Hafızadaki kutu eski mumlardan kalır, yeni kutu görülmez | Hafıza, dilimin son kapanan mumunun saatiyle anahtarlanır; mum değişince yeniden hesaplanır | test_kutu_hafizasi |
 | 109 | Kullanıcı | Bekleyen kutu listesi binlerce satır olur, panel ağırlaşır | Coin başına girişe en yakın 5 kutu saklanır | test_izlenen_kutular |
 | 110 | Ayar | Eski kuraldan açık kalan işlem yeni yerleri doldurur | Yalnız bu kuralın işlemleri yer sayar; coinde eski işlem varken yenisi açılmaz | test_eski_kural_kaydi_sayilmaz, test_yer_siniri |
-
 | 111 | Limit/ban | 15m kutunun onayı için 5m mum da istenir, istek üçe katlanır | Ağırlığı 1 olan tek istek; coin başına 2200 mumluk 5m geçmişi yalnız ilk açılışta iner. 200 coinde dakikada ortalama 58 ağırlık | test_dilim_istek_sayisi |
 | 112 | Mantık | Kırılan kutudan hem eski yönde hem ters yönde işlem açılır | Kutu uzak kenarın ötesindeki ilk kapanışta eski yönünde biter, ters kutu o andan başlar | test_kirilan_kutu |
 | 113 | Veri | Ömrünün sonunda kırılan kutu 16 mum daha yaşar, eldeki geçmiş yetmez; kutu listeden erken düşer | Üst dilimden 60 mum, 1h'ten 2900, 4h'ten 2900, 1d'den 870 mum istenir; kutu 32 üst mum elde tutulur | test_gecmis_boyu, test_hacim, test_kirilan_kutunun_omru |
@@ -466,5 +465,21 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 122 | Mantık | 5 dakikanın katları çoktur, küçük kutunun yerini yer (ölçüldü: küçük kutunun işlem başı kazancı düştü) | A7b: bu dilimler yalnız `her` yerinde sayılır, kırılanları aranmaz | test_bes_dakikanin_katlari |
 | 123 | Limit | Geçmiş uzadıkça bot belleği doldurur | Coin başına en çok 10.000 mum tutulur; 200 coinde yaklaşık 550 MB | test_gecmis_boyu |
 | 124 | Kod | Panelde tanımsız bir ad kalır, özet kartları yenilenmez ("Yenileme hatası") | Kullanılan her ad modülde tanımlı mı diye bakılır | test_tanimsiz_ad_yok |
+| 125 | Ağ | Borsa bir an "pozisyon yok" der (geç ya da boş yanıt), bot stopu siler ve işlemi unutur | B8: aradan en az 45 saniye geçen iki sorgu 0 demeden stop ve kayıt silinmez | test_tek_sifir_yanit_stopu_silmez, test_kapatmada_tek_sifir_yetmez |
+| 126 | Yeniden başlatma | Açılışta durum dosyası bir an kilitli (antivirüs, OneDrive): bot boş başlar, sağlam dosyanın üstüne yazar | 10 kez yeniden denenir, yine açılmazsa bot başlamaz ve nedenini yazar. Bozuk dosya yedeklenemiyorsa da başlamaz | test_kilitli_durum_dosyasi, test_bozuk_durum |
+| 127 | Yeniden başlatma | Emir ile stop isteği arasında program kapanır, pozisyon stopsuz kalır | B4: önce stop. Emir gitmeden kapanırsa kalan stop açılışta silinir | test_stop_emirden_once, test_borsa_pozisyonsuz_stop_almazsa, test_emir_gitmezse_stop_silinir, test_acilista_emirsiz_stop_silinir |
+| 128 | Kullanıcı | Bot, kullanıcının aynı coindeki bekleyen emrini siler ya da kâr-al emrini kendi stopu sanır | B8: yalnız kendi kimliğini taşıyan emirler silinir; stop sayılması için pozisyonun tamamını kapatan stop emri olmalı. Kullanıcının bekleyen emri ya da stopu olan coinde işlem açılmaz; ters yönde elle açılan pozisyona dokunulmaz | test_kullanici_emrine_dokunulmaz, test_kar_al_emri_stop_sayilmaz, test_kullanicinin_stopu_varken_emir_yok, test_ters_yonde_elle_pozisyon |
+| 129 | Kullanıcı | Kayıt kaybolmuşken /acil "açık pozisyon yoktu" der, pozisyon açık kalır | Borsadaki pozisyonlar da listelenir: botun kaydında olmayanlar adıyla yazılır | test_acil_kayitsiz_pozisyonu_soyler |
+| 130 | Eşzamanlılık | Acil durdurma dosyası yarım yazılır, "acil yok" sayılır | Atomik yazma; dosya varsa ama okunamıyorsa acil durdurma açık sayılır | test_acil_dosyasi_okunamazsa |
+| 131 | Ağ | Telegram'a ulaşılamaz, takip ve tarama dakikalarca bekler | Mesajlar ayrı iş parçacığında sırayla gider, bot beklemez; komut dinleme sıranın önüne geçer | test_telegram_yavasken_bot_beklemez |
+| 132 | Eşzamanlılık | Telegram dinlemesindeki ya da özetteki bir hata turun kalanını (takip, cüzdan) atlatır | Turun her adımı ayrı yakalanır. Takip hata verdiyse o tur yeni işlem aranmaz | test_adim_hatasi_turu_durdurmaz |
+| 133 | Kullanıcı | Bot her turda hata verir, kimse bilmez; panel yeşil yanar | 3 tur üst üste hata sahibine yazılır; panel 20 dakikadır kayıt yazmayan botta sarı yanar | test_adim_hatasi_turu_durdurmaz, test_panel_durgun_bot |
+| 134 | Kullanıcı | İşlem mesajı gelir ama borsaya emir gitmemiştir, nedeni söylenmez | Cüzdan açıkken gönderilmeyen her emir nedeniyle yazılır (bağlantı yok, coin kapalı, coinde pozisyon var, acil durdurma) | test_gonderilmeyen_emir_nedeni |
+| 135 | Ağ | Sonucu bilinmeyen emir gitmemiş çıkar, kayıt sessizce silinir | "Emir borsaya ulaşmamış" diye yazılır | test_belirsiz_emir_yoksa_birakilir |
+| 136 | Ayar | `.env` dosyasında `CUZDAN_RISK=0,5` ya da boş değer botu açılışta çökertir | Virgül noktaya çevrilir, okunamayan değer yerine varsayılan kullanılır | test_env_virgul |
+| 137 | Limit | Listeden çıkan coinlerin mumları bellekte kalır, bellek yalnız büyür | Liste yenilenince listede ve açık işlemde olmayan coinlerin mumu, kutusu ve ölçüleri silinir | test_listeden_cikan_bellekten_silinir |
+| 138 | Sayısal | İşleme göre değişen risk payı 1'i geçer, gerçek hesabın %0,5 tavanı delinir | Cüzdan payı en çok 1 sayar | test_pay_en_cok_bir |
+| 139 | Limit | Cüzdan açıkken tarama her 20 coinde bütün pozisyonları sorar, 30 pozisyonda 5 dakikalık tarama bir dakikayı aşar | Tarama sürerken yalnız emri bekleyen ya da stopu olmayan kayıt sorulur | test_uzun_taramada_borsa_izlenir, test_taramada_yalniz_korumasiz_sorulur |
+| 140 | Sayısal | Stopu geniş short'ta 8R ya da 16R hedef sıfırın altına düşer, borsa hedef emrini her dakika reddeder | Hedef emri konmaz, mesajda söylenir; işlem stopla ya da süreyle kapanır | test_hedef_sifirin_altinda |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.
