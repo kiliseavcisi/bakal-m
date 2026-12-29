@@ -1,3 +1,4 @@
+import { AD } from '../core/i18n.ts';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { formatPasswordInput, isValidPasswordFormat, isValidUsername, normalizePassword } from '../core/invite.ts';
@@ -27,7 +28,7 @@ export function CodeScreen({ onDone, onBack }: { onDone: () => void; onBack: () 
   }
   return (
     <View style={s.screen}>
-      <View style={s.top}><Text style={s.small}>Muhasebe</Text><LangSwitch /></View>
+      <View style={s.top}><Text style={s.small}>{AD}</Text><LangSwitch /></View>
       <Text style={s.h1}>{t('Giriş')}</Text>
       <Text style={s.p}>{t('Kullanıcı adı ve parolayı muhasebeciniz verir.')}</Text>
       <View><Text style={s.label}>{t('Kullanıcı adı')}</Text><TextInput style={s.input} value={user} onChangeText={setUser} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('Kullanıcı adı')} /></View>

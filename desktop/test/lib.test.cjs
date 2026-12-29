@@ -92,3 +92,12 @@ test('port tercihi: önceki port boşsa korunur, doluysa veya geçersizse başka
   s.close();
   assert.ok(await freePort(NaN) > 1023); assert.ok(await freePort(80) > 1023);
 });
+
+test('yedek klasörü: ad değişince eski yedekler bırakılmaz; veri klasörünü belirleyen paket adı sabit', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'); const { pickBackupDir } = require('../src/lib.cjs');
+  const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'yk-')); return [path.join(d, 'Belgeler'), path.join(d, 'veri')]; };
+  let [d, u] = mk(); assert.equal(pickBackupDir(fs, path, d, u, 'Yeni'), path.join(d, 'Yeni-Yedek')); fs.mkdirSync(path.join(d, 'Yeni-Yedek'), { recursive: true }); assert.equal(pickBackupDir(fs, path, d, u, 'Başka'), path.join(d, 'Yeni-Yedek'));
+  [d, u] = mk(); fs.mkdirSync(path.join(d, 'Muhasebe-Yedek'), { recursive: true }); assert.equal(pickBackupDir(fs, path, d, u, 'Yeni'), path.join(d, 'Muhasebe-Yedek'));
+  [d, u] = mk(); fs.mkdirSync(u, { recursive: true }); fs.writeFileSync(path.join(u, 'yedek-klasoru.txt'), 'C:bozuk'); assert.equal(pickBackupDir(fs, path, d, u, 'Yeni'), path.join(d, 'Yeni-Yedek'));
+  const pkg = require('../package.json'); assert.equal(pkg.name, 'muhasebe-masaustu'); assert.equal(pkg.productName, undefined);
+});

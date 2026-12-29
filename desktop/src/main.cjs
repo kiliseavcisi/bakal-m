@@ -1,11 +1,12 @@
 'use strict';
-// Muhasebe — Masaüstü (Electron kabuğu). Tüm iş sunucuda; bu uygulama sunucuyu başlatır ve ofis arayüzünü pencerede gösterir.
+// Masaüstü (Electron kabuğu). Tüm iş sunucuda; bu uygulama sunucuyu başlatır ve ofis arayüzünü pencerede gösterir.
 const { app, BrowserWindow, Menu, dialog, shell, session, clipboard } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, resolvePaths, swapDirs } = require('./lib.cjs');
+const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, resolvePaths, swapDirs, pickBackupDir } = require('./lib.cjs');
+const { ad: AD } = require('./ad.json'); // görünen ad (docs/AD.md). Veri klasörü package.json "name" değerinden gelir ve DEĞİŞMEZ.
 
 const { serverEntry: SERVER_ENTRY } = resolvePaths({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appDirEnv: process.env.MUHASEBE_APP_DIR, dirname: __dirname, join: path.join });
 
@@ -56,7 +57,7 @@ function startServer(extraEnv) {
 function createWindow() {
   const origin = `http://127.0.0.1:${port}`;
   win = new BrowserWindow({
-    width: 1360, height: 900, minWidth: 980, minHeight: 640, title: 'Muhasebe',
+    width: 1360, height: 900, minWidth: 980, minHeight: 640, title: AD,
     backgroundColor: '#f4f6f9',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false },
   });
@@ -142,7 +143,7 @@ async function resetPassword() {
 
 // Önce ayrı klasöre açılıp doğrulanır; ancak başarılıysa mevcut veri kenara alınır (silinmez) ve yer değiştirir.
 async function restoreFromBackup() {
-  const pick = dialog.showOpenDialogSync(win, { title: 'Yedek klasörünü seçin (Muhasebe-Yedek)', defaultPath: backupDir, properties: ['openDirectory'] });
+  const pick = dialog.showOpenDialogSync(win, { title: `Yedek klasörünü seçin (${path.basename(backupDir)})`, defaultPath: backupDir, properties: ['openDirectory'] });
   if (!pick) return;
   const r = dialog.showMessageBoxSync(win, {
     type: 'warning', buttons: ['Vazgeç', 'Kodu kopyaladım, geri yükle'], defaultId: 0, cancelId: 0,
@@ -176,7 +177,7 @@ function buildMenu() {
       { label: 'Yedekten geri yükle…', click: restoreFromBackup },
       { label: 'Parolamı unuttum…', click: resetPassword },
       { label: 'Verileri yedekle ve yeni başlat…', click: backupAndReset },
-      { label: 'Hakkında', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Muhasebe — Masaüstü (Demo)', detail: `Sürüm ${app.getVersion()} · Sahte veri kullanın.` }) },
+      { label: 'Hakkında', click: () => dialog.showMessageBox(win, { type: 'info', message: `${AD} masaüstü (deneme sürümü)`, detail: `Sürüm ${app.getVersion()} · Sahte veri kullanın.` }) },
     ] },
   ]));
 }
@@ -190,7 +191,7 @@ async function main() {
 
   dataDir = path.join(app.getPath('userData'), 'data');
   logPath = path.join(app.getPath('userData'), 'server.log');
-  backupDir = process.env.MUHASEBE_BACKUP_DIR || path.join(app.getPath('documents'), 'Muhasebe-Yedek');
+  backupDir = process.env.MUHASEBE_BACKUP_DIR || pickBackupDir(fs, path, app.getPath('documents'), app.getPath('userData'), AD);
   try {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.accessSync(dataDir, fs.constants.W_OK);

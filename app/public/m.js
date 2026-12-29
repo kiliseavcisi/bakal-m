@@ -1,7 +1,7 @@
 // Müşterinin telefon tarayıcısı sayfası (/m). Arnavutça ve Türkçe.
 import { h, clear, api, icon } from '/dom.js';
 import { finance } from '/durum.js';
-import { DOC_STATUS, pickLang, tr, when } from '/i18n.js';
+import { AD, DOC_STATUS, pickLang, tr, when } from '/i18n.js';
 
 const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* gizli sekme: oturum yalnız bu sayfa açıkken sürer */ } } };
 let token = mem.get('dtk'); const call = api(() => token); const setToken = (v) => { token = v; mem.set('dtk', v); };
@@ -18,7 +18,7 @@ async function start() {
 function loginView() {
   stop(); tab = 'send';
   redraw = loginView; clear(root); const out = h('div'); const user = h('input', { id: 'u', autocapitalize: 'none', autocomplete: 'username', spellcheck: 'false' }), pw = h('input', { id: 'p', type: 'password', autocomplete: 'current-password' }); const b = h('button', { type: 'submit' }, t('Giriş yap'));
-  root.append(h('div', { class: 'top' }, h('span', {}, 'Muhasebe'), langs()), h('h1', {}, t('Giriş')), h('p', { class: 'mut' }, t('Kullanıcı adı ve parolayı muhasebeciniz verir.')), h('form', { onsubmit: async (e) => {
+  root.append(h('div', { class: 'top' }, h('span', {}, AD), langs()), h('h1', {}, t('Giriş')), h('p', { class: 'mut' }, t('Kullanıcı adı ve parolayı muhasebeciniz verir.')), h('form', { onsubmit: async (e) => {
     e.preventDefault(); clear(out); if (b.disabled) return; if (!user.value.trim() || !pw.value.trim()) return out.append(msg('err', 'Kullanıcı adı ve parolayı girin.')); b.disabled = true;
     try { const r = await call('POST', '/api/device/login', { username: user.value, password: pw.value, label: navigator.userAgent.slice(0, 60) }); setToken(r.token); await start(); } catch (x) { out.append(msg('err', x.message)); } finally { b.disabled = false; } } },
     h('div', { style: 'margin:16px 0' }, h('label', { for: 'u' }, t('Kullanıcı adı')), user), h('div', { style: 'margin:16px 0' }, h('label', { for: 'p' }, t('Parola')), pw), h('div', { style: 'display:grid' }, b)), out);

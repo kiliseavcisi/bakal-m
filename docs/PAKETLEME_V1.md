@@ -1,6 +1,6 @@
 # Paketleme ve teslim — V1 (Windows masaüstü + mobil)
 
-Hedef: muhasebeci **Muhasebe.exe**'ye çift tıklar, kurulum/PATH/Node gerekmez. Müşteri telefonu Expo Go (geliştirme) veya APK (EAS) ile bağlanır.
+Hedef: muhasebeci **Defteri.exe**'ye çift tıklar, kurulum/PATH/Node gerekmez. Müşteri telefonu Expo Go (geliştirme) veya APK (EAS) ile bağlanır.
 
 ## 1. Eksik listesi ve karar
 | # | Eksik | Karar |
@@ -13,14 +13,14 @@ Hedef: muhasebeci **Muhasebe.exe**'ye çift tıklar, kurulum/PATH/Node gerekmez.
 | E6 | İmza yok | SmartScreen uyarısı rehberde; imzalama V2 |
 
 ## 2. Algoritma — paketle.mjs
-1. **Girdi:** Electron sürümü (package.json'daki sabit 45.7.0), hedef `win32-x64`. **Çıktı:** `dist/Muhasebe-win-x64/` ve `dist/Muhasebe-win-x64.zip` + `.sha256`. **Hata:** herhangi bir adımda dur, yarım çıktıyı bırakma (önce `dist/.tmp`, bitince taşı).
+1. **Girdi:** Electron sürümü (package.json'daki sabit 45.7.0), hedef `win32-x64`. **Çıktı:** `dist/Defteri-win-x64/` ve `dist/Defteri-win-x64.zip` + `.sha256`. **Hata:** herhangi bir adımda dur, yarım çıktıyı bırakma (önce `dist/.tmp`, bitince taşı).
 2. **İndir:** Electron zip + `SHASUMS256.txt` (resmi sürüm sayfası). SHA-256 eşleşmezse **dur** (bozuk/değiştirilmiş indirme). Önbellek varsa özet yine doğrulanır.
 3. **Aç:** zip → geçici klasör. Beklenen dosyalar yoksa (`electron.exe`, `resources/`) dur.
 4. **Uygulamayı koy:** `resources/app/` ← `desktop/{package.json,src}` (test, node_modules hariç). `resources/server/` ← `app/{package.json,src,public,samples,scripts}` + `npm ci --omit=dev` (yalnız exceljs, csv-parse; yerel/native modül olmamalı — kontrol: `.node` dosyası bulunursa dur).
 5. **Okuma modelleri:** `app/scripts/model-indir.mjs` çalışır, `modeller/` pakete kopyalanır; SHA-256 tutmazsa dur.
-6. **Adlandır:** `electron.exe` → `Muhasebe.exe`; `resources/default_app.asar` silinir (kendi app'imiz yükler).
+6. **Adlandır:** `electron.exe` → `Defteri.exe`; `resources/default_app.asar` silinir (kendi app'imiz yükler).
 7. **Doğrula (statik):** zorunlu dosya listesi, pakette `.env`/`data/`/`*.db`/gizli anahtar yok, toplam boyut makul. Linux Electron ile **aynı yerleşim** (paketlenmiş mod) xvfb altında başlatılıp `/api/health` ve giriş denenir.
-8. **Zip + özet:** `Muhasebe-win-x64.zip`, SHA-256 yazılır.
+8. **Zip + özet:** `Defteri-win-x64.zip`, SHA-256 yazılır.
 9. **Çalışma anı (main.cjs):** paketlenmişse sunucu yolu `process.resourcesPath/server`; veri klasörü `userData` (Program Files'a yazılmaz).
 
 ## 3. Hata kataloğu (yalnız yeni olanlar)
@@ -45,7 +45,7 @@ Hedef: muhasebeci **Muhasebe.exe**'ye çift tıklar, kurulum/PATH/Node gerekmez.
 **Gerçek:** SmartScreen uyarısını yalnızca **güvenilir bir CA'dan alınmış kod imzalama sertifikası** kaldırır (OV/EV, kimlik doğrulamalı, ücretli; veya Azure Trusted Signing — yalnız uygun ülke/işletme). Bu sertifikayı ben alamam. Kendi ürettiğim (self-signed) sertifika uyarıyı **kaldırmaz**, yalnızca "yayıncı bilinmiyor" yerine kendi adını gösterir; bu yüzden **paketi sahte sertifikayla imzalayıp "imzalı" demem**.
 Yapılan: `paketle.mjs` sertifika verilirse imzalar, verilmezse imzasız üretir ve bunu açıkça yazar.
 1. **Girdi:** `SIGN_PFX` (dosya yolu) ve `SIGN_PASSWORD` (ortam değişkeni; **komut satırı argümanı değil**, loga yazılmaz). İkisi de yoksa → imzasız, uyarı. Yalnız biri varsa → **dur** (yarım ayar sessizce imzasız bırakmasın).
-2. **İmzala:** `osslsigncode sign` (SHA-256, zaman damgası `http://timestamp.digicert.com`; zaman damgası sunucusuna ulaşılamazsa **dur** — damgasız imza sertifika bitince geçersiz olur). Hedef: `Muhasebe.exe`.
+2. **İmzala:** `osslsigncode sign` (SHA-256, zaman damgası `http://timestamp.digicert.com`; zaman damgası sunucusuna ulaşılamazsa **dur** — damgasız imza sertifika bitince geçersiz olur). Hedef: `Defteri.exe`.
 3. **Doğrula:** `osslsigncode verify` başarısızsa **dur**, zip üretme.
 4. **Gizlilik:** PFX/parola pakete, loga, git'e girmez (`*.pfx`, `*.p12` .gitignore; paket taramasında yasak dosya).
 | Hata | Önlem | Test |
@@ -58,7 +58,7 @@ Yapılan: `paketle.mjs` sertifika verilirse imzalar, verilmezse imzasız üretir
 
 ## 5. Android APK
 **Gerçek:** Telefon APK'sı Android SDK + Gradle ister. Seçenek A (burada yerel derleme): `expo prebuild` → Gradle `assembleRelease`; ağ izinleri gerekir (kullanıcı onayıyla eklenir). Seçenek B (EAS bulutu): Expo hesabı + token ister. A denenir; olmazsa B için hazır komut verilir.
-1. **Girdi:** `mobile/` (kontrol: `tsc`, 18 test geçmeli). **Çıktı:** `mobile/dist/muhasebe-fatura.apk` + `.sha256`.
+1. **Girdi:** `mobile/` (kontrol: `tsc`, 18 test geçmeli). **Çıktı:** `mobile/dist/defteri.apk` + `.sha256`.
 2. `npx expo prebuild --platform android --no-install` (yerel `android/` klasörü üretilir, git'e girmez).
 3. SDK: `dl.google.com` komut satırı araçları → `sdkmanager` lisans + `platforms;android-<hedef>`, `build-tools`, (gerekirse) `ndk`/`cmake`. Sürüm/özet doğrulanır.
 4. `./gradlew assembleRelease` (zaman aşımı, günlük dosyaya). **İmza:** kimlik bilgisi yoksa Android'in *debug* anahtarıyla imzalanır → telefona **yan yükleme (sideload)** için yeterli, **mağaza için değil** (belgede yazılır).

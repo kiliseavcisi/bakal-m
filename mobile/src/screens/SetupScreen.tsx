@@ -1,3 +1,4 @@
+import { AD } from '../core/i18n.ts';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { normalizeServerUrl } from '../core/url.ts';
@@ -21,7 +22,7 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
   }
   return (
     <View style={s.screen}>
-      <View style={s.top}><Text style={s.small}>Muhasebe</Text><LangSwitch /></View>
+      <View style={s.top}><Text style={s.small}>{AD}</Text><LangSwitch /></View>
       <Text style={s.h1}>{t('Muhasebecinin adresi')}</Text>
       <Text style={s.p}>{t('Bilgisayardaki programda "Telefon bağlantı adresi" menüsünde yazan adresi girin.')}</Text>
       <TextInput style={s.input} value={text} onChangeText={setText} placeholder="192.168.1.20:3000" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel={t('Muhasebecinin adresi')} />

@@ -1,3 +1,5 @@
+/** Programın görünen adı. TEK KAYNAK: burada değiştirin, sonra `node app/scripts/dil-kopyala.mjs` çalıştırın; masaüstü, telefon ve sayfa başlıkları buradan üretilir (docs/AD.md). */
+export const AD = 'Defteri';
 // Telefon metinleri. Anahtar Türkçe metnin kendisidir; karşılığı yoksa Türkçe görünür (boş ekran olmaz).
 // mobile/src/core/i18n.ts bu dosyanın kopyasıdır: app/scripts/dil-kopyala.mjs üretir, test farkı yakalar.
 // Arnavutça metinler anadili Arnavutça olan biri tarafından henüz kontrol edilmedi.

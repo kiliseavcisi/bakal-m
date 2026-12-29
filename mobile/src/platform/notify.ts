@@ -3,6 +3,7 @@ import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
+import { AD } from '../core/i18n.ts';
 
 const TASK = 'haber-denetimi'; const CHANNEL = 'haberler';
 const EVERY_MIN = 30; // Android'in alt sınırı 15 dakika; pil tasarrufu daha da geciktirebilir
@@ -20,7 +21,7 @@ export async function askNotify(channelName: string): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 export async function showNews(id: string, title: string, body: string): Promise<void> {
-  if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Muhasebe', importance: Notifications.AndroidImportance.DEFAULT });
+  if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync(CHANNEL, { name: AD, importance: Notifications.AndroidImportance.DEFAULT });
   await Notifications.scheduleNotificationAsync({ identifier: id, content: { title, body }, trigger: Platform.OS === 'android' ? { channelId: CHANNEL } as Notifications.ChannelAwareTriggerInput : null });
 }
 export async function clearShown(): Promise<void> { await Notifications.dismissAllNotificationsAsync().catch(() => {}); }

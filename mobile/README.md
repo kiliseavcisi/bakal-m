@@ -1,4 +1,4 @@
-# Muhasebe Fatura — mobil uygulama (müşteri/restoran)
+# Defteri Fatura — mobil uygulama (müşteri/restoran)
 
 Telefon uygulaması: sunucu adresi → kullanıcı adı + parola (muhasebeci verir) → fatura fotoğrafı çek/seç → kalıcı yükleme kuyruğu (internet yoksa bekler, otomatik yeniden dener) → muhasebecinin istekleri ve belge durumları. **Hesap yapmaz.**
 

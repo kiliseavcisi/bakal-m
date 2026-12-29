@@ -3,7 +3,7 @@
 Müşterinin telefonu, büro bilgisayarındaki programa Cloudflare tüneliyle bağlanır. Veriler büro bilgisayarında kalır. İnternete yalnız telefon sayfaları açılır, büro paneli açılmaz.
 
 **Bilmeniz gerekenler**
-- Büro bilgisayarı açık ve Muhasebe programı çalışıyor olmalı. Kapalıyken telefon son gördüğü özeti gösterir, faturalar telefonda bekler.
+- Büro bilgisayarı açık ve Defteri programı çalışıyor olmalı. Kapalıyken telefon son gördüğü özeti gösterir, faturalar telefonda bekler.
 - Tünel ücretsizdir, bir alan adı gerekir (yıllık ücretlidir).
 - Trafik şifrelidir ama Cloudflare'in sunucularında açılıp yeniden şifrelenir. Cloudflare teknik olarak içeriği görebilir; müşterilerinize söyleyin.
 - Program hâlâ deneme sürümüdür. Muhasebecinin teyidi bitmeden gerçek veriyle dışarı açmayın.

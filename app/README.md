@@ -1,4 +1,4 @@
-# Muhasebe Demo (Kosova) — çalışan demo
+# Defteri Demo (Kosova) — çalışan demo
 
 **Dil/teknoloji:** TypeScript (strict) · Node.js 22 (derleme yok, `.ts` doğrudan çalışır) · SQLite (`node:sqlite`) · yerel yapay zekâ okuma motoru (PP-OCRv6, `../docs/OKUMA_MOTORU_V1.md`) · pdf.js · saf HTML/CSS/JS arayüz (çerçeve yok). Testler: `node --test` (`npm test`).
 **Konum:** bu klasör (`app/`). Belgeler: `../docs/`.

@@ -1,4 +1,5 @@
 // Büro hesabı güvenliği: iki adımlı doğrulama, parola değiştirme/sıfırlama, oturumlar (docs/GUVENLIK_YEDEK_KDV_V1.md §2D).
+import { AD } from '../core/ad.ts';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { DB } from '../db/db.ts';
 import { AppError, nowIso, tx } from '../db/db.ts';
@@ -53,7 +54,7 @@ export function startMfa(db: DB, secret: Buffer, userId: number, password: strin
   const s = randomBytes(20);
   db.prepare('UPDATE users SET mfa_secret = ?, mfa_last_step = 0 WHERE id = ? AND mfa_enabled = 0').run(seal(deriveKey(secret, 'mfa'), s, aad(userId)).toString('base64'), userId);
   const b = base32(s);
-  return { secret: b, uri: `otpauth://totp/Muhasebe:${encodeURIComponent(r.email)}?secret=${b}&issuer=Muhasebe` };
+  return { secret: b, uri: `otpauth://totp/${encodeURIComponent(AD)}:${encodeURIComponent(r.email)}?secret=${b}&issuer=${encodeURIComponent(AD)}` };
 }
 
 export function confirmMfa(db: DB, secret: Buffer, userId: number, code: string, now = Date.now()): { recoveryCodes: string[] } {

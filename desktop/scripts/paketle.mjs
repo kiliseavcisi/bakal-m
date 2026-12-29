@@ -10,8 +10,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = resolve(root, '..');
 const dist = join(root, 'dist');
 const tmp = join(dist, `.tmp-${process.pid}`);
-const final = join(dist, 'Muhasebe-win-x64');
 const cache = join(dist, '.cache');
+const AD = JSON.parse(readFileSync(join(root, 'src', 'ad.json'), 'utf8')).ad; const NAME = `${AD.replace(/[^A-Za-z0-9]/g, '')}-win-x64`; const EXE = `${AD}.exe`; // görünen ad (docs/AD.md)
+const final = join(dist, NAME);
 const VERSION = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.electron;
 const ZIPNAME = `electron-v${VERSION}-win32-x64.zip`;
 const BASE = `https://github.com/electron/electron/releases/download/v${VERSION}`;
@@ -42,7 +43,7 @@ if (sha(ezip) !== want) die('Electron zip özeti eşleşmiyor (bozuk veya deği�
 console.log('Electron özeti doğrulandı.');
 
 // 3. Aç
-const pkg = join(tmp, 'Muhasebe-win-x64');
+const pkg = join(tmp, NAME);
 mkdirSync(pkg);
 sh('unzip', ['-q', ezip, '-d', pkg]);
 for (const f of ['electron.exe', 'resources']) if (!existsSync(join(pkg, f))) die(`Electron paketinde ${f} yok`);
@@ -71,19 +72,19 @@ sh('node', [join(repo, 'app', 'scripts', 'model-indir.mjs')]);
 cpSync(join(repo, 'app', 'modeller'), join(srv, 'modeller'), { recursive: true });
 
 // 6. Adlandır
-renameSync(join(pkg, 'electron.exe'), join(pkg, 'Muhasebe.exe'));
+renameSync(join(pkg, 'electron.exe'), join(pkg, EXE));
 rmSync(join(res, 'default_app.asar'), { force: true });
 cpSync(join(repo, 'docs', 'BURO_DISI_ERISIM.md'), join(pkg, 'BURO_DISI_ERISIM.md'));
 writeFileSync(join(pkg, 'OKU.txt'), [
-  'MUHASEBE — masaüstü (muhasebeci)',
+  `${AD}, masaüstü (muhasebeci)`,
   '',
-  '1. Muhasebe.exe dosyasına çift tıklayın. Kurulum gerekmez.',
+  `1. ${EXE} dosyasına çift tıklayın. Kurulum gerekmez.`,
   '2. "Windows bilgisayarınızı korudu" uyarısı çıkarsa: "Daha fazla bilgi" -> "Yine de çalıştır". (Uygulama henüz imzalı değil.)',
   '3. İlk açılışta gösterilen parolayı not edin; bir daha gösterilmez.',
   '4. Windows güvenlik duvarı sorarsa "Özel ağlar" için izin verin (telefon bağlantısı için).',
   '5. Fatura okuma programın içindedir; ayrıca bir şey kurmanız gerekmez.',
   '6. Telefon adresi: menü -> Telefon -> Telefon bağlantı adresi.',
-  '7. Yedekler her gün Belgeler\\Muhasebe-Yedek klasörüne şifreli alınır. Panelde Güvenlik ve yedek -> Kodu göster: kodu kâğıda yazıp saklayın.',
+  `7. Yedekler her gün Belgeler\\${AD}-Yedek klasörüne (eski sürümden geçtiyseniz Muhasebe-Yedek) şifreli alınır. Panelde Güvenlik ve yedek -> Kodu göster: kodu kâğıda yazıp saklayın.`,
   '',
 ].join('\r\n'));
 
@@ -93,17 +94,17 @@ let signed = false;
 if (Boolean(pfx) !== Boolean(pfxPw)) die('SIGN_PFX ve SIGN_PASSWORD birlikte verilmeli (biri eksik; sessizce imzasız bırakılmaz)');
 if (pfx) {
   if (!existsSync(pfx)) die('SIGN_PFX dosyası yok');
-  const exe = join(pkg, 'Muhasebe.exe'); const out = `${exe}.imzali`;
-  const common = ['-pkcs12', pfx, '-pass', pfxPw, '-h', 'sha256', ...(process.env.SIGN_NO_TIMESTAMP === '1' ? [] : ['-t', process.env.SIGN_TIMESTAMP_URL || 'http://timestamp.digicert.com']), '-n', 'Muhasebe', '-in', exe, '-out', out];
+  const exe = join(pkg, EXE); const out = `${exe}.imzali`;
+  const common = ['-pkcs12', pfx, '-pass', pfxPw, '-h', 'sha256', ...(process.env.SIGN_NO_TIMESTAMP === '1' ? [] : ['-t', process.env.SIGN_TIMESTAMP_URL || 'http://timestamp.digicert.com']), '-n', AD, '-in', exe, '-out', out];
   try { execFileSync('osslsigncode', ['sign', ...common], { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { die(`İmzalanamadı (osslsigncode kurulu mu? parola/PFX/zaman damgası sunucusu doğru mu?): ${String(e.stderr ?? e.message).split('\n')[0].replace(pfxPw, '***')}`); }
   renameSync(out, exe);
   try { execFileSync('osslsigncode', ['verify', '-in', exe, ...(process.env.SIGN_CA_FILE ? ['-CAfile', process.env.SIGN_CA_FILE] : [])], { stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { die(`İmza doğrulanamadı: ${String(e.stdout ?? '').split('\n').find((l) => /fail|error/i.test(l)) ?? 'bilinmeyen'}`); }
   signed = true;
 }
-console.log(signed ? 'Muhasebe.exe İMZALANDI ve doğrulandı.' : 'UYARI: imzasız paket (SIGN_PFX/SIGN_PASSWORD verilmedi) — SmartScreen uyarısı çıkar.');
+console.log(signed ? `${EXE} İMZALANDI ve doğrulandı.` : 'UYARI: imzasız paket (SIGN_PFX/SIGN_PASSWORD verilmedi) — SmartScreen uyarısı çıkar.');
 
 // 7. Statik doğrulama
-const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/server/node_modules/pdfjs-dist/build/pdf.min.mjs', 'resources/server/node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'resources/server/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'resources/server/node_modules/pdfjs-dist/wasm/openjpeg.wasm', 'resources/server/modeller/bul.onnx', 'resources/server/modeller/tani.onnx', 'resources/server/modeller/LISANS.md', 'resources/server/src/ocr/isci.ts', 'resources/server/public/fonts/instrument-sans-latin.woff2', 'OKU.txt', 'BURO_DISI_ERISIM.md', 'resources/server/public/bordro.js', 'resources/server/public/durum.js', 'resources/server/src/services/atk.ts'];
+const must = [EXE, 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/server/node_modules/pdfjs-dist/build/pdf.min.mjs', 'resources/server/node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'resources/server/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'resources/server/node_modules/pdfjs-dist/wasm/openjpeg.wasm', 'resources/server/modeller/bul.onnx', 'resources/server/modeller/tani.onnx', 'resources/server/modeller/LISANS.md', 'resources/server/src/ocr/isci.ts', 'resources/server/public/fonts/instrument-sans-latin.woff2', 'OKU.txt', 'BURO_DISI_ERISIM.md', 'resources/server/public/bordro.js', 'resources/server/public/durum.js', 'resources/server/public/banka.js', 'resources/server/src/core/ad.ts', 'resources/app/src/ad.json', 'resources/server/src/services/atk.ts'];
 for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: ${f}`);
 const bad = walk(pkg).filter((f) => {
   const rel = f.slice(pkg.length).replace(/\\/g, '/');
@@ -118,7 +119,7 @@ renameSync(pkg, final);
 rmSync(tmp, { recursive: true, force: true });
 const zipPath = `${final}.zip`;
 rmSync(zipPath, { force: true });
-sh('zip', ['-r', '-q', '-9', zipPath, 'Muhasebe-win-x64'], { cwd: dist });
+sh('zip', ['-r', '-q', '-9', zipPath, NAME], { cwd: dist });
 const h = sha(zipPath);
-writeFileSync(`${zipPath}.sha256`, `${h}  Muhasebe-win-x64.zip\n`);
+writeFileSync(`${zipPath}.sha256`, `${h}  ${NAME}.zip\n`);
 console.log(`\nTAMAM: ${zipPath}\nBoyut: ${(statSync(zipPath).size / 1048576).toFixed(1)} MB\nSHA-256: ${h}`);

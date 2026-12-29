@@ -98,5 +98,17 @@ function swapDirs(fs, current, fresh, aside) {
   try { fs.renameSync(fresh, current); } catch (e) { fs.renameSync(aside, current); throw e; }
 }
 
+/**
+ * Yedek klasörü. Ad değişse de aynı klasör sürer: önce kayıtlı yol, sonra eski adla açılmış klasör (Muhasebe-Yedek), ikisi de yoksa yeni adla.
+ * Kayıt yazılamazsa seçim yine geçerlidir; sonraki açılışta aynı sırayla bulunur.
+ */
+function pickBackupDir(fs, path, documents, userData, ad) {
+  const memo = path.join(userData, 'yedek-klasoru.txt');
+  try { const p = fs.readFileSync(memo, 'utf8').trim(); if (p && path.isAbsolute(p) && fs.existsSync(p)) return p; } catch { /* kayıt yok */ }
+  const old = path.join(documents, 'Muhasebe-Yedek'); const dir = fs.existsSync(old) ? old : path.join(documents, `${ad}-Yedek`);
+  try { fs.mkdirSync(userData, { recursive: true }); fs.writeFileSync(memo, dir); } catch { /* kritik değil */ }
+  return dir;
+}
+
 module.exports = {
-  swapDirs,  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };
+  pickBackupDir, swapDirs,  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };

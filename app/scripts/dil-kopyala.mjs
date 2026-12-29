@@ -13,4 +13,16 @@ export function toTs(js) {
     .replace('export function slipRows(l) {', "export interface SlipLine { id: number; firstName: string; lastName: string; personalNo: string; base: number; overtime: number; holiday: number; night: number; bonus: number; gross: number; employeePension: number; employerPension: number; taxBase: number; tax: number; deduction: number; net: number }\nexport type SlipRow = [string, number, string];\nexport function slipRows(l: SlipLine): SlipRow[] {")
     .replace('const opt = [[', 'const opt: SlipRow[] = [[').replace("-l.deduction, '']] : [])", "-l.deduction, '']] as SlipRow[] : [])");
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(at('../../mobile/src/core/i18n.ts'), toTs(readFileSync(at('../public/i18n.js'), 'utf8')));
+/** Görünen adın yazıldığı bütün üretilmiş dosyalar: [yol, eski içerik → yeni içerik]. Test aynı listeyle farkı yakalar. */
+export const adOf = (js) => { const m = /export const AD = '([A-Za-z0-9ÇĞİÖŞÜËçğıöşüë ]{2,30})';/.exec(js); if (!m) throw new Error('i18n.js içinde AD bulunamadı ya da geçersiz'); return m[1]; };
+export const TARGETS = [
+  ['../public/index.html', (s, ad) => s.replace(/<title>[^<]*<\/title>/, `<title>${ad}</title>`)],
+  ['../public/m.html', (s, ad) => s.replace(/<title>[^<]*<\/title>/, `<title>${ad}</title>`)],
+  ['../src/core/ad.ts', (_s, ad) => `// OTOMATİK ÜRETİLDİ (app/public/i18n.js → AD). Elle değiştirmeyin.\nexport const AD = '${ad}';\n`],
+  ['../../desktop/src/ad.json', (_s, ad) => JSON.stringify({ ad }) + '\n'],
+  ['../../mobile/app.json', (s, ad) => { const j = JSON.parse(s); j.expo.name = ad; return JSON.stringify(j, null, 2) + '\n'; }],
+];
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const js = readFileSync(at('../public/i18n.js'), 'utf8'); const ad = adOf(js); writeFileSync(at('../../mobile/src/core/i18n.ts'), toTs(js));
+  for (const [p, f] of TARGETS) { let old = ''; try { old = readFileSync(at(p), 'utf8'); } catch { /* ilk üretim */ } writeFileSync(at(p), f(old, ad)); }
+}

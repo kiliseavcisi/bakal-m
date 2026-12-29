@@ -8,7 +8,7 @@ import { ApiError } from '../core/api.ts';
 import type { QueueItem } from '../core/queue.ts';
 import { api, changeServer, news, queue, signOut, watchNews } from '../session.ts';
 import { askNotify, notifyState } from '../platform/notify.ts';
-import { DOC_STATUS, when } from '../core/i18n.ts';
+import { AD, DOC_STATUS, when } from '../core/i18n.ts';
 import { C } from '../theme.ts';
 import { LangSwitch, Msg, Pill, useT, type Tone } from './parts.tsx';
 import { s } from './styles.ts';
@@ -88,7 +88,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const out = () => Alert.alert(t('Çıkış yapılsın mı?'), queue.pendingCount() > 0 ? t('Gönderilmemiş fotoğraflar telefonda kalır, tekrar girince gönderilir.') : undefined, [{ text: t('Vazgeç') }, { text: t('Çıkış yap'), onPress: async () => { await signOut(); onLoggedOut(); } }]);
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 48 }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { void refresh(); setTick((x) => x + 1); }} />} keyboardShouldPersistTaps="handled">
-      <View style={s.top}><Text style={[s.small, { flex: 1 }]} numberOfLines={1}>{company || 'Muhasebe'}</Text><LangSwitch /></View>
+      <View style={s.top}><Text style={[s.small, { flex: 1 }]} numberOfLines={1}>{company || AD}</Text><LangSwitch /></View>
       {fin ? <View style={s.tabs} accessibilityRole="tablist">{TABS.map(([k, n]) => <Pressable key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}><Text style={[s.tabT, tab === k && { color: C.ink }]} numberOfLines={1}>{t(n)}</Text></Pressable>)}</View> : null}
       {tab === 'summary' ? <SummaryView tick={tick} onExpired={expired} /> : null}
       {tab === 'payroll' ? <PayrollView tick={tick} company={company} onExpired={expired} /> : null}
