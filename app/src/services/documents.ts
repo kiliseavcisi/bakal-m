@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import type { DB } from '../db/db.ts';
-import { AppError, nowIso, tx } from '../db/db.ts';
+import { AppError, live, nowIso, tx } from '../db/db.ts';
 import { appendAudit } from './audit.ts';
+import { formatCents } from '../core/money.ts';
 import type { Extraction, Extractor } from '../ocr/index.ts';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -30,7 +31,7 @@ export interface UploadResult {
   duplicate: boolean;
 }
 
-export function uploadDocument(db: DB, dataDir: string, companyId: number, sessionId: number, body: Buffer, requestId: number | null): UploadResult {
+export function uploadDocument(db: DB, dataDir: string, companyId: number, sessionId: number, body: Buffer, requestId: number | null, actor = `device:${sessionId}`): UploadResult {
   if (body.length === 0) throw new AppError(400, 'EMPTY', 'Dosya boş');
   if (body.length > MAX_UPLOAD_BYTES) throw new AppError(413, 'TOO_BIG', 'Dosya 10 MB sınırını aşıyor');
   const kind = sniffMime(body);
@@ -60,8 +61,8 @@ export function uploadDocument(db: DB, dataDir: string, companyId: number, sessi
         companyId, sessionId, requestId, sha, kind.mime, body.length, rel, nowIso(),
       );
       const id = Number(r.lastInsertRowid);
-      addEvent(db, id, 'YUKLENDI', `device:${sessionId}`);
-      addEvent(db, id, 'INCELEMEDE', 'system', 'Çıkarım motoru yok: elle giriş');
+      addEvent(db, id, 'YUKLENDI', actor);
+      addEvent(db, id, 'INCELEMEDE', 'system', '');
       if (requestId !== null) db.prepare("UPDATE doc_requests SET status = 'answered' WHERE id = ? AND status = 'open'").run(requestId);
       appendAudit(db, companyId, 'DOCUMENT_UPLOADED', { documentId: id, sha256: sha, size: body.length, requestId });
       return { documentId: id, duplicate: false };
@@ -83,9 +84,18 @@ export function listDocuments(db: DB, companyId: number, status?: string): Array
     `SELECT d.id, d.mime, d.size, d.created_at AS createdAt, d.request_id AS requestId,
        (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) AS status,
        (SELECT detail FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) AS detail,
-       (SELECT id FROM invoices i WHERE i.document_id = d.id) AS invoiceId
+       (SELECT id FROM invoices i WHERE i.document_id = d.id AND ${live('i')}) AS invoiceId,
+       (SELECT fields_json FROM extractions x WHERE x.document_id = d.id ORDER BY x.id DESC LIMIT 1) AS fj,
+       (SELECT supplier_name FROM invoices i WHERE i.document_id = d.id AND ${live('i')}) AS sn, (SELECT total_cents FROM invoices i WHERE i.document_id = d.id AND ${live('i')}) AS st
      FROM documents d WHERE d.company_id = ? ORDER BY d.id DESC LIMIT 500`,
   ).all(companyId) as Array<Record<string, unknown>>;
+  for (const r of rows) {
+    const f = r.fj ? (JSON.parse(String(r.fj)) as Record<string, { value?: string } | undefined>) : null;
+    r.supplier = r.sn ?? f?.supplierName?.value ?? null; // onaysızsa okunan değer (öneri)
+    r.totalText = r.st !== null ? formatCents(Number(r.st)) : (f?.total?.value ?? null);
+    r.read = f !== null;
+    delete r.fj; delete r.sn; delete r.st;
+  }
   return status ? rows.filter((r) => r.status === status) : rows;
 }
 

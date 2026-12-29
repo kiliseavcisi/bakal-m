@@ -179,3 +179,20 @@ export function undoCompanyBatch(db: DB, userId: number, batchId: number): { rem
 export function listCompanies(db: DB): Array<Record<string, unknown>> {
   return db.prepare('SELECT id, name, tax_id AS taxId, vat_registered AS vat, address, email, phone, created_at AS createdAt FROM companies WHERE deleted_at IS NULL ORDER BY name_norm').all() as Array<Record<string, unknown>>;
 }
+
+/** Firma bilgisi düzenleme; yalnız değişen alanlar denetim kaydına eski+yeni yazılır. */
+export function updateCompany(db: DB, userId: number, id: number, d: CompanyInput): void {
+  const errs = validateCompanyInput(d);
+  if (errs.length) throw new AppError(422, 'BAD_COMPANY', errs.join('; '));
+  tx(db, () => {
+    const o = db.prepare('SELECT name, tax_id, vat_registered, address, email, phone FROM companies WHERE id = ? AND deleted_at IS NULL').get(id) as Record<string, string | number> | undefined;
+    if (!o) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
+    const idn = normalizeId(d.taxId);
+    if (idn !== '' && db.prepare('SELECT 1 FROM companies WHERE tax_id_norm = ? AND id <> ? AND deleted_at IS NULL').get(idn, id)) throw new AppError(409, 'TAXID_EXISTS', 'Bu vergi/NUI no başka bir firmada kayıtlı');
+    const nv: Record<string, string | number> = { name: d.name.trim(), tax_id: d.taxId.trim(), vat_registered: d.vat ? 1 : 0, address: d.address.slice(0, 300), email: d.email.slice(0, 120), phone: d.phone.slice(0, 40) };
+    const changes = Object.fromEntries(Object.keys(nv).filter((k) => nv[k] !== o[k]).map((k) => [k, { from: o[k], to: nv[k] }]));
+    if (Object.keys(changes).length === 0) return;
+    db.prepare('UPDATE companies SET name = ?, name_norm = ?, tax_id = ?, tax_id_norm = ?, vat_registered = ?, address = ?, email = ?, phone = ? WHERE id = ?').run(nv.name as string, normalizeName(d.name), nv.tax_id as string, idn, nv.vat_registered as number, nv.address as string, nv.email as string, nv.phone as string, id);
+    appendAudit(db, id, 'COMPANY_UPDATED', { by: userId, changes });
+  });
+}

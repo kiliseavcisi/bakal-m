@@ -52,7 +52,7 @@ test('fiş: indirilemeyen KDV gidere yazılır, defter dengeli kalır; ATK özet
   assert.equal(bal('1820'), 0);
   assert.ok(tb.balanced && reconcileLedger(c.db, co).ok);
   const a = atkSummary(c.db, co, '2026-12');
-  assert.deepEqual(a.boxes, { '31': 700, '33': 5003 + 10000, '43': 10000 + 5002, '45': 5000, K1: 2700, K2: 400, '67': 3100 });
+  assert.deepEqual(a.boxes, { '31': 700, '33': 5003 + 10000, '43': 10000 + 5002, '45': 5000, '53': 0, '55': 0, K1: 2700, K2: 400, '67': 3100 });
   assert.equal(a.ready, true);
   approveInvoice(c.db, c.userId, co, inv());
   const b = atkSummary(c.db, co, '2026-12');

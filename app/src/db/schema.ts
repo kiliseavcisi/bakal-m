@@ -108,13 +108,48 @@ CREATE TABLE IF NOT EXISTS invoices (
   rules_version TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL
 );
 -- I7: sert engel (firma, satıcı anahtarı, normalize fatura no); numarasız fatura bu indekse girmez (uyarı yolu).
-CREATE UNIQUE INDEX IF NOT EXISTS ux_invoice_key ON invoices(company_id, supplier_key, invoice_no_norm) WHERE invoice_no_norm <> '';
-CREATE UNIQUE INDEX IF NOT EXISTS ux_invoice_doc ON invoices(document_id) WHERE document_id IS NOT NULL;
+-- V2: benzersizlik iptalleri (ters kaydı olanları) saymaz; kısmi indeks bunu ifade edemediği için tetikleyici (aşağıda).
+CREATE INDEX IF NOT EXISTS ix_invoice_key ON invoices(company_id, supplier_key, invoice_no_norm);
+CREATE INDEX IF NOT EXISTS ix_invoice_doc ON invoices(document_id);
+CREATE INDEX IF NOT EXISTS ix_invoice_period ON invoices(company_id, period);
+CREATE INDEX IF NOT EXISTS ix_invoice_entry ON invoices(entry_id);
 CREATE TABLE IF NOT EXISTS invoice_lines (
   id INTEGER PRIMARY KEY, invoice_id INTEGER NOT NULL REFERENCES invoices(id), line_no INTEGER NOT NULL,
   description TEXT NOT NULL, net_cents INTEGER NOT NULL, vat_percent INTEGER NOT NULL, vat_cents INTEGER NOT NULL,
   UNIQUE (invoice_id, line_no)
 );
+CREATE TABLE IF NOT EXISTS sales (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id),
+  entry_id INTEGER NOT NULL REFERENCES journal_entries(id), kind TEXT NOT NULL CHECK (kind IN ('invoice','daily','credit_note')),
+  customer_name TEXT NOT NULL DEFAULT '', customer_tax_id TEXT NOT NULL DEFAULT '', customer_key TEXT NOT NULL,
+  doc_no TEXT NOT NULL, doc_no_norm TEXT NOT NULL, sale_date TEXT NOT NULL, period TEXT NOT NULL,
+  net_cents INTEGER NOT NULL, vat_cents INTEGER NOT NULL, total_cents INTEGER NOT NULL,
+  settlement_account_id INTEGER REFERENCES accounts(id), rules_version TEXT NOT NULL,
+  created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_sales_period ON sales(company_id, period);
+CREATE INDEX IF NOT EXISTS ix_sales_no ON sales(company_id, kind, doc_no_norm);
+CREATE INDEX IF NOT EXISTS ix_sales_entry ON sales(entry_id);
+CREATE TABLE IF NOT EXISTS sale_lines (
+  id INTEGER PRIMARY KEY, sale_id INTEGER NOT NULL REFERENCES sales(id), line_no INTEGER NOT NULL, description TEXT NOT NULL,
+  net_cents INTEGER NOT NULL, vat_percent INTEGER NOT NULL, vat_cents INTEGER NOT NULL,
+  zero_box TEXT CHECK (zero_box IN ('9','10a','10b','10c','11')), UNIQUE (sale_id, line_no),
+  CHECK ((vat_percent = 0) = (zero_box IS NOT NULL))
+);
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), entry_id INTEGER NOT NULL REFERENCES journal_entries(id),
+  direction TEXT NOT NULL CHECK (direction IN ('in','out')), party_key TEXT NOT NULL, party_name TEXT NOT NULL,
+  pay_date TEXT NOT NULL, amount_cents INTEGER NOT NULL CHECK (amount_cents > 0), note TEXT NOT NULL DEFAULT '',
+  created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_pay_party ON payments(company_id, direction, party_key);
+-- Çift tıklama koruması: aynı istek anahtarı bir kez işlenir (sonuç saklanır)
+CREATE TABLE IF NOT EXISTS request_keys (
+  user_id INTEGER NOT NULL, key TEXT NOT NULL, result TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (user_id, key)
+);
+CREATE INDEX IF NOT EXISTS ix_lines_account ON journal_lines(account_id);
+CREATE INDEX IF NOT EXISTS ix_entries_date ON journal_entries(company_id, entry_date);
+CREATE INDEX IF NOT EXISTS ix_doc_events ON document_events(document_id);
 CREATE TABLE IF NOT EXISTS audit_events (
   id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, seq INTEGER NOT NULL, type TEXT NOT NULL,
   payload TEXT NOT NULL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL, created_at TEXT NOT NULL,
@@ -122,13 +157,29 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 
 -- Değişmezlik tetikleyicileri
-${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines']
+${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'payments']
   .map(
     (t) => `
 CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;
 CREATE TRIGGER IF NOT EXISTS ${t}_no_delete BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;`,
   )
   .join('\n')}
+
+-- I7 (V2): iptal edilmemiş mükerrer alış/satış ve iki kez kullanılan belge engeli
+CREATE TRIGGER IF NOT EXISTS inv_unique BEFORE INSERT ON invoices
+BEGIN
+  SELECT RAISE(ABORT, 'duplicate invoice') WHERE NEW.invoice_no_norm <> '' AND EXISTS (SELECT 1 FROM invoices i
+    WHERE i.company_id = NEW.company_id AND i.supplier_key = NEW.supplier_key AND i.invoice_no_norm = NEW.invoice_no_norm
+      AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
+  SELECT RAISE(ABORT, 'document already used') WHERE NEW.document_id IS NOT NULL AND EXISTS (SELECT 1 FROM invoices i
+    WHERE i.document_id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
+END;
+CREATE TRIGGER IF NOT EXISTS sale_unique BEFORE INSERT ON sales
+BEGIN
+  SELECT RAISE(ABORT, 'duplicate sale') WHERE NEW.doc_no_norm <> '' AND EXISTS (SELECT 1 FROM sales i
+    WHERE i.company_id = NEW.company_id AND i.kind = NEW.kind AND i.doc_no_norm = NEW.doc_no_norm
+      AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
+END;
 
 -- Fiş dengesi DB düzeyinde (ikinci savunma hattı)
 CREATE TRIGGER IF NOT EXISTS jl_before BEFORE INSERT ON journal_lines

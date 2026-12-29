@@ -4,12 +4,12 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openDb, AppError } from './db/db.ts';
+import { openDb, AppError, once } from './db/db.ts';
 import type { DB } from './db/db.ts';
 import { HTML_CSP, bearer, int, pathId, readBody, readJson, send, sendBuffer, sendError, str } from './http.ts';
 import { authenticate, createCustomerLogin, deviceLogin, listCustomerLogins, resetCustomerPassword, setCustomerLoginDisabled, createInvite, createUser, login, logout, redeemInvite, requireDevice, requireUser, revokeDevice, revokeInvite } from './services/auth.ts';
 import type { Actor } from './services/auth.ts';
-import { applyCompanyImport, createCompany, listCompanies, previewCompanyImport, undoCompanyBatch } from './services/companies.ts';
+import { updateCompany, applyCompanyImport, createCompany, listCompanies, previewCompanyImport, undoCompanyBatch } from './services/companies.ts';
 import { COMPANY_FIELDS, TB_FIELDS, autoMap, validateMapping } from './import/mapping.ts';
 import { readTable } from './import/table.ts';
 import type { Table } from './import/table.ts';
@@ -19,12 +19,19 @@ import type { Extractor } from './ocr/index.ts';
 import { seedDemo } from './seed.ts';
 import { buildPresentationPackage, openInvoiceDocument, searchInvoices } from './services/archive.ts';
 import { extractDocument, listDocuments, readDocumentFile, rejectDocument, uploadDocument, MAX_UPLOAD_BYTES } from './services/documents.ts';
-import { approveInvoice, checkInvoice } from './services/invoices.ts';
+import { approveInvoice, checkInvoice, invoiceAsInput, listInvoices, supplierSuggestion } from './services/invoices.ts';
 import type { InvoiceInput } from './services/invoices.ts';
 import { listEntries, reconcileLedger, setPeriodLock, trialBalance } from './services/ledger.ts';
 import { atkSummary, trialBalanceCsv, vatBookCsv, vatPurchaseBook } from './services/reports.ts';
 import { verifyAuditChain } from './services/audit.ts';
-import { closeRequest, createRequest, listRequests } from './services/requests.ts';
+import { createSale, listSales, salesBookCsv } from './services/sales.ts';
+import type { SaleKind } from './services/sales.ts';
+import { listPayments, partyBalances, recordPayment } from './services/payments.ts';
+import { changeVatRule, postManual, voidEntry } from './services/corrections.ts';
+import { companyStatus, overview, setNoSales, vatReturn } from './services/closing.ts';
+import { accountStatement, balanceSheet, plCsv, profitLoss } from './services/statements.ts';
+import { ReadQueue } from './services/reader.ts';
+import { closeRequest, createRequests, createRequest, listRequests } from './services/requests.ts';
 import { parseMoney } from './core/money.ts';
 import type { MoneyFormat } from './core/money.ts';
 import { isValidDate } from './core/dates.ts';
@@ -44,11 +51,15 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/style.css': { file: 'style.css', type: 'text/css; charset=utf-8' },
   '/dom.js': { file: 'dom.js', type: 'text/javascript; charset=utf-8' },
   '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
+  '/i18n.js': { file: 'i18n.js', type: 'text/javascript; charset=utf-8' },
+  '/fonts/instrument-sans-latin.woff2': { file: 'fonts/instrument-sans-latin.woff2', type: 'font/woff2' },
+  '/fonts/instrument-sans-latin-ext.woff2': { file: 'fonts/instrument-sans-latin-ext.woff2', type: 'font/woff2' },
   '/m.js': { file: 'm.js', type: 'text/javascript; charset=utf-8' },
 };
 
 export interface AppConfig {
   dataDir: string;
+  autoRead?: boolean; // yüklenen belgeyi arka planda oku
   extractor?: Extractor; // yoksa Tesseract
   secret: Buffer;
   net?: NetPolicy;
@@ -98,6 +109,8 @@ function parseInvoiceBody(b: Record<string, unknown>): InvoiceInput {
     statedTotalCents: cents(b.total, fmt, 'toplam'),
     expenseAccountCode: str(b, 'expenseAccountCode', 20) || undefined,
     acknowledgePossibleDuplicate: b.acknowledgePossibleDuplicate === true,
+    kind: b.kind === 'credit_note' ? 'credit_note' : 'invoice',
+    paidAccountCode: str(b, 'paidAccountCode', 20) || undefined,
     vatTreatment: typeof b.vatTreatment === 'string' ? b.vatTreatment : 'suspect',
   };
 }
@@ -223,6 +236,12 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     const id = createCompany(db, uid(actor), { name: str(b, 'name', 200, true), taxId: str(b, 'taxId', 40), vat: b.vat !== false, address: str(b, 'address', 300), email: str(b, 'email', 120), phone: str(b, 'phone', 40) });
     send(res, 201, { id });
   });
+  add('POST', '/api/companies/:id/update', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 8192);
+    if (typeof b.vat !== 'boolean') throw new AppError(400, 'BAD_INPUT', 'KDV durumu gerekli');
+    updateCompany(db, uid(actor), pathId(params[0]), { name: str(b, 'name', 200, true), taxId: str(b, 'taxId', 40), vat: b.vat, address: str(b, 'address', 300), email: str(b, 'email', 120), phone: str(b, 'phone', 40) });
+    send(res, 200, { ok: true });
+  });
   add('POST', '/api/companies/import/preview', 'user', async ({ req, res }) => {
     const b = await readJson(req);
     const { table } = await tableFromBody(b);
@@ -303,6 +322,17 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     send(res, 200, applyOpening(db, uid(actor), pathId(params[0]), table, b.mapping, openingOpts(b), filename, buf));
   });
 
+  const periodParam = (url: URL): string => {
+    const p = url.searchParams.get('period') ?? '';
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p)) throw new AppError(400, 'BAD_PERIOD', 'period=YYYY-AA gerekli');
+    return p;
+  };
+  const idem = (req: IncomingMessage): string | undefined => { const v = req.headers['idempotency-key']; return typeof v === 'string' ? v : undefined; };
+  const reader = new ReadQueue();
+  const readLater = (co: number, r: { documentId: number; duplicate: boolean }): void => {
+    if (cfg.autoRead && !r.duplicate) reader.add(() => extractDocument(db, cfg.dataDir, co, r.documentId, extractor));
+  };
+
   // ---- Belgeler / faturalar ----
   add('GET', '/api/companies/:id/documents', 'user', ({ res, params, url }) => {
     send(res, 200, { documents: listDocuments(db, pathId(params[0]), url.searchParams.get('status') ?? undefined) });
@@ -326,19 +356,83 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   });
   add('POST', '/api/companies/:id/invoices', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 64 * 1024);
-    send(res, 201, approveInvoice(db, uid(actor), pathId(params[0]), parseInvoiceBody(b)));
+    const inp = parseInvoiceBody(b);
+    send(res, 201, once(db, uid(actor), idem(req), () => approveInvoice(db, uid(actor), pathId(params[0]), inp)));
+  });
+  add('GET', '/api/companies/:id/invoices', 'user', ({ res, params, url }) => send(res, 200, { invoices: listInvoices(db, pathId(params[0]), periodParam(url)) }));
+  add('POST', '/api/companies/:id/invoices/:id2/vat-rule', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 4096);
+    send(res, 200, changeVatRule(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'rule', 20, true)));
+  });
+  // Belge formunu doldurmak için: iptal edilmiş son faturanın değerleri (varsa)
+  add('GET', '/api/companies/:id/documents/:id2/previous', 'user', ({ res, params }) => {
+    const co = pathId(params[0]);
+    const last = db.prepare('SELECT id FROM invoices WHERE document_id = ? AND company_id = ? ORDER BY id DESC LIMIT 1').get(pathId(params[1]), co) as { id: number } | undefined;
+    send(res, 200, { previous: last ? invoiceAsInput(db, co, last.id) : null });
+  });
+  add('GET', '/api/companies/:id/supplier-suggestion', 'user', ({ res, params, url }) => send(res, 200, { suggestion: supplierSuggestion(db, pathId(params[0]), (url.searchParams.get('name') ?? '').slice(0, 200), (url.searchParams.get('taxId') ?? '').slice(0, 40)) }));
+  add('POST', '/api/companies/:id/documents', 'user', async ({ req, res, actor, params }) => {
+    const co = pathId(params[0]);
+    if (!db.prepare('SELECT 1 FROM companies WHERE id = ? AND deleted_at IS NULL').get(co)) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
+    const body = await readBody(req, MAX_UPLOAD_BYTES + 1024);
+    const r = uploadDocument(db, cfg.dataDir, co, sid(actor), body, null, `user:${uid(actor)}`);
+    readLater(co, r);
+    send(res, 201, r);
   });
 
+  // ---- Satış, ödeme, elle fiş, düzeltme (docs/GELISTIRME_V2.md) ----
+  add('GET', '/api/companies/:id/sales', 'user', ({ res, params, url }) => send(res, 200, { sales: listSales(db, pathId(params[0]), periodParam(url)) }));
+  add('POST', '/api/companies/:id/sales', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 64 * 1024);
+    const fmt = moneyFmt(b.moneyFormat);
+    if (!Array.isArray(b.lines)) throw new AppError(400, 'BAD_INPUT', 'kalemler gerekli');
+    const lines = (b.lines as unknown[]).slice(0, 101).map((l, i) => {
+      if (typeof l !== 'object' || l === null) throw new AppError(400, 'BAD_INPUT', `kalem ${i + 1} geçersiz`);
+      const o = l as Record<string, unknown>;
+      return { description: str(o, 'description', 200), amountCents: cents(o.amount, fmt, `kalem ${i + 1}`), vatPercent: Number(o.vatPercent), zeroBox: str(o, 'zeroBox', 4) || null };
+    });
+    const inp = { kind: str(b, 'kind', 20, true) as SaleKind, customerName: str(b, 'customerName', 200), customerTaxId: str(b, 'customerTaxId', 40), docNo: str(b, 'docNo', 40), date: str(b, 'date', 10, true), priceMode: b.priceMode === 'gross' ? 'gross' as const : 'net' as const, lines, incomeAccountCode: str(b, 'incomeAccountCode', 20) || undefined, paidAccountCode: str(b, 'paidAccountCode', 20) || undefined, acknowledgePossibleDuplicate: b.acknowledgePossibleDuplicate === true };
+    send(res, 201, once(db, uid(actor), idem(req), () => createSale(db, uid(actor), pathId(params[0]), inp)));
+  });
+  add('GET', '/api/companies/:id/balances', 'user', ({ res, params }) => { const co = pathId(params[0]); send(res, 200, { suppliers: partyBalances(db, co, 'out'), customers: partyBalances(db, co, 'in'), payments: listPayments(db, co) }); });
+  add('POST', '/api/companies/:id/payments', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 8192);
+    const inp = { direction: str(b, 'direction', 3, true) as 'in' | 'out', partyKey: str(b, 'partyKey', 250, true), date: str(b, 'date', 10, true), amountCents: cents(b.amount, moneyFmt(b.moneyFormat), 'tutar'), accountCode: str(b, 'accountCode', 20, true), note: str(b, 'note', 200), acknowledgeAdvance: b.acknowledgeAdvance === true };
+    send(res, 201, once(db, uid(actor), idem(req), () => recordPayment(db, uid(actor), pathId(params[0]), inp)));
+  });
+  add('POST', '/api/companies/:id/entries', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 64 * 1024);
+    if (!Array.isArray(b.lines)) throw new AppError(400, 'BAD_INPUT', 'satırlar gerekli');
+    const opt = (v: unknown, l: string): number => (v === undefined || v === null || String(v).trim() === '' ? 0 : cents(v, 'eu', l));
+    const lines = (b.lines as Array<Record<string, unknown>>).slice(0, 101).map((l, i) => ({ code: str(l ?? {}, 'code', 20, true), debitCents: opt(l.debit, `satır ${i + 1} borç`), creditCents: opt(l.credit, `satır ${i + 1} alacak`) }));
+    const date = str(b, 'date', 10, true), desc = str(b, 'description', 200, true);
+    send(res, 201, once(db, uid(actor), idem(req), () => postManual(db, uid(actor), pathId(params[0]), date, desc, lines)));
+  });
+  add('POST', '/api/companies/:id/entries/:id2/void', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 4096);
+    send(res, 200, voidEntry(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'reason', 300, true)));
+  });
+
+  // ---- Kapanış, beyan, raporlar ----
+  add('GET', '/api/overview', 'user', ({ res, url }) => send(res, 200, overview(db, url.searchParams.has('period') ? periodParam(url) : undefined)));
+  add('GET', '/api/companies/:id/status', 'user', ({ res, params, url }) => { const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), vat: vatReturn(db, co, p) }); });
+  add('POST', '/api/companies/:id/no-sales', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 4096);
+    setNoSales(db, uid(actor), pathId(params[0]), str(b, 'period', 7, true), b.noSales === true);
+    send(res, 200, { ok: true });
+  });
+  const q = (url: URL, k: string): string => url.searchParams.get(k) ?? '';
+  add('GET', '/api/companies/:id/reports/sales-book.csv', 'user', ({ res, params, url }) => sendBuffer(res, 200, salesBookCsv(db, pathId(params[0]), periodParam(url)), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="satis-defteri.csv"' }));
+  add('GET', '/api/companies/:id/reports/profit-loss', 'user', ({ res, params, url }) => send(res, 200, profitLoss(db, pathId(params[0]), q(url, 'from'), q(url, 'to'))));
+  add('GET', '/api/companies/:id/reports/profit-loss.csv', 'user', ({ res, params, url }) => sendBuffer(res, 200, plCsv(db, pathId(params[0]), q(url, 'from'), q(url, 'to')), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="kar-zarar.csv"' }));
+  add('GET', '/api/companies/:id/reports/balance-sheet', 'user', ({ res, params, url }) => send(res, 200, balanceSheet(db, pathId(params[0]), q(url, 'asOf'))));
+  add('GET', '/api/companies/:id/accounts/:id2/statement', 'user', ({ res, params, url }) => send(res, 200, accountStatement(db, pathId(params[0]), pathId(params[1]), q(url, 'from'), q(url, 'to'))));
+
   // ---- Defter / raporlar ----
-  add('GET', '/api/companies/:id/entries', 'user', ({ res, params }) => send(res, 200, { entries: listEntries(db, pathId(params[0])) }));
+  add('GET', '/api/companies/:id/entries', 'user', ({ res, params, url }) => send(res, 200, { entries: listEntries(db, pathId(params[0]), 50, Number(url.searchParams.get('offset') ?? 0) || 0) }));
   add('GET', '/api/companies/:id/reports/trial-balance', 'user', ({ res, params, url }) => send(res, 200, trialBalance(db, pathId(params[0]), url.searchParams.get('asOf') ?? undefined)));
   add('GET', '/api/companies/:id/reports/trial-balance.csv', 'user', ({ res, params }) =>
     sendBuffer(res, 200, trialBalanceCsv(db, pathId(params[0])), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mizan.csv"' }));
-  const periodParam = (url: URL): string => {
-    const p = url.searchParams.get('period') ?? '';
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p)) throw new AppError(400, 'BAD_PERIOD', 'period=YYYY-AA gerekli');
-    return p;
-  };
   add('GET', '/api/companies/:id/reports/vat-book', 'user', ({ res, params, url }) => send(res, 200, vatPurchaseBook(db, pathId(params[0]), periodParam(url))));
   add('GET', '/api/companies/:id/reports/atk-summary', 'user', ({ res, params, url }) => send(res, 200, atkSummary(db, pathId(params[0]), periodParam(url))));
   add('GET', '/api/companies/:id/reports/vat-book.csv', 'user', ({ res, params, url }) =>
@@ -382,6 +476,13 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     const due = str(b, 'dueDate', 10);
     send(res, 201, { id: createRequest(db, uid(actor), pathId(params[0]), str(b, 'title', 120, true), str(b, 'detail', 1000), due === '' ? null : due) });
   });
+  add('POST', '/api/requests/bulk', 'user', async ({ req, res, actor }) => {
+    const b = await readJson(req, 32 * 1024);
+    if (!Array.isArray(b.companyIds)) throw new AppError(400, 'BAD_INPUT', 'firma listesi gerekli');
+    const due = str(b, 'dueDate', 10);
+    const ids = b.companyIds.map((x) => int(x, 'firma'));
+    send(res, 201, { created: createRequests(db, uid(actor), ids, str(b, 'title', 120, true), str(b, 'detail', 1000), due === '' ? null : due) });
+  });
   add('POST', '/api/companies/:id/requests/:id2/close', 'user', ({ res, actor, params }) => {
     closeRequest(db, uid(actor), pathId(params[0]), pathId(params[1]));
     send(res, 200, { ok: true });
@@ -392,11 +493,13 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     const { companyId, sessionId } = requireDevice(actor);
     const rq = url.searchParams.get('requestId');
     const body = await readBody(req, MAX_UPLOAD_BYTES + 1024);
-    send(res, 201, uploadDocument(db, cfg.dataDir, companyId, sessionId, body, rq === null ? null : pathId(rq, 'requestId')));
+    const r = uploadDocument(db, cfg.dataDir, companyId, sessionId, body, rq === null ? null : pathId(rq, 'requestId'));
+    readLater(companyId, r);
+    send(res, 201, r);
   });
   add('GET', '/api/m/documents', 'device', ({ res, actor }) => {
     const { companyId } = requireDevice(actor);
-    const docs = (listDocuments(db, companyId) as Array<Record<string, unknown>>).map((d) => ({ id: d.id, createdAt: d.createdAt, status: d.status, detail: d.status === 'YENIDEN_ISTENDI' || d.status === 'REDDEDILDI' ? d.detail : '', requestId: d.requestId }));
+    const docs = (listDocuments(db, companyId) as Array<Record<string, unknown>>).map((d) => ({ id: d.id, createdAt: d.createdAt, status: d.status, detail: d.status === 'YENIDEN_ISTENDI' || d.status === 'REDDEDILDI' ? d.detail : '', supplier: d.supplier, total: d.totalText, requestId: d.requestId }));
     send(res, 200, { documents: docs });
   });
   add('GET', '/api/m/requests', 'device', ({ res, actor }) => {
@@ -475,7 +578,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const backup = new BackupService(db, dataDir, process.env.BACKUP_DIR || null); // konum geçersizse başlamaz
   if (!process.env.BACKUP_DIR) console.log('[yedek] KAPALI: BACKUP_DIR tanımlı değil');
-  const app = createApp(db, { dataDir, secret, backup, net: { trustProxy: process.env.TRUST_PROXY === '1', lanPhoneOnly: process.env.LAN_PHONE_ONLY === '1' } });
+  const app = createApp(db, { dataDir, secret, backup, autoRead: true, net: { trustProxy: process.env.TRUST_PROXY === '1', lanPhoneOnly: process.env.LAN_PHONE_ONLY === '1' } });
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? '127.0.0.1';
   const server = createServer((req, res) => void app(req, res));

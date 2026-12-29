@@ -15,7 +15,7 @@ export function clientIp(req: IncomingMessage, trustProxy: boolean): string {
   const last = String(Array.isArray(xf) ? xf.at(-1) : (xf ?? '')).split(',').at(-1)?.trim();
   return last || direct;
 }
-const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|style\.css|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
+const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|i18n\.js|style\.css|fonts\/[a-z0-9-]+\.woff2|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
 
 export function assertNetwork(req: IncomingMessage, path: string, p: NetPolicy): void {
   if (p.lanPhoneOnly && !isLoopback(req.socket.remoteAddress ?? '') && !PHONE_PATHS.test(path)) {

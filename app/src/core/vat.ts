@@ -25,6 +25,14 @@ export function deductionExpired(invoiceDate: string, today: string): boolean {
   return Number(today.slice(0, 4)) > Number(invoiceDate.slice(0, 4)) + 1;
 }
 
+/** KDV dahil tutarı böler: KDV yarı-yukarı yuvarlanır, net = brüt − KDV (toplam her zaman korunur). */
+export function splitGross(grossCents: number, percent: number): { net: number; vat: number } {
+  assertCents(grossCents, 'brüt');
+  if (!Number.isInteger(percent) || percent < 0 || percent > 100 || grossCents < 0) throw new Error('brüt/oran geçersiz');
+  const vat = Math.floor((2 * grossCents * percent + 100 + percent) / (2 * (100 + percent)));
+  return { net: grossCents - vat, vat };
+}
+
 export function isAllowedRate(percent: number, date: string): boolean {
   return VAT_RATE_TABLE.some((r) => r.percent === percent && date >= r.from && (r.to === null || date <= r.to));
 }

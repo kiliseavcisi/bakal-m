@@ -22,6 +22,12 @@ export function openDb(path: string): DB {
   // V1.5: KDV indirim kuralı ve indirilen tutar (eski satırlarda NULL → vat_treatment'tan türetilir), büro kullanıcısı iki adımlı giriş
   if (!cols.some((c) => c.name === 'vat_rule')) db.exec("ALTER TABLE invoices ADD COLUMN vat_rule TEXT CHECK (vat_rule IN ('suspect','deductible','car50','none'))");
   if (!cols.some((c) => c.name === 'deductible_vat_cents')) db.exec('ALTER TABLE invoices ADD COLUMN deductible_vat_cents INTEGER');
+  // V2: iade ve peşin ödeme sütunları; iptalleri sayan eski kesin indeksler kalkar (yerini tetikleyici aldı)
+  if (!cols.some((c) => c.name === 'kind')) db.exec("ALTER TABLE invoices ADD COLUMN kind TEXT NOT NULL DEFAULT 'invoice' CHECK (kind IN ('invoice','credit_note'))");
+  if (!cols.some((c) => c.name === 'settlement_account_id')) db.exec('ALTER TABLE invoices ADD COLUMN settlement_account_id INTEGER');
+  db.exec('DROP INDEX IF EXISTS ux_invoice_key; DROP INDEX IF EXISTS ux_invoice_doc;');
+  const pcols = db.prepare("SELECT name FROM pragma_table_info('periods')").all() as Array<{ name: string }>;
+  if (!pcols.some((c) => c.name === 'no_sales')) db.exec('ALTER TABLE periods ADD COLUMN no_sales INTEGER NOT NULL DEFAULT 0');
   const ucols = db.prepare("SELECT name FROM pragma_table_info('users')").all() as Array<{ name: string }>;
   if (!ucols.some((c) => c.name === 'mfa_secret')) db.exec('ALTER TABLE users ADD COLUMN mfa_secret TEXT');
   if (!ucols.some((c) => c.name === 'mfa_enabled')) db.exec('ALTER TABLE users ADD COLUMN mfa_enabled INTEGER NOT NULL DEFAULT 0');
@@ -29,9 +35,12 @@ export function openDb(path: string): DB {
   return db;
 }
 
-/** Tek transaction; hata → tamamı geri. İç içe çağrıya izin verilmez. */
+const active = new WeakSet<DB>();
+/** Tek transaction; hata → tamamı geri. İç içe çağrı dıştakine katılır: içteki hata yakalanıp YUTULMAMALIDIR (dıştaki geri alsın). */
 export function tx<T>(db: DB, fn: () => T): T {
+  if (active.has(db)) return fn();
   db.exec('BEGIN IMMEDIATE');
+  active.add(db);
   try {
     const r = fn();
     db.exec('COMMIT');
@@ -43,8 +52,26 @@ export function tx<T>(db: DB, fn: () => T): T {
       /* zaten kapanmış olabilir */
     }
     throw e;
+  } finally {
+    active.delete(db);
   }
 }
+
+/** Aynı istek anahtarı (çift tıklama, ağ yinelemesi) bir kez işlenir; sonuç kayıtla aynı transaction'da saklanır. */
+export function once<T>(db: DB, userId: number, key: string | undefined, fn: () => T): T {
+  if (key === undefined) return fn();
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(key)) throw new AppError(400, 'BAD_KEY', 'İstek anahtarı geçersiz');
+  return tx(db, () => {
+    const hit = db.prepare('SELECT result FROM request_keys WHERE user_id = ? AND key = ?').get(userId, key) as { result: string } | undefined;
+    if (hit) return JSON.parse(hit.result) as T;
+    const r = fn();
+    db.prepare('INSERT INTO request_keys (user_id, key, result, created_at) VALUES (?,?,?,?)').run(userId, key, JSON.stringify(r), nowIso());
+    return r;
+  });
+}
+
+/** Fişi ters çevrilmemiş (iptal edilmemiş) kayıt koşulu. Tek ölçüt budur; ayrı "iptal" alanı yoktur. */
+export const live = (alias: string): string => `NOT EXISTS (SELECT 1 FROM journal_entries rv WHERE rv.reverses_entry_id = ${alias}.entry_id)`;
 
 export function nowIso(): string {
   return new Date().toISOString();
