@@ -688,7 +688,7 @@ const tplVisible=tp=>!TPL_OFF.includes(tp.id)&&trayOn(tp.cfg.tray)&&OCC.includes
 const tplInStock=tp=>tp.cfg.slots.every(k=>!k||itemOn(k));
 const pushEv=(type,no,extra)=>{try{const k="urime:events",a=JSON.parse(localStorage.getItem(k)||"[]");a.push({type,no,at:Date.now(),...(extra||{})});localStorage.setItem(k,JSON.stringify(a.slice(-300)))}catch(e){}};
 const blockedList=()=>{try{return JSON.parse(localStorage.getItem("urime:blocked")||"[]")}catch(e){return []}};
-window.addEventListener("storage",e=>{if(!e.key||!/^urime:(cfg|orders|blocked|stock)$/.test(e.key))return;const a=document.activeElement,busy=/^#(checkout|verify|gate|oneri|b-|bag)/.test(hNow())||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(!busy){location.reload();return}window.__needReload=true});
+window.addEventListener("storage",e=>{if(!e.key||!/^urime:(cfg|orders|blocked|stock)$/.test(e.key))return;const a=document.activeElement,busy=window.TUM||/^#(checkout|verify|gate|oneri|b-|bag)/.test(hNow())||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(!busy){location.reload();return}window.__needReload=true});
 /* ================= Durum ================= */
 /* Gerçek adresler: yayın sürümünde (kose/araclar/yayin.js) her sayfanın kendi adresi vardır; tek dosya olarak açılınca eski #adresler çalışır */
 const PATHS=window.TU_PATHS||null,P2R={};
@@ -1603,7 +1603,7 @@ async function syncMine(force){const tk=vtok();if(!API||!tk||tk.test||(!force&&D
 /* yönetimden yayınlanan ayar ve stok */
 if(API)api("/cfg").then(r=>{if(r&&!r.err&&(setMail(r.mail)|(noOtp!==!!r.noOtp))){noOtp=!!r.noOtp;if(hNow()==="#verify"&&S.vf&&!S.vf.busy)vRender();else if(document.getElementById("co")){readForm();const a=document.activeElement;vRender(a&&a.id?"#"+a.id:"")}}if(!r||r.err||!r.at)return;if(r.at<=+store.get("cfgAt",0))return;let c=false;
   try{if(r.cfg){localStorage.setItem("urime:cfg",JSON.stringify(r.cfg));c=true}if(r.stock){localStorage.setItem("urime:stock",JSON.stringify(r.stock));c=true}}catch(e){return}
-  store.set("cfgAt",r.at);if(!c)return;const a=document.activeElement,busy=/^#(checkout|verify|gate|oneri|b-|bag)/.test(hNow())||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(busy)window.__needReload=true;else location.reload()});
+  store.set("cfgAt",r.at);if(!c)return;const a=document.activeElement,busy=window.TUM||/^#(checkout|verify|gate|oneri|b-|bag)/.test(hNow())||(a&&a.matches&&a.matches("input:not(#q),textarea,select"));if(busy)window.__needReload=true;else location.reload()});
 /* örnek iletişim bilgisi (panelden gerçeği girilene kadar) ziyaretçiye gösterilmez */
 const okTel=()=>{const d=(BRAND.phone||"").replace(/\D/g,"");return d.length>=8&&!/0{6}$/.test(d)},okMail=()=>/@/.test(BRAND.email||"")&&!/\.example$/i.test(BRAND.email);
 const contacts=()=>[okTel()&&BRAND.phone,okMail()&&BRAND.email,BRAND.hours].filter(Boolean);
