@@ -336,6 +336,12 @@ def denge(s, X):
     return q[0] + SAAT, (pay(4) - pay(720)).to_numpy()
 
 
+def taze(dz, dx, an, adim):
+    """`an`lara kadar kapanmış son saatin dengesi; o saat `adim`dan eskiyse (borsa durmuş) nan: bot da bayat dengeyle girmez (katalog 160)."""
+    i = np.searchsorted(dz, an, "right") - 1
+    return np.where((i >= 0) & (an - dz[np.maximum(i, 0)] < adim), dx[np.maximum(i, 0)], np.nan)
+
+
 @njit(cache=True)
 def bozulma(T, C, ta, A, kir, son):
     """A4c, A5b: `son`a kadar uzak kenarın ötesinde ilk kapanışın anı (short'ta fiyatlar eksiyle)."""
@@ -373,9 +379,8 @@ def coin(s, masraf=MASRAF):
     for kir in (DK5, DK15, SAAT, D4, GUN)[X5 is None:]:
         b = X5 if kir == DK5 else tuple(x[:-1] for x in topla(*X, kir))
         kap = np.r_[b[4][0], b[4][:-1]]
-        i = np.searchsorted(dz, b[0] + kir, "right") - 1                    # o ana kadar kapanmış son saat
         YOL[kir] = (b, (b[0], -b[3], -b[2], -b[4]), pd.Series(np.maximum(b[2], kap) - np.minimum(b[3], kap)).rolling(14, min_periods=1).mean().to_numpy(),
-                    np.where(i >= 0, dx[np.maximum(i, 0)], np.nan))
+                    taze(dz, dx, b[0] + kir, max(SAAT, min(kir, D4))))
     uzak = lambda ms, n, k: (lambda q: ema_uzak(q[0], q[4], ms, n, k))(topla(*X, ms))      # noqa: E731
     E = (uzak(D4, 200, 200), D4), (uzak(D4, 50, 50), D4), (uzak(GUN, 50, 32), GUN)
     out, K, B, S = [], [], [], []

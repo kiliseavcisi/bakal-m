@@ -1685,6 +1685,19 @@ def test_panel_env_korur(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------- 16: bot kodu = ölçüm kodu
+def test_borsa_durunca_denge():
+    """160: borsa üç saat durunca bot da ölçüm kodu da eski dengeyi kullanmaz; mum yeniden kapanınca ikisi aynı sayıyı görür."""
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("numba")
+    pytest.importorskip("pandas")
+    import gecmis_test as g
+    m = [mum(T0 + i * H, 100, 100.3, 99.9, 100.2, al=0.9 if i % 7 else 0.2) for i in range(900) if not 850 <= i < 853]
+    f, dz = sade.denge_olcer(m, H), np.array([x.time + H for x in m])
+    an = np.arange(T0 + 845 * H, T0 + 856 * H, 900_000)
+    bot, olcum = [f(int(t)) for t in an], g.taze(dz, np.array([f(int(t)) for t in dz]), an, g.SAAT)
+    assert np.array_equal(bot, olcum, equal_nan=True) and np.isnan(bot).sum() == 3 * 4      # son kapanıştan bir saat sonra bayatlar
+
+
 def test_olcum_kodu_ayni(tmp_path, monkeypatch):
     np, pd = pytest.importorskip("numpy"), pytest.importorskip("pandas")
     pytest.importorskip("numba")

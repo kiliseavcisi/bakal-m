@@ -565,5 +565,6 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 157 | Kullanıcı | İşlemin hangi yoldan açıldığı görünmez, sonuçlar ayrılamaz | Formasyon adına "geri dönüşlü" yazılır: mesaj, panel, web ve sonuç dosyası | test_geri_yol_gorunur |
 | 158 | Test↔canlı | İkinci yol botta ölçümdekinden başka yerde girer | `esit` giriş yolunu ve geri dönüş dibini de karşılaştırır | test_olcum_kodu_ayni |
 | 159 | Mesaj | İki yol da beklerken aynı kutu panelde iki kez görünür, beş kutuluk listeyi doldurur | Kutu bir kez, girişe yakın olan yolun aşamasıyla yazılır | test_iki_yol_bir_satir |
+| 160 | Test↔canlı | Borsa saatlerce durur; ölçüm duruş öncesinden kalan alıcı-satıcı dengesiyle girer, bot ise taze veri bekler | Bot bayat dengeyle girmez; ölçüm kodu da artık bayat dengeyi yok sayar | test_borsa_durunca_denge |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.
