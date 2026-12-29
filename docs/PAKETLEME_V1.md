@@ -16,7 +16,7 @@ Hedef: muhasebeci **Muhasebe.exe**'ye çift tıklar, kurulum/PATH/Node gerekmez.
 1. **Girdi:** Electron sürümü (package.json'daki sabit 45.7.0), hedef `win32-x64`. **Çıktı:** `dist/Muhasebe-win-x64/` ve `dist/Muhasebe-win-x64.zip` + `.sha256`. **Hata:** herhangi bir adımda dur, yarım çıktıyı bırakma (önce `dist/.tmp`, bitince taşı).
 2. **İndir:** Electron zip + `SHASUMS256.txt` (resmi sürüm sayfası). SHA-256 eşleşmezse **dur** (bozuk/değiştirilmiş indirme). Önbellek varsa özet yine doğrulanır.
 3. **Aç:** zip → geçici klasör. Beklenen dosyalar yoksa (`electron.exe`, `resources/`) dur.
-4. **Uygulamayı koy:** `resources/app/` ← `desktop/{package.json,src}` (test, node_modules hariç). `resources/server/` ← `app/{package.json,src,public,samples}` + `npm ci --omit=dev` (yalnız exceljs, csv-parse; yerel/native modül olmamalı — kontrol: `.node` dosyası bulunursa dur).
+4. **Uygulamayı koy:** `resources/app/` ← `desktop/{package.json,src}` (test, node_modules hariç). `resources/server/` ← `app/{package.json,src,public,samples,scripts}` + `npm ci --omit=dev` (yalnız exceljs, csv-parse; yerel/native modül olmamalı — kontrol: `.node` dosyası bulunursa dur).
 5. **Dil verisi:** `resources/tessdata/{eng,sqi,tur}.traineddata` (tessdata_fast); her dosya > 1 MB ve ilk baytlar geçerli değilse dur.
 6. **Adlandır:** `electron.exe` → `Muhasebe.exe`; `resources/default_app.asar` silinir (kendi app'imiz yükler).
 7. **Doğrula (statik):** zorunlu dosya listesi, pakette `.env`/`data/`/`*.db`/gizli anahtar yok, toplam boyut makul. Linux Electron ile **aynı yerleşim** (paketlenmiş mod) xvfb altında başlatılıp `/api/health` ve giriş denenir.

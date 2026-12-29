@@ -73,3 +73,24 @@ test('yol çözümü: paketli ve geliştirme modu, boşluklu/Türkçe yol', () =
   assert.equal(resolvePaths({ isPackaged: false, resourcesPath: '/r', appDirEnv: '/x/app', dirname: '/d/src', join: path.join, exists: () => true }).serverEntry, '/x/app/src/server.ts');
   assert.equal(resolvePaths({ isPackaged: false, resourcesPath: '/r', dirname: '/d/src', join: path.join, exists: () => true }).serverEntry, '/app/src/server.ts');
 });
+
+test('swapDirs: yer değiştirir; ikinci adım başarısızsa eski veri yerine döner', () => {
+  const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
+  const { swapDirs } = require('../src/lib.cjs');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'swap-')); const p = (n) => path.join(d, n);
+  fs.mkdirSync(p('data')); fs.writeFileSync(p('data/eski'), ''); fs.mkdirSync(p('yeni')); fs.writeFileSync(p('yeni/yeni'), '');
+  swapDirs(fs, p('data'), p('yeni'), p('kenar'));
+  assert.ok(fs.existsSync(p('data/yeni')) && fs.existsSync(p('kenar/eski')));
+  assert.throws(() => swapDirs(fs, p('data'), p('yok'), p('kenar2')));
+  assert.ok(fs.existsSync(p('data/yeni')) && !fs.existsSync(p('kenar2')));
+});
+
+test('port tercihi: önceki port boşsa korunur, doluysa veya geçersizse başka port', async () => {
+  const net = require('node:net');
+  const p = await freePort();
+  assert.equal(await freePort(p), p);
+  const s = net.createServer(); await new Promise((r) => s.listen(p, '0.0.0.0', r));
+  const q = await freePort(p); assert.notEqual(q, p); assert.ok(q > 1023);
+  s.close();
+  assert.ok(await freePort(NaN) > 1023); assert.ok(await freePort(80) > 1023);
+});

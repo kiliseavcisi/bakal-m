@@ -3,7 +3,7 @@ import { AppError, nowIso, tx } from '../db/db.ts';
 import { isValidDate, periodOf, todayLocalDate } from '../core/dates.ts';
 import { normalizeInvoiceNo, supplierKey } from '../core/keys.ts';
 import { assertCents } from '../core/money.ts';
-import { RULES_VERSION, validateInvoiceTotals, vatFromNet } from '../core/vat.ts';
+import { RULES_VERSION, deductibleVat, deductionExpired, normalizeVatRule, validateInvoiceTotals, vatFromNet } from '../core/vat.ts';
 import type { InvoiceLineInput, Issue } from '../core/vat.ts';
 import { ACCOUNT_CODES } from '../core/ledger.ts';
 import { appendAudit } from './audit.ts';
@@ -21,11 +21,7 @@ export interface InvoiceInput {
   statedTotalCents: number;
   expenseAccountCode?: string;
   acknowledgePossibleDuplicate?: boolean;
-  vatTreatment?: string; // 'deductible' | 'suspect' (varsayılan)
-}
-
-export function normalizeTreatment(v: unknown): 'deductible' | 'suspect' {
-  return v === 'deductible' ? 'deductible' : 'suspect';
+  vatTreatment?: string; // VatRule: 'suspect' (varsayılan) | 'deductible' | 'car50' | 'none'
 }
 
 export interface InvoiceCheck {
@@ -46,6 +42,10 @@ export function checkInvoice(db: DB, companyId: number, i: InvoiceInput, today =
   if (issues.some((x) => x.level === 'error')) return { issues, duplicate: null };
   const t = validateInvoiceTotals({ date: i.date, lines: i.lines, statedVatCents: i.statedVatCents, statedTotalCents: i.statedTotalCents });
   issues.push(...t.issues);
+  const rule = normalizeVatRule(i.vatTreatment);
+  if ((rule === 'deductible' || rule === 'car50') && i.statedVatCents > 0 && deductionExpired(i.date, today)) {
+    issues.push({ level: 'error', code: 'DEDUCTION_EXPIRED', message: `KDV indirim süresi geçmiş (${i.date.slice(0, 4)} faturası en geç ${Number(i.date.slice(0, 4)) + 1} sonunda indirilebilirdi); "İndirilemez" seçin` });
+  }
   const key = supplierKey(i.supplierTaxId, i.supplierName);
   const no = normalizeInvoiceNo(i.invoiceNo);
   let duplicate: InvoiceCheck['duplicate'] = null;
@@ -91,11 +91,14 @@ export function approveInvoice(db: DB, userId: number, companyId: number, i: Inv
     const expCode = i.expenseAccountCode ?? ACCOUNT_CODES.defaultExpense;
     const exp = accountByCode(db, companyId, expCode);
     if (!exp || exp.type !== 'expense') throw new AppError(422, 'BAD_ACCOUNT', 'Gider hesabı geçersiz');
-    const treatment = normalizeTreatment(i.vatTreatment);
-    if (treatment === 'suspect') {
+    const rule = normalizeVatRule(i.vatTreatment);
+    const dedVat = deductibleVat(i.statedVatCents, rule);
+    const suspectVat = rule === 'suspect' ? i.statedVatCents : 0;
+    const costVat = i.statedVatCents - dedVat - suspectVat; // indirilemeyen KDV gidere eklenir
+    if (rule === 'suspect') {
       db.prepare('INSERT OR IGNORE INTO accounts (company_id, code, name, type, source) VALUES (?,?,?,?,?)').run(companyId, ACCOUNT_CODES.vatSuspect, 'KDV şüpheli havuz (indirilmedi)', 'asset', 'plan');
     }
-    const vatAcc = accountByCode(db, companyId, treatment === 'deductible' ? ACCOUNT_CODES.vatInput : ACCOUNT_CODES.vatSuspect);
+    const vatAcc = accountByCode(db, companyId, rule === 'suspect' ? ACCOUNT_CODES.vatSuspect : ACCOUNT_CODES.vatInput);
     const payAcc = accountByCode(db, companyId, ACCOUNT_CODES.payables);
     if (!vatAcc || !payAcc) throw new AppError(500, 'PLAN_MISSING', 'Hesap planı eksik');
 
@@ -106,21 +109,21 @@ export function approveInvoice(db: DB, userId: number, companyId: number, i: Inv
     const no = normalizeInvoiceNo(i.invoiceNo);
 
     // Önce fiş (numara burada atanır), sonra fatura; hepsi tek transaction.
-    const lines = [{ accountId: exp.id, debitCents: net, creditCents: 0, memo: `${i.supplierName.slice(0, 60)} ${i.invoiceNo.slice(0, 20)}` }];
-    if (i.statedVatCents > 0) lines.push({ accountId: vatAcc.id, debitCents: i.statedVatCents, creditCents: 0, memo: treatment === 'deductible' ? 'KDV indirilebilir' : 'KDV şüpheli (indirilmedi)' });
+    const lines = [{ accountId: exp.id, debitCents: net + costVat, creditCents: 0, memo: `${i.supplierName.slice(0, 60)} ${i.invoiceNo.slice(0, 20)}` }];
+    if (dedVat + suspectVat > 0) lines.push({ accountId: vatAcc.id, debitCents: dedVat + suspectVat, creditCents: 0, memo: rule === 'suspect' ? 'KDV şüpheli (indirilmedi)' : rule === 'car50' ? 'KDV indirilebilir (%50 araç)' : 'KDV indirilebilir' });
     lines.push({ accountId: payAcc.id, debitCents: 0, creditCents: i.statedTotalCents, memo: i.supplierName.slice(0, 60) });
     const entry = postEntry(db, { companyId, date, userId, sourceType: 'purchase_invoice', description: `Alış faturası ${i.invoiceNo || '(no yok)'} - ${i.supplierName.slice(0, 80)}`, lines });
 
     const r = db.prepare(
       `INSERT INTO invoices (company_id, document_id, entry_id, supplier_name, supplier_tax_id, supplier_key, invoice_no, invoice_no_norm, invoice_date, period,
-        net_cents, vat_cents, total_cents, expense_account_id, override_reason, rules_version, created_by, created_at, vat_treatment)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(companyId, docId, entry.entryId, i.supplierName.trim(), i.supplierTaxId.trim(), key, i.invoiceNo.trim(), no, date, periodOf(date), net, i.statedVatCents, i.statedTotalCents, exp.id, i.acknowledgePossibleDuplicate ? 'possible-duplicate-acknowledged' : '', RULES_VERSION, userId, nowIso(), treatment);
+        net_cents, vat_cents, total_cents, expense_account_id, override_reason, rules_version, created_by, created_at, vat_treatment, vat_rule, deductible_vat_cents)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ).run(companyId, docId, entry.entryId, i.supplierName.trim(), i.supplierTaxId.trim(), key, i.invoiceNo.trim(), no, date, periodOf(date), net, i.statedVatCents, i.statedTotalCents, exp.id, i.acknowledgePossibleDuplicate ? 'possible-duplicate-acknowledged' : '', RULES_VERSION, userId, nowIso(), dedVat > 0 || rule === 'deductible' ? 'deductible' : 'suspect', rule, dedVat);
     const invoiceId = Number(r.lastInsertRowid);
     const insL = db.prepare('INSERT INTO invoice_lines (invoice_id, line_no, description, net_cents, vat_percent, vat_cents) VALUES (?,?,?,?,?,?)');
     i.lines.forEach((l, k) => insL.run(invoiceId, k + 1, l.description.slice(0, 200), l.netCents, l.vatPercent, vatFromNet(l.netCents, l.vatPercent)));
     if (docId !== null) addEvent(db, docId, 'ONAYLANDI', `user:${userId}`, `Fatura #${invoiceId}`);
-    appendAudit(db, companyId, 'INVOICE_APPROVED', { by: userId, vatTreatment: treatment, invoiceId, entryId: entry.entryId, documentId: docId, total: i.statedTotalCents, key, no });
+    appendAudit(db, companyId, 'INVOICE_APPROVED', { by: userId, vatRule: rule, deductibleVat: dedVat, invoiceId, entryId: entry.entryId, documentId: docId, total: i.statedTotalCents, key, no });
     return { invoiceId, entryId: entry.entryId, entryNo: entry.entryNo };
   });
 }

@@ -1,0 +1,56 @@
+// Ağ sınırları (docs/GUVENLIK_YEDEK_KDV_V1.md §2E).
+import type { IncomingMessage } from 'node:http';
+import { AppError } from './db/db.ts';
+
+export interface NetPolicy { trustProxy?: boolean; lanPhoneOnly?: boolean; ratePerMinute?: number }
+
+export function isLoopback(ip: string): boolean {
+  return ip === '::1' || /^(::ffff:)?127\.\d+\.\d+\.\d+$/.test(ip);
+}
+/** Vekil arkasında yalnız en yakın vekilin yazdığı SON değer güvenilirdir; öndekileri istemci uydurabilir. */
+export function clientIp(req: IncomingMessage, trustProxy: boolean): string {
+  const direct = req.socket.remoteAddress ?? 'unknown';
+  if (!trustProxy) return direct;
+  const xf = req.headers['x-forwarded-for'];
+  const last = String(Array.isArray(xf) ? xf.at(-1) : (xf ?? '')).split(',').at(-1)?.trim();
+  return last || direct;
+}
+const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|style\.css|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
+
+export function assertNetwork(req: IncomingMessage, path: string, p: NetPolicy): void {
+  if (p.lanPhoneOnly && !isLoopback(req.socket.remoteAddress ?? '') && !PHONE_PATHS.test(path)) {
+    throw new AppError(403, 'OFFICE_LOCAL_ONLY', 'Büro paneli yalnız programın kurulu olduğu bilgisayardan açılır');
+  }
+  if (p.trustProxy && path.startsWith('/api/') && path !== '/api/health' && req.headers['x-forwarded-proto'] !== 'https') {
+    throw new AppError(403, 'HTTPS_REQUIRED', 'Bağlantı HTTPS olmalı');
+  }
+}
+
+/** Sabit pencereli istek sınırı; bellek tavanı dolunca en eski kayıt düşer. */
+export class RateLimiter {
+  readonly max: number;
+  readonly cap: number;
+  private readonly m = new Map<string, { start: number; n: number }>();
+  constructor(max: number, cap = 10_000) { this.max = max; this.cap = cap; }
+  get size(): number { return this.m.size; }
+  hit(ip: string, now = Date.now()): void {
+    const e = this.m.get(ip);
+    if (!e || now - e.start >= 60_000 || now < e.start) {
+      this.m.delete(ip);
+      if (this.m.size >= this.cap) this.m.delete(this.m.keys().next().value as string);
+      this.m.set(ip, { start: now, n: 1 });
+      return;
+    }
+    if (++e.n > this.max) throw new AppError(429, 'RATE_LIMIT', 'Çok fazla istek; bir dakika sonra tekrar deneyin');
+  }
+}
+
+/** Yayın ortamında HTTPS'siz dışa açık başlatmayı engeller. Dönüş: hata metni veya null. */
+export function startupProblem(env: Record<string, string | undefined>): string | null {
+  const host = env.HOST ?? '127.0.0.1';
+  const open = !isLoopback(host) && host !== 'localhost';
+  if (env.NODE_ENV === 'production' && open && env.TRUST_PROXY !== '1' && env.ALLOW_HTTP !== '1') {
+    return 'Dışa açık yayında HTTPS vekili gerekir: TRUST_PROXY=1 verin (yalnız yerel deneme için ALLOW_HTTP=1).';
+  }
+  return null;
+}

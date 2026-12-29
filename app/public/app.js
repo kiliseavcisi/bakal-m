@@ -27,14 +27,16 @@ function loginView() {
   const out = h('div');
   const email = h('input', { type: 'email', value: 'muhasebeci@demo.local', autocomplete: 'username' });
   const pw = h('input', { type: 'password', autocomplete: 'current-password' });
+  const code = h('input', { autocomplete: 'one-time-code', maxlength: 12 });
+  const codeBox = h('div', { hidden: true }, h('label', {}, 'Doğrulama kodu (veya kurtarma kodu)'), code);
   const go = async () => {
     clear(out);
-    try { const r = await call('POST', '/api/login', { email: email.value, password: pw.value }); store.set(r.token); start(); }
-    catch (e) { out.append(errBox(e)); }
+    try { const r = await call('POST', '/api/login', { email: email.value, password: pw.value, code: code.value }); store.set(r.token); start(); }
+    catch (e) { if (e.detail && e.detail.code === 'MFA_REQUIRED') { codeBox.hidden = false; code.focus(); out.append(msg('warn', e.message)); } else out.append(errBox(e)); }
   };
-  pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  for (const i of [pw, code]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   root.append(h('div', { class: 'card', style: 'max-width:420px;margin:40px auto' },
-    h('h2', {}, 'Büro girişi'), h('label', {}, 'E-posta'), email, h('label', {}, 'Parola'), pw,
+    h('h2', {}, 'Büro girişi'), h('label', {}, 'E-posta'), email, h('label', {}, 'Parola'), pw, codeBox,
     h('div', { style: 'margin-top:12px' }, h('button', { onclick: go }, 'Giriş')), out,
     h('p', { class: 'small' }, 'İlk kurulumda parola sunucu konsoluna yazılır.')));
 }
@@ -49,12 +51,12 @@ function render() {
   clear(root);
   const sel = h('select', { onchange: (e) => { state.companyId = Number(e.target.value); render(); } },
     state.companies.length ? state.companies.map((c) => h('option', { value: c.id, selected: c.id === state.companyId }, c.name)) : h('option', {}, '(firma yok)'));
-  const tabs = [['musteri', 'Müşteriler'], ['belge', 'Gelen belgeler'], ['defter', 'Defter & raporlar'], ['arsiv', 'Arşiv (ibraz)'], ['talep', 'Talepler']];
+  const tabs = [['musteri', 'Müşteriler'], ['belge', 'Gelen belgeler'], ['defter', 'Defter & raporlar'], ['arsiv', 'Arşiv (ibraz)'], ['talep', 'Talepler'], ['guvenlik', 'Güvenlik ve yedek']];
   root.append(
     h('div', { class: 'row', style: 'margin-bottom:10px' }, h('div', {}, h('label', {}, 'Aktif firma (tüm işlemler bu firmaya yapılır)'), sel)),
     h('nav', { class: 'tabs', 'aria-label': 'Bölümler' }, tabs.map(([k, t]) => h('button', { class: state.tab === k ? 'on' : '', 'aria-current': state.tab === k ? 'page' : false, onclick: () => { state.tab = k; render(); } }, t))));
   const body = h('div'); root.append(body);
-  const views = { musteri: customersView, belge: docsView, defter: ledgerView, arsiv: archiveView, talep: requestsView };
+  const views = { musteri: customersView, belge: docsView, defter: ledgerView, arsiv: archiveView, talep: requestsView, guvenlik: securityView };
   views[state.tab](body).catch((e) => body.append(errBox(e)));
 }
 
@@ -150,6 +152,7 @@ async function reviewDoc(c, d, detail) {
     const r = await call('GET', `/api/companies/${c.id}/documents/${d.id}/file`); const blob = await r.blob(); const url = URL.createObjectURL(blob);
     clear(viewer); viewer.append(d.mime === 'application/pdf' ? h('iframe', { src: url, sandbox: '' }) : h('img', { src: url, alt: 'belge' }));
   } catch (e) { clear(viewer); viewer.append(errBox(e)); }
+  const accounts = (await call('GET', `/api/companies/${c.id}/accounts`)).accounts.filter((a) => a.type === 'expense');
   const f = {}; const mk = (k, label, attrs = {}) => { f[k] = h('input', attrs); return h('div', {}, h('label', {}, label), f[k]); };
   const ocrOut = h('div');
   const runOcr = async () => {
@@ -169,11 +172,11 @@ async function reviewDoc(c, d, detail) {
   };
   const lineBox = h('tbody'); const lines = [];
   const addLine = () => { const r = { description: h('input', { placeholder: 'Açıklama' }), net: h('input', { placeholder: 'Net', size: 10 }), pct: h('select', { 'aria-label': 'KDV oranı' }, [18, 8, 0].map((p) => h('option', { value: p }, '%' + p))) };
-    lines.push(r); lineBox.append(h('tr', {}, h('td', {}, r.description), h('td', {}, r.net), h('td', {}, r.pct))); };
+    lines.push(r); r.pct.title = '%18 standart; %8 yalnız kanundaki liste (su, elektrik, ekmek/un, yağ, süt, yumurta, ilaç, ders kitabı, bilgisayar vb.); %0 muaf. Faturadaki oranı seçin.'; lineBox.append(h('tr', {}, h('td', {}, r.description), h('td', {}, r.net), h('td', {}, r.pct))); };
   addLine();
   const fmtSel = h('select', {}, h('option', { value: 'eu' }, '1.234,56 (Avrupa)'), h('option', { value: 'us' }, '1,234.56 (ABD)'), h('option', { value: 'auto' }, 'Otomatik (belirsizse hata)'));
-  const exp = h('select', {}, h('option', { value: '5010' }, '5010 Mal alımı'), h('option', { value: '5020', selected: true }, '5020 Genel giderler'), h('option', { value: '5030' }, '5030 Kira/işletme'));
-  const vatSel = h('select', {}, h('option', { value: 'suspect' }, 'Şüpheli (indirime alınmaz) — varsayılan'), h('option', { value: 'deductible' }, 'İndirilebilir (muhasebeci kararı)'));
+  const exp = h('select', {}, accounts.map((a) => h('option', { value: a.code, selected: a.code === '5020' }, `${a.code} ${a.name}`)));
+  const vatSel = h('select', {}, h('option', { value: 'suspect' }, 'Şüpheli (indirime alınmaz) — varsayılan'), h('option', { value: 'deductible' }, 'İndirilebilir (muhasebeci kararı)'), h('option', { value: 'car50' }, 'Karma kullanılan binek araç: %50'), h('option', { value: 'none' }, 'İndirilemez (temsil, ağırlama vb.)'));
   const ack = h('input', { type: 'checkbox' }); const out = h('div');
   const payload = () => ({ documentId: d.id, supplierName: f.name.value, supplierTaxId: f.tax.value, invoiceNo: f.no.value, date: f.date.value, moneyFormat: fmtSel.value,
     lines: lines.map((l) => ({ description: l.description.value, net: l.net.value, vatPercent: Number(l.pct.value) })), vat: f.vat.value, total: f.total.value, expenseAccountCode: exp.value, vatTreatment: vatSel.value, acknowledgePossibleDuplicate: ack.checked });
@@ -243,7 +246,7 @@ async function ledgerView(body) {
   const [tb, entries, integ] = await Promise.all([call('GET', `/api/companies/${c.id}/reports/trial-balance`), call('GET', `/api/companies/${c.id}/entries`), call('GET', `/api/companies/${c.id}/integrity`)]);
   body.append(h('div', { class: 'card' }, h('h2', {}, 'Bütünlük kontrolü'),
     msg(integ.ledger.ok && integ.audit.ok ? 'ok' : 'err', `Defter: ${integ.ledger.ok ? 'tutarlı' : integ.ledger.problems.join('; ')} · Denetim zinciri: ${integ.audit.ok ? integ.audit.events + ' olay doğrulandı' : 'BOZUK (olay ' + integ.audit.brokenAt + ')'}`)));
-  body.append(openingCard(c));
+  body.append(openingCard(c), await accountsCard(c));
   body.append(h('div', { class: 'card' }, h('h2', {}, 'Mizan'), h('button', { class: 'sec', onclick: () => download(call, `/api/companies/${c.id}/reports/trial-balance.csv`, 'mizan.csv') }, 'CSV indir'),
     h('table', {}, h('thead', {}, h('tr', {}, ['Hesap', 'Ad', 'Borç', 'Alacak', 'Bakiye'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
       h('tbody', {}, tb.rows.map((r) => h('tr', {}, h('td', {}, r.code), h('td', {}, r.name), h('td', { class: 'num' }, fmt(r.debit)), h('td', { class: 'num' }, fmt(r.credit)), h('td', { class: 'num' }, fmt(r.balance)))),
@@ -251,8 +254,13 @@ async function ledgerView(body) {
   const per = h('input', { value: new Date().toISOString().slice(0, 7), size: 8, 'aria-label': 'KDV dönemi (YYYY-AA)' }); const vb = h('div');
   const loadVat = async () => { clear(vb); try { const r = await call('GET', `/api/companies/${c.id}/reports/vat-book?period=${encodeURIComponent(per.value)}`);
     vb.append(h('table', {}, h('thead', {}, h('tr', {}, ['Tarih', 'Satıcı', 'Fatura no', 'Matrah 8', 'Matrah 18', 'KDV (faturada)', 'KDV durumu', 'Toplam'].map((x) => h('th', {}, x)))),
-      h('tbody', {}, r.rows.map((x) => h('tr', {}, h('td', {}, x.date), h('td', {}, x.supplier), h('td', {}, x.invoiceNo), h('td', { class: 'num' }, fmt(x.base8)), h('td', { class: 'num' }, fmt(x.base18)), h('td', { class: 'num' }, fmt(x.statedVat)), h('td', {}, x.treatment === 'deductible' ? 'indirilebilir' : 'şüpheli'), h('td', { class: 'num' }, fmt(x.total)))))),
-      h('button', { class: 'sec', onclick: () => download(call, `/api/companies/${c.id}/reports/vat-book.csv?period=${encodeURIComponent(per.value)}`, `kdv-alis-${per.value}.csv`) }, 'CSV indir')); } catch (e) { vb.append(errBox(e)); } };
+      h('tbody', {}, r.rows.map((x) => h('tr', {}, h('td', {}, x.date), h('td', {}, x.supplier), h('td', {}, x.invoiceNo), h('td', { class: 'num' }, fmt(x.base8)), h('td', { class: 'num' }, fmt(x.base18)), h('td', { class: 'num' }, fmt(x.statedVat)), h('td', {}, { suspect: 'şüpheli', deductible: 'indirilebilir', car50: '%50 (araç)', none: 'indirilemez' }[x.treatment]), h('td', { class: 'num' }, fmt(x.total)))))),
+      h('button', { class: 'sec', onclick: () => download(call, `/api/companies/${c.id}/reports/vat-book.csv?period=${encodeURIComponent(per.value)}`, `kdv-alis-${per.value}.csv`) }, 'CSV indir'));
+    const a = await call('GET', `/api/companies/${c.id}/reports/atk-summary?period=${encodeURIComponent(per.value)}`);
+    const L = { 31: 'KDV\'siz alışlar', 33: 'İndirim hakkı olmayan alışlar', 43: 'Yurt içi alış %18 (matrah)', 45: 'Yurt içi alış %8 (matrah)', K1: 'İndirilecek KDV %18', K2: 'İndirilecek KDV %8', 67: 'Toplam indirilecek KDV' };
+    vb.append(h('h3', {}, 'ATK alış defteri kutuları'), msg(a.ready ? 'ok' : 'warn', a.ready ? 'Kararsız fatura yok.' : `${a.undecided} faturanın KDV durumu şüpheli; kutulara girmedi, beyana hazır değil.`),
+      h('table', {}, h('tbody', {}, ['31', '33', '43', '45', 'K1', 'K2', '67'].map((k) => h('tr', {}, h('td', {}, `[${k}]`), h('td', {}, L[k]), h('td', { class: 'num' }, fmt(a.boxes[k])))))),
+      h('p', { class: 'small' }, 'Yalnız yurt içi, yatırım dışı alışlar. İthalat, yatırım malı ve düzeltmeler elle eklenir. %50 araç matrahının bölünmesi uzman teyidi bekliyor.')); } catch (e) { vb.append(errBox(e)); } };
   body.append(h('div', { class: 'card' }, h('h2', {}, 'KDV alış defteri'), h('div', { class: 'row' }, per, h('button', { onclick: loadVat }, 'Getir')), vb));
   const lockP = h('input', { value: new Date().toISOString().slice(0, 7), size: 8, 'aria-label': 'Kilitlenecek dönem (YYYY-AA)' }); const lo = h('div');
   const setLock = (v) => async () => { clear(lo); try { await call('POST', `/api/companies/${c.id}/periods`, { period: lockP.value, locked: v }); lo.append(msg('ok', 'Tamam')); } catch (e) { lo.append(errBox(e)); } };
@@ -285,6 +293,62 @@ function openingCard(c) {
   return h('div', { class: 'card' }, h('h2', {}, 'Açılış mizanı içe aktar (Excel/CSV) — ' + c.name),
     h('p', { class: 'small' }, 'Sütunlar: Hesap kodu, Hesap adı, Borç, Alacak (veya Net bakiye). Borç toplamı = alacak toplamı değilse hiçbir şey yazılmaz. Firma başına bir kez.'),
     h('div', { class: 'row' }, file, h('div', {}, h('label', {}, 'Kesim tarihi'), date), h('div', {}, h('label', {}, 'Sayı biçimi'), fmtSel), h('div', {}, h('label', {}, 'Kontrol toplamı'), ctl), h('button', { onclick: () => run(undefined, false) }, 'Önizle')), out);
+}
+
+const TYPES = { asset: 'Varlık', liability: 'Borç', equity: 'Özkaynak', income: 'Gelir', expense: 'Gider' };
+const typeSelect = (label) => h('select', { 'aria-label': label }, Object.entries(TYPES).map(([k, t]) => h('option', { value: k, selected: k === 'expense' }, t)));
+async function accountsCard(c) {
+  const { accounts } = await call('GET', `/api/companies/${c.id}/accounts`);
+  const code = h('input', { placeholder: 'Kod (ör. 5040)', size: 10, inputmode: 'numeric' }); const name = h('input', { placeholder: 'Hesap adı', size: 28 }); const type = typeSelect('Yeni hesabın türü'); const out = h('div');
+  const act = (fn) => async () => { clear(out); try { await fn(); render(); } catch (e) { out.append(errBox(e)); } };
+  const open = accounts.filter((a) => a.type === 'unclassified').length;
+  return h('div', { class: 'card' }, h('h2', {}, 'Hesap planı'), h('p', { class: 'small' }, 'Kosova\'da zorunlu tek bir hesap planı yoktur; büronuzun kullandığı hesapları ekleyin.'),
+    open ? msg('warn', `${open} hesabın türü belirsiz (mizandan geldi); aşağıdan seçin. Seçim bir kez yapılır.`) : null,
+    h('table', {}, h('thead', {}, h('tr', {}, ['Kod', 'Ad', 'Tür'].map((x) => h('th', {}, x)))), h('tbody', {}, accounts.map((a) => {
+      if (a.type !== 'unclassified') return h('tr', {}, h('td', {}, a.code), h('td', {}, a.name), h('td', {}, TYPES[a.type] || a.type));
+      const s = typeSelect(`${a.code} hesabının türü`);
+      return h('tr', {}, h('td', {}, a.code), h('td', {}, a.name), h('td', {}, s, h('button', { class: 'sec', onclick: act(() => call('POST', `/api/companies/${c.id}/accounts/${a.id}/classify`, { type: s.value })) }, 'Kaydet')));
+    }))),
+    h('div', { class: 'row' }, code, name, type, h('button', { onclick: act(() => call('POST', `/api/companies/${c.id}/accounts`, { code: code.value, name: name.value, type: type.value })) }, 'Hesap ekle')), out);
+}
+
+// ---------- Güvenlik ve yedek ----------
+async function securityView(body) {
+  const s = await call('GET', '/api/security');
+  const pwInput = (label, ac = 'current-password') => h('input', { type: 'password', autocomplete: ac, 'aria-label': label });
+  const card = (title, ...k) => h('div', { class: 'card' }, h('h2', {}, title), ...k);
+  const run = (out, fn) => async () => { clear(out); try { await fn(); } catch (e) { out.append(errBox(e)); } };
+
+  const b = s.backup; const bo = h('div'); const bp = pwInput('Parolanız');
+  const when = (iso) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+  body.append(card('Yedek', !b || !b.enabled ? msg('err', 'Yedek KAPALI. Masaüstü uygulamasında kendiliğinden açıktır; sunucuda BACKUP_DIR ayarlanmalı.') : [
+    msg(b.error || b.due ? 'err' : 'ok', b.error ? `Son yedek başarısız: ${b.error}` : b.last ? `Son yedek: ${when(b.last)} · toplam ${b.count}${b.due ? ' · 24 saatten eski' : ''}` : 'Henüz yedek yok.'),
+    h('p', { class: 'small' }, `Klasör: ${b.dir}. Yedekler şifrelidir ve günde bir alınır. Bu klasörü düzenli olarak USB diske veya bulut klasörüne kopyalayın.`),
+    h('button', { onclick: run(bo, async () => { bo.append(msg('warn', 'Yedek alınıyor…')); try { await call('POST', '/api/backup/run', {}); } finally { clear(bo); } render(); }) }, 'Şimdi yedekle'),
+    h('h3', {}, 'Kurtarma kodu'), h('p', { class: 'small' }, 'Bilgisayar bozulursa yedeği yalnız bu kodla açabilirsiniz. Kodu kâğıda yazıp bilgisayardan ayrı saklayın. Kod kaybolursa yedek açılamaz.'),
+    h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Parolanız'), bp), h('button', { class: 'sec', onclick: run(bo, async () => { const r = await call('POST', '/api/backup/recovery-code', { password: bp.value }); bp.value = ''; bo.append(h('div', { class: 'code', style: 'font-size:16px;word-break:break-all' }, r.code)); }) }, 'Kodu göster'))], bo));
+
+  const mo = h('div'); const mp = pwInput('Parolanız'); const mc = h('input', { size: 12, autocomplete: 'one-time-code', 'aria-label': 'Doğrulama kodu' });
+  if (s.mfa) {
+    body.append(card('İki adımlı giriş', msg('ok', 'Açık. Girişte telefonunuzdaki kod da istenir.'), h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Parolanız'), mp), h('div', {}, h('label', {}, 'Doğrulama kodu'), mc),
+      h('button', { class: 'danger', onclick: run(mo, async () => { await call('POST', '/api/security/mfa/disable', { password: mp.value, code: mc.value }); render(); }) }, 'Kapat')), mo));
+  } else {
+    body.append(card('İki adımlı giriş', msg('warn', 'Kapalı. Açmanız önerilir: parolanız çalınsa bile telefonunuz olmadan girilemez.'), h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Parolanız'), mp),
+      h('button', { onclick: run(mo, async () => {
+        const r = await call('POST', '/api/security/mfa/start', { password: mp.value }); mp.value = '';
+        mo.append(h('p', {}, '1. Telefonda Google Authenticator veya benzeri uygulamada "Kurulum anahtarı gir" seçin, hesap adına "Muhasebe" yazın ve şu anahtarı girin:'), h('div', { class: 'code', style: 'font-size:16px;word-break:break-all' }, r.secret.match(/.{1,4}/g).join(' ')),
+          h('p', {}, '2. Uygulamanın gösterdiği 6 haneli kodu yazın:'), h('div', { class: 'row' }, mc, h('button', { onclick: async () => {
+            try { const x = await call('POST', '/api/security/mfa/confirm', { code: mc.value }); clear(mo); mo.append(msg('ok', 'İki adımlı giriş açıldı.'), h('p', {}, 'Telefonunuzu kaybederseniz kullanacağınız kurtarma kodları (her biri bir kez geçer, bir daha gösterilmez):'), h('div', { class: 'code', style: 'font-size:16px' }, x.recoveryCodes.join('  ')), h('button', { class: 'sec', onclick: render }, 'Kaydettim')); }
+            catch (e) { mo.append(errBox(e)); } } }, 'Aç')));
+      }) }, 'Kurulumu başlat')), mo));
+  }
+
+  const po = h('div'); const p1 = pwInput('Şimdiki parola'); const p2 = pwInput('Yeni parola', 'new-password'); const p3 = pwInput('Yeni parola (tekrar)', 'new-password');
+  body.append(card('Parola değiştir', h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Şimdiki parola'), p1), h('div', {}, h('label', {}, 'Yeni parola (en az 12 karakter)'), p2), h('div', {}, h('label', {}, 'Yeni parola (tekrar)'), p3),
+    h('button', { onclick: run(po, async () => { if (p2.value !== p3.value) throw new Error('Yeni parolalar aynı değil'); await call('POST', '/api/security/password', { current: p1.value, next: p2.value }); p1.value = p2.value = p3.value = ''; po.append(msg('ok', 'Parola değişti; diğer oturumlar kapatıldı.')); }) }, 'Değiştir')), po));
+  const so = h('div');
+  body.append(card('Açık büro oturumları', h('table', {}, h('tbody', {}, s.sessions.map((x) => h('tr', {}, h('td', {}, when(x.createdAt)), h('td', {}, x.current ? 'bu oturum' : 'diğer'))))),
+    h('button', { class: 'sec', disabled: s.sessions.length < 2, onclick: run(so, async () => { await call('POST', '/api/security/sessions/revoke-others', {}); render(); }) }, 'Diğerlerini kapat'), so));
 }
 
 // ---------- Talepler ----------

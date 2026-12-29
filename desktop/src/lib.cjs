@@ -19,12 +19,13 @@ function genPassword(len = 14) {
   return out.join('');
 }
 
-/** Boş port: 127.0.0.1'de 0 numaralı portta dinle, numarayı al, kapat. */
-function freePort() {
+/** Boş port. preferred (önceki açılışın portu) boşsa o kullanılır: telefondaki kayıtlı adres değişmesin. Doluysa rastgele boş port. */
+function freePort(preferred = 0) {
+  const want = Number.isInteger(preferred) && preferred > 1023 && preferred < 65536 ? preferred : 0;
   return new Promise((resolve, reject) => {
     const s = net.createServer();
-    s.once('error', reject);
-    s.listen(0, '127.0.0.1', () => {
+    s.once('error', (e) => (want ? freePort(0).then(resolve, reject) : reject(e)));
+    s.listen(want, '0.0.0.0', () => {
       const { port } = s.address();
       s.close(() => resolve(port));
     });
@@ -92,5 +93,11 @@ function resolvePaths({ isPackaged, resourcesPath, appDirEnv, dirname, join, exi
   return { serverEntry: join(appDirEnv || join(dirname, '..', '..', 'app'), 'src', 'server.ts'), tessdata: null };
 }
 
+/** current → aside, fresh → current. İkinci adım başarısızsa ilki geri alınır (veri klasörsüz kalmaz). */
+function swapDirs(fs, current, fresh, aside) {
+  fs.renameSync(current, aside);
+  try { fs.renameSync(fresh, current); } catch (e) { fs.renameSync(aside, current); throw e; }
+}
+
 module.exports = {
-  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };
+  swapDirs,  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };

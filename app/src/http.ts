@@ -52,7 +52,7 @@ export function sendBuffer(res: ServerResponse, status: number, data: Buffer | s
 
 export function sendError(res: ServerResponse, e: unknown): void {
   if (e instanceof AppError) {
-    send(res, e.status, { error: { code: e.code, message: e.message, details: e.details } });
+    send(res, e.status, { error: { code: e.code, message: e.message, details: e.details } }, e.code === 'RATE_LIMIT' ? { 'Retry-After': '60' } : {});
     return;
   }
   console.error('[500]', e);

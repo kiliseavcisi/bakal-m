@@ -69,6 +69,9 @@ CREATE TABLE IF NOT EXISTS customer_logins (
   username TEXT NOT NULL UNIQUE, pw_salt TEXT NOT NULL, pw_hash TEXT NOT NULL,
   created_by INTEGER NOT NULL, created_at TEXT NOT NULL, disabled_at TEXT
 );
+CREATE TABLE IF NOT EXISTS mfa_recovery (
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), code_hash TEXT NOT NULL, created_at TEXT NOT NULL, used_at TEXT
+);
 CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY, bucket TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_attempts ON login_attempts(bucket, at);
 

@@ -46,20 +46,39 @@ function assertNotLocked(db: DB, buckets: string[]): void {
   if (countFails(db, 'global:redeem', GLOBAL_WINDOW_MS) >= GLOBAL_MAX_FAILS) throw new AppError(429, 'LOCKED', 'Sistem geçici olarak kilitli');
 }
 
+/** Oturum açıkken hassas işlemlerde parola tekrarı. Yanlış denemeler girişle aynı sınıra tabidir. */
+export function checkUserPassword(db: DB, userId: number, password: string): void {
+  const bucket = `reauth:${userId}`;
+  if (countFails(db, bucket, FAIL_WINDOW_MS) >= MAX_FAILS) throw new AppError(429, 'LOCKED', 'Çok fazla başarısız deneme; sonra tekrar deneyin');
+  const u = db.prepare('SELECT pw_salt, pw_hash FROM users WHERE id = ?').get(userId) as { pw_salt: string; pw_hash: string } | undefined;
+  if (!u || !timingSafeEqual(Buffer.from(hashPassword(password, u.pw_salt).hash, 'hex'), Buffer.from(u.pw_hash, 'hex'))) {
+    recordFail(db, bucket);
+    throw new AppError(422, 'BAD_PASSWORD', 'Parola yanlış');
+  }
+}
+
 function newToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
-export function login(db: DB, email: string, password: string, ip: string): { token: string; expiresAt: string } {
+/** verifyCode: iki adım açıksa kodu doğrular (services/mfa.ts); iki adım açık olup verilmemişse giriş reddedilir. */
+export function login(db: DB, email: string, password: string, ip: string, code = '', verifyCode?: (userId: number, code: string) => boolean): { token: string; expiresAt: string } {
   const buckets = [`login:ip:${ip}`, `login:email:${email.toLowerCase()}`];
   for (const b of buckets) if (countFails(db, b, FAIL_WINDOW_MS) >= MAX_FAILS) throw new AppError(429, 'LOCKED', 'Çok fazla başarısız deneme');
-  const u = db.prepare('SELECT id, pw_salt, pw_hash FROM users WHERE email = ?').get(email.toLowerCase()) as { id: number; pw_salt: string; pw_hash: string } | undefined;
+  const u = db.prepare('SELECT id, pw_salt, pw_hash, mfa_enabled FROM users WHERE email = ?').get(email.toLowerCase()) as { id: number; pw_salt: string; pw_hash: string; mfa_enabled: number } | undefined;
   // Kullanıcı yoksa da aynı maliyetle hash hesapla (zamanlama farkı azaltma)
   const calc = hashPassword(password, u?.pw_salt ?? '00'.repeat(16)).hash;
   const good = u !== undefined && timingSafeEqual(Buffer.from(calc, 'hex'), Buffer.from(u.pw_hash, 'hex'));
   if (!good) {
     for (const b of buckets) recordFail(db, b);
     throw new AppError(401, 'BAD_CREDENTIALS', 'E-posta veya parola hatalı');
+  }
+  if (u.mfa_enabled) {
+    if (code.trim() === '') throw new AppError(401, 'MFA_REQUIRED', 'Doğrulama uygulamasındaki 6 haneli kodu girin');
+    if (!verifyCode || !verifyCode(u.id, code)) {
+      for (const b of buckets) recordFail(db, b);
+      throw new AppError(401, 'BAD_CODE', 'Doğrulama kodu yanlış veya kullanılmış');
+    }
   }
   const token = newToken();
   const expiresAt = iso(Date.now() + USER_SESSION_TTL_MS);

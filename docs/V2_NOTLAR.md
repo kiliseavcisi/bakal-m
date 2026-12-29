@@ -1,13 +1,13 @@
 # V2 NOTLARI — Demo V1'de eksik kalanlar
 
-Durum: Demo V1 (app/) çalışır; 40 test geçer. Aşağıdakiler bilinçli olarak V1 dışında bırakıldı.
+**29 Aralık 2026'da kapananlar** (ayrıntı: `GUVENLIK_YEDEK_KDV_V1.md`): KDV oranlarının mevzuat teyidi ve indirim kuralları, hesap ekleme/sınıflandırma, iki adımlı giriş, parola değiştirme/sıfırlama, oturum kapatma, genel istek sınırı, vekil IP'si ve HTTPS zorunluluğu, LAN'da yalnız telefon yolları, şifreli yedek + geri yükleme.
+
+Durum: Demo V1 (app/) çalışır. Aşağıdakiler bilinçli olarak V1 dışında bırakıldı.
 Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 
 ## 1. Güvenlik / altyapı
 - [K] PostgreSQL + RLS (SET LOCAL, BYPASSRLS yok); demo SQLite (`node:sqlite`) tek-dosya.
-- [K] HTTPS + ters proxy; istemci IP güveni (X-Forwarded-For) ve genel API rate-limit (şimdi yalnız login/davet).
-- [K] Şifreli nesne depolama (belge dosyaları), anahtar yönetimi, yedek + felaket kurtarma, geri yükleme testi.
-- [K] MFA (muhasebeci hesabı), parola sıfırlama, oturum yönetimi ekranı.
+- [K] İnternet yayınında şifreli nesne depolama (yerelde BitLocker; yedekler zaten şifreli).
 - [O] Fastify'a geçiş; sürüm kilitleme; bağımlılık denetimi. `exceljs` geçişli bağımlılıkları (glob/fstream/uuid) eski → değiştir veya izole işlem.
 - [O] Kripto-silme (I16) ve saklama-süresi motoru.
 - [D] Çok ofisli kiracılık (multi-tenancy).
@@ -22,11 +22,11 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 - [O] sq/sr/tr/en dil seçenekleri (i18n).
 
 ## 4. Muhasebe kuralları
-- [K] KDV oranları ve hesap planı YER TUTUCU → uzman/mevzuat doğrulaması şart ([DOĞRULA] maddeleri docs'ta).
-- [K] Alacak dekontu/iade, avans, kısmi ödeme, döviz, kalem-düzeyi `kdv_tedavisi` (muaf/ters yük/indirilemez).
+- [K] Uzman teyidi: başlangıç hesap planı, %50 araç matrahının ATK kutularına bölünmesi. (Oranlar mevzuattan doğrulandı.)
+- [K] Alacak dekontu/iade, avans, kısmi ödeme, döviz, kalem düzeyinde KDV kuralı (şimdi fatura düzeyinde), ters yükleme, ithalat ve yatırım malı kutuları.
 - [K] Saklama süreleri doğrulanmadı (5/6/10 çelişkisi) → hukuk doğrulaması.
 - [O] Fatura iptali ↔ benzersiz anahtar yeniden kullanımı kuralı.
-- [O] İçe aktarılan `unclassified` hesapların sınıflandırma ekranı; açılış mizanı yalnız ilk fişten önce (şimdi uyarı+blok).
+- [O] Açılış mizanı yalnız ilk fişten önce (şimdi uyarı+blok).
 - [O] Ters kayıt (reversal) arayüzü (servis var, UI yok).
 - [O] Banka mutabakatı, bordro, sabit kıymet, dönem kapanışı.
 
@@ -65,5 +65,5 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 
 ## 8. Masaüstü + mobil (V1 sonrası açık işler)
 - Mobil: gerçek cihazda test; mağaza sürümü için HTTPS zorunlu (şu an yerel ağda HTTP); push bildirimi; HEIC dönüştürme; PDF yükleme.
-- Masaüstü: kurulum paketi (installer) ve imzalama; sunucu LAN'a yalnız telefon rotalarıyla sınırlanmalı (şu an 0.0.0.0'da tüm API açık, girişle korunur).
+- Masaüstü: kurulum paketi (installer) ve imzalama.
 - Mobil kuyruk: yüklenen yerel kopya "Çıkar" ile silinir (sunucu kaydına dokunmaz); saklama kararı netleşince gözden geçirilecek.

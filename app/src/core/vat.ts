@@ -1,12 +1,29 @@
 import { assertCents } from './money.ts';
 
-// [DOĞRULA] Oranlar yer tutucudur (0/8/18). Gerçek tablo mevzuat teyidiyle, tarihli ve sürümlü olacak.
+// Kosova KDV oranları: Ligji Nr. 05/L-037 m. 26 (standart %18, indirimli %8), 1.9.2015'ten beri. Kaynaklar: docs/GUVENLIK_YEDEK_KDV_V1.md §1.
+// %0 = muaf / KDV'siz kalem. Oran değişirse: eski satıra "to" yazılır, yeni satır eklenir, RULES_VERSION artar.
 export const VAT_RATE_TABLE: ReadonlyArray<{ percent: number; from: string; to: string | null }> = [
-  { percent: 0, from: '2000-01-01', to: null },
-  { percent: 8, from: '2000-01-01', to: null },
-  { percent: 18, from: '2000-01-01', to: null },
+  { percent: 0, from: '2015-09-01', to: null },
+  { percent: 8, from: '2015-09-01', to: null },
+  { percent: 18, from: '2015-09-01', to: null },
 ];
-export const RULES_VERSION = 'demo-0.1-placeholder';
+export const RULES_VERSION = 'xk-2026-12-29';
+
+/** İndirim kuralı. suspect: karar verilmedi (1820); deductible: tamamı; car50: karma kullanılan binek araç (m. 36/5.2); none: temsil-ağırlama vb. (m. 36/5.3). */
+export type VatRule = 'suspect' | 'deductible' | 'car50' | 'none';
+export function normalizeVatRule(v: unknown): VatRule {
+  return v === 'deductible' || v === 'car50' || v === 'none' ? v : 'suspect'; // bilinmeyen → güvenli taraf
+}
+/** İndirilecek KDV (cent). car50'de tek cent aşağı yuvarlanır; artan gidere gider. */
+export function deductibleVat(vatCents: number, rule: VatRule): number {
+  assertCents(vatCents, 'KDV');
+  if (rule === 'deductible') return vatCents;
+  return rule === 'car50' ? Math.floor(vatCents / 2) : 0;
+}
+/** İndirim hakkı, doğduğu yılı izleyen takvim yılının son dönemine kadar kullanılabilir (m. 38/2). */
+export function deductionExpired(invoiceDate: string, today: string): boolean {
+  return Number(today.slice(0, 4)) > Number(invoiceDate.slice(0, 4)) + 1;
+}
 
 export function isAllowedRate(percent: number, date: string): boolean {
   return VAT_RATE_TABLE.some((r) => r.percent === percent && date >= r.from && (r.to === null || date <= r.to));

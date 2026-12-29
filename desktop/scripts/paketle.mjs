@@ -58,7 +58,7 @@ writeFileSync(join(appDir, 'package.json'), JSON.stringify(dpkg, null, 2));
 const srv = join(res, 'server');
 mkdirSync(srv);
 for (const f of ['package.json', 'package-lock.json']) cpSync(join(repo, 'app', f), join(srv, f));
-for (const d of ['src', 'public', 'samples']) cpSync(join(repo, 'app', d), join(srv, d), { recursive: true });
+for (const d of ['src', 'public', 'samples', 'scripts']) cpSync(join(repo, 'app', d), join(srv, d), { recursive: true });
 sh('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: srv });
 const natives = walk(join(srv, 'node_modules')).filter((f) => f.endsWith('.node'));
 if (natives.length) die(`Yerel modül bulundu (Windows'ta çalışmayabilir): ${natives[0]}`);
@@ -87,6 +87,7 @@ writeFileSync(join(pkg, 'OKU.txt'), [
   '5. Fatura okuma (OCR) için Tesseract kurulu olmalı: komut satırında  winget install UB-Mannheim.TesseractOCR',
   '   Dil dosyaları pakette hazır; ayrıca dil seçmeniz gerekmez. Tesseract yoksa program yine çalışır (elle giriş).',
   '6. Telefon adresi: menü -> Telefon -> Telefon bağlantı adresi.',
+  '7. Yedekler her gün Belgeler\\Muhasebe-Yedek klasörüne şifreli alınır. Panelde Güvenlik ve yedek -> Kodu göster: kodu kâğıda yazıp saklayın.',
   '',
 ].join('\r\n'));
 
@@ -106,7 +107,7 @@ if (pfx) {
 console.log(signed ? 'Muhasebe.exe İMZALANDI ve doğrulandı.' : 'UYARI: imzasız paket (SIGN_PFX/SIGN_PASSWORD verilmedi) — SmartScreen uyarısı çıkar.');
 
 // 7. Statik doğrulama
-const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/tessdata/sqi.traineddata', 'OKU.txt'];
+const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/tessdata/sqi.traineddata', 'OKU.txt'];
 for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: ${f}`);
 const bad = walk(pkg).filter((f) => {
   const rel = f.slice(pkg.length).replace(/\\/g, '/');

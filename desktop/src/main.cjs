@@ -5,7 +5,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, resolvePaths } = require('./lib.cjs');
+const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, resolvePaths, swapDirs } = require('./lib.cjs');
 
 const { serverEntry: SERVER_ENTRY, tessdata: TESSDATA } = resolvePaths({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appDirEnv: process.env.MUHASEBE_APP_DIR, dirname: __dirname, join: path.join, exists: fs.existsSync });
 
@@ -16,6 +16,7 @@ let quitting = false;
 let restarts = 0;
 let logFd = null;
 let dataDir = '';
+let backupDir = '';
 let logPath = '';
 
 function fail(title, detail) {
@@ -35,7 +36,7 @@ function stopChild() {
 }
 
 function startServer(extraEnv) {
-  const env = { ...process.env, ...extraEnv, ELECTRON_RUN_AS_NODE: '1', HOST: '0.0.0.0', PORT: String(port), DATA_DIR: dataDir, ...(TESSDATA ? { TESSDATA_PREFIX: TESSDATA } : {}) };
+  const env = { ...process.env, ...extraEnv, ELECTRON_RUN_AS_NODE: '1', HOST: '0.0.0.0', PORT: String(port), DATA_DIR: dataDir, BACKUP_DIR: backupDir, LAN_PHONE_ONLY: '1', ...(TESSDATA ? { TESSDATA_PREFIX: TESSDATA } : {}) };
   delete env.ELECTRON_NO_ATTACH_CONSOLE;
   child = spawn(process.execPath, [SERVER_ENTRY], { env, stdio: ['ignore', logFd, logFd], windowsHide: true });
   child.on('exit', (code, sig) => {
@@ -85,7 +86,7 @@ async function backupAndReset() {
   const r = dialog.showMessageBoxSync(win, {
     type: 'warning', buttons: ['Vazgeç', 'Yedekle ve yeni başlat'], defaultId: 0, cancelId: 0,
     message: 'Mevcut veri yedek klasörüne taşınsın ve boş veriyle yeni başlansın mı?',
-    detail: 'Hiçbir veri silinmez; eski veri "data-yedek-…" klasöründe kalır. Parolanızı unuttuysanız bu yolu kullanın.',
+    detail: 'Hiçbir veri silinmez; eski veri "data-yedek-…" klasöründe kalır. Parolanızı unuttuysanız bunun yerine "Parolamı unuttum" seçeneğini kullanın.',
   });
   if (r !== 1) return;
   quitting = true;
@@ -102,6 +103,55 @@ async function backupAndReset() {
   app.exit(0);
 }
 
+/** Sunucu betiğini çalıştırır. Sırlar yalnız ortam değişkeniyle geçer; komut satırına ve günlüğe yazılmaz. */
+function runScript(name, args, env) {
+  return new Promise((resolve) => {
+    const p = spawn(process.execPath, [path.join(path.dirname(SERVER_ENTRY), '..', 'scripts', name), ...args], { env: { ...process.env, ...env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true });
+    let err = '';
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', (e) => resolve({ ok: false, message: e.message }));
+    p.on('exit', (code) => resolve({ ok: code === 0, message: (err.match(/HATA: (.*)/) || [])[1] || `Çıkış kodu ${code}` }));
+  });
+}
+
+async function resetPassword() {
+  const r = dialog.showMessageBoxSync(win, {
+    type: 'warning', buttons: ['Vazgeç', 'Yeni parola oluştur'], defaultId: 0, cancelId: 0,
+    message: 'Büro parolası sıfırlansın mı?', detail: 'Verileriniz aynen kalır. Yeni parola oluşturulur, iki adımlı giriş kapatılır ve açık oturumlar sonlanır.',
+  });
+  if (r !== 1) return;
+  const pw = genPassword();
+  const x = await runScript('parola-sifirla.mjs', [dataDir], { YENI_PAROLA: pw });
+  if (!x.ok) { dialog.showErrorBox('Parola sıfırlanamadı', x.message); return; }
+  dialog.showMessageBoxSync(win, { type: 'info', buttons: ['Kopyala ve devam et'], message: 'Yeni parola', detail: `Parola: ${pw}\n\nBu parola yalnız şimdi gösterilir. Girişten sonra "Güvenlik ve yedek" bölümünden değiştirebilirsiniz.` });
+  clipboard.writeText(pw);
+  if (win) win.reload();
+}
+
+// Önce ayrı klasöre açılıp doğrulanır; ancak başarılıysa mevcut veri kenara alınır (silinmez) ve yer değiştirir.
+async function restoreFromBackup() {
+  const pick = dialog.showOpenDialogSync(win, { title: 'Yedek klasörünü seçin (Muhasebe-Yedek)', defaultPath: backupDir, properties: ['openDirectory'] });
+  if (!pick) return;
+  const r = dialog.showMessageBoxSync(win, {
+    type: 'warning', buttons: ['Vazgeç', 'Kodu kopyaladım, geri yükle'], defaultId: 0, cancelId: 0,
+    message: 'Kurtarma kodunu şimdi kopyalayın (Ctrl+C)', detail: 'Kod panodan okunur. Klasördeki en yeni yedek geri yüklenir. Mevcut veriler silinmez, "data-yedek-…" klasöründe kalır.',
+  });
+  if (r !== 1) return;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const fresh = `${dataDir}-geri-${stamp}`;
+  const x = await runScript('geri-yukle.mjs', [pick[0], fresh], { KURTARMA_KODU: clipboard.readText() });
+  if (!x.ok) { dialog.showErrorBox('Geri yüklenemedi (mevcut verilere dokunulmadı)', x.message); return; }
+  quitting = true;
+  await stopChild();
+  try { swapDirs(fs, dataDir, fresh, `${dataDir}-yedek-${stamp}`); } catch (e) {
+    dialog.showErrorBox('Geri yükleme tamamlanamadı', `${e && e.message}\nGeri yüklenen veri: ${fresh}`);
+    app.exit(1);
+    return;
+  }
+  app.relaunch();
+  app.exit(0);
+}
+
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Dosya', submenu: [{ role: 'quit', label: 'Çıkış' }] },
@@ -110,8 +160,11 @@ function buildMenu() {
     { label: 'Yardım', submenu: [
       { label: 'Günlük klasörünü aç', click: () => shell.showItemInFolder(logPath) },
       { label: 'Veri klasörünü aç', click: () => shell.openPath(dataDir) },
+      { label: 'Yedek klasörünü aç', click: () => { fs.mkdirSync(backupDir, { recursive: true }); shell.openPath(backupDir); } },
+      { label: 'Yedekten geri yükle…', click: restoreFromBackup },
+      { label: 'Parolamı unuttum…', click: resetPassword },
       { label: 'Verileri yedekle ve yeni başlat…', click: backupAndReset },
-      { label: 'Hakkında', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Muhasebe — Masaüstü (Demo)', detail: 'Sürüm 0.1.0 · Sahte veri kullanın.' }) },
+      { label: 'Hakkında', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Muhasebe — Masaüstü (Demo)', detail: 'Sürüm 0.2.0 · Sahte veri kullanın.' }) },
     ] },
   ]));
 }
@@ -125,6 +178,7 @@ async function main() {
 
   dataDir = path.join(app.getPath('userData'), 'data');
   logPath = path.join(app.getPath('userData'), 'server.log');
+  backupDir = process.env.MUHASEBE_BACKUP_DIR || path.join(app.getPath('documents'), 'Muhasebe-Yedek');
   try {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.accessSync(dataDir, fs.constants.W_OK);
@@ -143,7 +197,11 @@ async function main() {
     if (seed === 1) extra.DEMO_SEED = '1';
   }
 
-  try { port = await freePort(); } catch (e) { return fail('Boş port bulunamadı', String(e && e.message)); }
+  const portFile = path.join(app.getPath('userData'), 'port.txt');
+  let lastPort = 0;
+  try { lastPort = Number(fs.readFileSync(portFile, 'utf8').trim()); } catch { /* ilk açılış */ }
+  try { port = await freePort(lastPort); } catch (e) { return fail('Boş port bulunamadı', String(e && e.message)); }
+  try { fs.writeFileSync(portFile, String(port)); } catch { /* kritik değil: sonraki açılışta port değişebilir */ }
   startServer(extra);
   const ready = await waitForHealth(`http://127.0.0.1:${port}/api/health`, { isAlive: () => child && child.exitCode === null });
   if (!ready) return fail('Sunucu başlatılamadı', `Sunucu 30 saniyede hazır olmadı.\nGünlük: ${logPath}`);
@@ -153,7 +211,7 @@ async function main() {
   if (firstRun && !process.env.MUHASEBE_NO_DIALOG) {
     dialog.showMessageBoxSync(win, {
       type: 'info', title: 'Giriş bilgileriniz', buttons: ['Kopyala ve devam et'], defaultId: 0,
-      message: 'Büro girişi', detail: `E-posta: muhasebeci@demo.local\nParola: ${password}\n\nBu parola yalnız şimdi gösterilir (kaydedilmez). Kaydettiğinizden emin olun. Unutursanız Yardım → "Verileri yedekle ve yeni başlat".`,
+      message: 'Büro girişi', detail: `E-posta: muhasebeci@demo.local\nParola: ${password}\n\nBu parola yalnız şimdi gösterilir (kaydedilmez). Kaydettiğinizden emin olun. Unutursanız Yardım → "Parolamı unuttum".`,
     });
     clipboard.writeText(password);
   }

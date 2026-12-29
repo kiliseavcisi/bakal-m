@@ -19,10 +19,19 @@ async function start() {
 
 function loginView() {
   clear(root);
-  const code = h('input', { placeholder: 'XXXXX-XXXXX', 'aria-label': 'Davet kodu', inputmode: 'text', autocapitalize: 'characters', autocomplete: 'off', style: 'font-size:22px;letter-spacing:2px;width:100%;text-align:center' });
+  const user = h('input', { 'aria-label': 'Kullanıcı adı', autocapitalize: 'none', autocomplete: 'username', spellcheck: 'false', style: 'width:100%' });
+  const pw = h('input', { type: 'password', 'aria-label': 'Parola', autocomplete: 'current-password', style: 'width:100%' });
   const out = h('div');
-  root.append(h('div', { class: 'card' }, h('h2', {}, 'Muhasebecinizin verdiği kodu girin'), code,
-    h('div', { style: 'margin-top:12px' }, h('button', { onclick: async () => { clear(out); try { const r = await call('POST', '/api/device/redeem', { code: code.value, label: navigator.userAgent.slice(0, 60) }); store.set(r.token); start(); } catch (e) { out.append(msg('err', e.message)); } } }, 'Bağlan')), out));
+  const go = async (e) => {
+    e.preventDefault(); clear(out);
+    if (!user.value.trim() || !pw.value.trim()) return out.append(msg('err', 'Kullanıcı adı ve parolayı girin'));
+    btn.disabled = true;
+    try { const r = await call('POST', '/api/device/login', { username: user.value, password: pw.value, label: navigator.userAgent.slice(0, 60) }); store.set(r.token); start(); }
+    catch (err) { out.append(msg('err', err.message)); } finally { btn.disabled = false; }
+  };
+  const btn = h('button', { type: 'submit' }, 'Giriş');
+  root.append(h('form', { class: 'card', onsubmit: go }, h('h2', {}, 'Giriş'), h('p', { class: 'small' }, 'Kullanıcı adı ve parolayı muhasebeciniz verir.'),
+    h('label', {}, 'Kullanıcı adı'), user, h('label', {}, 'Parola'), pw, h('div', { style: 'margin-top:12px' }, btn), out));
 }
 
 async function mainView(name) {

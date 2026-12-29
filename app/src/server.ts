@@ -22,13 +22,19 @@ import { extractDocument, listDocuments, readDocumentFile, rejectDocument, uploa
 import { approveInvoice, checkInvoice } from './services/invoices.ts';
 import type { InvoiceInput } from './services/invoices.ts';
 import { listEntries, reconcileLedger, setPeriodLock, trialBalance } from './services/ledger.ts';
-import { trialBalanceCsv, vatBookCsv, vatPurchaseBook } from './services/reports.ts';
+import { atkSummary, trialBalanceCsv, vatBookCsv, vatPurchaseBook } from './services/reports.ts';
 import { verifyAuditChain } from './services/audit.ts';
 import { closeRequest, createRequest, listRequests } from './services/requests.ts';
 import { parseMoney } from './core/money.ts';
 import type { MoneyFormat } from './core/money.ts';
 import { isValidDate } from './core/dates.ts';
 import { RULES_VERSION } from './core/vat.ts';
+import { addAccount, classifyAccount, listAccounts } from './services/accounts.ts';
+import { changePassword, confirmMfa, consumeCode, disableMfa, listUserSessions, mfaEnabled, revokeOtherSessions, startMfa } from './services/mfa.ts';
+import { BackupService, loadBackupKey, recoveryCode } from './services/backup.ts';
+import { RateLimiter, assertNetwork, clientIp, startupProblem } from './net.ts';
+import type { NetPolicy } from './net.ts';
+import { checkUserPassword } from './services/auth.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(here, '..', 'public');
@@ -45,6 +51,8 @@ export interface AppConfig {
   dataDir: string;
   extractor?: Extractor; // yoksa Tesseract
   secret: Buffer;
+  net?: NetPolicy;
+  backup?: BackupService;
 }
 
 function loadSecret(dataDir: string): Buffer {
@@ -122,7 +130,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('GET', '/api/health', 'none', ({ res }) => send(res, 200, { ok: true, app: 'muhasebe' }));
   add('POST', '/api/login', 'none', async ({ req, res, ip }) => {
     const b = await readJson(req, 4096);
-    send(res, 200, login(db, str(b, 'email', 200, true), str(b, 'password', 200, true), ip));
+    send(res, 200, login(db, str(b, 'email', 200, true), str(b, 'password', 200, true), ip, str(b, 'code', 20), (id, code) => consumeCode(db, cfg.secret, id, code)));
   });
   add('POST', '/api/logout', 'user', ({ res, actor }) => {
     logout(db, actor);
@@ -154,6 +162,54 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     send(res, 200, { ok: true });
   });
   add('GET', '/api/me', 'user', ({ res }) => send(res, 200, { kind: 'user', rulesVersion: RULES_VERSION }));
+  // ---- Büro hesabı güvenliği ve yedek ----
+  const sid = (a: Actor): number => a.sessionId;
+  add('GET', '/api/security', 'user', ({ res, actor }) => {
+    const id = uid(actor);
+    send(res, 200, { mfa: mfaEnabled(db, id), sessions: listUserSessions(db, id, sid(actor)), backup: cfg.backup?.status() ?? null });
+  });
+  add('POST', '/api/security/mfa/start', 'user', async ({ req, res, actor }) => {
+    const b = await readJson(req, 4096);
+    send(res, 200, startMfa(db, cfg.secret, uid(actor), str(b, 'password', 200, true)));
+  });
+  add('POST', '/api/security/mfa/confirm', 'user', async ({ req, res, actor }) => {
+    const b = await readJson(req, 4096);
+    send(res, 200, confirmMfa(db, cfg.secret, uid(actor), str(b, 'code', 20, true)));
+  });
+  add('POST', '/api/security/mfa/disable', 'user', async ({ req, res, actor }) => {
+    const b = await readJson(req, 4096);
+    disableMfa(db, cfg.secret, uid(actor), str(b, 'password', 200, true), str(b, 'code', 20, true));
+    send(res, 200, { ok: true });
+  });
+  add('POST', '/api/security/password', 'user', async ({ req, res, actor }) => {
+    const b = await readJson(req, 4096);
+    changePassword(db, uid(actor), sid(actor), str(b, 'current', 200, true), str(b, 'next', 200, true));
+    send(res, 200, { ok: true });
+  });
+  add('POST', '/api/security/sessions/revoke-others', 'user', ({ res, actor }) => send(res, 200, { revoked: revokeOtherSessions(db, uid(actor), sid(actor)) }));
+  add('POST', '/api/backup/run', 'user', ({ res, actor }) => {
+    uid(actor);
+    if (!cfg.backup) throw new AppError(409, 'BACKUP_OFF', 'Yedek kapalı');
+    send(res, 200, cfg.backup.run());
+  });
+  add('POST', '/api/backup/recovery-code', 'user', async ({ req, res, actor }) => {
+    const b = await readJson(req, 4096);
+    checkUserPassword(db, uid(actor), str(b, 'password', 200, true));
+    send(res, 200, { code: recoveryCode(loadBackupKey(cfg.dataDir)) });
+  });
+
+  // ---- Hesap planı ----
+  add('GET', '/api/companies/:id/accounts', 'user', ({ res, params }) => send(res, 200, { accounts: listAccounts(db, pathId(params[0])) }));
+  add('POST', '/api/companies/:id/accounts', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 4096);
+    send(res, 201, addAccount(db, uid(actor), pathId(params[0]), str(b, 'code', 20, true).trim(), str(b, 'name', 200, true), str(b, 'type', 20, true)));
+  });
+  add('POST', '/api/companies/:id/accounts/:id2/classify', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 4096);
+    classifyAccount(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'type', 20, true));
+    send(res, 200, { ok: true });
+  });
+
   add('GET', '/api/m/me', 'device', ({ res, actor }) => {
     const { companyId } = requireDevice(actor);
     const c = db.prepare('SELECT name FROM companies WHERE id = ?').get(companyId) as { name: string };
@@ -284,6 +340,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     return p;
   };
   add('GET', '/api/companies/:id/reports/vat-book', 'user', ({ res, params, url }) => send(res, 200, vatPurchaseBook(db, pathId(params[0]), periodParam(url))));
+  add('GET', '/api/companies/:id/reports/atk-summary', 'user', ({ res, params, url }) => send(res, 200, atkSummary(db, pathId(params[0]), periodParam(url))));
   add('GET', '/api/companies/:id/reports/vat-book.csv', 'user', ({ res, params, url }) =>
     sendBuffer(res, 200, vatBookCsv(db, pathId(params[0]), periodParam(url)), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="kdv-alis-defteri.csv"' }));
   // ---- Arşiv / ibraz ----
@@ -351,11 +408,15 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
 
 export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const routes = buildRoutes(db, cfg);
+  const net = cfg.net ?? {};
+  const limiter = new RateLimiter(net.ratePerMinute ?? 300);
   return async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const method = req.method ?? 'GET';
-      const ip = req.socket.remoteAddress ?? 'unknown';
+      const ip = clientIp(req, net.trustProxy === true);
+      assertNetwork(req, url.pathname, net);
+      if (url.pathname.startsWith('/api/')) limiter.hit(ip);
       if (!url.pathname.startsWith('/api/')) {
         const s = method === 'GET' ? STATIC[url.pathname] : undefined;
         if (!s) throw new AppError(404, 'NOT_FOUND', 'Bulunamadı');
@@ -383,6 +444,11 @@ export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: S
 
 // ---- Başlatma ----
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const problem = startupProblem(process.env);
+  if (problem) {
+    console.error(problem);
+    process.exit(1);
+  }
   const dataDir = resolve(process.env.DATA_DIR ?? join(here, '..', 'data'));
   const db = openDb(join(dataDir, 'muhasebe.db'));
   const secret = loadSecret(dataDir);
@@ -407,11 +473,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
     }
   }
-  const app = createApp(db, { dataDir, secret });
+  const backup = new BackupService(db, dataDir, process.env.BACKUP_DIR || null); // konum geçersizse başlamaz
+  if (!process.env.BACKUP_DIR) console.log('[yedek] KAPALI: BACKUP_DIR tanımlı değil');
+  const app = createApp(db, { dataDir, secret, backup, net: { trustProxy: process.env.TRUST_PROXY === '1', lanPhoneOnly: process.env.LAN_PHONE_ONLY === '1' } });
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? '127.0.0.1';
   const server = createServer((req, res) => void app(req, res));
   server.requestTimeout = 60_000;
   server.headersTimeout = 20_000;
-  server.listen(port, host, () => console.log(`Demo: http://${host}:${port}/  (müşteri/mobil: /m)`));
+  server.listen(port, host, () => {
+    console.log(`Demo: http://${host}:${port}/  (müşteri/mobil: /m)`);
+    setTimeout(() => backup.tick(), 5_000).unref();
+    setInterval(() => backup.tick(), 3600_000).unref();
+  });
 }

@@ -13,6 +13,7 @@ Düzeltme: asıl istek **iki ayrı uygulama**: (1) **Masaüstü** — muhasebeci
 1. Tek örnek kilidi → varsa mevcut pencereyi öne getir. *Başarısız:* ikinci örnek kapanır.
 2. Veri klasörü (`userData/data`) oluştur/yazılabilir mi dene → *Başarısız:* hata penceresi + çık (kayıt yarım bırakılmaz).
 3. Boş port bul (127.0.0.1'de dinleme denemesi → kapat). *Başarısız:* hata penceresi.
+   Önceki açılışın portu boşsa o kullanılır.
 4. İlk açılışta rastgele parola üret (CSPRNG, 14 karakter), **bir kez** pencerede göster; sunucuya `DEMO_PASSWORD` olarak ver. Parola dosyaya yazılmaz.
 5. Alt süreç: `ELECTRON_RUN_AS_NODE=1 electron src/server.ts` (HOST=0.0.0.0 telefon için, PORT, DATA_DIR). Günlük dosyası `userData/server.log`.
 6. Hazır olana dek `GET /api/health` yokla (≤30 sn, 250 ms aralık). *Başarısız/zaman aşımı:* hata penceresi + günlük yolu, süreç öldürülür, çık.
@@ -54,10 +55,10 @@ Düzeltme: asıl istek **iki ayrı uygulama**: (1) **Masaüstü** — muhasebeci
 | Masaüstü | Port/dosya izni | Boş port seçimi, veri klasörü yazma denemesi | birim testi |
 | Masaüstü | Pencerede dış içerik/XSS | contextIsolation, sandbox, gezinme/pencere engeli, CSP (sunucu) | elle + kod |
 | Masaüstü | Çift örnek aynı veriyi açar | Tek örnek kilidi | elle |
-| Masaüstü | LAN'da sunucu herkese açık | Parola zorunlu; yalnız davet kodlu cihaz API'si; V2: yalnız telefon yolları LAN'a, ofis yolu loopback | belgelendi (V2) |
+| Masaüstü | LAN'da sunucu herkese açık | Parola zorunlu; yalnız davet kodlu cihaz API'si; LAN'dan yalnız telefon yolları açık, büro yolu yalnız bu bilgisayardan (`LAN_PHONE_ONLY`) | guvenlik.test |
 
 ## 4. Kapsam dışı (V2 notlarına)
-Mağaza yayını (App Store/Play), push bildirim, mobilde belge kırpma/kalite uyarısı, masaüstü otomatik güncelleme/imzalama/yükleyici (electron-builder), sunucunun yalnız telefon yollarını LAN'a açması, mobilde sq/sr dili, biyometrik kilit.
+Mağaza yayını (App Store/Play), push bildirim, mobilde belge kırpma/kalite uyarısı, masaüstü otomatik güncelleme/imzalama/yükleyici (electron-builder), mobilde sq/sr dili, biyometrik kilit.
 
 ---
 

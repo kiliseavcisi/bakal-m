@@ -32,7 +32,7 @@ export function reverseLines(lines: LineInput[]): LineInput[] {
   return lines.map((l) => ({ accountId: l.accountId, debitCents: l.creditCents, creditCents: l.debitCents, memo: l.memo ?? '' }));
 }
 
-/** Demo hesap planı — YER TUTUCU. [DOĞRULA] Kosova hesap planı uzmanla netleşecek. */
+/** Başlangıç hesap planı. Kosova'da özel sektör için zorunlu tek plan yok (Law 06/L-032 m. 11/4); büro kendi hesaplarını ekler (services/accounts.ts). */
 export const DEMO_PLAN: ReadonlyArray<{ code: string; name: string; type: string }> = [
   { code: '1010', name: 'Kasa / Banka', type: 'asset' },
   { code: '1810', name: 'KDV indirilebilir (girdi)', type: 'asset' },

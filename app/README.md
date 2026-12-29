@@ -1,6 +1,6 @@
 # Muhasebe Demo (Kosova) — çalışan demo
 
-**Dil/teknoloji:** TypeScript (strict) · Node.js 22 (derleme yok, `.ts` doğrudan çalışır) · SQLite (`node:sqlite`) · Tesseract OCR (yerel) · saf HTML/CSS/JS arayüz (çerçeve yok). Testler: `node --test` (62 test).
+**Dil/teknoloji:** TypeScript (strict) · Node.js 22 (derleme yok, `.ts` doğrudan çalışır) · SQLite (`node:sqlite`) · Tesseract OCR (yerel) · saf HTML/CSS/JS arayüz (çerçeve yok). Testler: `node --test` (86 test).
 **Konum:** bu klasör (`app/`). Belgeler: `../docs/`.
 
 ## En kısa yol (Windows / macOS / Linux)
@@ -35,14 +35,14 @@ DEMO_PASSWORD='bir-parola-12+' npm start      # http://127.0.0.1:3000
 
 ## Sunuma hazır akış (5 dk)
 **Tohumla (firma otomatik: Restoran Pëllumbi):** Gelen belgeler'de 2 bekleyen belge var.
-1. **Dardania Market faturası** (ilk satır; `fatura-ornek-2.jpg`): İncele → **OCR çalıştır** → alanları belgeyle karşılaştır → KDV durumu "İndirilebilir" → Onayla.
-2. **Pëllumbi Food faturasının bulanık fotoğrafı:** İncele → OCR → Kontrol et → **"Mükerrer fatura" engeli** çıkar (aynı fatura zaten onaylı) → Reddet göster.
+1. **Dardania Market faturası** (#2; `fatura-ornek-2.jpg`): İncele → **OCR çalıştır** → alanları belgeyle karşılaştır → KDV durumu "İndirilebilir" → Onayla.
+2. **Pëllumbi Food faturasının bulanık fotoğrafı** (#3): İncele → OCR → Kontrol et → **"Mükerrer fatura" engeli** çıkar (aynı fatura zaten onaylı) → Reddet göster.
 3. Defter & raporlar: mizan dengeli, bütünlük kontrolü, KDV defteri (dönem 2026-12). 4. Arşiv (ibraz): belgeyi aç → ZIP.
-5. Telefon: Müşteriler → Hesap oluştur (web deneme için davet kodu API'si de duruyor) → `/m` → yeni fotoğraf yükle (`fatura-ornek.png` zaten yüklü olduğundan "daha önce yüklenmiş" mesajını gösterir; başka bir fotoğraf deneyin).
+5. Telefon: Müşteriler → Hesap oluştur → `/m` → kullanıcı adı ve parola ile gir → yeni fotoğraf yükle (`fatura-ornek.png` zaten yüklü olduğundan "daha önce yüklenmiş" mesajını gösterir; başka bir fotoğraf deneyin).
 
 **Sıfırdan (tohumsuz):**
 1. `/` giriş → Müşteriler → `musteriler.csv` yükle → önizle → içe aktar.
-2. "Davet kodu üret" → telefonda `/m` → kodu gir → `fatura-ornek.png` yükle.
+2. "Hesap oluştur" → telefonda `/m` → kullanıcı adı ve parola → `fatura-ornek.png` yükle.
 3. Gelen belgeler → İncele → **OCR çalıştır** → alanları kontrol et → KDV durumunu seç → Onayla.
 4. Defter & raporlar → `mizan.csv` ile açılış mizanı → mizan/KDV defteri/bütünlük.
 5. Arşiv (ibraz) → ara → orijinal belgeyi aç → İbraz paketi (ZIP).
@@ -51,7 +51,8 @@ DEMO_PASSWORD='bir-parola-12+' npm start      # http://127.0.0.1:3000
 Netlify yalnız statik dosya/kısa ömürlü fonksiyon çalıştırır; bu uygulama **kalıcı disk (SQLite + belge dosyaları)**, **Tesseract** ve uzun ömürlü Node süreci ister → Netlify'da çalışmaz. Kapsayıcı (Docker) destekleyen bir barındırıcı kullanın:
 - **Render:** "New → Blueprint" → bu depo → `render.yaml`; `DEMO_PASSWORD` değerini panelde girin. (Kalıcı disk ücretli plan; ücretsiz planda yeniden başlatmada veri silinir — kısa sunum için yeterli.)
 - **Fly.io:** `fly.toml` içindeki komutlar. HTTPS otomatik (telefonda kamera için gerekli).
+- Dışa açık yayında `TRUST_PROXY=1` (HTTPS vekili) zorunludur; `BACKUP_DIR` verilirse şifreli günlük yedek alınır. Geri yükleme: `KURTARMA_KODU=... node scripts/geri-yukle.mjs YEDEK HEDEF`.
 - `NODE_ENV=production` iken `DEMO_PASSWORD` zorunludur (yoksa başlamaz); parola günlüğe yazılmaz.
 
 ## Uyarılar
-Yalnız sahte veri girin. Demo kök kullanıcıyla çalışır, MFA yok, tek büro kullanıcısı; davet kodu hız sınırı proxy arkasında tüm istemcileri tek IP sayar (V2). Ayrıntı: `../docs/V2_NOTLAR.md`.
+Yalnız sahte veri girin. Kapsayıcı kök kullanıcıyla çalışır; tek büro kullanıcısı vardır. Ayrıntı: `../docs/V2_NOTLAR.md`.

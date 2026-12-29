@@ -2,9 +2,14 @@ import type { DB } from '../db/db.ts';
 import { formatCents } from '../core/money.ts';
 import { csvCell } from '../core/keys.ts';
 import { trialBalance } from './ledger.ts';
+import { vatFromNet } from '../core/vat.ts';
+import type { VatRule } from '../core/vat.ts';
+
+export const RULE_LABEL: Record<VatRule, string> = { suspect: 'şüpheli', deductible: 'indirilebilir', car50: '%50 (araç)', none: 'indirilemez' };
 
 export interface VatBookRow {
-  treatment: string;
+  treatment: VatRule;
+  deductible: number;
   invoiceId: number;
   date: string;
   supplier: string;
@@ -20,12 +25,12 @@ export interface VatBookRow {
 }
 
 export function vatPurchaseBook(db: DB, companyId: number, period: string): { rows: VatBookRow[]; totals: Record<string, number> } {
-  const inv = db.prepare('SELECT id, invoice_date, supplier_name, supplier_tax_id, invoice_no, vat_cents, total_cents, vat_treatment FROM invoices WHERE company_id = ? AND period = ? ORDER BY invoice_date, id').all(companyId, period) as Array<{
-    id: number; invoice_date: string; supplier_name: string; supplier_tax_id: string; invoice_no: string; vat_cents: number; total_cents: number; vat_treatment: string;
+  const inv = db.prepare(`SELECT id, invoice_date, supplier_name, supplier_tax_id, invoice_no, vat_cents, total_cents, COALESCE(vat_rule, vat_treatment) AS rule, COALESCE(deductible_vat_cents, CASE vat_treatment WHEN 'deductible' THEN vat_cents ELSE 0 END) AS ded FROM invoices WHERE company_id = ? AND period = ? ORDER BY invoice_date, id`).all(companyId, period) as Array<{
+    id: number; invoice_date: string; supplier_name: string; supplier_tax_id: string; invoice_no: string; vat_cents: number; total_cents: number; rule: VatRule; ded: number;
   }>;
   const lineQ = db.prepare('SELECT net_cents, vat_percent, vat_cents FROM invoice_lines WHERE invoice_id = ?');
   const rows: VatBookRow[] = inv.map((x) => {
-    const r: VatBookRow = { invoiceId: x.id, date: x.invoice_date, supplier: x.supplier_name, supplierTaxId: x.supplier_tax_id, invoiceNo: x.invoice_no, base0: 0, base8: 0, base18: 0, vat8: 0, vat18: 0, statedVat: x.vat_cents, total: x.total_cents, treatment: x.vat_treatment };
+    const r: VatBookRow = { invoiceId: x.id, date: x.invoice_date, supplier: x.supplier_name, supplierTaxId: x.supplier_tax_id, invoiceNo: x.invoice_no, base0: 0, base8: 0, base18: 0, vat8: 0, vat18: 0, statedVat: x.vat_cents, total: x.total_cents, treatment: x.rule, deductible: x.ded };
     for (const l of lineQ.all(x.id) as Array<{ net_cents: number; vat_percent: number; vat_cents: number }>) {
       if (l.vat_percent === 0) r.base0 += l.net_cents;
       else if (l.vat_percent === 8) { r.base8 += l.net_cents; r.vat8 += l.vat_cents; }
@@ -36,17 +41,33 @@ export function vatPurchaseBook(db: DB, companyId: number, period: string): { ro
   const sum = (f: (r: VatBookRow) => number): number => rows.reduce((s, r) => s + f(r), 0);
   return {
     rows,
-    totals: { base0: sum((r) => r.base0), base8: sum((r) => r.base8), base18: sum((r) => r.base18), vat8: sum((r) => r.vat8), vat18: sum((r) => r.vat18), statedVat: sum((r) => r.statedVat), deductibleVat: sum((r) => (r.treatment === 'deductible' ? r.statedVat : 0)), suspectVat: sum((r) => (r.treatment === 'suspect' ? r.statedVat : 0)), total: sum((r) => r.total) },
+    totals: { base0: sum((r) => r.base0), base8: sum((r) => r.base8), base18: sum((r) => r.base18), vat8: sum((r) => r.vat8), vat18: sum((r) => r.vat18), statedVat: sum((r) => r.statedVat), deductibleVat: sum((r) => r.deductible), suspectVat: sum((r) => (r.treatment === 'suspect' ? r.statedVat : 0)), costVat: sum((r) => (r.treatment === 'suspect' ? 0 : r.statedVat - r.deductible)), total: sum((r) => r.total) },
   };
+}
+
+export interface AtkSummary { boxes: Record<'31' | '33' | '43' | '45' | 'K1' | 'K2' | '67', number>; undecided: number; ready: boolean }
+/** ATK alış defteri kutuları (yalnız yurt içi, yatırım dışı alış). Şüpheli fatura hiçbir kutuya girmez. car50 matrahı yarı yarıya bölünür (uzman teyidi bekliyor). */
+export function atkSummary(db: DB, companyId: number, period: string): AtkSummary {
+  const { rows } = vatPurchaseBook(db, companyId, period);
+  let b31 = 0, b33 = 0, b43 = 0, b45 = 0, undecided = 0;
+  for (const r of rows) {
+    if (r.treatment === 'suspect' && r.statedVat > 0) { undecided++; continue; }
+    b31 += r.base0;
+    const share = (base: number): number => (r.treatment === 'deductible' ? base : r.treatment === 'car50' ? Math.floor(base / 2) : 0);
+    b43 += share(r.base18); b45 += share(r.base8);
+    b33 += r.base18 - share(r.base18) + (r.base8 - share(r.base8));
+  }
+  const k1 = vatFromNet(b43, 18), k2 = vatFromNet(b45, 8);
+  return { boxes: { '31': b31, '33': b33, '43': b43, '45': b45, K1: k1, K2: k2, '67': k1 + k2 }, undecided, ready: undecided === 0 };
 }
 
 export function vatBookCsv(db: DB, companyId: number, period: string): string {
   const { rows, totals } = vatPurchaseBook(db, companyId, period);
-  const head = ['Tarih', 'Satıcı', 'Satıcı no', 'Fatura no', 'Matrah %0', 'Matrah %8', 'Matrah %18', 'KDV %8 (kalem)', 'KDV %18 (kalem)', 'KDV (faturada)', 'KDV durumu', 'Toplam'];
+  const head = ['Tarih', 'Satıcı', 'Satıcı no', 'Fatura no', 'Matrah %0', 'Matrah %8', 'Matrah %18', 'KDV %8 (kalem)', 'KDV %18 (kalem)', 'KDV (faturada)', 'KDV durumu', 'İndirilen KDV', 'Toplam'];
   const m = (c: number): string => formatCents(c);
   const lines = [head.map(csvCell).join(';')];
-  for (const r of rows) lines.push([r.date, r.supplier, r.supplierTaxId, r.invoiceNo, m(r.base0), m(r.base8), m(r.base18), m(r.vat8), m(r.vat18), m(r.statedVat), r.treatment === 'deductible' ? 'indirilebilir' : 'şüpheli', m(r.total)].map(csvCell).join(';'));
-  lines.push(['TOPLAM', '', '', '', m(totals.base0 as number), m(totals.base8 as number), m(totals.base18 as number), m(totals.vat8 as number), m(totals.vat18 as number), m(totals.statedVat as number), `indirilebilir ${m(totals.deductibleVat as number)} / şüpheli ${m(totals.suspectVat as number)}`, m(totals.total as number)].map(csvCell).join(';'));
+  for (const r of rows) lines.push([r.date, r.supplier, r.supplierTaxId, r.invoiceNo, m(r.base0), m(r.base8), m(r.base18), m(r.vat8), m(r.vat18), m(r.statedVat), RULE_LABEL[r.treatment], m(r.deductible), m(r.total)].map(csvCell).join(';'));
+  lines.push(['TOPLAM', '', '', '', m(totals.base0 as number), m(totals.base8 as number), m(totals.base18 as number), m(totals.vat8 as number), m(totals.vat18 as number), m(totals.statedVat as number), `şüpheli ${m(totals.suspectVat as number)}`, m(totals.deductibleVat as number), m(totals.total as number)].map(csvCell).join(';'));
   return '﻿' + lines.join('\r\n') + '\r\n';
 }
 

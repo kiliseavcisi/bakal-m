@@ -8,6 +8,7 @@ primary_region = "fra"
   HOST = "0.0.0.0"
   DATA_DIR = "/data"
   DEMO_SEED = "1"
+  TRUST_PROXY = "1"
 [mounts]
   source = "data"
   destination = "/data"
