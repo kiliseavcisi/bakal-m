@@ -81,5 +81,5 @@ export async function vatView(body) {
   const A = [['31', 'KDV\'siz alış'], ['33', 'KDV\'si indirilmeyen alış'], ['43', 'Alış %18, KDV\'siz'], ['45', 'Alış %8, KDV\'siz'], ['53', 'Satış iadesi %18'], ['55', 'Satış iadesi %8'], ['K1', 'İndirilecek KDV %18'], ['K2', 'İndirilecek KDV %8'], ['67', 'Toplam indirilecek KDV']];
   const boxes = (t, list, src, last) => h('section', {}, h('h2', {}, t), table(['Kutu', 'Açıklama', '>Tutar'], list.map(([k, l]) => h('tr', { class: k === last ? 'total' : '' }, td(k), td(l), n(src[k])))));
   body.append(h('div', { class: 'cols' }, boxes('Satış kutuları', S, v.sales, '30'), boxes('Alış kutuları', A, v.purchases, '67')), h('div', { class: 'row noprint' }, btn('Satış defterini indir (CSV)', async () => save(`/api/companies/${c.id}/reports/sales-book.csv?period=${p}`, `satis-defteri-${p}.csv`), 'sec'), btn('Alış defterini indir (CSV)', async () => save(`/api/companies/${c.id}/reports/vat-book.csv?period=${p}`, `alis-defteri-${p}.csv`), 'sec')),
-    h('p', { class: 'small' }, 'Bu özet beyanı doldurmanıza yardım eder, ATK\'ya kendiliğinden gönderilmez. İthalat ve yatırım malı kutuları burada yok, elle eklenir.'));
+    h('p', { class: 'small' }, 'ATK\'ya verilecek dosyalar Vergi dairesi bölümünde hazırlanır ve onaylanır. İthalat ve yatırım malı kutuları burada yok, elle eklenir.'));
 }

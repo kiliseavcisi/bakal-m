@@ -156,8 +156,64 @@ CREATE TABLE IF NOT EXISTS audit_events (
   UNIQUE (company_id, seq)
 );
 
+-- V3: bordro, müşteri istekleri, ATK dosyaları (docs/BORDRO_MUKELLEF_ATK_V3.md)
+CREATE TABLE IF NOT EXISTS employees (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id),
+  first_name TEXT NOT NULL, last_name TEXT NOT NULL, personal_no TEXT NOT NULL, birth_date TEXT NOT NULL,
+  start_date TEXT NOT NULL, end_date TEXT, gross_cents INTEGER NOT NULL CHECK (gross_cents > 0), weekly_hours INTEGER NOT NULL CHECK (weekly_hours BETWEEN 1 AND 48),
+  primary_job INTEGER NOT NULL CHECK (primary_job IN (0,1)), pension INTEGER NOT NULL CHECK (pension IN (0,1)), taxable INTEGER NOT NULL CHECK (taxable IN (0,1)),
+  created_by INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE (company_id, personal_no)
+);
+CREATE TABLE IF NOT EXISTS payrolls (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), entry_id INTEGER NOT NULL REFERENCES journal_entries(id), period TEXT NOT NULL,
+  gross_cents INTEGER NOT NULL, employee_pension_cents INTEGER NOT NULL, employer_pension_cents INTEGER NOT NULL, tax_cents INTEGER NOT NULL, deduction_cents INTEGER NOT NULL, net_cents INTEGER NOT NULL,
+  rules_version TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_payroll ON payrolls(company_id, period);
+CREATE TABLE IF NOT EXISTS payroll_lines (
+  id INTEGER PRIMARY KEY, payroll_id INTEGER NOT NULL REFERENCES payrolls(id), employee_id INTEGER NOT NULL REFERENCES employees(id),
+  first_name TEXT NOT NULL, last_name TEXT NOT NULL, personal_no TEXT NOT NULL, primary_job INTEGER NOT NULL, pension INTEGER NOT NULL, taxable INTEGER NOT NULL,
+  base_cents INTEGER NOT NULL, overtime_cents INTEGER NOT NULL, holiday_cents INTEGER NOT NULL, night_cents INTEGER NOT NULL, bonus_cents INTEGER NOT NULL,
+  gross_cents INTEGER NOT NULL, employee_pension_cents INTEGER NOT NULL, employer_pension_cents INTEGER NOT NULL, tax_base_cents INTEGER NOT NULL, tax_cents INTEGER NOT NULL, deduction_cents INTEGER NOT NULL, net_cents INTEGER NOT NULL,
+  UNIQUE (payroll_id, employee_id)
+);
+CREATE TABLE IF NOT EXISTS payroll_payments (
+  id INTEGER PRIMARY KEY, payroll_id INTEGER NOT NULL REFERENCES payrolls(id), kind TEXT NOT NULL CHECK (kind IN ('net','state')),
+  entry_id INTEGER NOT NULL REFERENCES journal_entries(id), pay_date TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS client_asks (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), login_id INTEGER NOT NULL REFERENCES customer_logins(id),
+  kind TEXT NOT NULL CHECK (kind IN ('payslip','certificate','vat','statement','tax','other')), note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','done','rejected')), reply TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, answered_at TEXT, answered_by INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_asks ON client_asks(company_id, status);
+CREATE TABLE IF NOT EXISTS client_files (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), ask_id INTEGER NOT NULL REFERENCES client_asks(id),
+  name TEXT NOT NULL, mime TEXT NOT NULL, sha256 TEXT NOT NULL, data BLOB NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS atk_templates (kind TEXT PRIMARY KEY CHECK (kind IN ('payroll','purchases','sales')), data BLOB NOT NULL, sha256 TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS filings (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), kind TEXT NOT NULL CHECK (kind IN ('payroll','purchases','sales','vat')), period TEXT NOT NULL,
+  correction INTEGER NOT NULL CHECK (correction IN (0,1)), data_hash TEXT NOT NULL, summary TEXT NOT NULL, file BLOB NOT NULL, file_sha256 TEXT NOT NULL, from_template INTEGER NOT NULL,
+  approved_by INTEGER NOT NULL REFERENCES users(id), approved_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_filing ON filings(company_id, period, kind);
+CREATE TABLE IF NOT EXISTS filing_receipts (
+  id INTEGER PRIMARY KEY, filing_id INTEGER NOT NULL UNIQUE REFERENCES filings(id), receipt_no TEXT NOT NULL, filed_on TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS payroll_unique BEFORE INSERT ON payrolls
+BEGIN
+  SELECT RAISE(ABORT, 'duplicate payroll') WHERE EXISTS (SELECT 1 FROM payrolls i WHERE i.company_id = NEW.company_id AND i.period = NEW.period
+    AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
+END;
+CREATE TRIGGER IF NOT EXISTS payroll_pay_unique BEFORE INSERT ON payroll_payments
+BEGIN
+  SELECT RAISE(ABORT, 'duplicate payroll payment') WHERE EXISTS (SELECT 1 FROM payroll_payments i WHERE i.payroll_id = NEW.payroll_id AND i.kind = NEW.kind
+    AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id));
+END;
+
 -- Değişmezlik tetikleyicileri
-${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'payments']
+${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts']
   .map(
     (t) => `
 CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;

@@ -9,6 +9,8 @@ const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafe
 
 const { serverEntry: SERVER_ENTRY } = resolvePaths({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appDirEnv: process.env.MUHASEBE_APP_DIR, dirname: __dirname, join: path.join });
 
+const TUNNEL_PORT = 47821; // sabit: Cloudflare ayarında bu numara yazılı (docs/BURO_DISI_ERISIM.md)
+
 let win = null;
 let child = null;
 let port = 0;
@@ -36,7 +38,7 @@ function stopChild() {
 }
 
 function startServer(extraEnv) {
-  const env = { ...process.env, ...extraEnv, ELECTRON_RUN_AS_NODE: '1', HOST: '0.0.0.0', PORT: String(port), DATA_DIR: dataDir, BACKUP_DIR: backupDir, LAN_PHONE_ONLY: '1' };
+  const env = { ...process.env, ...extraEnv, ELECTRON_RUN_AS_NODE: '1', HOST: '0.0.0.0', PORT: String(port), DATA_DIR: dataDir, BACKUP_DIR: backupDir, LAN_PHONE_ONLY: '1', TUNNEL_PORT: String(TUNNEL_PORT) };
   delete env.ELECTRON_NO_ATTACH_CONSOLE;
   child = spawn(process.execPath, [SERVER_ENTRY], { env, stdio: ['ignore', logFd, logFd], windowsHide: true });
   child.on('exit', (code, sig) => {
@@ -79,6 +81,15 @@ function showPhoneInfo() {
     detail: `${lines}\n\nTelefon bu bilgisayarla AYNI Wi-Fi ağında olmalı. Bağlanamazsa Windows/macOS güvenlik duvarında bu uygulamaya izin verin.\nMüşteri hesabı: panelde Müşteriler → "Hesap oluştur" (kullanıcı adı + parola).`,
   });
   if (r === 1 && addrs[0]) clipboard.writeText(`http://${addrs[0].address}:${port}`);
+}
+
+function showTunnelInfo() {
+  const r = dialog.showMessageBoxSync(win, {
+    type: 'info', title: 'Büro dışından erişim', buttons: ['Tamam', 'Adresi kopyala'], defaultId: 0,
+    message: 'Cloudflare tünelinde "Service URL" olarak şunu yazın:',
+    detail: `http://localhost:${TUNNEL_PORT}\n\nBu kapı yalnız telefon sayfalarını açar; büro paneli internetten görünmez. Tünel kurulmadıkça dışarıya hiçbir şey açılmaz.\nAdımlar: kurulum klasöründeki BURO_DISI_ERISIM.md dosyası. Bu bilgisayar kapalıyken müşteriler bağlanamaz.`,
+  });
+  if (r === 1) clipboard.writeText(`http://localhost:${TUNNEL_PORT}`);
 }
 
 // Veri silinmez: eski klasör yedek adıyla YERİNDE bırakılır, uygulama yeni boş veriyle açılır (saklama kararı).
@@ -156,7 +167,7 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Dosya', submenu: [{ role: 'quit', label: 'Çıkış' }] },
     { label: 'Görünüm', submenu: [{ role: 'reload', label: 'Yenile' }, { role: 'togglefullscreen', label: 'Tam ekran' }, { role: 'zoomIn', label: 'Yakınlaştır' }, { role: 'zoomOut', label: 'Uzaklaştır' }, { role: 'resetZoom', label: 'Boyut sıfırla' }] },
-    { label: 'Telefon', submenu: [{ label: 'Telefon bağlantı adresi…', click: showPhoneInfo }] },
+    { label: 'Telefon', submenu: [{ label: 'Telefon bağlantı adresi…', click: showPhoneInfo }, { label: 'Büro dışından erişim…', click: showTunnelInfo }] },
     { label: 'Yardım', submenu: [
       { label: 'Günlük klasörünü aç', click: () => shell.showItemInFolder(logPath) },
       { label: 'Veri klasörünü aç', click: () => shell.openPath(dataDir) },
@@ -164,7 +175,7 @@ function buildMenu() {
       { label: 'Yedekten geri yükle…', click: restoreFromBackup },
       { label: 'Parolamı unuttum…', click: resetPassword },
       { label: 'Verileri yedekle ve yeni başlat…', click: backupAndReset },
-      { label: 'Hakkında', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Muhasebe — Masaüstü (Demo)', detail: 'Sürüm 0.2.0 · Sahte veri kullanın.' }) },
+      { label: 'Hakkında', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Muhasebe — Masaüstü (Demo)', detail: `Sürüm ${app.getVersion()} · Sahte veri kullanın.` }) },
     ] },
   ]));
 }

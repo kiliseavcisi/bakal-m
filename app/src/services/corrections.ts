@@ -1,6 +1,6 @@
 // Elle fiş ve düzeltme: silme yok, ters kayıt var (docs/GELISTIRME_V2.md §2D-2E).
 import type { DB } from '../db/db.ts';
-import { AppError, tx } from '../db/db.ts';
+import { AppError, live, tx } from '../db/db.ts';
 import { isValidDate, todayLocalDate } from '../core/dates.ts';
 import type { LineInput } from '../core/ledger.ts';
 import { normalizeVatRule } from '../core/vat.ts';
@@ -32,6 +32,7 @@ export function voidEntry(db: DB, userId: number, companyId: number, entryId: nu
     const e = db.prepare('SELECT entry_date AS d, source_type AS s FROM journal_entries WHERE id = ? AND company_id = ?').get(entryId, companyId) as { d: string; s: string } | undefined;
     if (!e) throw new AppError(404, 'NOT_FOUND', 'Fiş bulunamadı');
     if (e.s === 'opening' || e.s === 'reversal') throw new AppError(409, 'NOT_REVERSIBLE', e.s === 'opening' ? 'Açılış fişi iptal edilemez; farkı elle fişle düzeltin' : 'Bu zaten bir ters kayıt');
+    if (e.s === 'payroll' && db.prepare(`SELECT 1 FROM payroll_payments i JOIN payrolls p ON p.id = i.payroll_id WHERE p.entry_id = ? AND ${live('i')}`).get(entryId)) throw new AppError(409, 'PAYROLL_PAID', 'Bu bordronun ödemesi kayıtlı; önce ödemeyi iptal edin');
     const r = reverseEntry(db, userId, companyId, entryId, e.d, reason.trim());
     const inv = db.prepare('SELECT id, document_id AS doc FROM invoices WHERE entry_id = ?').get(entryId) as { id: number; doc: number | null } | undefined;
     if (inv && inv.doc !== null) addEvent(db, inv.doc, 'INCELEMEDE', `user:${userId}`, `Fatura #${inv.id} iptal edildi: ${reason.trim()}`);

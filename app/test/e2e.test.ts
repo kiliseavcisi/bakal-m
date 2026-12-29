@@ -217,5 +217,5 @@ test('v2 uçları: yalnız büro oturumu, tekrar anahtarı, doğrulama, panel do
   const send = async (b: string) => (await fetch(`${base}/api/companies/${co}/sales`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ut}`, 'Idempotency-Key': 'aynianahtar1' }, body: b })).json() as Promise<{ saleId: number }>;
   assert.equal((await send(body)).saleId, (await send(body)).saleId);
   assert.equal((await req('POST', `/api/companies/${co}/sales`, ut, { ...JSON.parse(body), docNo: 'Z10', lines: [{ amount: '1.234', vatPercent: 18 }] })).status, 422); // belirsiz tutar
-  for (const f of ['/ui.js', '/inceleme.js', '/isler.js', '/raporlar.js', '/firmalar.js', '/ayarlar.js', '/i18n.js', '/pdf.mjs', '/pdf.worker.mjs', '/fonts/instrument-sans-latin.woff2']) assert.equal((await req('GET', f)).status, 200, f);
+  for (const f of ['/ui.js', '/inceleme.js', '/isler.js', '/raporlar.js', '/firmalar.js', '/ayarlar.js', '/bordro.js', '/durum.js', '/i18n.js', '/pdf.mjs', '/pdf.worker.mjs', '/fonts/instrument-sans-latin.woff2']) assert.equal((await req('GET', f)).status, 200, f);
 });

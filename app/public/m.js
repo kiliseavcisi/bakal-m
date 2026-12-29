@@ -1,28 +1,33 @@
 // Müşterinin telefon tarayıcısı sayfası (/m). Arnavutça ve Türkçe.
 import { h, clear, api, icon } from '/dom.js';
+import { finance } from '/durum.js';
 import { DOC_STATUS, pickLang, tr, when } from '/i18n.js';
 
 const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* gizli sekme: oturum yalnız bu sayfa açıkken sürer */ } } };
 let token = mem.get('dtk'); const call = api(() => token); const setToken = (v) => { token = v; mem.set('dtk', v); };
 const root = document.getElementById('app'); let lang = pickLang(mem.get('dil'), navigator.language); const t = (s) => tr(lang, s);
 const msg = (k, s) => h('div', { class: 'msg ' + k, role: k === 'err' ? 'alert' : 'status' }, t(s));
-let redraw = () => {};
+let redraw = () => {}, stop = () => {}, tab = 'send';
 const langs = () => h('div', { class: 'lang', role: 'group', 'aria-label': 'Gjuha / Dil' }, [['sq', 'Shqip'], ['tr', 'Türkçe']].map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(lang === k), onclick: () => { lang = k; mem.set('dil', k); document.documentElement.lang = k; redraw(); } }, n)));
 
 async function start() {
   document.documentElement.lang = lang; if (!token) return loginView();
-  try { const me = await call('GET', '/api/m/me'); mainView(me.companyName); }
+  try { const me = await call('GET', '/api/m/me'); mainView(me.companyName, me.finance); }
   catch (e) { if (e.status === 401 || e.status === 403) { setToken(null); return loginView(); } clear(root); redraw = start; root.append(langs(), msg('err', e.message), h('button', { class: 'alt', onclick: start }, t('Tekrar dene'))); }
 }
 function loginView() {
+  stop(); tab = 'send';
   redraw = loginView; clear(root); const out = h('div'); const user = h('input', { id: 'u', autocapitalize: 'none', autocomplete: 'username', spellcheck: 'false' }), pw = h('input', { id: 'p', type: 'password', autocomplete: 'current-password' }); const b = h('button', { type: 'submit' }, t('Giriş yap'));
   root.append(h('div', { class: 'top' }, h('span', {}, 'Muhasebe'), langs()), h('h1', {}, t('Giriş')), h('p', { class: 'mut' }, t('Kullanıcı adı ve parolayı muhasebeciniz verir.')), h('form', { onsubmit: async (e) => {
     e.preventDefault(); clear(out); if (b.disabled) return; if (!user.value.trim() || !pw.value.trim()) return out.append(msg('err', 'Kullanıcı adı ve parolayı girin.')); b.disabled = true;
     try { const r = await call('POST', '/api/device/login', { username: user.value, password: pw.value, label: navigator.userAgent.slice(0, 60) }); setToken(r.token); await start(); } catch (x) { out.append(msg('err', x.message)); } finally { b.disabled = false; } } },
     h('div', { style: 'margin:16px 0' }, h('label', { for: 'u' }, t('Kullanıcı adı')), user), h('div', { style: 'margin:16px 0' }, h('label', { for: 'p' }, t('Parola')), pw), h('div', { style: 'display:grid' }, b)), out);
 }
-function mainView(name) {
-  redraw = () => mainView(name); clear(root); let req = null, busy = false; const out = h('div'), lists = h('div');
+function mainView(name, fin) {
+  stop(); stop = () => {}; if (!fin) tab = 'send'; redraw = () => mainView(name, fin); clear(root); const expired = () => { setToken(null); loginView(); };
+  root.append(h('div', { class: 'top noprint' }, h('span', {}, name), langs()));
+  if (fin) root.append(h('nav', { class: 'mtabs noprint', 'aria-label': t('Bölümler') }, [['send', t('Fatura')], ['summary', t('Durum')], ['payroll', t('Bordro')], ['asks', t('İstekler')]].map(([k, n]) => h('button', { type: 'button', 'aria-current': tab === k ? 'page' : false, onclick: () => { tab = k; redraw(); } }, n))));
+  if (tab !== 'send') { const box = h('div'); root.append(box); stop = finance(box, tab, { call, lang, onExpired: expired }); return; } let req = null, busy = false; const out = h('div'), lists = h('div');
   const cam = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true }), pick = h('input', { type: 'file', accept: 'image/jpeg,image/png,application/pdf', multiple: true, hidden: true });
   const send = async (inp) => {
     const files = [...inp.files]; inp.value = ''; if (!files.length || busy) return; busy = true; const rq = req; req = null; let last = null, i = 0;
@@ -41,7 +46,7 @@ function mainView(name) {
       lists.append(h('h2', {}, t('Gönderdiklerin')), ...(d.documents.length ? d.documents.map((x) => { const [k, s] = DOC_STATUS[x.status] ?? ['', x.status]; return h('div', { class: 'item' }, h('div', {}, h('b', {}, x.supplier || `${t('Belge')} ${x.id}`), h('span', { class: 'small' }, [when(lang, x.createdAt), x.total ? x.total + ' €' : '', x.detail].filter(Boolean).join(' · '))), h('span', { class: 'pill ' + k }, t(s))); }) : [h('p', { class: 'mut' }, t('Henüz fatura göndermedin.'))]));
     } catch (e) { if (e.status === 401) { setToken(null); return loginView(); } clear(lists); lists.append(msg('err', e.message), h('button', { class: 'sec alt', onclick: load }, t('Tekrar dene'))); }
   };
-  root.append(h('div', { class: 'top' }, h('span', {}, name), langs()), h('h1', {}, t('Faturanı çek, gerisi bizde')), h('button', { class: 'bigbtn', onclick: shoot(null) }, icon('camera'), t('Fatura çek')), h('button', { class: 'sec alt', onclick: () => { req = null; pick.click(); } }, t('Dosyadan seç')), cam, pick, h('p', { class: 'small' }, t('Faturayı düz yere koyun, dört kenarı da görünsün.')), out, lists,
+  root.append(h('h1', {}, t('Faturanı çek, gerisi bizde')), h('button', { class: 'bigbtn', onclick: shoot(null) }, icon('camera'), t('Fatura çek')), h('button', { class: 'sec alt', onclick: () => { req = null; pick.click(); } }, t('Dosyadan seç')), cam, pick, h('p', { class: 'small' }, t('Faturayı düz yere koyun, dört kenarı da görünsün.')), out, lists,
     h('div', { style: 'margin-top:26px' }, h('button', { class: 'link', onclick: async () => { try { await call('POST', '/api/m/logout'); } catch { /* yerelde yine çıkılır */ } setToken(null); loginView(); } }, t('Çıkış yap')))); void load();
 }
 void start();

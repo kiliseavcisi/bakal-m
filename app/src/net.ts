@@ -2,23 +2,28 @@
 import type { IncomingMessage } from 'node:http';
 import { AppError } from './db/db.ts';
 
-export interface NetPolicy { trustProxy?: boolean; lanPhoneOnly?: boolean; ratePerMinute?: number }
+export interface NetPolicy { trustProxy?: boolean; lanPhoneOnly?: boolean; ratePerMinute?: number; tunnel?: boolean }
 
 export function isLoopback(ip: string): boolean {
   return ip === '::1' || /^(::ffff:)?127\.\d+\.\d+\.\d+$/.test(ip);
 }
+/** Araya giren her vekil bu başlıklardan birini ekler: yerelden gelmiş gibi görünse de istek dışarıdandır. */
+const relayed = (req: IncomingMessage): boolean => ['cf-connecting-ip', 'cf-ray', 'x-forwarded-for', 'forwarded'].some((h) => req.headers[h] !== undefined);
+
 /** Vekil arkasında yalnız en yakın vekilin yazdığı SON değer güvenilirdir; öndekileri istemci uydurabilir. */
 export function clientIp(req: IncomingMessage, trustProxy: boolean): string {
   const direct = req.socket.remoteAddress ?? 'unknown';
   if (!trustProxy) return direct;
+  const cf = req.headers['cf-connecting-ip']; // Cloudflare bu başlığı kendi yazar, istemcininkini ezer
+  if (typeof cf === 'string' && cf.length <= 45) return cf;
   const xf = req.headers['x-forwarded-for'];
   const last = String(Array.isArray(xf) ? xf.at(-1) : (xf ?? '')).split(',').at(-1)?.trim();
   return last || direct;
 }
-const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|i18n\.js|style\.css|fonts\/[a-z0-9-]+\.woff2|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
+const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|i18n\.js|durum\.js|style\.css|fonts\/[a-z0-9-]+\.woff2|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
 
 export function assertNetwork(req: IncomingMessage, path: string, p: NetPolicy): void {
-  if (p.lanPhoneOnly && !isLoopback(req.socket.remoteAddress ?? '') && !PHONE_PATHS.test(path)) {
+  if ((p.tunnel || (p.lanPhoneOnly && (!isLoopback(req.socket.remoteAddress ?? '') || relayed(req)))) && !PHONE_PATHS.test(path)) {
     throw new AppError(403, 'OFFICE_LOCAL_ONLY', 'Büro paneli yalnız programın kurulu olduğu bilgisayardan açılır');
   }
   if (p.trustProxy && path.startsWith('/api/') && path !== '/api/health' && req.headers['x-forwarded-proto'] !== 'https') {

@@ -11,7 +11,8 @@ import { uploadDocument } from './services/documents.ts';
 import { approveInvoice } from './services/invoices.ts';
 import { createSale } from './services/sales.ts';
 import { createRequest } from './services/requests.ts';
-import { todayLocalDate } from './core/dates.ts';
+import { todayLocalDate, addMonths } from './core/dates.ts';
+import { previewPayroll, postPayroll, saveEmployee } from './services/payroll.ts';
 
 export interface SeedResult { companies: number; opening: boolean; approvedInvoice: boolean; pendingDocument: boolean; request: boolean; warnings: string[] }
 
@@ -71,6 +72,13 @@ export async function seedDemo(db: DB, dataDir: string, secret: Buffer, userId: 
   });
   res.request = await step('Talep', () => {
     createRequest(db, userId, co.id, 'Aralık enerji faturaları', 'Lütfen Aralık ayına ait elektrik ve su faturalarının fotoğrafını yükleyin.', '2027-01-10');
+  });
+  await step('Çalışanlar ve bordro', () => {
+    const p = addMonths(todayLocalDate().slice(0, 7), -1);
+    for (const [firstName, lastName, personalNo, birthDate, grossCents] of [['Arta', 'Demo', '1000000001', '1990-05-05', 100000], ['Blerim', 'Demo', '1000000002', '1985-02-11', 65000], ['Drita', 'Demo', '1000000003', '1998-09-23', 50000]] as const)
+      saveEmployee(db, userId, co.id, null, { firstName, lastName, personalNo, birthDate, startDate: '2026-01-05', endDate: null, grossCents, weeklyHours: 40, primary: true, pension: true, taxable: true });
+    const v = previewPayroll(db, co.id, p, []);
+    postPayroll(db, userId, co.id, p, v.lines.map((l) => ({ employeeId: l.employeeId })), v.totals.net, false);
   });
   return res;
 }

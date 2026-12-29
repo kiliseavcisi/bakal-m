@@ -4,11 +4,12 @@ import { todayView, companiesView, docsView, phoneView, requestsView } from '/fi
 import { deskView } from '/inceleme.js';
 import { tradeView, newPurchaseView, vatView } from '/isler.js';
 import { ledgerView, reportsView, archiveView } from '/raporlar.js';
+import { payrollView, filingView, asksView } from '/bordro.js';
 import { settingsView } from '/ayarlar.js';
 
 const root = document.getElementById('app'); let seq = 0;
-const FIRM = [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['kdv', 'KDV beyanı'], ['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv'], ['talepler', 'Talepler'], ['telefon', 'Müşteri telefonu']];
-const VIEWS = { belgeler: docsView, belge: (b, id) => deskView(b, Number(id)), ticaret: tradeView, 'alis-yeni': newPurchaseView, kdv: vatView, defter: ledgerView, raporlar: reportsView, arsiv: archiveView, talepler: requestsView, telefon: phoneView };
+const FIRM = [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['bordro', 'Bordro'], ['kdv', 'KDV beyanı'], ['vergi', 'Vergi dairesi'], ['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv'], ['talepler', 'Belge talepleri'], ['istekler', 'Müşteri istekleri'], ['telefon', 'Müşteri telefonu']];
+const VIEWS = { belgeler: docsView, belge: (b, id) => deskView(b, Number(id)), ticaret: tradeView, 'alis-yeni': newPurchaseView, bordro: payrollView, vergi: filingView, istekler: asksView, kdv: vatView, defter: ledgerView, raporlar: reportsView, arsiv: archiveView, talepler: requestsView, telefon: phoneView };
 
 function loginView(note = null) {
   seq++; clear(root); document.querySelectorAll('dialog').forEach((d) => d.close()); const out = h('div'); if (note) out.append(msg('warn', note));
@@ -25,10 +26,10 @@ async function route() {
   const my = ++seq; const [a = 'bugun', b, c, d, e] = location.hash.replace(/^#\//, '').split('/').filter(Boolean); document.querySelectorAll('dialog').forEach((x) => x.close());
   if (a === 'f') { if (!state.companies.some((x) => x.id === Number(b))) return go('#/bugun'); state.companyId = Number(b); } else if (!company()) state.companyId = state.companies[0]?.id ?? null;
   const page = a === 'f' ? c : a; const co = company(); const desk = a === 'f' && c === 'belge'; const body = h('main', { class: 'main' + (desk ? ' wide' : ''), id: 'icerik', tabindex: '-1' });
-  const cnt = state.overview?.companies ?? []; const all = cnt.reduce((s, x) => s + x.waiting, 0); const mine = cnt.find((x) => x.id === co?.id)?.waiting ?? 0; const link = (href, t, on, k) => h('a', { href, 'aria-current': on ? 'page' : false }, t, k ? h('b', {}, k) : null);
+  const cnt = state.overview?.companies ?? []; const all = cnt.reduce((s, x) => s + x.waiting, 0); const me = cnt.find((x) => x.id === co?.id); const badge = { belgeler: me?.waiting ?? 0, istekler: me?.asks ?? 0 }; const link = (href, t, on, k) => h('a', { href, 'aria-current': on ? 'page' : false }, t, k ? h('b', {}, k) : null);
   const pick = sel(state.companies.map((x) => [x.id, x.name]), state.companyId, { 'aria-label': 'Çalışılan firma', onchange: (ev) => go(`#/f/${ev.target.value}/${a === 'f' && !['belge', 'alis-yeni'].includes(c) ? c : 'belgeler'}`) });
   const side = h('nav', { class: 'side', 'aria-label': 'Menü' }, h('div', { class: 'brand' }, 'Muhasebe'), link('#/bugun', 'Bugün', page === 'bugun', all), link('#/firmalar', 'Firmalar', page === 'firmalar'),
-    co ? [h('div', { class: 'pick' }, pick), FIRM.map(([k, t]) => link(`#/f/${co.id}/${k}`, k === 'kdv' && !co.vat ? 'Ay kapanışı' : t, a === 'f' && (c === k || (k === 'belgeler' && c === 'belge') || (k === 'ticaret' && c === 'alis-yeni')), k === 'belgeler' ? mine : 0))] : null,
+    co ? [h('div', { class: 'pick' }, pick), FIRM.map(([k, t]) => link(`#/f/${co.id}/${k}`, k === 'kdv' && !co.vat ? 'Ay kapanışı' : t, a === 'f' && (c === k || (k === 'belgeler' && c === 'belge') || (k === 'ticaret' && c === 'alis-yeni')), badge[k] ?? 0))] : null,
     h('div', { class: 'end' }, h('div', { class: 'demo' }, 'Deneme sürümü, gerçek veri girmeyin'), link('#/ayarlar', 'Ayarlar ve yedek', page === 'ayarlar'), h('button', { class: 'link', onclick: async () => { try { await call('POST', '/api/logout'); } catch { /* sunucuya ulaşılamasa da yerel oturum kapanır */ } session.set(null); loginView(); } }, 'Çıkış')));
   const y = root.querySelector('.side')?.scrollTop ?? 0; clear(root); root.append(h('div', { class: 'shell' }, side, body)); side.scrollTop = y; scrollTo(0, 0);
   const view = a === 'f' ? VIEWS[c] : { bugun: todayView, firmalar: companiesView, ayarlar: settingsView }[a];
@@ -37,7 +38,7 @@ async function route() {
   const tmp = h('div', { style: 'display:contents' });
   try { await view(tmp, ...(a === 'f' ? [d, e] : [b, c]).filter((x) => x !== undefined)); } catch (err) { if (my !== seq || !session.get()) return; if (!tmp.firstChild) tmp.append(head('Açılamadı')); tmp.append(msg('err', err.message), btn('Yeniden dene', async () => route(), 'sec')); }
   clearTimeout(wait); if (my !== seq) return; clear(body); body.append(tmp); document.title = `${body.querySelector('h1')?.textContent ?? 'Belge'} · Muhasebe`;
-  call('GET', '/api/overview').then((o) => { if (my !== seq) return; state.overview = o; const w = o.companies.reduce((s, x) => s + x.waiting, 0); const m = o.companies.find((x) => x.id === co?.id)?.waiting ?? 0; for (const [i, k] of [[0, w], [2, m]]) { const l = side.querySelectorAll('a')[i]; if (!l) continue; l.querySelector('b')?.remove(); if (k) l.append(h('b', {}, k)); } }).catch(() => {});
+  call('GET', '/api/overview').then((o) => { if (my !== seq) return; state.overview = o; const w = o.companies.reduce((s, x) => s + x.waiting, 0); const m = o.companies.find((x) => x.id === co?.id); for (const [i, k] of [[0, w], [2, m?.waiting], [2 + FIRM.findIndex((x) => x[0] === 'istekler'), m?.asks]]) { const l = side.querySelectorAll('a')[i]; if (!l) continue; l.querySelector('b')?.remove(); if (k) l.append(h('b', {}, k)); } }).catch(() => {});
 }
 addEventListener('hashchange', () => void route());
 whenExpired(() => loginView('Oturumunuz sona erdi, yeniden giriş yapın.'));

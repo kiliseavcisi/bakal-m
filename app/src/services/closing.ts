@@ -41,7 +41,7 @@ export function setNoSales(db: DB, userId: number, companyId: number, period: st
 }
 
 export interface CloseStep { key: 'docs' | 'requests' | 'vat' | 'sales' | 'lock'; done: boolean; count: number }
-export interface CompanyStatus { id: number; name: string; vat: boolean; period: string; due: string; daysLeft: number; steps: CloseStep[]; percent: number; payable: number; waiting: number; openRequests: number; overdueRequests: number; locked: boolean }
+export interface CompanyStatus { id: number; name: string; vat: boolean; period: string; due: string; daysLeft: number; steps: CloseStep[]; percent: number; payable: number; waiting: number; openRequests: number; overdueRequests: number; locked: boolean; asks: number }
 export function companyStatus(db: DB, companyId: number, period: string, today = todayLocalDate()): CompanyStatus {
   const c = db.prepare('SELECT id, name, vat_registered AS vat FROM companies WHERE id = ? AND deleted_at IS NULL').get(companyId) as { id: number; name: string; vat: number } | undefined;
   if (!c) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
@@ -55,7 +55,7 @@ export function companyStatus(db: DB, companyId: number, period: string, today =
     { key: 'sales', done: v.salesCount > 0 || v.noSales, count: v.salesCount }, { key: 'lock', done: locked, count: 0 },
   ];
   const due = filingDue(period, c.vat === 1);
-  return { id: c.id, name: c.name, vat: c.vat === 1, period, due, daysLeft: Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000), steps, percent: Math.round((steps.filter((s) => s.done).length / steps.length) * 100), payable: v.payable, waiting, openRequests: rq.n, overdueRequests: rq.o, locked };
+  return { id: c.id, name: c.name, vat: c.vat === 1, period, due, daysLeft: Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000), steps, percent: Math.round((steps.filter((s) => s.done).length / steps.length) * 100), payable: v.payable, waiting, openRequests: rq.n, overdueRequests: rq.o, locked, asks: (db.prepare("SELECT COUNT(*) AS n FROM client_asks WHERE company_id = ? AND status = 'open'").get(companyId) as { n: number }).n };
 }
 
 export function overview(db: DB, period: string | undefined, today = todayLocalDate()): { period: string; today: string; companies: CompanyStatus[]; queue: Array<Record<string, unknown>> } {

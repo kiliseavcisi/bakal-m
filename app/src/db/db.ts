@@ -32,6 +32,9 @@ export function openDb(path: string): DB {
   if (!ucols.some((c) => c.name === 'mfa_secret')) db.exec('ALTER TABLE users ADD COLUMN mfa_secret TEXT');
   if (!ucols.some((c) => c.name === 'mfa_enabled')) db.exec('ALTER TABLE users ADD COLUMN mfa_enabled INTEGER NOT NULL DEFAULT 0');
   if (!ucols.some((c) => c.name === 'mfa_last_step')) db.exec('ALTER TABLE users ADD COLUMN mfa_last_step INTEGER NOT NULL DEFAULT 0');
+  // V3: hesap başına gelir-gider/bordro yetkisi; eski hesaplarda kapalı
+  const lcols = db.prepare("SELECT name FROM pragma_table_info('customer_logins')").all() as Array<{ name: string }>;
+  if (!lcols.some((c) => c.name === 'can_finance')) db.exec('ALTER TABLE customer_logins ADD COLUMN can_finance INTEGER NOT NULL DEFAULT 0');
   return db;
 }
 

@@ -43,6 +43,12 @@ import { RateLimiter, assertNetwork, clientIp, startupProblem } from './net.ts';
 import type { NetPolicy } from './net.ts';
 import { checkUserPassword } from './services/auth.ts';
 
+import { getPayroll, listEmployees, payPayroll, payrollPeriods, postPayroll, previewPayroll, saveEmployee } from './services/payroll.ts';
+import type { EmployeeInput, PayRow } from './services/payroll.ts';
+import { answerAsk, clientFile, clientSummary, createAsk, financeLogin, listAsks, requireFinance, setFinance } from './services/client.ts';
+import { approveFiling, filingFile, listFilings, listTemplates, prepareFiling, recordReceipt, saveTemplate } from './services/atk.ts';
+import type { FilingKind } from './services/atk.ts';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(here, '..', 'public');
 const PDFJS = '../node_modules/pdfjs-dist/build/';
@@ -52,6 +58,8 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/isler.js': { file: 'isler.js', type: 'text/javascript; charset=utf-8' },
   '/raporlar.js': { file: 'raporlar.js', type: 'text/javascript; charset=utf-8' },
   '/firmalar.js': { file: 'firmalar.js', type: 'text/javascript; charset=utf-8' },
+  '/durum.js': { file: 'durum.js', type: 'text/javascript; charset=utf-8' },
+  '/bordro.js': { file: 'bordro.js', type: 'text/javascript; charset=utf-8' },
   '/ayarlar.js': { file: 'ayarlar.js', type: 'text/javascript; charset=utf-8' },
   '/pdf.mjs': { file: `${PDFJS}pdf.min.mjs`, type: 'text/javascript; charset=utf-8' },
   '/pdf.worker.mjs': { file: `${PDFJS}pdf.worker.min.mjs`, type: 'text/javascript; charset=utf-8' },
@@ -233,9 +241,9 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   });
 
   add('GET', '/api/m/me', 'device', ({ res, actor }) => {
-    const { companyId } = requireDevice(actor);
+    const { companyId, sessionId } = requireDevice(actor);
     const c = db.prepare('SELECT name FROM companies WHERE id = ?').get(companyId) as { name: string };
-    send(res, 200, { companyName: c.name });
+    send(res, 200, { companyName: c.name, finance: financeLogin(db, sessionId) !== null });
   });
 
   // ---- Firmalar ----
@@ -500,7 +508,55 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     send(res, 200, { ok: true });
   });
 
+  // ---- Bordro (docs/BORDRO_MUKELLEF_ATK_V3.md) ----
+  const emp = (b: Record<string, unknown>): EmployeeInput => ({ firstName: str(b, 'firstName', 80, true), lastName: str(b, 'lastName', 80, true), personalNo: str(b, 'personalNo', 20, true), birthDate: str(b, 'birthDate', 10, true), startDate: str(b, 'startDate', 10, true), endDate: str(b, 'endDate', 10) || null, grossCents: cents(b.gross, 'auto', 'brüt ücret'), weeklyHours: int(b.weeklyHours, 'haftalık saat'), primary: b.primary !== false, pension: b.pension !== false, taxable: b.taxable !== false });
+  const hrs = (v: unknown, l: string): number => (v === undefined || v === null || String(v).trim() === '' ? 0 : cents(v, 'auto', l));
+  const payRows = (b: Record<string, unknown>): PayRow[] => {
+    if (!Array.isArray(b.rows) || b.rows.length > 2000) throw new AppError(400, 'BAD_INPUT', 'çalışan satırları gerekli');
+    return b.rows.map((x) => { const o = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+      const base = o.base === undefined || String(o.base).trim() === '' ? {} : { base: cents(o.base, 'auto', 'temel ücret') };
+      return { employeeId: int(o.employeeId, 'çalışan'), ...base, overtimeH: hrs(o.overtimeH, 'fazla mesai saati'), holidayH: hrs(o.holidayH, 'hafta sonu/tatil saati'), nightH: hrs(o.nightH, 'gece saati'), bonus: hrs(o.bonus, 'ek ödeme'), deduction: hrs(o.deduction, 'kesinti') }; });
+  };
+  add('GET', '/api/companies/:id/employees', 'user', ({ res, params }) => send(res, 200, { employees: listEmployees(db, pathId(params[0])) }));
+  add('POST', '/api/companies/:id/employees', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 8192); send(res, 201, once(db, uid(actor), idem(req), () => saveEmployee(db, uid(actor), pathId(params[0]), null, emp(b)))); });
+  add('POST', '/api/companies/:id/employees/:id2', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 8192); send(res, 200, saveEmployee(db, uid(actor), pathId(params[0]), pathId(params[1]), emp(b))); });
+  add('GET', '/api/companies/:id/payroll', 'user', ({ res, params, url }) => send(res, 200, { payroll: getPayroll(db, pathId(params[0]), periodParam(url)) }));
+  add('POST', '/api/companies/:id/payroll/preview', 'user', async ({ req, res, params }) => { const b = await readJson(req, 512 * 1024); send(res, 200, previewPayroll(db, pathId(params[0]), str(b, 'period', 7, true), payRows(b))); });
+  add('POST', '/api/companies/:id/payroll', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 512 * 1024); const rows = payRows(b);
+    send(res, 201, once(db, uid(actor), idem(req), () => postPayroll(db, uid(actor), pathId(params[0]), str(b, 'period', 7, true), rows, int(b.expectedNet, 'net toplam'), b.acknowledge === true)));
+  });
+  add('POST', '/api/companies/:id/payroll/:id2/pay', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 4096);
+    send(res, 201, once(db, uid(actor), idem(req), () => payPayroll(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'kind', 10, true), str(b, 'date', 10, true), str(b, 'accountCode', 20, true))));
+  });
+  // ---- Müşteri istekleri ve yetki ----
+  add('POST', '/api/customer-logins/:id/finance', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 1024); setFinance(db, uid(actor), pathId(params[0]), b.on === true); send(res, 200, { ok: true }); });
+  add('GET', '/api/companies/:id/asks', 'user', ({ res, params }) => send(res, 200, { asks: listAsks(db, pathId(params[0])) }));
+  add('POST', '/api/companies/:id/asks/:id2/answer', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 15 * 1024 * 1024); const f = str(b, 'contentBase64', 15 * 1024 * 1024);
+    answerAsk(db, uid(actor), pathId(params[0]), pathId(params[1]), { reject: b.reject === true, reply: str(b, 'reply', 1000), file: f ? { name: str(b, 'filename', 200, true), data: Buffer.from(f, 'base64') } : null });
+    send(res, 200, { ok: true });
+  });
+  // ---- ATK dosyaları ----
+  const fk = (v: string): FilingKind => v as FilingKind; // geçerlilik prepareFiling'de
+  add('GET', '/api/companies/:id/filings', 'user', ({ res, params, url }) => {
+    const co = pathId(params[0]), p = periodParam(url); const vat = (db.prepare('SELECT vat_registered AS v FROM companies WHERE id = ?').get(co) as { v: number } | undefined)?.v === 1;
+    const kinds: FilingKind[] = vat ? ['payroll', 'purchases', 'sales', 'vat'] : ['payroll'];
+    send(res, 200, { ready: kinds.map((k) => { const { rows, ...x } = prepareFiling(db, co, k, p); return { ...x, count: rows.length }; }), filings: listFilings(db, co, p), templates: listTemplates(db) });
+  });
+  add('POST', '/api/companies/:id/filings', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, await approveFiling(db, uid(actor), pathId(params[0]), fk(str(b, 'kind', 20, true)), str(b, 'period', 7, true), str(b, 'hash', 64, true), str(b, 'password', 200, true))); });
+  add('GET', '/api/companies/:id/filings/:id2/file', 'user', ({ res, params }) => { const f = filingFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${f.name}"` }); });
+  add('POST', '/api/companies/:id/filings/:id2/receipt', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); recordReceipt(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'receiptNo', 60, true), str(b, 'filedOn', 10, true)); send(res, 201, { ok: true }); });
+  add('POST', '/api/atk-templates', 'user', async ({ req, res, actor }) => { const b = await readJson(req); await saveTemplate(db, uid(actor), str(b, 'kind', 20, true), Buffer.from(str(b, 'contentBase64', 8 * 1024 * 1024, true), 'base64')); send(res, 201, { ok: true }); });
+
   // ---- Müşteri cihazı (mobil) ----
+  add('GET', '/api/m/summary', 'device', ({ res, actor, url }) => send(res, 200, clientSummary(db, requireFinance(db, actor).companyId, periodParam(url))));
+  add('GET', '/api/m/payrolls', 'device', ({ res, actor }) => send(res, 200, { payrolls: payrollPeriods(db, requireFinance(db, actor).companyId) }));
+  add('GET', '/api/m/payroll', 'device', ({ res, actor, url }) => { const { companyId } = requireFinance(db, actor); const p = getPayroll(db, companyId, periodParam(url)); if (!p) throw new AppError(404, 'NOT_FOUND', 'Bordro bulunamadı'); const { entryId: _e, payments: _p, ...x } = p; send(res, 200, x); });
+  add('GET', '/api/m/asks', 'device', ({ res, actor }) => send(res, 200, { asks: listAsks(db, requireFinance(db, actor).companyId) }));
+  add('POST', '/api/m/asks', 'device', async ({ req, res, actor }) => { const { companyId, loginId } = requireFinance(db, actor); const b = await readJson(req, 4096); send(res, 201, createAsk(db, companyId, loginId, str(b, 'kind', 20, true), str(b, 'note', 500))); });
+  add('GET', '/api/m/file', 'device', ({ res, actor, url }) => { const f = clientFile(db, requireFinance(db, actor).companyId, pathId(url.searchParams.get('id') ?? undefined)); sendBuffer(res, 200, f.data, { 'Content-Type': f.mime, 'Content-Disposition': 'attachment; filename="belge"', 'Content-Security-Policy': "sandbox; default-src 'none'" }); });
   add('POST', '/api/m/documents', 'device', async ({ req, res, actor, url }) => {
     const { companyId, sessionId } = requireDevice(actor);
     const rq = url.searchParams.get('requestId');
@@ -521,11 +577,12 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   return R;
 }
 
-export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+/** net üçüncü parametreyle değiştirilebilir: tünel kapısı aynı uygulamayı daha dar kuralla sunar. */
+export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: ServerResponse, net?: NetPolicy) => Promise<void> {
   const routes = buildRoutes(db, cfg);
-  const net = cfg.net ?? {};
-  const limiter = new RateLimiter(net.ratePerMinute ?? 300);
-  return async (req, res) => {
+  const base = cfg.net ?? {};
+  const limiter = new RateLimiter(base.ratePerMinute ?? 300);
+  return async (req, res, net = base) => {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const method = req.method ?? 'GET';
@@ -596,6 +653,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const server = createServer((req, res) => void app(req, res));
   server.requestTimeout = 60_000;
   server.headersTimeout = 20_000;
+  // Tünel kapısı: yalnız bu bilgisayarda dinler, yalnız telefon yolları, HTTPS başlığı zorunlu. Açılamazsa program yerel ağda çalışmayı sürdürür.
+  const tp = Number(process.env.TUNNEL_PORT ?? 0);
+  if (Number.isInteger(tp) && tp > 1023 && tp < 65536) {
+    const t = createServer((req, res) => void app(req, res, { tunnel: true, trustProxy: true }));
+    t.requestTimeout = 60_000; t.headersTimeout = 20_000;
+    t.on('error', (e) => console.error('[tünel] kapı açılamadı, büro dışı erişim kapalı:', e.message));
+    t.listen(tp, '127.0.0.1', () => console.log(`[tünel] http://127.0.0.1:${tp} (yalnız telefon yolları)`));
+  }
   server.listen(port, host, () => {
     console.log(`Demo: http://${host}:${port}/  (müşteri/mobil: /m)`);
     setTimeout(() => backup.tick(), 5_000).unref();

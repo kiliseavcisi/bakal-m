@@ -255,7 +255,7 @@ export function setCustomerLoginDisabled(db: DB, userId: number, loginId: number
 }
 
 export function listCustomerLogins(db: DB, companyId: number): unknown[] {
-  return db.prepare('SELECT id, username, created_at AS createdAt, disabled_at AS disabledAt FROM customer_logins WHERE company_id = ? ORDER BY id DESC LIMIT 100').all(companyId);
+  return db.prepare('SELECT id, username, created_at AS createdAt, disabled_at AS disabledAt, can_finance AS finance FROM customer_logins WHERE company_id = ? ORDER BY id DESC LIMIT 100').all(companyId);
 }
 
 export function deviceLogin(db: DB, rawUsername: string, rawPassword: string, label: string, ip: string): { token: string; companyId: number } {
