@@ -2,6 +2,8 @@
 
 **29 Aralık 2026'da kapananlar** (ayrıntı: `GUVENLIK_YEDEK_KDV_V1.md`): KDV oranlarının mevzuat teyidi ve indirim kuralları, hesap ekleme/sınıflandırma, iki adımlı giriş, parola değiştirme/sıfırlama, oturum kapatma, genel istek sınırı, vekil IP'si ve HTTPS zorunluluğu, LAN'da yalnız telefon yolları, şifreli yedek + geri yükleme.
 
+**V2 ile kapananlar** (ayrıntı: `GELISTIRME_V2.md`): satış ve günlük Z kaydı, iade/alacak dekontu, kısmi ödeme ve avans, ödeme/tahsilat ve yaşlandırma, elle fiş, iptal ve düzeltme arayüzü, KDV kararını sonradan değiştirme, aylık KDV özeti ve son gün, ay kapanış adımları, kâr/zarar, bilanço, hesap ekstresi, açılışta bütün firmalar, istek anahtarı, arka plan okuma, yerleşik OCR, metinli PDF, telefonda Arnavutça, firma düzenleme, toplu talep. **Açık kalan:** ATK'ya gönderim, banka bağlantısı, bordro, sabit kıymet, döviz, ithalat/yatırım kutuları, KDV alacağının devri (yalnız uyarı), panelin Arnavutçası, Arnavutça metinlerin anadil kontrolü.
+
 Durum: Demo V1 (app/) çalışır. Aşağıdakiler bilinçli olarak V1 dışında bırakıldı.
 Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 
@@ -13,7 +15,7 @@ Etiket: [K]=kritik (canlıdan önce şart), [O]=orta, [D]=düşük.
 - [D] Çok ofisli kiracılık (multi-tenancy).
 
 ## 2. OCR / belge
-- [K] OCR V1.1'de VAR (yerel Tesseract, eng+sqi+tur, kural tabanlı alan ayrıştırma; yalnız öneri). Eksik: gerçek fatura örnekleriyle doğruluk ölçümü (alan bazlı hedef), Azure (uç nokta 502 verdi) / LLM ile çift motor çapraz kontrol, kalem satırı çıkarımı (şimdi yalnız toplamlar), çok oranlı KDV, çok sayfalı PDF, görüntü ön işleme (eğiklik/kontrast), sunucuda Tesseract kurulumu (Docker), ë/ç gibi karakter hataları için sözlük, kutu koordinatları (alan↔görüntü vurgusu).
+- [K] Okuma motoru değişti (`OKUMA_MOTORU_V1.md`): Tesseract yerine bilgisayarda çalışan PP-OCRv6. **Eksik:** gerçek faturalarla doğruluk ölçümü, kalem satırları, el yazısı.
 - [O] Fiş QR kodu okuma; HEIC desteği; fotoğraf kalite uyarısı (bulanık/eğik/kırpık).
 - [O] Belge dönüşünde olası mükerrer (numarasız fatura) için daha akıllı eşleme.
 

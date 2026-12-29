@@ -17,8 +17,8 @@ const unb32 = (s: string): Buffer => {
 
 test('ağ sınırı: LAN yalnız telefon yollarına erişir, bu bilgisayar her yere', () => {
   const p = { lanPhoneOnly: true };
-  for (const ok of ['/m', '/m.js', '/dom.js', '/style.css', '/api/health', '/api/device/login', '/api/m/documents', '/api/m/me']) assert.doesNotThrow(() => assertNetwork(rq('192.168.1.5'), ok, p), ok);
-  for (const no of ['/', '/app.js', '/api/login', '/api/companies', '/api/security', '/api/backup/run', '/api/m/../companies', '/api/customer-logins/1/reset']) assert.throws(() => assertNetwork(rq('192.168.1.5'), no, p), /yalnız programın/, no);
+  for (const ok of ['/m', '/m.js', '/dom.js', '/i18n.js', '/fonts/instrument-sans-latin.woff2', '/style.css', '/api/health', '/api/device/login', '/api/m/documents', '/api/m/me']) assert.doesNotThrow(() => assertNetwork(rq('192.168.1.5'), ok, p), ok);
+  for (const no of ['/', '/app.js', '/ui.js', '/pdf.mjs', '/fonts/../app.js', '/api/overview', '/api/login', '/api/companies', '/api/security', '/api/backup/run', '/api/m/../companies', '/api/customer-logins/1/reset']) assert.throws(() => assertNetwork(rq('192.168.1.5'), no, p), /yalnız programın/, no);
   assert.throws(() => assertNetwork(rq('::ffff:192.168.1.5'), '/', p));
   for (const ip of ['127.0.0.1', '::1', '::ffff:127.0.0.1']) assert.doesNotThrow(() => assertNetwork(rq(ip), '/api/companies', p));
   assert.equal(isLoopback('127.0.0.1.evil'), false);

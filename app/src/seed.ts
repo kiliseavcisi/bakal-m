@@ -9,6 +9,7 @@ import { applyOpening } from './services/opening.ts';
 import { createInvite, redeemInvite, revokeDevice } from './services/auth.ts';
 import { uploadDocument } from './services/documents.ts';
 import { approveInvoice } from './services/invoices.ts';
+import { createSale } from './services/sales.ts';
 import { createRequest } from './services/requests.ts';
 import { todayLocalDate } from './core/dates.ts';
 
@@ -63,6 +64,11 @@ export async function seedDemo(db: DB, dataDir: string, secret: Buffer, userId: 
     });
     await step('Oturumu iptal', () => { revokeDevice(db, userId, sessionId); });
   }
+  await step('Satış', () => {
+    const t = todayLocalDate(); const d = (x: string): string => (x < t ? x : t);
+    const z = (no: string, date: string, a18: number, a8: number): void => { createSale(db, userId, co.id, { kind: 'daily', customerName: '', customerTaxId: '', docNo: no, date: d(date), priceMode: 'gross', paidAccountCode: '1010', lines: [{ description: 'Restoran', amountCents: a18, vatPercent: 18 }, { description: 'Su, süt, ekmek', amountCents: a8, vatPercent: 8 }] }, t); };
+    z('Z-0341', '2026-12-11', 118_000, 10_800); z('Z-0342', '2026-12-12', 141_600, 16_200);
+  });
   res.request = await step('Talep', () => {
     createRequest(db, userId, co.id, 'Aralık enerji faturaları', 'Lütfen Aralık ayına ait elektrik ve su faturalarının fotoğrafını yükleyin.', '2027-01-10');
   });

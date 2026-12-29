@@ -1,7 +1,7 @@
 import type { DB } from '../db/db.ts';
 import { AppError, live, nowIso, tx } from '../db/db.ts';
 import { isValidDate, periodOf, todayLocalDate } from '../core/dates.ts';
-import { normalizeInvoiceNo, supplierKey } from '../core/keys.ts';
+import { normalizeId, normalizeInvoiceNo, supplierKey } from '../core/keys.ts';
 import { assertCents } from '../core/money.ts';
 import { RULES_VERSION, deductibleVat, deductionExpired, normalizeVatRule, validateInvoiceTotals, vatFromNet } from '../core/vat.ts';
 import type { InvoiceLineInput, Issue } from '../core/vat.ts';
@@ -147,14 +147,14 @@ export function invoiceAsInput(db: DB, companyId: number, invoiceId: number): In
 }
 
 /** Aynı satıcının son kaydı: gider hesabı ve KDV kuralı ÖNERİSİ (karar yine kullanıcıda). */
-export function supplierSuggestion(db: DB, companyId: number, name: string, taxId: string): { expenseAccountCode: string; vatRule: string } | null {
+export function supplierSuggestion(db: DB, companyId: number, name: string, taxId: string): { expenseAccountCode: string; vatRule: string; name: string; byTaxId: boolean } | null {
   if (name.trim() === '' && taxId.trim() === '') return null;
-  const r = db.prepare(`SELECT a.code, COALESCE(i.vat_rule, i.vat_treatment) AS rule FROM invoices i JOIN accounts a ON a.id = i.expense_account_id WHERE i.company_id = ? AND i.supplier_key = ? AND ${live('i')} ORDER BY i.id DESC LIMIT 1`).get(companyId, supplierKey(taxId, name)) as { code: string; rule: string } | undefined;
-  return r ? { expenseAccountCode: r.code, vatRule: r.rule } : null;
+  const r = db.prepare(`SELECT a.code, i.supplier_name AS name, COALESCE(i.vat_rule, i.vat_treatment) AS rule FROM invoices i JOIN accounts a ON a.id = i.expense_account_id WHERE i.company_id = ? AND i.supplier_key = ? AND ${live('i')} ORDER BY i.id DESC LIMIT 1`).get(companyId, supplierKey(taxId, name)) as { code: string; name: string; rule: string } | undefined;
+  return r ? { expenseAccountCode: r.code, vatRule: r.rule, name: r.name, byTaxId: normalizeId(taxId) !== '' } : null;
 }
 
 export function listInvoices(db: DB, companyId: number, period: string): unknown[] {
   return db.prepare(`SELECT i.id, i.entry_id AS entryId, i.kind, i.supplier_name AS party, i.supplier_tax_id AS taxId, i.invoice_no AS no, i.invoice_date AS date, i.net_cents AS net, i.vat_cents AS vat, i.total_cents AS total,
-    COALESCE(i.vat_rule, i.vat_treatment) AS rule, i.document_id AS documentId, a.code || ' ' || a.name AS account, i.settlement_account_id IS NOT NULL AS paid, NOT ${live('i')} AS void
+    COALESCE(i.vat_rule, i.vat_treatment) AS rule, i.document_id AS documentId, (SELECT mime FROM documents d WHERE d.id = i.document_id) AS mime, a.code || ' ' || a.name AS account, i.settlement_account_id IS NOT NULL AS paid, NOT ${live('i')} AS void
     FROM invoices i JOIN accounts a ON a.id = i.expense_account_id WHERE i.company_id = ? AND i.period = ? ORDER BY i.invoice_date DESC, i.id DESC LIMIT 1000`).all(companyId, period);
 }

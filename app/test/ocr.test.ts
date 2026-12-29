@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { parseInvoiceFields, moneyCandidates } from '../src/ocr/parse.ts';
+import { parseInvoiceFields, moneyCandidates } from '../src/ocr/alanlar.ts';
 import { TesseractExtractor, tsvToLines } from '../src/ocr/tesseract.ts';
 import { extractDocument, uploadDocument } from '../src/services/documents.ts';
 import type { Extractor } from '../src/ocr/index.ts';
@@ -111,4 +111,10 @@ test('tesseract yolu ve dil seçimi: PATH gerekmez, eksik dil tolere edilir', ()
   assert.deepEqual(pickLangs('List of available languages (4):\neng\nsqi\ntur\nosd\n'), { langs: 'eng+sqi+tur', missing: [] });
   assert.equal(pickLangs('List of available languages (1):\nosd\n'), null);
   assert.deepEqual(pickLangs('x', 'eng'), { langs: 'eng', missing: [] });
+});
+
+test('ocr: saklanan sonuç motor adı farklı olsa da bulunur; motora firmanın kendi bilgisi verilir', async () => {
+  const c = setup(); const a = mkCompany(c, 'Kafe'); const { documentId } = uploadDocument(c.db, c.dir, a, mkSession(c, a), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('ocr-doc-9')]), null);
+  let n = 0, own: { name?: string | null } | undefined; const x: Extractor = { name: 'otomatik', engines: ['yerel-motor'], async extract(_d, _m, o) { n++; own = o; return { engine: 'yerel-motor', version: '1', fields: {} }; } };
+  await extractDocument(c.db, c.dir, a, documentId, x); assert.equal((await extractDocument(c.db, c.dir, a, documentId, x)).cached, true); assert.equal(n, 1); assert.equal(own?.name, 'Kafe');
 });

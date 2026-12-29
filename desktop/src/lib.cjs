@@ -85,12 +85,11 @@ function isSafeExternal(url) {
 }
 
 /** Sunucu ve dil verisi yolları: paketlenmişse resources/ altında, değilse depo içinde (MUHASEBE_APP_DIR ile değiştirilebilir). */
-function resolvePaths({ isPackaged, resourcesPath, appDirEnv, dirname, join, exists }) {
+function resolvePaths({ isPackaged, resourcesPath, appDirEnv, dirname, join }) {
   if (isPackaged) {
-    const tess = join(resourcesPath, 'tessdata');
-    return { serverEntry: join(resourcesPath, 'server', 'src', 'server.ts'), tessdata: exists(tess) ? tess : null };
+    return { serverEntry: join(resourcesPath, 'server', 'src', 'server.ts') };
   }
-  return { serverEntry: join(appDirEnv || join(dirname, '..', '..', 'app'), 'src', 'server.ts'), tessdata: null };
+  return { serverEntry: join(appDirEnv || join(dirname, '..', '..', 'app'), 'src', 'server.ts') };
 }
 
 /** current → aside, fresh → current. İkinci adım başarısızsa ilki geri alınır (veri klasörsüz kalmaz). */

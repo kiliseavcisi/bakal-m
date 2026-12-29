@@ -50,7 +50,14 @@ Kâr/zarar (tarih aralığı), bilanço (tarih; dönem sonucu özkaynakta), hesa
 ### 2K. Arayüz
 Renk, yazı, köşe değerleri tek yerde (`style.css` :root). Yazı tipi paketin içinde (dış istek yok). Telefon sayfası ve uygulaması: Arnavutça (varsayılan: telefon dili) ve Türkçe.
 
+### 2L. Belge okuma
+Ayrı belgede: `OKUMA_MOTORU_V1.md` (algoritma, hata kataloğu, ölçüm).
+### 2M. İnceleme masası
+Girdi: belge. 1. Belge ve form yan yana açılır, okuma kendiliğinden başlar. 2. Yalnız boş alan doldurulur; güveni %60 altı, şüpheli veya hesaplanmış alan sarı işaretlenir. 3. Her değişiklikte sunucu kontrolü çalışır. 4. Onay → sıradaki belge (bütün firmalar, en eski önce); 9 sn "Geri al". Hata: kayıt yazılmaz, form olduğu gibi kalır. Yarım form, sayfa değişince bellekte tutulur (program kapanınca silinir).
+
 ## 3. Hata kataloğu → önlem → test
+Test adları: `v2:` → `app/test/v2.test.ts`, `okuma:` → `okuma.test.ts`, `e2e:` → `e2e.test.ts`, `guvenlik:` → `guvenlik.test.ts`, `mobil:` → `mobile/test/core.test.ts`; `tarayıcı:` elle çalıştırılan tarayıcı denemesidir (29.12.2026).
+
 | Grup | Hata | Önlem | Test |
 |---|---|---|---|
 | Veri | İptal edilen fatura KDV'de kalır | tek ölçüt: ters kayıt var mı | v2: iptal |
@@ -69,10 +76,15 @@ Renk, yazı, köşe değerleri tek yerde (`style.css` :root). Yazı tipi paketin
 | Saat | Ay sınırı/yaz saati | Kosova takvim tarihi | v2: dönem ve son gün |
 | Ayar | KDV mükellefi olmayan firmada KDV | red | v2: mükellef değil |
 | Sır | Denetim kaydına kişisel ayrıntı taşması | yalnız değişen alanlar | kod incelemesi |
-| Yeniden başlatma | Sıradaki okuma kaybolur | inceleme açılınca yeniden okunur | — |
+| Yeniden başlatma | Sıradaki okuma kaybolur | açılışta okunmamış belgeler (en çok 50) yeniden sıraya girer | tarayıcı denemesi |
 | Eşzamanlılık | Çift tıklama iki ödeme yazar | düğme kilidi; aynı istek anahtarı bir kez | v2: istek anahtarı |
 | Eşzamanlılık | İki kez ters kayıt | benzersiz indeks | v2: iptal |
 | Test-canlı | Mevzuat değişir | `RULES_VERSION` ve kaynak listesi | — |
+| Veri | Bozuk/parolalı PDF okumayı düşürür | süre sınırı, `PDF_UNREADABLE` | okuma: bozuk PDF |
+| Sayısal | 1.234 bin mi, bir virgül iki yüz mü | belirsiz tutar reddedilir | e2e: v2 uçları |
+| Kullanıcı | Yarım form kaybolur | bellekte taslak | tarayıcı: taslak |
+| Kullanıcı | Çeviri eksik kalır | Türkçesi görünür; test ekran metinlerini tarar | mobil: dil |
+| Eşzamanlılık | Oturum biterken ekran açık kalır | 401 → giriş ekranı | tarayıcı: oturum bitişi |
 | Kullanıcı | Kilitli ayda düzeltme | red + ne yapacağını söyleyen mesaj | v2: kilit |
 | Kullanıcı | Fazla ödeme | `ADVANCE` onayı | v2: ödeme |
 | Kullanıcı | Yanlışlıkla iptal | gerekçe + onay penceresi | tarayıcı denemesi |

@@ -109,3 +109,15 @@ test('api.login: gövde ve jetonsuz çağrı; yanlış parola 401 mesajı', asyn
   assert.equal(h.Authorization, undefined);
   await assert.rejects(() => mkApi(async () => res(401, { error: { code: 'BAD_CREDENTIALS', message: 'Kullanıcı adı veya parola hatalı' } }), undefined, null).login('x', 'y', 'T'), (e: ApiError) => e.status === 401 && /hatalı/.test(e.message));
 });
+
+test('dil: app/public/i18n.js ile birebir aynı; eksik çeviri Türkçe görünür; varsayılan telefon dili', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { toTs } = await import('../../app/scripts/dil-kopyala.mjs' as string) as { toTs: (s: string) => string };
+  assert.equal(readFileSync(decodeURI(new URL('../src/core/i18n.ts', import.meta.url).pathname), 'utf8'), toTs(readFileSync(decodeURI(new URL('../../app/public/i18n.js', import.meta.url).pathname), 'utf8')));
+  const { SQ, pickLang, tr, when } = await import('../src/core/i18n.ts');
+  assert.equal(tr('sq', 'olmayan metin'), 'olmayan metin'); assert.equal(tr('tr', 'Parola'), 'Parola'); assert.equal(tr('sq', 'Parola'), 'Fjalëkalimi');
+  assert.deepEqual([pickLang(null, 'tr-TR'), pickLang(null, 'sq-XK'), pickLang(null, undefined), pickLang('tr', 'sq'), pickLang('xx', 'en')], ['tr', 'sq', 'sq', 'tr', 'sq']);
+  const now = new Date(2026, 11, 29, 20, 0); assert.equal(when('tr', new Date(2026, 11, 29, 18, 55).toISOString(), now), 'Bugün 18.55'); assert.equal(when('sq', '2027-01-10', now), '10 janar'); assert.equal(when('sq', 'bozuk', now), '');
+  // Ekranlarda t('…') ile geçen her metnin çevirisi var
+  for (const f of ['../src/screens/MainScreen.tsx', '../src/screens/CodeScreen.tsx', '../src/screens/SetupScreen.tsx', '../../app/public/m.js']) for (const m of readFileSync(decodeURI(new URL(f, import.meta.url).pathname), 'utf8').matchAll(/\bt\('((?:[^'\\]|\\.)+)'\)/g)) assert.ok(Object.hasOwn(SQ, (m[1] as string).replace(/\\'/g, "'")), `${f}: ${m[1]}`);
+});

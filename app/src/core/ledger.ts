@@ -34,7 +34,7 @@ export function reverseLines(lines: LineInput[]): LineInput[] {
 
 /** Başlangıç hesap planı. Kosova'da özel sektör için zorunlu tek plan yok (Law 06/L-032 m. 11/4); büro kendi hesaplarını ekler (services/accounts.ts). */
 export const DEMO_PLAN: ReadonlyArray<{ code: string; name: string; type: string }> = [
-  { code: '1010', name: 'Kasa / Banka', type: 'asset' },
+  { code: '1010', name: 'Kasa', type: 'asset' },
   { code: '1020', name: 'Banka', type: 'asset' },
   { code: '1200', name: 'Müşteriler (alacaklar)', type: 'asset' },
   { code: '1810', name: 'KDV indirilebilir (girdi)', type: 'asset' },

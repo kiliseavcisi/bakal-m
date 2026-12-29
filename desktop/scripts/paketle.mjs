@@ -1,5 +1,5 @@
 // Windows taşınabilir paket üretici (docs/PAKETLEME_V1.md §2). Linux/macOS'ta çalışır; `zip`, `unzip`, `npm` gerekir.
-// Kullanım: node scripts/paketle.mjs [--electron-zip DOSYA] [--tessdata KLASÖR]
+// Kullanım: node scripts/paketle.mjs [--electron-zip DOSYA]
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -59,20 +59,16 @@ const srv = join(res, 'server');
 mkdirSync(srv);
 for (const f of ['package.json', 'package-lock.json']) cpSync(join(repo, 'app', f), join(srv, f));
 for (const d of ['src', 'public', 'samples', 'scripts']) cpSync(join(repo, 'app', d), join(srv, d), { recursive: true });
-sh('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: srv });
+sh('npm', ['ci', '--omit=dev', '--omit=optional', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: srv });
+// Çalışırken kullanılmayan büyük dosyalar
+const KEEP_ORT = /onnxruntime-web[\\/](package\.json|LICENSE|dist[\\/](ort\.node\.min\.mjs|ort-wasm-simd-threaded\.(mjs|wasm)))$/;
+for (const f of walk(join(srv, 'node_modules'))) if (/pdfjs-dist.*(\.map$|[\\/](web|types|image_decoders)[\\/])/.test(f) || (/[\\/]onnxruntime-web[\\/]/.test(f) && !KEEP_ORT.test(f))) rmSync(f);
 const natives = walk(join(srv, 'node_modules')).filter((f) => f.endsWith('.node'));
 if (natives.length) die(`Yerel modül bulundu (Windows'ta çalışmayabilir): ${natives[0]}`);
 
-// 5. Dil verisi
-const tdCandidates = [arg('--tessdata'), ...['/usr/share/tesseract-ocr/5/tessdata', '/usr/share/tesseract-ocr/4.00/tessdata', '/usr/share/tessdata']].filter(Boolean);
-const td = tdCandidates.find((d) => ['eng', 'sqi', 'tur'].every((l) => existsSync(join(d, `${l}.traineddata`))));
-if (!td) die('eng/sqi/tur.traineddata bulunamadı (--tessdata KLASÖR verin)');
-mkdirSync(join(res, 'tessdata'));
-for (const l of ['eng', 'sqi', 'tur']) {
-  const src = join(td, `${l}.traineddata`);
-  if (statSync(src).size < 1_000_000) die(`${l}.traineddata beklenenden küçük (bozuk olabilir)`);
-  cpSync(src, join(res, 'tessdata', `${l}.traineddata`));
-}
+// 5. Okuma modelleri (SHA-256 ile doğrulanır; indirme betiği tutmazsa hata verir)
+sh('node', [join(repo, 'app', 'scripts', 'model-indir.mjs')]);
+cpSync(join(repo, 'app', 'modeller'), join(srv, 'modeller'), { recursive: true });
 
 // 6. Adlandır
 renameSync(join(pkg, 'electron.exe'), join(pkg, 'Muhasebe.exe'));
@@ -84,8 +80,7 @@ writeFileSync(join(pkg, 'OKU.txt'), [
   '2. "Windows bilgisayarınızı korudu" uyarısı çıkarsa: "Daha fazla bilgi" -> "Yine de çalıştır". (Uygulama henüz imzalı değil.)',
   '3. İlk açılışta gösterilen parolayı not edin; bir daha gösterilmez.',
   '4. Windows güvenlik duvarı sorarsa "Özel ağlar" için izin verin (telefon bağlantısı için).',
-  '5. Fatura okuma (OCR) için Tesseract kurulu olmalı: komut satırında  winget install UB-Mannheim.TesseractOCR',
-  '   Dil dosyaları pakette hazır; ayrıca dil seçmeniz gerekmez. Tesseract yoksa program yine çalışır (elle giriş).',
+  '5. Fatura okuma programın içindedir; ayrıca bir şey kurmanız gerekmez.',
   '6. Telefon adresi: menü -> Telefon -> Telefon bağlantı adresi.',
   '7. Yedekler her gün Belgeler\\Muhasebe-Yedek klasörüne şifreli alınır. Panelde Güvenlik ve yedek -> Kodu göster: kodu kâğıda yazıp saklayın.',
   '',
@@ -107,7 +102,7 @@ if (pfx) {
 console.log(signed ? 'Muhasebe.exe İMZALANDI ve doğrulandı.' : 'UYARI: imzasız paket (SIGN_PFX/SIGN_PASSWORD verilmedi) — SmartScreen uyarısı çıkar.');
 
 // 7. Statik doğrulama
-const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/tessdata/sqi.traineddata', 'OKU.txt'];
+const must = ['Muhasebe.exe', 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/server/node_modules/pdfjs-dist/build/pdf.min.mjs', 'resources/server/node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'resources/server/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'resources/server/node_modules/pdfjs-dist/wasm/openjpeg.wasm', 'resources/server/modeller/bul.onnx', 'resources/server/modeller/tani.onnx', 'resources/server/modeller/LISANS.md', 'resources/server/src/ocr/isci.ts', 'resources/server/public/fonts/instrument-sans-latin.woff2', 'OKU.txt'];
 for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: ${f}`);
 const bad = walk(pkg).filter((f) => {
   const rel = f.slice(pkg.length).replace(/\\/g, '/');

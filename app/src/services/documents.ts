@@ -127,14 +127,14 @@ export function rejectDocument(db: DB, userId: number, companyId: number, docume
 
 /** I. OCR çıkarımı: yalnız ÖNERİ üretir; belge/kayıt durumunu değiştirmez. Sonuç değişmez saklanır (motor+sürüm başına bir kez). */
 export async function extractDocument(db: DB, dataDir: string, companyId: number, documentId: number, ex: Extractor): Promise<{ cached: boolean; engine: string; version: string; fields: Extraction['fields'] }> {
-  const d = db.prepare('SELECT id FROM documents WHERE id = ? AND company_id = ?').get(documentId, companyId);
+  const d = db.prepare('SELECT d.id, c.name, c.tax_id AS taxId FROM documents d JOIN companies c ON c.id = d.company_id WHERE d.id = ? AND d.company_id = ?').get(documentId, companyId) as { id: number; name: string; taxId: string | null } | undefined;
   if (!d) throw new AppError(404, 'NOT_FOUND', 'Belge bulunamadı');
-  {
-    const prev = db.prepare('SELECT engine, engine_version AS version, fields_json AS fj FROM extractions WHERE document_id = ? AND engine = ? ORDER BY id DESC LIMIT 1').get(documentId, ex.name) as { engine: string; version: string; fj: string } | undefined;
+  { // aynı motorun sonucu varsa yeniden okunmaz
+    const prev = db.prepare('SELECT engine, engine_version AS version, fields_json AS fj FROM extractions WHERE document_id = ? AND engine IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 1').get(documentId, JSON.stringify(ex.engines ?? [ex.name])) as { engine: string; version: string; fj: string } | undefined;
     if (prev) return { cached: true, engine: prev.engine, version: prev.version, fields: JSON.parse(prev.fj) as Extraction['fields'] };
   }
   const { data, mime } = readDocumentFile(db, dataDir, companyId, documentId);
-  const res = await ex.extract(data, mime);
+  const res = await ex.extract(data, mime, { name: d.name, taxId: d.taxId });
   if (!res) throw new AppError(503, 'OCR_UNAVAILABLE', 'Çıkarım motoru yok; elle giriş yapın');
   tx(db, () => {
     db.prepare('INSERT OR IGNORE INTO extractions (document_id, engine, engine_version, fields_json, created_at) VALUES (?,?,?,?,?)').run(documentId, res.engine, res.version, JSON.stringify(res.fields), nowIso());

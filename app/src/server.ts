@@ -14,7 +14,7 @@ import { COMPANY_FIELDS, TB_FIELDS, autoMap, validateMapping } from './import/ma
 import { readTable } from './import/table.ts';
 import type { Table } from './import/table.ts';
 import { applyOpening, previewOpening } from './services/opening.ts';
-import { TesseractExtractor } from './ocr/tesseract.ts';
+import { AutoExtractor } from './ocr/yerlesik.ts';
 import type { Extractor } from './ocr/index.ts';
 import { seedDemo } from './seed.ts';
 import { buildPresentationPackage, openInvoiceDocument, searchInvoices } from './services/archive.ts';
@@ -45,7 +45,16 @@ import { checkUserPassword } from './services/auth.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(here, '..', 'public');
+const PDFJS = '../node_modules/pdfjs-dist/build/';
 const STATIC: Record<string, { file: string; type: string }> = {
+  '/ui.js': { file: 'ui.js', type: 'text/javascript; charset=utf-8' },
+  '/inceleme.js': { file: 'inceleme.js', type: 'text/javascript; charset=utf-8' },
+  '/isler.js': { file: 'isler.js', type: 'text/javascript; charset=utf-8' },
+  '/raporlar.js': { file: 'raporlar.js', type: 'text/javascript; charset=utf-8' },
+  '/firmalar.js': { file: 'firmalar.js', type: 'text/javascript; charset=utf-8' },
+  '/ayarlar.js': { file: 'ayarlar.js', type: 'text/javascript; charset=utf-8' },
+  '/pdf.mjs': { file: `${PDFJS}pdf.min.mjs`, type: 'text/javascript; charset=utf-8' },
+  '/pdf.worker.mjs': { file: `${PDFJS}pdf.worker.min.mjs`, type: 'text/javascript; charset=utf-8' },
   '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
   '/m': { file: 'm.html', type: 'text/html; charset=utf-8' },
   '/style.css': { file: 'style.css', type: 'text/css; charset=utf-8' },
@@ -341,7 +350,10 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     const f = readDocumentFile(db, cfg.dataDir, pathId(params[0]), pathId(params[1]));
     sendBuffer(res, 200, f.data, { 'Content-Type': f.mime, 'Content-Disposition': 'inline; filename="belge"', 'Content-Security-Policy': "sandbox; default-src 'none'" });
   });
-  const extractor: Extractor = cfg.extractor ?? new TesseractExtractor();
+  const extractor: Extractor = cfg.extractor ?? new AutoExtractor();
+  // Program kapanırken okunmadan kalan belgeler açılışta sıraya girer
+  if (cfg.autoRead) for (const d of db.prepare(`SELECT d.id, d.company_id AS co FROM documents d WHERE NOT EXISTS (SELECT 1 FROM extractions x WHERE x.document_id = d.id)
+    AND (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) = 'INCELEMEDE' ORDER BY d.id LIMIT 50`).all() as Array<{ id: number; co: number }>) readLater(d.co, { documentId: d.id, duplicate: false });
   add('POST', '/api/companies/:id/documents/:id2/extract', 'user', async ({ res, params }) => {
     send(res, 200, await extractDocument(db, cfg.dataDir, pathId(params[0]), pathId(params[1]), extractor));
   });
@@ -403,7 +415,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('POST', '/api/companies/:id/entries', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 64 * 1024);
     if (!Array.isArray(b.lines)) throw new AppError(400, 'BAD_INPUT', 'satırlar gerekli');
-    const opt = (v: unknown, l: string): number => (v === undefined || v === null || String(v).trim() === '' ? 0 : cents(v, 'eu', l));
+    const opt = (v: unknown, l: string): number => (v === undefined || v === null || String(v).trim() === '' ? 0 : cents(v, 'auto', l));
     const lines = (b.lines as Array<Record<string, unknown>>).slice(0, 101).map((l, i) => ({ code: str(l ?? {}, 'code', 20, true), debitCents: opt(l.debit, `satır ${i + 1} borç`), creditCents: opt(l.credit, `satır ${i + 1} alacak`) }));
     const date = str(b, 'date', 10, true), desc = str(b, 'description', 200, true);
     send(res, 201, once(db, uid(actor), idem(req), () => postManual(db, uid(actor), pathId(params[0]), date, desc, lines)));
@@ -440,7 +452,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   // ---- Arşiv / ibraz ----
   const optCents = (v: string | null, label: string): number | undefined => {
     if (v === null || v.trim() === '') return undefined;
-    const r = parseMoney(v, 'eu');
+    const r = parseMoney(v, 'auto');
     if (!r.ok) throw new AppError(400, 'BAD_AMOUNT', `${label}: geçersiz tutar`);
     return r.cents;
   };

@@ -27,7 +27,7 @@ export interface ApiDeps {
 }
 
 export interface RequestItem { id: number; title: string; detail: string; dueDate: string | null; status: string }
-export interface DocItem { id: number; createdAt: string; status: string; detail: string; requestId: number | null }
+export interface DocItem { id: number; createdAt: string; status: string; detail: string; requestId: number | null; supplier?: string | null; total?: string | null }
 export interface UploadResult { documentId: number; duplicate: boolean }
 
 function parseJson(text: string): unknown {

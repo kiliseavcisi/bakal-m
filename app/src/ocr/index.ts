@@ -14,7 +14,10 @@ export interface Extraction {
 }
 export interface Extractor {
   readonly name: string;
-  extract(image: Buffer, mime: string): Promise<Extraction | null>;
+  /** Sonuçta yazabileceği motor adları (saklanan sonucu bulmak için); yoksa name. */
+  readonly engines?: string[];
+  /** own: belgenin ait olduğu firma; onun numarası ve adı satıcı olarak önerilmez. */
+  extract(image: Buffer, mime: string, own?: { taxId?: string | null; name?: string | null }): Promise<Extraction | null>;
 }
 
 /** V1: motor yok → elle giriş. Azure/diğer bağlayıcılar V2 (bağlantı ve doğruluk ölçümü sonrası). */

@@ -206,3 +206,16 @@ test('müşteri hesabı: oluştur → telefonla giriş → sıfırla → pasifle
   const dump = JSON.stringify(db.prepare('SELECT payload FROM audit_events').all()) + JSON.stringify(db.prepare('SELECT * FROM customer_logins').all());
   assert.ok(!dump.includes(pw.replace(/-/g, '')) && !dump.includes(rs.json.password.replace(/-/g, '')));
 });
+
+test('v2 uçları: yalnız büro oturumu, tekrar anahtarı, doğrulama, panel dosyaları', async () => {
+  const co = companyB; const p = (await req('GET', '/api/overview', ut)).json.period as string;
+  const gets = ['/api/overview', `/api/companies/${co}/status?period=${p}`, `/api/companies/${co}/sales?period=${p}`, `/api/companies/${co}/invoices?period=${p}`, `/api/companies/${co}/balances`, `/api/companies/${co}/reports/profit-loss?from=2026-01-01&to=2026-12-31`, `/api/companies/${co}/reports/balance-sheet?asOf=2026-12-31`, `/api/companies/${co}/reports/sales-book.csv?period=${p}`, `/api/companies/${co}/reports/profit-loss.csv?from=2026-01-01&to=2026-12-31`, `/api/companies/${co}/supplier-suggestion?name=x&taxId=`];
+  const posts = ['documents', 'sales', 'payments', 'entries', 'no-sales', 'update', 'entries/1/void', 'invoices/1/vat-rule'].map((x) => `/api/companies/${co}/${x}`).concat('/api/requests/bulk');
+  for (const g of gets) { assert.equal((await req('GET', g, ut)).status, 200, g); assert.equal((await req('GET', g)).status, 401, g); if (dt) assert.ok([401, 403].includes((await req('GET', g, dt)).status), g); }
+  for (const x of posts) { assert.equal((await req('POST', x, undefined, {})).status, 401, x); if (dt) assert.ok([401, 403].includes((await req('POST', x, dt, {})).status), x); assert.ok([400, 404, 415].includes((await req('POST', x, ut, {})).status), x); }
+  const body = JSON.stringify({ kind: 'daily', docNo: 'Z9', date: '2026-01-05', priceMode: 'gross', moneyFormat: 'auto', paidAccountCode: '1010', lines: [{ amount: '118.00', vatPercent: 18 }] });
+  const send = async (b: string) => (await fetch(`${base}/api/companies/${co}/sales`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ut}`, 'Idempotency-Key': 'aynianahtar1' }, body: b })).json() as Promise<{ saleId: number }>;
+  assert.equal((await send(body)).saleId, (await send(body)).saleId);
+  assert.equal((await req('POST', `/api/companies/${co}/sales`, ut, { ...JSON.parse(body), docNo: 'Z10', lines: [{ amount: '1.234', vatPercent: 18 }] })).status, 422); // belirsiz tutar
+  for (const f of ['/ui.js', '/inceleme.js', '/isler.js', '/raporlar.js', '/firmalar.js', '/ayarlar.js', '/i18n.js', '/pdf.mjs', '/pdf.worker.mjs', '/fonts/instrument-sans-latin.woff2']) assert.equal((await req('GET', f)).status, 200, f);
+});
