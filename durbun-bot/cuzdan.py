@@ -1,7 +1,7 @@
 """Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md B1-B8).
 
 Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
-(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_9, kural değişince geçersiz olur).
+(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_10, kural değişince geçersiz olur).
 
 İşleyiş:
   bot işlem açınca         -> hemen dolacak LIMIT (fiyatın biraz ötesi) + STOP_MARKET (closePosition); 15 dk'da dolmazsa silinir
@@ -14,7 +14,7 @@ Hata durumları: emir yanıtı gelmezse kimliğiyle borsaya sorulur (varsa takib
 kayıt arasında kapanırsa açılışta aynı kimlikle bulunur; kaldıraç yüksekse düşürülür; istek sınırında (429/418)
 beklenir; konamayan stop ve TP her turda yeniden denenir; stop 10 dakikada bir kontrol edilir.
 Acil durdurma: Telegram'da sahip /acil yazarsa botun açtığı her şey kapanır, /devam yazılana kadar yeni emir yok.
-Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_ACIK emir + pozisyon, günlük zarar
+Güvenlik: tek yönlü mod, izole marj, coin başına tek pozisyon, en fazla CUZDAN_TOPLAM emir + pozisyon, günlük zarar
 sınırı (kasanın CUZDAN_GUNLUK_ZARAR %'i, açık zarar dahil), gerçek hesapta risk en çok %0,5, gerçek modda çekim izni açık anahtar reddedilir.
 API anahtarı bu bilgisayarda Windows DPAPI ile şifreli saklanır (cuzdan_anahtar.dat); hiçbir yere gönderilmez.
 """
@@ -387,8 +387,8 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_9"      # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
-YER = "25"            # sade.YER toplamı: 10 + 5 + 5 + 5
+KURAL = "kutu_10"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5
 
 
 RISK_COK = {"demo": 3.0, "gercek": 0.5}      # işlem başı en çok risk, % (katalog 70)
@@ -467,8 +467,8 @@ def dolumlar() -> list[dict]:
 
 
 def yer_oku(env) -> str:
-    """Katalog 87: en fazla emir + pozisyon. Önceki sürümlerin varsayılanı (15, 10) sayılmaz, kullanıcının kendi yazdığı sınır geçerli kalır."""
-    for ad, vars_ in (("CUZDAN_ACIK", ""), ("CUZDAN_YER", "15"), ("CUZDAN_EN_COK", "10")):
+    """Katalog 87: en fazla emir + pozisyon. Önceki sürümlerin varsayılanı (25, 15, 10) sayılmaz, kullanıcının kendi yazdığı sınır geçerli kalır."""
+    for ad, vars_ in (("CUZDAN_TOPLAM", ""), ("CUZDAN_ACIK", "25"), ("CUZDAN_YER", "15"), ("CUZDAN_EN_COK", "10")):
         if x := (env.get(ad) or "").strip():
             return YER if x == vars_ else x
     return YER

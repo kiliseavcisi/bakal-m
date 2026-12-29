@@ -132,7 +132,7 @@ def dolum_ozeti(rows: list[dict], dolum: list[dict], kural: str) -> str:
 
 
 def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
-    """Gerçek hesap şartları (katalog 46): dört yerin her birinde en az 50 kapanan işlem ve kazancın haftalara göre kümelenmiş
+    """Gerçek hesap şartları (katalog 46): beş yerin her birinde en az 50 kapanan işlem ve kazancın haftalara göre kümelenmiş
     alt sınırı (ortalama − 2 standart hata) sıfırın üstünde olmalı. Ölçü, risk payıyla çarpılmış R."""
     from collections import defaultdict
     r, hafta, adet = [], defaultdict(float), dict.fromkeys(GIRIS, 0)
@@ -150,7 +150,7 @@ def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
         hafta[h] += v - ort
     alt = ort - 2 * sum(v * v for v in hafta.values()) ** 0.5 / n if n and len(hafta) >= 8 else None
     yeter = min(adet.values()) >= 50
-    return [(f"Dört yerin her birinde en az 50 kapanan işlem (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
+    return [(f"Beş yerin her birinde en az 50 kapanan işlem (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
             ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde (kasanın %1'ine göre işlem başı "
              + (f"ortalama {ort:+.2f}, kötümser {alt:+.2f})" if alt is not None else "henüz hesaplanamaz)"),
              yeter and alt is not None and alt > 0)]
@@ -212,8 +212,9 @@ def zaman(ms) -> str:
 
 
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
-GIRIS = {"ana": "8R", "genis": "Geniş stop", "kucuk": "Küçük kutu", "her": "Her coin"}
-KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin"}
+FORMASYON |= {f"kirik {k}": f"kırılan {v}" for k, v in FORMASYON.items()}
+GIRIS = {"ana": "8R", "genis": "Geniş stop", "kucuk": "Küçük kutu", "her": "Her coin", "kirik": "Kırılan kutu"}
+KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu"}
 
 ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
@@ -336,15 +337,19 @@ def arayuz() -> None:
     kartlar.pack(fill="x")
     kart_deger = {}
     for i, (anahtar, ad) in enumerate((*GIRIS.items(), ("dolar", "Kâğıtta toplam"), ("acik", "Açık işlem"), ("bekleyen", "Girişe yaklaşan kutu"))):
-        k = ttk.Frame(kartlar, style="Kart.TFrame", padding=(20, 16))
-        k.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 14, 0))
-        kartlar.columnconfigure(i, weight=1)
+        k = ttk.Frame(kartlar, style="Kart.TFrame", padding=(16, 10))
+        ust_sira, n = i < len(GIRIS), len(GIRIS)                                         # üstte yerler, altta toplam, açık ve bekleyen
+        j, en = (i, 3) if ust_sira else (i - n, n)
+        k.grid(row=0 if ust_sira else 1, column=j * en, columnspan=en, sticky="nsew", padx=(0 if j == 0 else 14, 0), pady=(0 if ust_sira else 10, 0))
         ttk.Label(k, text=ad, style="Kart.TLabel").pack(anchor="w")
         lb = ttk.Label(k, text="-", style="Deger.TLabel")
         lb.pack(anchor="w", pady=(6, 0))
         kart_deger[anahtar] = lb
-        kart_deger[anahtar + "_n"] = ttk.Label(k, text="", style="Kart.TLabel")
+        kart_deger[anahtar + "_n"] = ttk.Label(k, text="", style="Kart.TLabel", wraplength=180 if ust_sira else 340, justify="left")
         kart_deger[anahtar + "_n"].pack(anchor="w")
+
+    for i in range(3 * len(GIRIS)):
+        kartlar.columnconfigure(i, weight=1, uniform="kart")
 
     alt = ttk.Label(kok, text="", style="Soluk.TLabel", padding=(28, 4, 28, 14))
     alt.pack(side="bottom", fill="x")
@@ -371,8 +376,8 @@ def arayuz() -> None:
     s1 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s1, text="İşlemler")
     ttk.Label(s1, text="Açık işlemler  (neden alındığını görmek için çift tıkla)", style="Bolum.TLabel").pack(anchor="w")
-    c1, acik_tv = tablo(s1, [("Coin", 130), ("Yön", 70), ("Giriş", 110), ("Stop", 110), ("Hedef", 110), ("Kutu", 170), ("Giriş zamanı", 120)], satir=7)
-    c1.pack(fill="x", pady=(10, 24))
+    c1, acik_tv = tablo(s1, [("Coin", 130), ("Yön", 70), ("Giriş", 110), ("Stop", 110), ("Hedef", 110), ("Kutu", 200), ("Giriş zamanı", 120)], satir=4)
+    c1.pack(fill="x", pady=(8, 14))
     def neden_goster(_):
         for i in acik_tv.selection():
             rec = (json_oku(BASE / "canli_state_sade.json", {}).get("setups") or {}).get(i) or {}
@@ -380,13 +385,13 @@ def arayuz() -> None:
     acik_tv.bind("<Double-1>", neden_goster)
     ttk.Label(s1, text="Kapanan işlemler (en yeni üstte)", style="Bolum.TLabel").pack(anchor="w")
     c2, kapali_tv = tablo(s1, [("Coin", 130), ("Yön", 70), ("Sonuç", 110), ("R", 70), ("Giriş", 100),
-                               ("Stop", 100), ("Kutu", 150), ("Giriş zamanı", 130), ("Çıkış", 130)])
+                               ("Stop", 100), ("Kutu", 210), ("Giriş zamanı", 130), ("Çıkış", 130)])
     c2.pack(fill="both", expand=True, pady=(10, 0))
 
     # ---- sekme: bekleyen kutular
     s7 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s7, text="Bekleyen kutular")
-    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh, BoS ve alıcı-satıcı dengesi gelirse giriş adayı olur. Coin başına girişe en yakın 5 kutu, 15 dakikada bir yenilenir", style="Bolum.TLabel").pack(anchor="w")
+    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh, BoS ve alıcı-satıcı dengesi gelirse giriş adayı olur. Coin başına girişe en yakın 5 kutu, 5 dakikada bir yenilenir", style="Bolum.TLabel").pack(anchor="w")
     c7, bekleyen_tv = tablo(s7, [("Coin", 130), ("Yön", 70), ("Kutu", 150), ("Alt", 110), ("Üst", 110), ("Hacim", 80), ("Aşama", 260)], satir=13)
     c7.pack(fill="both", expand=True, pady=(10, 0))
 
@@ -570,12 +575,12 @@ def arayuz() -> None:
     ab = ttk.Frame(sol)
     ab.pack(anchor="w", pady=6)
 
-    from cuzdan import yer_oku
+    from cuzdan import YER, yer_oku
     ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
-        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_ACIK", yer_oku(env_oku())), ("CUZDAN_GUNLUK_ZARAR", "5"))}
+        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_TOPLAM", yer_oku(env_oku())), ("CUZDAN_GUNLUK_ZARAR", "5"))}
     ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
     for k, ad in (("CUZDAN_RISK", "Risk (kasanın %'si)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
-                  ("CUZDAN_ACIK", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
+                  ("CUZDAN_TOPLAM", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
         f = ttk.Frame(sol)
         f.pack(anchor="w", fill="x", pady=1)
         ttk.Label(f, text=ad, width=34).pack(side="left")
@@ -615,7 +620,7 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Geçmişte günde 3-4 işlem çıktı, ilk şart yaklaşık 12 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
+        cz.insert("end", "Geçmişte günde 4-5 işlem çıktı, ilk şart yaklaşık 8-9 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
                          "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "
@@ -686,7 +691,7 @@ def arayuz() -> None:
         try:
             r_ = float(ayar["CUZDAN_RISK"].get())
             kal = int(float(ayar["CUZDAN_KALDIRAC"].get()))
-            int(float(ayar["CUZDAN_ACIK"].get()))
+            int(float(ayar["CUZDAN_TOPLAM"].get()))
             float(ayar["CUZDAN_GUNLUK_ZARAR"].get())
         except ValueError:
             messagebox.showwarning("Cüzdan", "Risk ayarlarında sayı olmayan bir değer var.")
@@ -938,7 +943,7 @@ def arayuz() -> None:
         acik_tv.selection_set([k for k in secili if acik_tv.exists(k)])
         eski = sum(v[5].endswith("(eski kural)") for _, v, _ in satirlar)                # önceki kuraldan kalan yer tutmaz
         acik = {ad: sum(v[5].endswith(f"({ad})") for _, v, _ in satirlar) for ad in KISA_AD.values()}
-        kart_deger["acik"].configure(text=f"{sum(acik.values())} / 10" + (f"  +{eski} eski" if eski else ""))
+        kart_deger["acik"].configure(text=f"{sum(acik.values())} / {YER}" + (f"  +{eski} eski" if eski else ""))
         kart_deger["acik_n"].configure(text=" · ".join(f"{ad}: {n}" for ad, n in acik.items()))
         bekleyen = bekleyenler(stt)
         kart_deger["bekleyen"].configure(text=str(len(bekleyen)))

@@ -5,6 +5,7 @@ import io
 from datetime import datetime
 
 AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf"}
+AD |= {f"kirik {k}": f"kırılan {v}" for k, v in AD.items()}
 
 
 def ciz(rec: dict, c, ust_ms: int, tz) -> bytes | None:

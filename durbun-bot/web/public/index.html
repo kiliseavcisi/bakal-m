@@ -88,6 +88,7 @@ a{color:var(--mavi);text-decoration:none}
     <div class="k"><div class="e" id="k_1_ad">Geniş stop</div><div class="d" id="k_1">-</div></div>
     <div class="k"><div class="e" id="k_2_ad">Küçük kutu</div><div class="d" id="k_2">-</div></div>
     <div class="k"><div class="e" id="k_3_ad">Her coin</div><div class="d" id="k_3">-</div></div>
+    <div class="k"><div class="e" id="k_4_ad">Kırılan kutu</div><div class="d" id="k_4">-</div></div>
     <div class="k"><div class="e">Açık pozisyon</div><div class="d" id="k_acik">-</div></div>
     <div class="k"><div class="e">Girişe yaklaşan kutu</div><div class="d" id="k_emir">-</div></div>
   </div>
@@ -184,7 +185,7 @@ function ciz() {
   $("k_r").textContent = o.islem ? uYaz(o.toplam_usdt) : "-"; $("k_r").className = "d " + sinif(o.toplam_usdt);
   if (o.kasa) $("k_usdt_ad").textContent = `Toplam (USDT, kasa ${o.kasa})`;
   $("k_n").textContent = o.islem ?? "-";
-  (o.kurgular || []).slice(0, 4).forEach((x, i) => {
+  (o.kurgular || []).slice(0, 5).forEach((x, i) => {
     $(`k_${i}_ad`).textContent = `${x.ad} · ${x.islem} işlem` + (x.kar_orani != null ? `, %${Math.round(x.kar_orani * 100)} kârda` : "");
     $(`k_${i}`).textContent = x.islem ? rYaz(x.toplam_r) : "-"; $(`k_${i}`).className = "d " + sinif(x.toplam_r);
   });

@@ -36,7 +36,7 @@ jobs:
           $d = New-Item -ItemType Directory deneme; Copy-Item dist\DurbunBot.exe $d; Set-Location $d
           "TELEGRAM_BOT_TOKEN=1:x`nTELEGRAM_CHAT_ID=1`nTOP_N=50`nBINANCE_BASE=https://data-api.binance.vision`nBINANCE_PIYASA=spot" | Set-Content .env -Encoding utf8
           $p = Start-Process .\DurbunBot.exe -ArgumentList "--motor" -PassThru
-          for ($i = 0; $i -lt 40; $i++) { Start-Sleep 5; if ((Test-Path canli_log_sade.txt) -and (Select-String -Path canli_log_sade.txt -Pattern "Tarama bitti" -Quiet)) { break } }
+          for ($i = 0; $i -lt 90; $i++) { Start-Sleep 5; if ((Test-Path canli_log_sade.txt) -and (Select-String -Path canli_log_sade.txt -Pattern "Tarama bitti" -Quiet)) { break } }
           foreach ($f in "canli_log_sade.txt", "motor_cokme.txt", "motor_hata.txt") { "--- $f"; if (Test-Path $f) { Get-Content $f -Tail 25 -Encoding utf8 } }
           if (Test-Path motor_hata.txt) { exit 1 }
           if ($p.HasExited) { "motor erken kapandi: $($p.ExitCode)"; exit 1 }
