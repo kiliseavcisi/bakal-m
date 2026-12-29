@@ -26,7 +26,7 @@ def sahne(tmp_path, monkeypatch):
     for ad, v in (("TELEGRAM_BOT_TOKEN", "1:GIZLI"), ("TELEGRAM_CHAT_ID", "1"), ("CUZDAN_MOD", "demo"), ("CUZDAN_RISK", "1"),
                   ("GRAFIK", "0")):
         monkeypatch.setenv(ad, v)
-    for ad in ("TOP_N", "KASA", "CUZDAN_YER", "CUZDAN_EN_COK", "CUZDAN_GUNLUK_ZARAR", "CUZDAN_KALDIRAC", "WEB_URL"):
+    for ad in ("TOP_N", "KASA", "CUZDAN_ACIK", "CUZDAN_YER", "CUZDAN_EN_COK", "CUZDAN_GUNLUK_ZARAR", "CUZDAN_KALDIRAC", "WEB_URL"):
         monkeypatch.delenv(ad, raising=False)
     monkeypatch.setattr(sade, "load_env", lambda: None)
     for ad, dosya in (("HERE", ""), ("DURUM", "canli_state_sade.json"), ("ISLEM", "canli_islemler_sade.csv"), ("LOG", "log.txt")):
@@ -177,7 +177,7 @@ def test_borsa_kapatma_baglantilari(sahne, monkeypatch):
 
 def test_sure_dolunca_borsa_kapanir(sahne, monkeypatch):
     b = sahne.b
-    monkeypatch.setattr(sade, "GUN", 1 / 1440)
+    monkeypatch.setattr(sade, "HEDEF", (8.0, 1 / 1440))
 
     def tur(n):
         if n == 1:

@@ -107,7 +107,7 @@ def grup(rows: list[dict], tip: str) -> tuple[int, int, float]:
 
 
 def dolar(rows: list[dict], e: dict) -> tuple[float, float, float]:
-    """(kâğıtta toplam USDT, kasa, risk %): kurguların 1R'leri farklı, ortak toplam risk payıyla dolara çevrilir (katalog 92)."""
+    """(kâğıtta toplam USDT, kasa, risk %): yerlerin 1R'leri farklı, ortak toplam risk payıyla dolara çevrilir (katalog 92)."""
     def sayi(ad, vars_):
         try:
             return float((e.get(ad) or "").replace(",", ".")) or vars_
@@ -118,7 +118,7 @@ def dolar(rows: list[dict], e: dict) -> tuple[float, float, float]:
 
 
 def dolum_ozeti(rows: list[dict], dolum: list[dict], kural: str) -> str:
-    """Borsadaki gerçek sonuç ile kâğıt yan yana, kurgu kurgu (katalog 73)."""
+    """Borsadaki gerçek sonuç ile kâğıt yan yana, yer yer (katalog 73)."""
     kagit, out = {x.get("key"): x for x in rows}, []
     for tip, ad in GIRIS.items():
         es = [(float(d["borsa_r"]), float(kagit[d["key"]].get("r") or 0), float(d["giris_farki_r"])) for d in dolum
@@ -132,7 +132,7 @@ def dolum_ozeti(rows: list[dict], dolum: list[dict], kural: str) -> str:
 
 
 def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
-    """Gerçek hesap şartları (katalog 46): en az 100 kapanan işlem (kurgu başına en az 50) ve kazancın haftalara göre kümelenmiş
+    """Gerçek hesap şartları (katalog 46): dört yerin her birinde en az 50 kapanan işlem ve kazancın haftalara göre kümelenmiş
     alt sınırı (ortalama − 2 standart hata) sıfırın üstünde olmalı. Ölçü, risk payıyla çarpılmış R."""
     from collections import defaultdict
     r, hafta, adet = [], defaultdict(float), dict.fromkeys(GIRIS, 0)
@@ -149,8 +149,8 @@ def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
     for h, v in r:
         hafta[h] += v - ort
     alt = ort - 2 * sum(v * v for v in hafta.values()) ** 0.5 / n if n and len(hafta) >= 8 else None
-    yeter = n >= 100 and min(adet.values()) >= 50
-    return [(f"En az 100 kapanan işlem, kurgu başına en az 50 (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
+    yeter = min(adet.values()) >= 50
+    return [(f"Dört yerin her birinde en az 50 kapanan işlem (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
             ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde (kasanın %1'ine göre işlem başı "
              + (f"ortalama {ort:+.2f}, kötümser {alt:+.2f})" if alt is not None else "henüz hesaplanamaz)"),
              yeter and alt is not None and alt > 0)]
@@ -212,8 +212,8 @@ def zaman(ms) -> str:
 
 
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
-GIRIS = {"ana": "8R kurgusu", "genis": "Geniş stop kurgusu"}
-KISA_AD = {"ana": "8R", "genis": "geniş stop"}
+GIRIS = {"ana": "8R", "genis": "Geniş stop", "kucuk": "Küçük kutu", "her": "Her coin"}
+KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin"}
 
 ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
@@ -386,7 +386,7 @@ def arayuz() -> None:
     # ---- sekme: bekleyen kutular
     s7 = ttk.Frame(defter, padding=(4, 20, 4, 4))
     defter.add(s7, text="Bekleyen kutular")
-    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh, BoS ve alıcı-satıcı dengesi gelirse 8R kurgusunun giriş adayı olur (15 dakikada bir yenilenir)", style="Bolum.TLabel").pack(anchor="w")
+    ttk.Label(s7, text="Fiyatı kutuya dönmüş hacimli kutular. ChoCh, BoS ve alıcı-satıcı dengesi gelirse giriş adayı olur. Coin başına girişe en yakın 5 kutu, 15 dakikada bir yenilenir", style="Bolum.TLabel").pack(anchor="w")
     c7, bekleyen_tv = tablo(s7, [("Coin", 130), ("Yön", 70), ("Kutu", 150), ("Alt", 110), ("Üst", 110), ("Hacim", 80), ("Aşama", 260)], satir=13)
     c7.pack(fill="both", expand=True, pady=(10, 0))
 
@@ -572,10 +572,10 @@ def arayuz() -> None:
 
     from cuzdan import yer_oku
     ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
-        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_YER", yer_oku(env_oku())), ("CUZDAN_GUNLUK_ZARAR", "5"))}
+        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_ACIK", yer_oku(env_oku())), ("CUZDAN_GUNLUK_ZARAR", "5"))}
     ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
     for k, ad in (("CUZDAN_RISK", "Risk (kasanın %'si)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
-                  ("CUZDAN_YER", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
+                  ("CUZDAN_ACIK", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
         f = ttk.Frame(sol)
         f.pack(anchor="w", fill="x", pady=1)
         ttk.Label(f, text=ad, width=34).pack(side="left")
@@ -603,7 +603,7 @@ def arayuz() -> None:
                          "de geri çekilir). Emir dolunca hedef konur (pozisyonun tamamı); bunun için bot açık olmalı. Bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n"
                          "Risk, Ayarlar'daki kasadan hesaplanır ve kazançla büyümez (hesapta daha az para varsa o sayılır). Kasa 1000 USDT ve risk %1 "
-                         "iken stop olan işlem yaklaşık şu kadar kaybettirir: 8R kurgusunda iyi işlem 5, diğeri 2,5 USDT; geniş stop kurgusunda 8 USDT. "
+                         "iken stop olan işlem yaklaşık şu kadar kaybettirir: 8R yerinde iyi işlem 5, diğeri 2,5 USDT; geniş stopta 8 USDT; küçük kutu ve her coin yerlerinde 2,5 USDT. "
                          "Önerilen risk %1 (gerçek hesapta en çok %0,5), günlük zarar sınırı %5. Sınıra açık işlemlerin zararı da girer; aşılınca o gün "
                          "yeni işlem açılmaz, açık işlemler sürer.\n\n")
         if cz_durum["test"]:
@@ -615,7 +615,7 @@ def arayuz() -> None:
         for ad, tamam in gercek_sart(rows):
             cz.insert("end", ("✅ " if tamam else "⬜ ") + ad + "\n", "ok" if tamam else "yok")
         cz.insert("end", dolum_ozeti(rows, C.dolumlar(), C.KURAL) + "\n")
-        cz.insert("end", "Geçmişte günde 2 işlem kadar çıktı, ilk şart yaklaşık 10 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
+        cz.insert("end", "Geçmişte günde 3-4 işlem çıktı, ilk şart yaklaşık 12 hafta sürer. İkinci şartın tutması daha uzun sürebilir. O zamana kadar yalnız Demo.\n\n", "uyar")
         cz.insert("end", "Demo anahtarı nasıl alınır\n", "b")
         cz.insert("end", "binance.com → Vadeli → Demo Trading'e geç → profil → API Management → Create API. "
                          "Gerçek hesapta: API oluştururken SADECE 'Enable Futures' işaretle, 'Enable Withdrawals' "
@@ -686,7 +686,7 @@ def arayuz() -> None:
         try:
             r_ = float(ayar["CUZDAN_RISK"].get())
             kal = int(float(ayar["CUZDAN_KALDIRAC"].get()))
-            int(float(ayar["CUZDAN_YER"].get()))
+            int(float(ayar["CUZDAN_ACIK"].get()))
             float(ayar["CUZDAN_GUNLUK_ZARAR"].get())
         except ValueError:
             messagebox.showwarning("Cüzdan", "Risk ayarlarında sayı olmayan bir değer var.")

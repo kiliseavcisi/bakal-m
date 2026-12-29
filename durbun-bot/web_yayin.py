@@ -18,7 +18,7 @@ import requests
 
 log = logging.getLogger("web")
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
-KURGU = {"ana": "8R", "genis": "geniş stop"}
+KURGU = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin"}
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 
 
