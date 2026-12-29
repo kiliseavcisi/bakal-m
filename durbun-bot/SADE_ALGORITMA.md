@@ -73,39 +73,53 @@ Veri: bugün listede olan 177 coin (hisse token'ları çıkarıldı), 2020 - Ara
 
 | | 2020-2023 | 2024-2026 |
 |---|---|---|
-| **Kural (kutu_11)** | 4879 işlem, +4688$, en derin düşüş 417$ | 4719 işlem, +3054$, en derin düşüş 476$ |
-| içinde 8R | +1745$ | +1906$ |
-| içinde geniş stop | +627$ | +260$ |
-| içinde küçük kutu | +1026$ | +514$ |
-| içinde her coin | +410$ | +296$ |
-| içinde kırılan kutu | +880$ | +78$ |
-| Toplam risk sınırı olmadan | 4989 işlem, +4538$, en derin düşüş 404$ | 4929 işlem, +3266$, en derin düşüş 531$ |
-| Önceki kural (kutu_10: risk dört soruya bakmaz, toplam risk sınırı yok) | 4989 işlem, +4004$, en derin düşüş 466$ | 4929 işlem, +2299$, en derin düşüş 528$ |
+| **Kural (kutu_12)** | 5312 işlem, +5318$, en derin düşüş 414$ | 4957 işlem, +3011$, en derin düşüş 555$ |
+| içinde 8R | +2423$ | +1530$ |
+| içinde geniş stop | +557$ | +171$ |
+| içinde küçük kutu | +833$ | +884$ |
+| içinde her coin | +779$ | +249$ |
+| içinde kırılan kutu | +727$ | +177$ |
+| içinde geri dönüşlü yol (8R ve her coin yerlerinde) | 736 işlem, +818$ | 761 işlem, +410$ |
+| Toplam risk sınırı olmadan | 5232 işlem, +5779$, en derin düşüş 440$ | 5258 işlem, +3891$, en derin düşüş 626$ |
+| Önceki kural (kutu_11: geri dönüşlü yol yok) | 4879 işlem, +4688$, en derin düşüş 417$ | 4719 işlem, +3054$, en derin düşüş 476$ |
 
 | Yer | İşlem | Kârda | İşlem başı | Toplam | En derin düşüş | Art arda kayıp |
 |---|---|---|---|---|---|---|
-| 8R | 2338 | %32 | +0,32R | +3650$ | 201$ | 23 |
-| Geniş stop | 1197 | %73 | +0,09R | +887$ | 164$ | 8 |
-| Küçük kutu | 1533 | %19 | +0,27R | +1539$ | 238$ | 39 |
-| Her coin | 2305 | %19 | +0,11R | +706$ | 290$ | 28 |
-| Kırılan kutu | 2225 | %20 | +0,16R | +958$ | 231$ | 36 |
+| 8R | 3081 | %28 | +0,23R | +3952$ | 295$ | 28 |
+| Geniş stop | 1140 | %72 | +0,08R | +728$ | 129$ | 8 |
+| Küçük kutu | 1502 | %19 | +0,28R | +1717$ | 196$ | 30 |
+| Her coin | 2355 | %20 | +0,14R | +1028$ | 185$ | 32 |
+| Kırılan kutu | 2191 | %20 | +0,18R | +904$ | 145$ | 41 |
+| Geri dönüşlü yol (yukarıdakilerin içinde) | 1497 | %22 | +0,12R | +1228$ | 217$ | 21 |
 
 | | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---|---|---|---|---|---|
-| 8R | +259$ | +532$ | +695$ | +260$ | +688$ | +406$ | +809$ |
-| Geniş stop | veri yok | +347$ | +259$ | +36$ | +46$ | +57$ | +142$ |
-| Küçük kutu | +265$ | +443$ | +52$ | +274$ | +190$ | +220$ | +95$ |
-| Her coin | +218$ | +209$ | −39$ | +14$ | +81$ | +65$ | +157$ |
-| Kırılan kutu | +132$ | +238$ | +225$ | +265$ | +163$ | −14$ | −52$ |
+| 8R | +387$ | +669$ | +635$ | +726$ | +564$ | +520$ | +451$ |
+| Geniş stop | veri yok | +360$ | +216$ | −12$ | +64$ | +25$ | +74$ |
+| Küçük kutu | +259$ | +335$ | +39$ | +212$ | +8$ | +371$ | +493$ |
+| Her coin | +277$ | +446$ | +23$ | +4$ | +126$ | +45$ | +106$ |
+| Kırılan kutu | +174$ | +177$ | +140$ | +230$ | +113$ | +83$ | −13$ |
 
-Toplam 9598 işlem, +7741$. Ortalama ay +93$, en kötü ay −261$, en iyi ay +621$, en kötü gün −75$; ayların %67'si artı. Günde 3,8 işlem çıkar (son 12 ayda 4,6). Art arda 48 kayıp görülmüştür. En iyi 60 işlem çıkarılınca +4279$, en iyi 100 çıkarılınca +1980$ kalır. Ek %0,1 kaymayla +6950$ / 522$, %0,2 ile +6159$ / 577$. Aynı anda ortalama 21 işlem açıktır, toplam açık risk ortancası kasanın %7,2'si.
+Toplam 10269 işlem, +8329$. Ortalama ay +100$, en kötü ay −303$, en iyi ay +694$, en kötü gün −77$; ayların %66'sı artı. Günde 4,1 işlem çıkar (son 12 ayda 4,8). Art arda 40 kayıp görülmüştür. En iyi 60 işlem çıkarılınca +4867$, en iyi 100 çıkarılınca +2568$ kalır. Ek %0,1 kaymayla +7432$ / 589$, %0,2 ile +6535$ / 623$. Aynı anda ortalama 21 işlem açıktır, toplam açık risk ortancası kasanın %7,2'si.
+
+**Kutu_12 nasıl seçildi.** ChoCh ile BoS'un arasına kutuya geri dönüş koyan sıra, 4 saat ve üstü kutuda üç ayarla ölçüldü (denge beklenmez, beklenir, ChoCh kutunun içinde olmak zorunda); hepsi bugünkü girişin yerine ve yanına konarak denendi.
+
+| 4 saat ve üstü kutuda giriş | Toplam / en derin düşüş |
+|---|---|
+| Yalnız ilk yol (kutu_11) | +7741$ / 476$ |
+| Yalnız geri dönüşlü yol | +7500$ / 645$ |
+| **İkisi birlikte (kutu_12)** | +8329$ / 555$ |
+| İkisi birlikte, ChoCh'un yeri serbest | +7371$ / 576$ |
+| İkisi birlikte, BoS son belirgin tepeden sayılır | +7481$ / 494$ |
+
+Kutu_11'e göre fark +588$, t 0,75: şanstan ayırt edilemez. Farkın tamamı 2020-2023'ten gelir; 2024-2026'da toplam aynıdır, en derin düşüş 79$ daha fazladır. Geri dönüşlü yolda stop ortancası %3,2 (ilk yolda %5,8), işlem başı kazanç +0,12R (ilk yolda +0,28R). 4 saatten küçük kutuda bu yol zarar etti, o yüzden orada yok. Ayarlar aynı veride seçildi, ayrı tutulmuş coinde sınanmadı.
 
 **Dört soru (A7c)**, geniş stop dışındaki işlemler:
 
 | Puan | 2020-2023 | 2024-2026 |
 |---|---|---|
-| 3-4 | 2252 işlem, +0,38R | 2108 işlem, +0,27R |
-| 0-2 | 2060 işlem, +0,15R | 1981 işlem, +0,03R |
+| 3-4 | 2377 işlem, +0,41R | 2195 işlem, +0,30R |
+| 0-2 | 2395 işlem, +0,11R | 2162 işlem, −0,01R |
 
 **Kutu_11 nasıl seçildi.** Beş ayrı inceleme (kutu ve seçim, giriş ve stop, hedef ve risk, program, sıfırdan yalın sistem) 141 açık coinde öneri üretti; bağımsız bir denetim, planını önceden yazıp önerileri hiç kullanılmamış coinlerde sınadı. Giriş, stop, hedef ve yer sayısında bugünkü kuralı geçen öneri çıkmadı, yalnız risk payı geçti. Aynı anda gelen sinyallerin sırası 12 kez kurayla değiştirilip ortalaması alındı (toplam / en derin düşüş):
 
@@ -117,7 +131,7 @@ Toplam 9598 işlem, +7741$. Ortalama ay +93$, en kötü ay −261$, en iyi ay +6
 
 Kutu_10'a eşit riskte, kapalı 36 + yeni 276 + kaldırılmış 201 coinde fark +2755$ (t 3,1), iki dönemde de artı. Zayıf yanı: sorular 2024-2026 görüldükten sonra kuruldu; açık coinlerle ortak haftalar çıkarılınca t 1,8'e iner, kaldırılmış coinlerde oran kutu_10'dan iyi değildir ve üstünlük birkaç büyük kazançtan gelir.
 
-**Gerçekte ne beklenir:** test ayda 97$ gösterir (en hacimli 200); yalnız 2024-2026 alınınca 72$, ek %0,1 kaymayla 61$, aynı veride seçilmiş kuralların iyimserliği düşülünce (yarısı ya da dörtte biri) **ayda 15-30$**. Hata payı sıfırın altına uzanır. Ayda 30$ varsayılınca bir yılda ortanca en derin düşüş 725$, yılın zararda bitme ihtimali %43. Bu yüzden kural gerçek paraya hazır sayılmaz, önce 12 ay Demo.
+**Gerçekte ne beklenir** (kutu_11 ile hesaplandı; kutu_12 son üç yılda onu geçmediği için beklenti aynı tutuldu): test ayda 97$ gösterir (en hacimli 200); yalnız 2024-2026 alınınca 72$, ek %0,1 kaymayla 61$, aynı veride seçilmiş kuralların iyimserliği düşülünce (yarısı ya da dörtte biri) **ayda 15-30$**. Hata payı sıfırın altına uzanır. Ayda 30$ varsayılınca bir yılda ortanca en derin düşüş 725$, yılın zararda bitme ihtimali %43. Bu yüzden kural gerçek paraya hazır sayılmaz, önce 12 ay Demo.
 
 **Rastgele girişle karşılaştırma** (141 coin, geniş stop hariç, aynı stop, hedef ve yer; 5'er kura): kutu_10 +5397$; aynı anda rastgele başka coin +3174 ile +4241$; aynı coinde rastgele zaman +654 ile +1759$. Kutu + ChoCh + BoS asıl zamanlamayı buluyor.
 
@@ -379,7 +393,7 @@ Dar stop kârı belirgin artırmaz: kazanan oranı düşer, düşüş biraz büy
 
 Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. aşama tutmazsa kural bırakılır.
 
-**Durma sınırları** (kâğıt sonuçlar, kasa 1000 USDT ve risk %1 iken; başka kasa ve riskte aynı oranda). Biri aşılırsa her günlük özette yazılır, karar kullanıcınındır:
+**Durma sınırları** (kâğıt sonuçlar, kasa 1000 USDT ve risk %1 iken; başka kasa ve riskte aynı oranda). Kutu_11 ile hesaplandı; kutu_12'nin aylık dalgalanması %10 fazla olduğu için uyarı biraz daha erken çalar. Biri aşılırsa her günlük özette yazılır, karar kullanıcınındır:
 
 | Ne zaman | Sınır | Test doğruysa boşuna çalma | Üstünlük yoksa çalma |
 |---|---|---|---|
