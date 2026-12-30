@@ -1,9 +1,8 @@
-import { AD } from '../core/i18n.ts';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, ScrollView, TextInput, View } from 'react-native';
 import { formatPasswordInput, isValidPasswordFormat, isValidUsername, normalizePassword } from '../core/invite.ts';
 import { api, changeServer, saveToken } from '../session.ts';
-import { LangSwitch, Msg, useT } from './parts.tsx';
+import { LangSwitch, Logo, Msg, useT } from './parts.tsx';
 import { s } from './styles.ts';
 
 export function CodeScreen({ given, ended, onDone, onBack }: { given: { username: string; password: string } | null; ended: boolean; onDone: () => void; onBack: () => void }) {
@@ -29,7 +28,7 @@ export function CodeScreen({ given, ended, onDone, onBack }: { given: { username
   }
   return (
     <ScrollView contentContainerStyle={[s.screen, { flex: 0, flexGrow: 1, paddingBottom: 40 }]} keyboardShouldPersistTaps="handled">
-      <View style={s.top}><Text style={s.small}>{AD}</Text><LangSwitch /></View>
+      <View style={s.top}><Logo /><LangSwitch /></View>
       <Text style={s.h1}>{t('Giriş')}</Text>
       {ended ? <Msg tone="warn" text={t('Oturumunuz kapandı, yeniden giriş yapın.')} /> : null}
       <Text style={s.p}>{t('Kullanıcı adı ve parolayı muhasebeciniz verir.')}</Text>

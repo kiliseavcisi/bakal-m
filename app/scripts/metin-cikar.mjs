@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = (d, re) => readdirSync(at(d), { recursive: true }).filter((f) => re.test(f)).map((f) => `${d}/${f}`);
-export const SOURCES = { panel: files('../public', /\.js$/).filter((f) => !/\/(m|i18n|dil-sq|dil)\.js$/.test(f)), sunucu: files('../src', /\.ts$/), masaustu: files('../../desktop/src', /\.(cjs|js)$/).filter((f) => !/dil/.test(f)) };
+export const SOURCES = { panel: files('../public', /\.js$/).filter((f) => !/\/(m|i18n|dil-sq|dil-en|dil)\.js$/.test(f)), sunucu: files('../src', /\.ts$/), masaustu: files('../../desktop/src', /\.(cjs|js)$/).filter((f) => !/dil/.test(f)) };
 const TRCH = /[çğıöşüÇĞİÖŞÜ]/;
 const letters = (s) => s.replace(/\{\d+\}/g, '').replace(/[^\p{L}]/gu, '');
 const KEYS = /^(class|id|type|href|accept|inputmode|autocomplete|role|for|name|list|style|kind|key|code|scope|pattern|rel|target|viewBox|d|format|script|language)$/;

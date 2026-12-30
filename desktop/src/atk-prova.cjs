@@ -6,7 +6,7 @@ const HEADER = 'x-defteri-prova'; const MAX = 12 * 1024 * 1024;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const FILES = { payroll: ['/pagat', 'Deklarimi i Pagave dhe Pensioneve'], purchases: ['/blerjet', 'Libri i Blerjes'], sales: ['/shitjet', 'Libri i Shitjes'] };
 const CSS = 'body{font:16px/1.5 system-ui,sans-serif;margin:0;color:#17211c}header{background:#7d4a00;color:#fff;padding:12px 28px;font-weight:600}main{padding:20px 28px;max-width:900px}nav a{margin-right:18px}label{display:block;margin:12px 0}input,select,button{font:inherit;padding:7px 10px}td{padding:5px 14px 5px 0}';
-const page = (b, menu = true) => `<!doctype html><html lang="sq"><meta charset="utf-8"><title>PROVA</title><style>${CSS}</style><header>PROVA. Bu sayfa ATK sitesi değildir, hiçbir şey gönderilmez. / Kjo nuk është faqja e ATK-së, nuk dërgohet asgjë.</header><main>${menu ? `<nav>${Object.values(FILES).map(([u, n]) => `<a href="${u}">${n}</a>`).join('')}<a href="/tvsh">Deklarata e TVSH-së</a></nav>` : ''}${b}</main></html>`;
+const page = (b, menu = true) => `<!doctype html><html lang="sq"><meta charset="utf-8"><title>PROVA</title><style>${CSS}</style><header>PROVA. Bu sayfa ATK sitesi değildir, hiçbir şey gönderilmez. / Kjo nuk është faqja e ATK-së, nuk dërgohet asgjë. / This is not the ATK site, nothing is sent.</header><main>${menu ? `<nav>${Object.values(FILES).map(([u, n]) => `<a href="${u}">${n}</a>`).join('')}<a href="/tvsh">Deklarata e TVSH-së</a></nav>` : ''}${b}</main></html>`;
 
 /** Sahte sayfalar yalnız onaylı işin vergi numarasını, dönemini ve kutu adlarını kullanır. */
 function pages(job) {

@@ -229,7 +229,7 @@ async function main() {
   if (!ready) return fail('Sunucu başlatılamadı', `Sunucu 30 saniyede hazır olmadı.\nGünlük: ${logPath}`);
 
   buildMenu();
-  ipcMain.on('dil', (e, l) => { if (!win || e.sender !== win.webContents || !['tr', 'sq'].includes(l)) return; dil = l; buildMenu(); try { fs.writeFileSync(dilFile(), l); } catch { /* sonraki açılışta bilgisayarın dili */ } });
+  ipcMain.on('dil', (e, l) => { if (!win || e.sender !== win.webContents || !['tr', 'sq', 'en'].includes(l)) return; dil = l; buildMenu(); try { fs.writeFileSync(dilFile(), l); } catch { /* sonraki açılışta bilgisayarın dili */ } });
   atk.install(() => win, `http://127.0.0.1:${port}`, app.getPath('userData'));
   createWindow();
   if (firstRun && !process.env.MUHASEBE_NO_DIALOG) {

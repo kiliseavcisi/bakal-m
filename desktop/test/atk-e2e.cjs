@@ -15,7 +15,7 @@ let tv = {}; const P = { '/': page('<form method="post" action="/giris"><p>Përd
   const srv = http.createServer((q, r) => { r.setHeader('Content-Type', 'text/html; charset=utf-8'); if (q.method === 'POST') { posts.push(q.url); q.resume(); return r.end(page('<h2>Deklarimi përfundoi me sukses.</h2><p>UNIREF: 1234567890123</p>')); } r.setHeader('Set-Cookie', 'oturum=1; Max-Age=99999'); r.end((q.url === '/tvsh' ? vat(tv) : P[q.url]) ?? page('')); }); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const O = `http://127.0.0.1:${srv.address().port}`;
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'atk-e2e-')); const tmp = path.join(home, 'tmp'); fs.mkdirSync(tmp); fs.mkdirSync(path.join(tmp, 'defteri-atk-kalmis'));
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: home, TMPDIR: tmp, MUHASEBE_ATK_TEST_ORIGIN: O, MUHASEBE_PASSWORD: 'deneme-parola-2026', MUHASEBE_SEED: '1', MUHASEBE_NO_DIALOG: '1' }; delete env.NODE_OPTIONS;
-  const el = await _electron.launch({ executablePath: exe, args: [path.join(__dirname, '..'), '--no-sandbox'], env }); const w = await el.firstWindow(); w.setDefaultTimeout(20000);
+  const el = await _electron.launch({ executablePath: exe, args: [path.join(__dirname, '..'), '--no-sandbox', '--lang=tr'], env }); const w = await el.firstWindow(); w.setDefaultTimeout(20000);
   assert.ok(!fs.existsSync(path.join(tmp, 'defteri-atk-kalmis')), 'kalan geçici klasör silinmeli');
   await w.fill('input[type=password]', 'deneme-parola-2026'); await w.keyboard.press('Enter'); await w.waitForSelector('.strip');
   // Gerçek akış: panelde dosyayı onayla, "ATK'ya gönder" düğmesine bas

@@ -3,6 +3,8 @@
 // Masaüstü kopyası: node app/scripts/dil-kopyala.mjs
 export const PANEL = {
   // Panel
+  "Durum": "Gjendja",
+  "{0} firma": "{0} firma",
   "Belgeler": "Dokumentet",
   "Alış ve satış": "Blerjet dhe shitjet",
   "Banka": "Banka",

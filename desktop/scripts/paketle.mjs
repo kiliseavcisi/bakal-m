@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brandExe } from './simge.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = resolve(root, '..');
@@ -73,6 +74,7 @@ cpSync(join(repo, 'app', 'modeller'), join(srv, 'modeller'), { recursive: true }
 
 // 6. Adlandır
 renameSync(join(pkg, 'electron.exe'), join(pkg, EXE));
+try { writeFileSync(join(pkg, EXE), brandExe(readFileSync(join(pkg, EXE)), readFileSync(join(root, 'simge', 'defteri.ico')), AD, dpkg.version)); } catch (e) { die(`Simge konamadı: ${e.message}`); } // imzadan önce (docs/AD.md)
 rmSync(join(res, 'default_app.asar'), { force: true });
 cpSync(join(repo, 'docs', 'BURO_DISI_ERISIM.md'), join(pkg, 'BURO_DISI_ERISIM.md'));
 writeFileSync(join(pkg, 'OKU.txt'), [
@@ -104,7 +106,7 @@ if (pfx) {
 console.log(signed ? `${EXE} İMZALANDI ve doğrulandı.` : 'UYARI: imzasız paket (SIGN_PFX/SIGN_PASSWORD verilmedi) — SmartScreen uyarısı çıkar.');
 
 // 7. Statik doğrulama
-const must = [EXE, 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/src/dil-kopya.js', 'resources/server/public/dil.js', 'resources/server/public/dil-sq.js', 'resources/app/src/preload.cjs', 'resources/app/src/atk.cjs', 'resources/app/src/atk-kural.cjs', 'resources/app/src/atk-prova.cjs', 'resources/server/public/giris.js', 'resources/server/public/ozet.js', 'resources/app/src/atk-panel.html', 'resources/app/src/atk-panel-preload.cjs', 'resources/server/public/satis.js', 'resources/server/src/ocr/z.ts', 'resources/server/samples/kasa-satis.csv', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/server/node_modules/pdfjs-dist/build/pdf.min.mjs', 'resources/server/node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'resources/server/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'resources/server/node_modules/pdfjs-dist/wasm/openjpeg.wasm', 'resources/server/modeller/bul.onnx', 'resources/server/modeller/tani.onnx', 'resources/server/modeller/LISANS.md', 'resources/server/src/ocr/isci.ts', 'resources/server/public/fonts/instrument-sans-latin.woff2', 'OKU.txt', 'BURO_DISI_ERISIM.md', 'resources/server/public/bordro.js', 'resources/server/public/durum.js', 'resources/server/public/banka.js', 'resources/server/src/core/ad.ts', 'resources/app/src/ad.json', 'resources/server/src/services/atk.ts'];
+const must = [EXE, 'resources/app/src/main.cjs', 'resources/app/src/lib.cjs', 'resources/app/src/dil-kopya.js', 'resources/server/public/dil.js', 'resources/server/public/dil-sq.js', 'resources/server/public/dil-en.js', 'resources/server/public/logo/logo.svg', 'resources/server/public/logo/favicon.svg', 'resources/server/public/logo/favicon.ico', 'resources/server/public/logo/apple-touch-icon.png', 'resources/app/src/preload.cjs', 'resources/app/src/atk.cjs', 'resources/app/src/atk-kural.cjs', 'resources/app/src/atk-prova.cjs', 'resources/server/public/giris.js', 'resources/server/public/ozet.js', 'resources/app/src/atk-panel.html', 'resources/app/src/atk-panel-preload.cjs', 'resources/server/public/satis.js', 'resources/server/src/ocr/z.ts', 'resources/server/samples/kasa-satis.csv', 'resources/app/package.json', 'resources/server/src/server.ts', 'resources/server/public/index.html', 'resources/server/scripts/geri-yukle.mjs', 'resources/server/scripts/parola-sifirla.mjs', 'resources/server/samples/fatura-ornek.png', 'resources/server/node_modules/exceljs/package.json', 'resources/server/node_modules/pdfjs-dist/build/pdf.min.mjs', 'resources/server/node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'resources/server/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'resources/server/node_modules/pdfjs-dist/wasm/openjpeg.wasm', 'resources/server/modeller/bul.onnx', 'resources/server/modeller/tani.onnx', 'resources/server/modeller/LISANS.md', 'resources/server/src/ocr/isci.ts', 'resources/server/public/fonts/instrument-sans-latin.woff2', 'OKU.txt', 'BURO_DISI_ERISIM.md', 'resources/server/public/bordro.js', 'resources/server/public/durum.js', 'resources/server/public/banka.js', 'resources/server/src/core/ad.ts', 'resources/app/src/ad.json', 'resources/server/src/services/atk.ts'];
 for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: ${f}`);
 const bad = walk(pkg).filter((f) => {
   const rel = f.slice(pkg.length).replace(/\\/g, '/');
