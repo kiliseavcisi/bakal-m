@@ -3,7 +3,7 @@ name: Defteri Android
 on:
   workflow_dispatch:
   push:
-    paths: ["mobile/app.json", "mobile/test/android/**", ".github/workflows/defteri-android.yml"]
+    paths: ["mobile/app.json", "mobile/test/cihaz/**", ".github/workflows/defteri-android.yml"]
 permissions:
   contents: read
 concurrency:
@@ -38,7 +38,7 @@ jobs:
       - name: Uygulamayı dene
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python3 mobile/test/android/dene.py mobile/android/app/build/outputs/apk/release/app-release.apk ekran
+          python3 mobile/test/cihaz/dene.py mobile/android/app/build/outputs/apk/release/app-release.apk ekran
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ekran-android, path: ekran, retention-days: 7 }
