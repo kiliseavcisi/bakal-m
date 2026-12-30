@@ -594,3 +594,29 @@ Daha önce denenenler (teyit, vazgeçme, piyasa payı, üç dilim onayı, bütü
 **18. tur sınavı (2024 - Kasım 2026, bir kez): KALDI.** E2: isabet %51,4, +0,048R, ayda +6,1R, t 1,0, düşüş 194R; aynı dönemde süzgeçsiz +8,3R (t 1,2). Yıl yıl E2 short 2022-26'nın beş yılında da artı (+198 / +71 / +64 / +221 / +85R), long 2025-26'da -162R. Bu, sonradan bakılan bilgidir, kural yapılmaz; canlı kâğıt kaydı yön ayrı tutularak izlenir.
 
 **Durum:** formasyon girişleri için 2024-26 artık defalarca açıldı ve temiz sınav sayılmaz. Bu veride yeni deneme, şansla geçen kural bulma ihtimalini artırır; bundan sonra bulunacak her kuralın gerçek sınavı canlı kâğıt işlemlerdir.
+
+# 19. tur: üst üste taze büyük kutular + karşı kutu hedefi (2026-12-30, elle paylaşılan bir kurgudan; ölçmeden önce yazıldı)
+
+1. **Kutular:** 2s, 4s, 6s, 8s, 12s, 1g; dürbün, at nalı, engulf, doji+engulf, doji (yönü ilk 15m kapanış kırılımı). Kutu kapandığı anda bilinir. **Taze:** oluşumdan sonra fiyat hiç değmemiş, en çok 60 gün.
+2. **Giriş:** fiyat bir long kutusunun üst kenarına ilk kez değdiğinde, o anda taze olan ve bu kutuyla kesişen long kutuları en az N ayrı dilimdeyse üst kenardan limit (N = 3 ya da 4). ChoCh ve trend şartı yok. Fiyat limiti %0,05 aşarsa doldu. Short tersi.
+3. **Stop:** kümenin en uzak kenarının %0,1 ötesi; %0,5-%12 dışındaysa işlem yok.
+4. **Hedef:** (a) karşı yöndeki en yakın taze kutunun yakın kenarı; 1,5R'den yakınsa işlem yok, 8R'den uzak ya da yoksa 8R. (b) 0,5R. En çok 14 gün, maliyet %0,15 + fonlama.
+5. **Deneme:** 2 x 2 = 4, 2020-23. Coinde bir, toplamda en çok 20 açık. Kontrol: aynı coin, yön, stop ve hedef oranıyla 1-7 gün sonra rastgele an.
+6. **Geçme:** iki dönemde de artı, t ≥ 2,5, rastgeleden iyi. Geçen en iyi hal 2024-26'da bir kez; sonra canlı kâğıt.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Kutu kapanmadan ya da dokunuştan sonra oluşan kutu kümeye girer | oluşum ≤ mumun açılışı, dokunuş o mumdan önce değil | elle kurulmuş kutular |
+| Fiyat boşlukla kutunun altına açılır | açılış limitin iyi tarafındaysa açılıştan değil limitten sayılır, stop ötesindeyse işlem yok | elle kurulmuş |
+| Dolum mumunda hedef sayılır | o mumda yalnız stop | 15. turun testi |
+
+**19. tur sonucu, 2020-23: geçen yok, 2024-26 açılmadı.** Parantez: aynı stop ve hedefle rastgele an.
+
+| Kural | 2020-21 | 2022-23 | t |
+|---|---|---|---|
+| ≥ 3 dilim, karşı kutu (ortanca 2,9R) | %28,4, +0,113R (+0,034), +20,6R/ay | %27,9, -0,031R (-0,043), -6,3R/ay | 1,1 |
+| ≥ 4 dilim, karşı kutu | %29,1, +0,098R (+0,034), +8,7R/ay | %28,7, -0,004R (+0,014), -0,5R/ay | 0,9 |
+| ≥ 3 dilim, 0,5R | %67,3, -13,1R/ay | %65,6, -36,2R/ay | -7,2 |
+| ≥ 4 dilim, 0,5R | %68,6, -0,4R/ay | %65,5, -19,9R/ay | -4,6 |
+
+Üst üste taze kutuya mekanik limit koymak, yükseliş yılları dışında kazandırmıyor. Elle seçilen işlemlerde fark varsa kümenin kendisinden değil, seçimden geliyor; bunu ancak işlem listesi gösterebilir.
