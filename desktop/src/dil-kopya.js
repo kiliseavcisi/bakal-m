@@ -1722,6 +1722,7 @@ const PANEL = {
   "{0} için sıradaki işler": "Hapat e radhës për {0}",
   "{0} müşteri isteği yanıt bekliyor": "{0} kërkesa të klientit presin përgjigje",
   "Yaklaşan günler": "Afatet e afërta",
+  "Yükümlülük": "Detyrimi",
   "Bu ay için bekleyen son gün yok.": "Nuk ka afat të hapur për këtë muaj.",
   "Son altı ay": "Gjashtë muajt e fundit",
   "En büyük giderler": "Shpenzimet më të mëdha",
