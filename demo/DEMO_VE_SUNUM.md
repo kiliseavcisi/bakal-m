@@ -35,4 +35,4 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | Metin | Bir dilde metin ya da görsel eksik | betik hata verip durur, yayımlanmaz | `sunum.mjs`, `sayfa.mjs` |
 | Kullanıcı | Örnek veriyle gerçek ATK sitesine gönderim | gösterim sayfasında uyarı; canlı gösterim yalnız "Prova yap" ile | `prova.cjs`: PROVA yazısı yoksa durur |
 | Dil | Arnavutça yanlış | anadili Arnavutça olan biri okur | **bekliyor** |
-| Dil | Arnavutça anlatımda Türkçe panel resmi kalır | ekranlar `cek.mjs UYGULAMA CIKTI sq` ile ayrı alınır; `-sq` görseli yoksa sayfa üretilmez | `sayfa.mjs`; son çalıştırma d06f4be, iki dilde de geçti |
+| Dil | Arnavutça anlatımda Türkçe panel resmi kalır | ekranlar `cek.mjs UYGULAMA CIKTI sq` ile ayrı alınır; `-sq` görseli yoksa sayfa üretilmez | `sayfa.mjs`; son çalıştırma 23f458c, iki dilde de geçti |
