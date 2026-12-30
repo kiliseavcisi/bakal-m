@@ -417,3 +417,5 @@ Girişler: 5. turun formasyon + coin puanı ≥ 0,8 girişleri (vadeli, 2022-23,
 | limit, fark ≤ 20 / 10 / 5 | 484 / 467 / 435 | %73 | +12,8 / +11,8 / +8,6 | 3,4 / 3,3 / 2,7 | 58 / 64 / 67R | 1,8 / 0,5 / -1,4 |
 
 Denge zarar veriyor. Limit, sınırsız hali eşikleri sınırda geçti. **Donduruldu (LP1), 2024-26 henüz açılmadı.** Sınavda geçme: isabet ≥ %70, üç yıl da artı, t ≥ 2. Sonuç ne olursa olsun yazılır, kural değiştirilip yeniden denenmez.
+
+**LP1 sınavı (2024 - Kasım 2026, 664 coin, bir kez açıldı): KALDI.** İsabet %70,8, ayda +2,1R, t 0,4, düşüş 245R; yıllar +13,5 / -17,1 / +10,0R. Piyasa emriyle aynı girişler %71,1 ve ayda +0,1R. Limit emrin katkısı iki dönemde de küçük ama tutarlı (ayda yaklaşık +2R, fark t 2,0 ve 2,1): modeli kurtarmaz, uygulama ayrıntısı olarak değerlidir. 2025 kaybı yine duruyor.
