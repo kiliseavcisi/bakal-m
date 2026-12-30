@@ -454,3 +454,64 @@ Karar: canlıda işlem vadeli olduğu için yalnız vadeli fiyatla ölçülen ha
 | yalnız vadelide çıkan + vadeli fiyat | %53,6, +10,1R | %53,5, +11,6R | 0,0 |
 
 **Geçen yok:** hiçbiri iki dönemde de vadeliden iyi ve t ≥ 2 değil. Spot sinyalin 2024-26 üstünlüğü 2022-23'te ters. Canlı izleme spot okuduğu için oradaki işlemler vadeli botun açacaklarıyla aynı sayılmaz. Yan bulgu: vadelide 2022'den beri kazancın hemen hepsi short'tan (+10,9 / +11,7R/ay), long sıfır civarı (+0,8 / -1,3R/ay).
+
+# 14. tur: her formasyon ayrı ayrı (2026-12-30, kullanıcının isteği "formasyon"; ölçmeden önce yazıldı)
+
+1. **Girdi:** botun trend şartını geçen bütün girişleri; 2020-21 spot (200 coin), 2022-23 ve 2024-26 vadeli (186 coin). Coin puanı, piyasa süzgeci yok.
+2. **Hücre:** formasyon (dürbün, at nalı, doji, engulf, doji+engulf) x yol (ilk, geri dönüşlü, kırılan kutu) x kutu dilimi (< 1s, 1-4s, 4-24s, ≥ 1g) x yön = en çok 120 hücre. Hücrede aynı coin ve an bir kez, coinde bir işlem.
+3. **Kontrol:** aynı coin, aynı yön, aynı stop yüzdesi, girişten 1-7 gün sonra rastgele bir an (tohum sabit). Formasyonun gerçek katkısı = işlem - kontrol.
+4. **Çıkış:** kutu_13 ve 0,5R.
+5. **Seçim:** 2020-21 ve 2022-23'ün ikisinde de R/işlem > 0 ve ikisinin birleşik haftalık t ≥ 2,5; en az 100'er işlem. Seçilen hücreler tek portföyde (botun yer sınırıyla) 2024-26'da **bir kez** ölçülür. Geçme: ayda artı, t ≥ 2, isabet hedefi için ≥ %70. 120 hücrede şansla 1-2 hücrenin geçmesi beklenir; seçilen sayısı bununla birlikte yazılır.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| 120 hücreden şansla iyi görünen seçilir | iki dönem şartı, beklenen şans sayısı yazılır, son dönem tek sefer | - |
+| Kontrol anı veri dışına düşer | işlem yok sayılır | - |
+| Aynı hareket birçok hücrede sayılır | portföyde coinde tek işlem | g.sec |
+
+**14. tur sonucu:**
+
+- 46 hücrede iki dönemde de en az 100 işlem var. kutu_13 çıkışında eşiği geçen formasyon yok. 0,5R çıkışında yalnız **at nalı, ilk dönüş, 4-24s, short** geçti (şansla da 1-2 hücre beklenirdi).
+- Tek seferlik sınav (2024-26): isabet %71,7, işlem başı +0,047R, ayda **+1,8R**, t 1,7, düşüş 37R. İsabet tuttu, t ≥ 2 şartı tutmadı: **KALDI**. 40R'ye katkısı küçük.
+- Formasyonun kendi payı küçük: aynı coinde, aynı yönde rastgele bir anda açılan işlem neredeyse aynı kazandırıyor (2020-21 long: formasyon +0,190R, rastgele +0,230R; 2022-23 short: +0,168R, rastgele +0,093R). 0,5R hedefte isabet %66-71, rastgele %65-69. Kazancın çoğu yönden (trendden) geliyor.
+- Büyük dilimler (≥ 4s) 0,5R'de short: 2020-21 %68,1 ve ayda -0,4R, 2022-23 %72,0 ve +4,7R (t 1,35); eşik altı.
+
+# 15. tur: eski formasyon modeli (doji + eşit tepe/dip + 0,618) vadelide (2026-12-30, ölçmeden önce yazıldı)
+
+Kural `eski/FORMUL.md`'deki gibi, hiçbir sayı değiştirilmez. O modelin 106 işlemi 2025-26'da ayarlandı; bakılmamış asıl dönem 2020-24.
+
+| Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|
+| 1. Mumlar | 5m; 2020-21 spot (200 coin), 2022 - Kasım 2026 vadeli (186 coin) | 15m-1w mumlar, yalnız dolu dilimler | 60 günden kısa veri: coin atlanır |
+| 2. Kutu | dürbün, 30m-1w | bölge, yön, oluşum anı | - |
+| 3. Dokunuş | onay dilimi (30m-4s: 15m, 6s-1g: 1s, 1w: 4s) | 10 gün içinde ilk giriş | yoksa kurulum yok |
+| 4. Yol | dokunuştan önce kapanmış günlük mum: boşaltılmış bölge; yoksa 4s yapı | yön uyuyor mu | belirsizse işlem yok |
+| 5. Taze doji ve eşitler | 5m-1g, son 32 gün | en az bir 5m doji, en az 2 eşit | yoksa işlem yok |
+| 6. Kırılım | uçtan önceki son 2+2 pivot, bölgenin içinde, kapanışla, 96 saat | tetik anı | uzak kenar kapanışla kırılırsa iptal |
+| 7. Hacim | tetik mumu ≥ 1,5 x son 24s; 24s alıcı/satıcı dengesi yönde | geçti / kaldı | hacim yoksa işlem yok |
+| 8. Limit | 0,618, 6 saat, fiyat %0,05 aşarsa doldu | giriş | dolmadan 1R kaçarsa iptal |
+| 9. Stop, çıkış | uç ± %0,1, en az %1, en çok %12; (a) iz süren stop 10 gün, (b) 0,5R hedef 14 gün | R, maliyet %0,15 | aynı mumda ikisi: stop sayılır |
+
+Ölçülen katmanlar: kutu + kırılım → + yol → + hacim ve denge → + doji → tam model. Kontrol: aynı coin, yön ve stop, 1-7 gün sonra rastgele an. Coinde aynı anda bir işlem. **Geçme (tam model):** 2020-21 ve 2022-24'ün ikisinde de R/işlem > 0, birleşik haftalık t ≥ 2; hedef için ayrıca isabet ≥ %70 ve ayda 40R. 2025-26 yalnız bilgi.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Kapanmamış üst dilim mumu kullanılır | her olay kendi kapanış anıyla bilinir, yol önceki kapanıştan | yarın değişince bugünkü karar aynı |
+| Tazelik hesabı canlı koddan ayrılır | aynı kural hızlı yazılır | `pattern.taze_dojiler` / `taze_esitler` ile birebir |
+| Stop ile hedef aynı 5m mumda | stop önce | elle kurulmuş mum |
+| İz süren stop aynı mumun tepesiyle yükselip aynı mumda vurur | stop yalnız önceki mumların tepesinden | elle kurulmuş mum |
+| Birden çok kutu aynı işlemi üretir | coin + yön + tetik anı tek | - |
+
+**15. tur sonucu: KALDI.** Her katman ve iki çıkış; R/işlem, parantezde rastgele an:
+
+| Model | Çıkış | 2020-21 | 2022-24 | 2025-26 (ayar dönemi) | t (2020-24) |
+|---|---|---|---|---|---|
+| kutu + kırılım | iz süren | -0,166 (-0,137) | -0,207 (-0,123) | -0,198 (-0,116) | -9,5 |
+| + yol + hacim/denge | iz süren | -0,199 (-0,058) | -0,062 (-0,108) | -0,079 (-0,160) | -1,3 |
+| + doji | iz süren | -0,258 (-0,184) | -0,006 (-0,096) | +0,009 (-0,076) | -0,5 |
+| **tam model** | iz süren | **-0,539** (n 34) | **+0,140** (n 120) | **-0,033** (n 144) | **-0,1** |
+| **tam model** | 0,5R | %67,6, -0,113 | %60,0, -0,243 | %64,4, -0,172 | -3,4 |
+
+- Tam model ayda yalnız 2-6 işlem buluyor ve rastgele andan ayrılmıyor (fark t 0,0).
+- Eski belgedeki işlem başı +0,83R (106 işlem) tekrar çıkmadı. Eski testin yumuşak şartlarıyla da (%0,1 maliyet, fiyata değince doldu) vadelide 2025-26: -0,006R. Fark, coin listesi ve o dönemde şartların seçilmiş olmasıyla açıklanabilir; kesin nedeni ayrıştırılmadı.
+- Maliyet ağır: işlemlerin %82'sinde stop %1 tabanda, yani maliyet işlem başına 0,15R.
