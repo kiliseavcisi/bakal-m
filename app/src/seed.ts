@@ -74,7 +74,7 @@ export async function seedDemo(db: DB, dataDir: string, secret: Buffer, userId: 
     z('Z-0341', '2026-12-11', 118_000, 10_800); z('Z-0342', '2026-12-12', 141_600, 16_200);
   });
   res.request = await step('Talep', () => {
-    createRequest(db, userId, co.id, 'Aralık enerji faturaları', 'Lütfen Aralık ayına ait elektrik ve su faturalarının fotoğrafını yükleyin.', '2027-01-10');
+    createRequest(db, userId, co.id, 'Faturat e energjisë, dhjetor', 'Ju lutem dërgoni fotot e faturave të rrymës dhe ujit për dhjetor.', '2027-01-10');
   });
   await step('Çalışanlar ve bordro', () => {
     const p = addMonths(todayLocalDate().slice(0, 7), -1);

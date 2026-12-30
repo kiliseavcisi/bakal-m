@@ -7,3 +7,6 @@ button{font:inherit;cursor:pointer;border-radius:7px}button:disabled{opacity:.5;
 .ana,.sec{width:100%;padding:11px;border:1px solid var(--brand);font-weight:600;margin-bottom:8px}.ana{background:var(--brand);color:#fff}.sec{background:#fff;color:var(--ink);border-color:#c6d0cb}
 .link{background:none;border:0;padding:6px 0;color:var(--brand);text-decoration:underline;text-align:left}nav{display:flex;flex-direction:column;align-items:flex-start;margin-top:12px}
 dl{margin:0 0 18px}dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}dt{color:var(--mut)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;user-select:text;white-space:nowrap}
+.opt{display:flex;gap:9px;align-items:flex-start;margin:0 0 12px}.opt input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--brand);flex:none}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sira{margin-bottom:8px}#ogretme .link{display:block}
+dd{text-align:right}dd small{display:block;font-weight:400;text-align:right;color:var(--mut)}dd.var small{color:#a02418;font-weight:600}dd.tam small{color:var(--brand)}div.simdi{background:#e0f1e8;margin:0 -8px;padding:7px 8px}

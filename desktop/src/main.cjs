@@ -221,7 +221,7 @@ async function main() {
   if (!ready) return fail('Sunucu başlatılamadı', `Sunucu 30 saniyede hazır olmadı.\nGünlük: ${logPath}`);
 
   buildMenu();
-  atk.install(() => win, `http://127.0.0.1:${port}`);
+  atk.install(() => win, `http://127.0.0.1:${port}`, app.getPath('userData'));
   createWindow();
   if (firstRun && !process.env.MUHASEBE_NO_DIALOG) {
     dialog.showMessageBoxSync(win, {

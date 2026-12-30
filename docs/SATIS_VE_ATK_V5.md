@@ -45,8 +45,22 @@ Bir firmada bir gün için kayıtlı günlük satış varsa ikinci kayıt durur 
 | 5 | "Dosyayı yerleştir": sayfa denetlenir (ATK adresi, giriş alanı yok, sayfa türü (dosya alanına en yakın yazıdan; menüye bakılmaz), firmanın vergi numarası görünüyor, tek dosya alanı) → dosya seçilir; "Periudha"da tek karşılık varsa dönem seçilir | program | bir koşul bile tutmazsa hiçbir şey yapmaz, nedenini yazar; "Dosyayı klasörde göster" ile elle seçilir |
 | 6 | "Dërgo" ve "Deklaro" | **muhasebeci**; programda bu düğmelere basan kod yoktur | — |
 | 7 | Sayfada başarı iletisi/UNIREF görünürse öneri; numara ve günü muhasebeci kaydeder | muhasebeci | kaydedilmezse dosya "yüklenmedi" görünür |
-KDV beyanı sayfasında dosya yoktur: rakamlar kutu numarasıyla yanda durur, kopyalanır. Alanları doldurma, giriş sonrası sayfanın ekran görüntüsü gelince eklenir.
 Pencere kapanınca oturum, çerez ve geçici dosya silinir.
+
+### 2E. KDV beyanı kutularını program doldurur ("bir kez öğret")
+Sitenin sayfa yapısı önceden bilinmez; yerleri muhasebeci bir kez gösterir. Kayıt bu bilgisayarda `atk-alanlar.json` içindedir: alanın adı, yanındaki yazı, sayfanın yolu. Rakam, parola ve firma bilgisi yazılmaz. Bütün firmalar aynı sayfayı kullandığı için kayıt ortaktır.
+| # | Adım | Girdi → çıktı | Başarısız olursa |
+|---|---|---|---|
+| 1 | "Kutuları öğret" | sıradaki kutu numarası → muhasebecinin tıkladığı alan. Öğretme sürerken sayfadaki hiçbir düğme çalışmaz. Rakamı olan kutular önce sorulur, kalanı sonraya bırakılabilir | parola alanı görünüyorsa ya da adres ATK değilse başlamaz; sayfa değişirse öğretme biter, kaydedilmez |
+| 2 | Alan denetimi | alan → kimliği ya da adı sayfada tek, yazı alanı, başka kutuya verilmemiş. Yanında kutu numarası görünmüyorsa uyarır. Yalnız okunan alan "site hesaplıyor" diye saklanır | alan reddedilir, aynı kutu yeniden sorulur |
+| 3 | Kuruş biçimi | muhasebeci sitedeki biçimi seçer: 1234,56 ya da 1234.56 | seçilmeden kaydedilmez |
+| 4 | "Rakamları doldur": ön denetim | ATK adresi, parola alanı yok, firmanın vergi numarası görünüyor, sayfa yolu aynı, **bütün** öğretilmiş alanlar yerinde ve yanlarındaki yazı aynı, rakamı olan her kutu öğretilmiş, dönem listeden doğrulanmış ya da muhasebeci "dönemi gördüm" demiş | hiçbir alana dokunmaz, nedenini yazar |
+| 5 | Yazma | onaylı rakamlar → yazılabilen alanlar; "site hesaplıyor" alanlarına yazılmaz | durur, "göndermeyin, sayfayı yenileyin" der |
+| 6 | Geri okuma | bütün alanlar okunup cent olarak karşılaştırılır; site hesabı da karşılaştırılır | tek fark varsa kırmızı uyarı, farklı kutular iki rakamla yazılır |
+| 7 | Nöbet | gönderilene kadar 3 saniyede bir yeniden okur | sonradan değişen kutu kırmızıya döner |
+| 8 | Gönderme | **muhasebeci** | — |
+
+Dosya sayfalarında tür yazıdan anlaşılamazsa muhasebeci "Bu sayfa doğru, hatırla" der; sayfa yolu ve dosya alanı saklanır. Vergi numarası şartı kalkmaz.
 
 ## 3. Hata kataloğu
 | Tür | Hata | Önlem | Test |
@@ -85,10 +99,20 @@ Pencere kapanınca oturum, çerez ve geçici dosya silinir.
 | ATK | Program kendi gönderir | tıklayan kod yok, testle denetlenir | atk: gönderme yok |
 | Sır | ATK parolası saklanır | bellek içi oturum, kapanınca silinir | atk: oturum |
 | ATK | Onaydan sonra defter değişti | gönderilen, onaylı dosyanın kendisidir; panel "değişti" uyarır (V3) | V3 |
+| ATK | Site alan yerini ya da yazısını değiştirdi | yol, kimlik ve yazı birlikte tutmalı; tutmazsa hiçbir alana yazılmaz, yeniden öğretilir | uçtan uca: değişen sayfa |
+| ATK | Bir alan iki kutuya verilir | reddedilir | uçtan uca: aynı alan |
+| ATK | Öğretirken gönderme düğmesine basılır | öğretme sürerken tıklama sayfaya gitmez | uçtan uca: öğretmede gönderme |
+| Sayısal | Site noktayı virgülü farklı okur, yuvarlar | biçim seçtirilir, geri okunup cent olarak karşılaştırılır | atk: tutar biçimi; uçtan uca: bozan site |
+| Sayısal | Sitenin hesabı bizimkinden farklı | hesaplanan alanlar da karşılaştırılır | uçtan uca: site hesabı |
+| Kullanıcı | Doldurduktan sonra rakam değiştirilir | nöbet | uçtan uca: nöbet |
+| Kullanıcı | Yanlış dönem açık | listeden doğrulanır, olmazsa muhasebeci işaretler | uçtan uca: dönem |
+| Kullanıcı | Kutu yanlış alana öğretilir | kutu numarası yanında yoksa uyarı; "Yeniden öğret" | atk: kutu numarası |
+| Veri | Öğretilmiş kayıt bozuk ya da yazılamıyor | bozuksa yok sayılır, yeniden öğretilir; önce geçici dosyaya yazılır | atk: kayıt |
+| Sır | Kayda rakam ya da parola girer | yalnız alan adı, yazı ve yol saklanır | uçtan uca: kayıt içeriği |
 | Test-canlı | Gerçek kasa dosyası, gerçek Z fotoğrafı, gerçek EDI denenmedi | eşleme ekranı, sarı işaret, elle yükleme | **elle denenecek** |
 
 ## 3b. Yardımlı gönderim denemesi
-`desktop/test/atk-e2e.cjs` gerçek programı **yerel sahte sayfayla** baştan sona dener: panelde onay, giriş sayfasında durma, yanlış firma, yanlış ve belirsiz sayfa, dışarı geçiş, dosya ve dönem, gönderme olmaması, numaranın kaydı, geçici dosyanın silinmesi. Gerçek ATK sitesine bağlanmaz; gerçek sayfada tür ya da vergi numarası farklı yazılıyorsa program durur ve elle yükleme kalır.
+`desktop/test/atk-e2e.cjs` gerçek programı **yerel sahte sayfayla** baştan sona dener: panelde onay, giriş sayfasında durma, yanlış firma, yanlış ve belirsiz sayfa, dışarı geçiş, dosya ve dönem, gönderme olmaması, numaranın kaydı, geçici dosyanın silinmesi; KDV kutularını öğretme, doldurma, geri okuma ve bozulan hâller. Gerçek ATK sitesine bağlanmaz; gerçek sayfada tür ya da vergi numarası farklı yazılıyorsa program durur ve elle yükleme kalır.
 
 ## 4. Bu sürümde olmayanlar
-ATK'ya kendiliğinden gönderim, KDV beyanı kutularını siteye yazma (sayfa görülmeden yapılmaz), kasa programına doğrudan bağlantı, eski .xls, Z'den ürün kırılımı.
+ATK'ya kendiliğinden gönderim (son düğme muhasebecinin), kasa programına doğrudan bağlantı, eski .xls, Z'den ürün kırılımı.

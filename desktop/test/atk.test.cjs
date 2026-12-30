@@ -26,7 +26,27 @@ test('atk: dönem yazılışları', () => { const p = R.periodForms('2026-03'); 
 test('atk: gönderme yok: kodda düğmeye basan, form gönderen, tuş yollayan ya da parola okuyan bölüm bulunmaz', () => {
   const s = ['atk.cjs', 'atk-kural.cjs', 'atk-panel.js', 'atk-panel-preload.cjs', 'preload.cjs'].map(read).join('\n');
   for (const re of [/\.click\s*\(/, /\.submit\s*\(/, /requestSubmit/, /sendInputEvent/, /Input\.(dispatch|insert)/, /insertText/, /new (Mouse|Keyboard|Pointer|Submit)Event/, /dërgo|dergo|deklaro\b/i, /setUserAgent/, /captcha/i]) assert.doesNotMatch(s, re);
-  assert.equal((s.match(/dispatchEvent/g) || []).length, 1); // yalnız dönem listesinin "change" bildirimi
+  // Sayfaya yalnız "değişti" bildirimi gider: dönem listesi ve kutular
+  assert.equal((s.match(/dispatchEvent/g) || []).length, 2); assert.deepEqual([...s.matchAll(/new Event\(([^,)]+)/g)].map((m) => m[1]), ["'change'", 'n']); assert.match(s, /for \(const n of \['input', 'change', 'blur'\]\)/);
   assert.doesNotMatch(R.inspect.toString(), /password[^\n]{0,80}\.value/);
 });
 test('atk: oturum: çerez diske yazılmaz, kapanınca oturum ve geçici dosya silinir', () => { const s = read('atk.cjs'); assert.doesNotMatch(s.replace(/\/\/.*/g, ''), /persist:/); assert.match(s, /clearStorageData/); assert.match(s, /rmSync\(dir/); assert.doesNotMatch(s, /certificate-error|setCertificateVerifyProc|ignore-certificate/); });
+
+test('atk: tutar biçimi: yazma ve geri okuma cent olarak birebir; belirsiz yazı fark sayılır', () => {
+  for (const c of [0, 1, 99, 100, 123456, 100000000, -9520, 41600]) for (const [d, t] of [[',', 'text'], ['.', 'text'], [',', 'number']]) assert.equal(R.fromSite(R.toSite(c, d, t), d, t), c, `${c} ${d} ${t}`);
+  assert.equal(R.fromSite('1.234,56', ',', 'text'), 123456); assert.equal(R.fromSite('1,234.56 €', '.', 'text'), 123456); assert.equal(R.fromSite('', ',', 'text'), 0); assert.equal(R.fromSite('1234', ',', 'text'), 123400);
+  for (const [v, d] of [['1234.56', ','], ['1234,56', '.'], ['123.456,00', '.'], ['1.23.4', ','], ['abc', ','], ['12,345', ','], ['NaN', '.'], ['1e5', '.']]) assert.equal(R.fromSite(v, d, 'text'), null, v);
+});
+test('atk: kutu numarası yanındaki yazıda aranır', () => { assert.ok(R.showsBox('Shitjet [9]', 'shitjet [9] vlera')); assert.ok(R.showsBox('Shitjet [10a]', '10a eksporti')); assert.ok(!R.showsBox('Shitjet [9]', 'kutia 19')); assert.ok(!R.showsBox('Shitjet [10]', '[10a] eksporti')); });
+const MAP = { page: 'edeklarimi.atk-ks.org/tvsh', dec: ',', fields: { 'Shitjet [9]': { id: 'a', name: '', ro: false, type: 'text', ctx: '[9]' }, 'Shitjet [K1]': { none: true } } };
+test('atk: kayıt: bozuk kayıt yok sayılır, sağlam olan korunur', () => {
+  for (const x of [null, 1, {}, { v: 2, vat: MAP }, { v: 1, vat: { ...MAP, dec: ';' } }, { v: 1, vat: { ...MAP, fields: { a: { id: 'x' } } } }, { v: 1, vat: { ...MAP, fields: { a: { id: 'p', name: '', ro: false, type: 'password', ctx: '' } } } }]) assert.equal(R.cleanMap(x).vat, null, JSON.stringify(x));
+  assert.deepEqual(R.cleanMap(JSON.parse(JSON.stringify({ v: 1, vat: MAP, files: { payroll: { page: 'p', key: 'k' }, vat: {} } }))), { v: 1, vat: MAP, files: { payroll: { page: 'p', key: 'k' } } });
+});
+test('atk: doldurma ön denetimi: tek koşul eksikse yazılmaz', () => {
+  const V = R.cleanJob({ ...J, kind: 'vat', lines: [{ label: 'Shitjet [9]', value: '1,00', cents: 100 }, { label: 'Shitjet [K1]', value: '2,00', cents: 200 }, { label: 'Rezultati 30 - 67', value: '1,00', cents: 100 }] }, null).job; assert.deepEqual(V.lines.map((l) => l.box), [true, true, false]);
+  const u = 'https://edeklarimi.atk-ks.org/Tvsh'; const go = (o = {}) => R.preFill(o.u ?? u, { password: false, taxId: true, ...o.f }, o.v ?? V, 'm' in o ? o.m : MAP, ['Shitjet [9]'], o.raw ?? [''], o.p ?? true); assert.equal(go(), '');
+  assert.match(go({ m: null }), /öğretilmedi/); assert.match(go({ f: { password: true } }), /giriş/); assert.match(go({ f: { taxId: false } }), /vergi numarası/); assert.match(go({ u: 'https://edeklarimi.atk-ks.org/baska' }), /öğrettiğiniz sayfa değil/); assert.match(go({ u: 'https://kotu.com/tvsh' }), /ATK'nın/); assert.match(go({ raw: [null] }), /Sayfa değişmiş/); assert.match(go({ p: false }), /Dönemi/);
+  assert.match(go({ v: { ...V, lines: [...V.lines, { label: 'Blerjet [43]', value: '5,00', cents: 500, box: true }] } }), /Blerjet \[43\]/); assert.equal(R.pageKey('https://edeklarimi.atk-ks.org/Tvsh/123?x=1'), R.pageKey('https://edeklarimi.atk-ks.org/tvsh/987'));
+});
+test('atk: dosya sayfası hatırlanır, ama başka türün sayfası ve vergi no şartı gevşemez', () => { const known = { page: R.pageKey(URL_OK), key: 'dosya' }; const g = { ...F, kinds: [], key: 'dosya' }; assert.equal(R.decide(URL_OK, g, job, '', known), ''); assert.notEqual(R.decide(URL_OK, { ...g, kinds: ['sales'] }, job, '', known), ''); assert.notEqual(R.decide(URL_OK, { ...g, taxId: false }, job, '', known), ''); assert.notEqual(R.decide(URL_OK, { ...g, key: 'x' }, job, '', known), ''); });

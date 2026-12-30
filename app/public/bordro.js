@@ -65,13 +65,13 @@ const D = window.masaustu; // yalnız masaüstü programında var
 /** ATK penceresini onaylı dosyayla açar. Gönderme düğmesine muhasebeci basar (docs/SATIS_VE_ATK_V5.md §2D). */
 async function sendToAtk(c, p, x, f, title) {
   const bytes = x.kind === 'vat' ? null : new Uint8Array(await (await call('GET', `/api/companies/${c.id}/filings/${f.id}/file`)).arrayBuffer());
-  const lines = x.kind === 'vat' ? x.boxes.map((b) => ({ label: b.label, value: fmt(b.cents) })) : [{ label: 'Satır', value: String(x.count) }, ...TOT[x.kind].map(([k, l]) => ({ label: l, value: fmt(x.totals[k] ?? 0) }))];
+  const lines = x.kind === 'vat' ? x.boxes.map((b) => ({ label: b.label, value: fmt(b.cents), cents: b.cents })) : [{ label: 'Satır', value: String(x.count) }, ...TOT[x.kind].map(([k, l]) => ({ label: l, value: fmt(x.totals[k] ?? 0) }))];
   D.atkNumara((n) => { if (n.companyId === c.id && n.filingId === f.id) { document.querySelector('dialog')?.close(); receipt(c, f, title, n.ref); } });
   const r = await D.atkAc({ companyId: c.id, filingId: f.id, kind: x.kind, period: p, taxId: c.taxId ?? '', company: c.name, title, periodName: monthName(p), correction: !!f.correction, lines }, bytes); if (!r.ok) throw new Error(r.message);
 }
 export async function filingView(body) {
   const c = company(); const p = state.period; const r = await call('GET', `/api/companies/${c.id}/filings?period=${p}`); const tpl = new Set(r.templates.map((t) => t.kind));
-  body.append(head('Vergi dairesi', `${c.name}, ATK'ya verilecek dosyalar`, monthPicker(reload)), msg('warn', 'ATK, beyan için programlara açık bir bağlantı vermiyor. Dosya burada hazırlanıp denetlenir, son onayı siz verirsiniz, ' + (D ? 'sonra "ATK\'ya gönder" ile site açılır. Girişi ve göndermeyi siz yaparsınız, program dosyayı yerleştirir.' : 'sonra EDI sitesine siz yüklersiniz. Masaüstü programında dosyayı sayfaya program yerleştirir.')));
+  body.append(head('Vergi dairesi', `${c.name}, ATK'ya verilecek dosyalar`, monthPicker(reload)), msg('warn', 'ATK, beyan için programlara açık bir bağlantı vermiyor. Dosya burada hazırlanıp denetlenir, son onayı siz verirsiniz, ' + (D ? 'sonra "ATK\'ya gönder" ile site açılır. Girişi ve göndermeyi siz yaparsınız, program dosyayı yerleştirir, KDV rakamlarını doldurur.' : 'sonra EDI sitesine siz yüklersiniz. Masaüstü programında dosyayı sayfaya program yerleştirir.')));
   for (const x of r.ready) {
     const last = r.filings.find((f) => f.kind === x.kind); const same = last?.hash === x.hash; const [t, sub] = KIND[x.kind]; const st = same ? (last.receiptNo ? ['ok', 'ATK\'ya verildi'] : ['warn', 'Onaylandı, yüklenmesi bekleniyor']) : last ? ['err', 'Onaydan sonra kayıtlar değişti'] : x.errors.length ? ['warn', 'Eksik var'] : ['ok', 'Onaya hazır'];
     body.append(h('section', { class: 'filing' }, h('div', { class: 'fh' }, h('div', {}, h('h2', {}, t), h('p', { class: 'small' }, `${sub}. Son gün ${day(x.due)}.`)), pill(...st)),
