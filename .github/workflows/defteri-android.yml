@@ -41,10 +41,11 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup "$ANDROID_HOME/ndk" || true
           sudo chmod 666 /dev/kvm; df -h / | tail -1
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
           IMG="system-images;android-34;google_apis;x86_64"
           (yes || true) | sdkmanager --install platform-tools emulator "$IMG" | tail -3
           echo no | avdmanager create avd -n tel -k "$IMG" -d pixel_6
-          echo "disk.dataPartition.size=4G" >> "$(find ~ -name config.ini -path '*tel.avd*' | head -1)"
+          echo "disk.dataPartition.size=4G" >> "$ANDROID_AVD_HOME/tel.avd/config.ini"
           nohup emulator -avd tel -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > emu.log 2>&1 &
           P=$!
           for i in $(seq 1 150); do
