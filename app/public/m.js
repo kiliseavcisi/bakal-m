@@ -16,6 +16,11 @@ async function start() {
   try { const me = await call('GET', '/api/m/me'); mainView(me.companyName, me.finance); }
   catch (e) { if (e.status === 401 || e.status === 403) { setToken(null); return loginView(ENDED); } clear(root); redraw = start; root.append(langs(), msg('err', e.message), h('button', { class: 'alt', onclick: start }, t('Tekrar dene'))); }
 }
+/** iPhone ve iPad: sayfayı ana ekrana ekleme ipucu; kapatılınca bir daha çıkmaz (docs/IPHONE_V9.md). */
+function iosHint() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); if (!ios || navigator.standalone || mem.get('ipucu')) return null;
+  const box = h('div', { class: 'msg noprint' }, t('Uygulama gibi açmak için Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye basın.'), ' ', h('button', { type: 'button', class: 'link', onclick: () => { mem.set('ipucu', '1'); box.remove(); } }, t('Tamam'))); return box;
+}
 function loginView(note = null) {
   stop(); tab = 'send';
   redraw = () => loginView(note); clear(root); const out = h('div'); if (note) out.append(msg('warn', note)); const see = h('input', { type: 'checkbox', onchange: () => { pw.type = see.checked ? 'text' : 'password'; } }); const user = h('input', { id: 'u', autocapitalize: 'none', autocomplete: 'username', spellcheck: 'false' }), pw = h('input', { id: 'p', type: 'password', autocomplete: 'current-password' }); const b = h('button', { type: 'submit' }, t('Giriş yap'));
@@ -23,6 +28,7 @@ function loginView(note = null) {
     e.preventDefault(); clear(out); if (b.disabled) return; if (!user.value.trim() || !pw.value.trim()) return out.append(msg('err', 'Kullanıcı adı ve parolayı girin.')); b.disabled = true;
     try { const r = await call('POST', '/api/device/login', { username: user.value, password: pw.value, label: navigator.userAgent.slice(0, 60) }); setToken(r.token); await start(); } catch (x) { out.append(msg('err', x.message)); } finally { b.disabled = false; } } },
     h('div', { style: 'margin:16px 0' }, h('label', { for: 'u' }, t('Kullanıcı adı')), user), h('div', { style: 'margin:16px 0' }, h('label', { for: 'p' }, t('Parola')), pw, h('label', { class: 'opt', style: 'margin-top:8px' }, see, t('Parolayı göster'))), out, h('div', { style: 'display:grid' }, b)), h('details', { style: 'margin-top:18px' }, h('summary', { style: 'min-height:44px;display:flex;align-items:center' }, t('Giremiyor musunuz?')), h('p', { class: 'mut' }, t('Parolanızı unuttuysanız muhasebecinizden yeni parola isteyin. Gönderdikleriniz silinmez.'))));
+  const hint = iosHint(); if (hint) root.append(hint);
 }
 function mainView(name, fin) {
   stop(); stop = () => {}; if (!fin) tab = 'send'; redraw = () => mainView(name, fin); clear(root); const expired = () => { setToken(null); loginView(ENDED); };
