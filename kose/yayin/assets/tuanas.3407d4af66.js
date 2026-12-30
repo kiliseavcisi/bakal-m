@@ -859,7 +859,7 @@ const iFlower=ic(`<circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c0-2.5 3-3 3-.
 const iShirt=ic(`<path d="M8 4 4 6.5 5.5 10 7 9.3V20h10V9.3l1.5.7L20 6.5 16 4c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>`);
 const kmark=s=>`<svg width="${s}" height="${s}" aria-hidden="true"><use href="#kmark"/></svg>`;
 const wmHTML=n=>esc(n).replace(/['’]s$/,'<span class="ap">’</span><span class="s2">s</span>').replace(/['’]/,'<span class="ap">’</span>');
-const logoMark=s=>BRAND.logo?`<img src="${BRAND.logo}" alt="" width="${s}" height="${s}" style="object-fit:contain">`:kmark(s);
+const logoMark=s=>BRAND.logo?`<img src="${esc(BRAND.logo)}" alt="" width="${s}" height="${s}" style="object-fit:contain">`:kmark(s);
 function applyBrand(){const r=document.documentElement.style;r.setProperty("--brand",BRAND.color);r.setProperty("--brand-hover",BRAND.color);
   document.querySelectorAll("header .logo").forEach(a=>{a.setAttribute("aria-label",BRAND.name);const sp=a.querySelector("span");if(sp)sp.innerHTML=wmHTML(BRAND.name);
     if(BRAND.logo&&!a.querySelector("img")){const sv=a.querySelector("svg");if(sv)sv.outerHTML=logoMark(34)}});
@@ -1588,6 +1588,7 @@ async function submitOrder(){const v=S.vf;if(!v||v.busy)return;const tk=vtokFor(
     if(r.err==="no_taken"&&!v.again){v.again=true;S.draftNo=newOrderNo();return submitOrder()}
     if(r.err==="coupon"){S.coupon="";store.set("coupon","");v.err=t("eCoupon");vRender("#vErr");return}
     if(r.err==="stock"){const p=prodById(r.info);v.err=t("noStock",{x:p?pnm(p):(L().cItem[r.info]||L().cTray[r.info]||r.info||"")});vRender("#vErr");return}
+    if(r.err==="blocked"){v.err=t("blockedMsg",{p:okTel()?BRAND.phone:okMail()?BRAND.email:BRAND.name});vRender("#vErr");return}
     if(r.err==="price"||r.err==="gone"){v.err=t(r.err==="price"?"ePrice":"eGone");window.__needReload=true;vRender("#vErr");return}
     if(r.err&&r.err!=="duplicate"){v.err=t(r.err==="net"?"eNet":r.err==="rate"?"eOrdRate":r.err==="bot"?"eBot":"ordFail");vRender("#vErr");return}}
   placeOrder(o)}
