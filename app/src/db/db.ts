@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { SCHEMA } from './schema.ts';
+import { SCHEMA_FATURA } from './schema-fatura.ts';
 
 export type DB = DatabaseSync;
 
@@ -11,6 +12,7 @@ export function openDb(path: string): DB {
   db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
   db.exec(SCHEMA);
+  db.exec(SCHEMA_FATURA);
   // Eski demo veritabanları için küçük geçiş: vat_treatment yoksa ekle (eski kayıtlar 'deductible' sayılırdı; güvenli taraf 'suspect' ama
   // eski fişler 1810'a yazılmıştı, tutarlılık için eskiler 'deductible' işaretlenir).
   const cols = db.prepare("SELECT name FROM pragma_table_info('invoices')").all() as Array<{ name: string }>;
