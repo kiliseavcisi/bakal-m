@@ -100,7 +100,7 @@ Kod bu belgeye göre yazıldı (`kagit.py`, `kume.py`). Üç kol **yalnız kâğ
 
 ## Bilinen farklar (ölçüm ↔ canlı)
 
-- Kutudan kutuya: 10 günden eski dojinin yönü 15m yerine 1h kapanışla bulunur (15m mumlar o kadar geri gitmez). Aralık 2026 denemesi: ETH, BTC, SOL ve DOGE'de ölçümün 19 işleminin 19'u aynı giriş, stop ve hedefle çıktı, canlı kod bir tane fazla buldu (`arastirma/kume_denk.py`). Karşı kutuya aynı 15 dakikada değilip değilmediği canlıda ancak o ana kadar bilinir.
+- Kutudan kutuya: 10 günden eski dojinin yönü 15m yerine 1h kapanışla bulunur (15m mumlar o kadar geri gitmez). Aralık 2026 denemesi: ETH, BTC, SOL ve DOGE'de ölçümün 19 işleminin 19'u aynı giriş, stop ve hedefle çıktı, canlı kod bir tane fazla buldu (`arastirma/kume_denk.py`). 10-24 Aralık'ta 142 coinde ölçümün 694 dolumunun 661'i (%95) giriş, stop ve hedefiyle birebir aynı; canlı kod 721 dolum buldu. Yer sınırından önceki sayılardır; tarama coin başına 1,8 ms uzar. Karşı kutuya aynı 15 dakikada değilip değilmediği canlıda ancak o ana kadar bilinir.
 - Ölçümde alıcı hacmi 5m mumlardan toplanır, canlıda Binance'in saatlik alıcı hacmi (USDT) kullanılır; fark küçüktür.
 - Fiyatı neredeyse donmuş coinde (ANTUSDT, ICPUSDT) pandas çarpıklığı boş bırakır, canlı kod hesaplar. Gerçek verinin dört anında karşılaştırıldı: üçünde short listesi aynı, birinde sınırdaki 18 coinden biri farklı (1000PEPE yerine MRVL).
 - Beklenti (sonuç görüldükten sonra seçildi, kanıt değildir): botun 200 coininde 2022 - Kasım 2026 ayda 162 short, %74,2 isabet, +5,4R, düşüş 99R; 2023 zararda. Üçü birlikte %64,8 ve ayda +23,4R, düşüş 175R.
