@@ -1,6 +1,6 @@
 {
   "name": "muhasebe-masaustu",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "Masaüstü uygulaması (muhasebeci). name alanı veri klasörünü belirler, değiştirmeyin.",
   "main": "src/main.cjs",

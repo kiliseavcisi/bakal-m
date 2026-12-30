@@ -18,7 +18,8 @@ export function toTs(js) {
 export const adOf = (js) => { const m = /export const AD = '([A-Za-z0-9ÇĞİÖŞÜËçğıöşüë ]{2,30})';/.exec(js); if (!m) throw new Error('i18n.js içinde AD bulunamadı ya da geçersiz'); return m[1]; };
 export const TARGETS = [
   ['../public/index.html', (s, ad) => s.replace(/<title>[^<]*<\/title>/, `<title>${ad}</title>`)],
-  ['../public/m.html', (s, ad) => s.replace(/<title>[^<]*<\/title>/, `<title>${ad}</title>`)],
+  ['../public/m.html', (s, ad) => s.replace(/<title>[^<]*<\/title>/, `<title>${ad}</title>`).replace(/(web-app-title" content=")[^"]*/, `$1${ad}`)],
+  ['../public/m.webmanifest', (_s, ad) => JSON.stringify({ name: ad, short_name: ad, id: '/m', start_url: '/m', scope: '/m', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [['192', 'any'], ['512', 'any'], ['maskable-512', 'maskable']].map(([n, purpose]) => ({ src: `/icon-${n}.png`, sizes: n === '192' ? '192x192' : '512x512', type: 'image/png', purpose })) }, null, 2) + '\n'],
   ['../src/core/ad.ts', (_s, ad) => `// OTOMATİK ÜRETİLDİ (app/public/i18n.js → AD). Elle değiştirmeyin.\nexport const AD = '${ad}';\n`],
   ['../../desktop/src/ad.json', (_s, ad) => JSON.stringify({ ad }) + '\n'],
   ['../../mobile/app.json', (s, ad) => { const j = JSON.parse(s); j.expo.name = ad; return JSON.stringify(j, null, 2) + '\n'; }],

@@ -7,6 +7,8 @@ import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/server.ts';
 import { AD } from '../src/core/ad.ts';
 import { setup } from './helpers.ts';
+import { assertNetwork } from '../src/net.ts';
+import type { IncomingMessage } from 'node:http';
 
 const at = (p: string): URL => new URL(p, import.meta.url); const bytes = (p: string): Buffer => readFileSync(at(p));
 const PNG = '89504e470d0a1a0a';
@@ -33,4 +35,12 @@ test('ekran: sayfaya eklenen dizi açılır, yoksa "[object …]" yazısı gör�
 test('dil düğmeleri: uzun firma adı English düğmesini ekran dışına itmez', () => {
   const css = bytes('../public/style.css').toString('utf8'); assert.match(css, /\.lang\{flex:none\}/); assert.match(css, /\.mobile \.top\{flex-wrap:wrap\}/);
   const rn = bytes('../../mobile/src/screens/styles.ts').toString('utf8'); assert.match(rn, /lang: \{ flexShrink: 0/); assert.match(rn, /top: \{[^}]*flexWrap: 'wrap'/);
+});
+test('telefon sayfası: kullandığı her dosya telefona açık, ana ekrana eklenebilir, çevrimdışı kopya tutmaz', () => {
+  const html = bytes('../public/m.html').toString('utf8'), js = bytes('../public/m.js').toString('utf8'); const man = JSON.parse(bytes('../public/m.webmanifest').toString('utf8'));
+  assert.deepEqual([man.name, man.start_url, man.display], [AD, '/m', 'standalone']); assert.ok(html.includes(`web-app-title" content="${AD}"`));
+  const urls = [...[...html.matchAll(/(?:href|src)="(\/[^"]+)"/g)].map((m) => m[1]!), ...[...js.matchAll(/(?:from|src:) '(\/[^']+)'/g)].map((m) => m[1]!), ...man.icons.map((i: { src: string }) => i.src)]; assert.ok(urls.length >= 11);
+  const req = { socket: { remoteAddress: '192.168.1.5' }, headers: {} } as unknown as IncomingMessage; const server = bytes('../src/server.ts').toString('utf8');
+  for (const u of urls) { assert.doesNotThrow(() => assertNetwork(req, u, { lanPhoneOnly: true }), u); assert.ok(server.includes(`'${u}': {`), `${u} sunulmuyor`); }
+  assert.ok(!/serviceWorker/.test(js));
 });
