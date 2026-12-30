@@ -66,6 +66,7 @@ export const PANEL_EN = {
   "{0}, ekstredeki hareketleri deftere bağlayın": "{0}, link statement transactions to the ledger",
   "Bölüm": "Section",
   "Eşlenecek{0}": "To match{0}",
+  "Eşlenecek": "To match",
   "Bütün hareketler": "All transactions",
   "Mutabakat": "Reconciliation",
   "Ekstre dosyaları": "Statement files",

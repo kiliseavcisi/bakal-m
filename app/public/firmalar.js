@@ -39,7 +39,7 @@ export async function docsView(body, tab) {
   const drop = h('div', { class: 'drop' }, h('span', {}, 'Fatura ya da Z raporu fotoğraflarını ve PDF\'leri buraya sürükleyin.'), btn('Dosya seç', async () => file.click(), 'sec'), file);
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); }); drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) void send([...e.dataTransfer.files]); });
-  body.append(head('Belgeler', c.name, only('entry', btn('Belgesiz alış gir', async () => go(`#/f/${c.id}/alis-yeni`), 'sec')), wait.length ? only('entry', btn('İncelemeye başla', async () => go(`#/f/${c.id}/belge/${wait.at(-1).id}`))) : null), only('entry', drop), out,
+  body.append(head('Belgeler', c.name, only('entry', btn('Belgesiz alış gir', async () => go(`#/f/${c.id}/alis-yeni`), 'sec')), wait.length ? only('entry', btn('İncelemeye başla', async () => go(`#/f/${c.id}/belge/${wait.at(-1).id}`))) : null), only('entry', drop) ?? '', out,
     h('nav', { class: 'tabs', 'aria-label': 'Belge süzgeci' }, [['', `Onay bekleyen (${wait.length})`], ['tumu', `Tümü (${all.length})`]].map(([k, t]) => h('a', { href: `#/f/${c.id}/belgeler${k ? '/' + k : ''}`, 'aria-current': (tab || '') === k ? 'page' : false }, t))),
     list.length ? docTable(list) : empty(tab === 'tumu' ? 'Henüz belge yok' : 'Onay bekleyen belge yok', 'Müşteri telefondan gönderince ya da siz yükleyince burada görünür.'));
 }

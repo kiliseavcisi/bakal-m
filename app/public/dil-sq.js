@@ -69,6 +69,7 @@ export const PANEL = {
   "{0}, ekstredeki hareketleri deftere bağlayın": "{0}, lidhni transaksionet e pasqyrës me librin kontabël",
   "Bölüm": "Pjesa",
   "Eşlenecek{0}": "Për t'u lidhur{0}",
+  "Eşlenecek": "Për t'u lidhur",
   "Bütün hareketler": "Të gjitha transaksionet",
   "Mutabakat": "Barazimi",
   "Ekstre dosyaları": "Skedarët e pasqyrave",

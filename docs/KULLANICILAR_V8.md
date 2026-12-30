@@ -17,10 +17,10 @@ Kod bu belgeye göre yazılır. Değişiklikte belge ve testler birlikte güncel
 |---|---|---|---|---|---|
 | `self` | Kendi parolası, iki adımı, oturumları | ✓ | ✓ | ✓ | ✓ |
 | `view` | Defter, rapor, belge, arşiv, özet | ✓ | ✓ | ✓ | ✓ |
-| `entry` | Belge yükleme, alış, satış, ödeme, banka, kasa dosyası, belge talebi, müşteri isteğine yanıt | ✓ | ✓ | ✓ | |
-| `accounting` | İptal, elle fiş, KDV kararı değiştirme, ay kilidi, hesap planı, açılış, veri aktarımı, demirbaş, devreden KDV, dosya geri alma | ✓ | ✓ | | |
+| `entry` | Belge yükleme, alış, satış, ödeme, banka, kasa dosyası, belge talebi, müşteri isteğine yanıt; fatura kesme, teklif, ürün, sayım ve fire, alıştan stoğa, kasa klasöründeki dosyayı işleme | ✓ | ✓ | ✓ | |
+| `accounting` | İptal, elle fiş, KDV kararı değiştirme, ay kilidi, hesap planı, açılış, veri aktarımı, demirbaş, devreden KDV, dosya geri alma; iade belgesi, fatura bilgileri, stok hareketi iptali, stok değerini deftere yazma, kasa klasörünü seçme | ✓ | ✓ | | |
 | `payroll` | Çalışanlar ve bordro (görme dahil) | ✓ | ✓ | | |
-| `filing` | Vergi dairesi dosyaları ve onayı (görme dahil) | ✓ | ✓ | | |
+| `filing` | Vergi dairesi dosyaları ve onayı, diğer vergiler (üç aylık, yıllık, stopaj, EDI çalışan kaydı) (görme dahil) | ✓ | ✓ | | |
 | `clients` | Müşteri hesabı, davet, cihaz, gelir gider izni | ✓ | ✓ | | |
 | `companies` | Firma ekleme, aktarma, bilgilerini değiştirme | ✓ | ✓ | | |
 | `office` | Kullanıcılar, yedek, abonelik, telefon adresi, ağ izni | ✓ | | | |
