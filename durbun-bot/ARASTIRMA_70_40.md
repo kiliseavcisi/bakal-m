@@ -590,3 +590,7 @@ Daha önce denenenler (teyit, vazgeçme, piyasa payı, üç dilim onayı, bütü
 | Verisi yarım işlem (R boş) | geçmişe girmez | boş örnek |
 
 **2020-23 sonucu (kutu_13 çıkışı; süzgeçsiz +0,139R ve ayda +17,2R | +0,089R ve +8,9R, t 2,6):** E1 +7,5 | +6,2 (t 2,0); **E2 %51,6, +0,150R, +13,5R | %55,9, +0,185R, +12,6R (t 3,1)**; E3 -1,0 | -0,2; E4 +8,2 | +5,1 (t 2,2). 0,5R çıkışında dördü de ekside. **E2 + kutu_13 donduruldu**; 8 denemeden biri olduğu ve isabeti %70'in altında kaldığı biliniyor. Sınav bir kez: 2024-26'da artı ve t ≥ 2.
+
+**18. tur sınavı (2024 - Kasım 2026, bir kez): KALDI.** E2: isabet %51,4, +0,048R, ayda +6,1R, t 1,0, düşüş 194R; aynı dönemde süzgeçsiz +8,3R (t 1,2). Yıl yıl E2 short 2022-26'nın beş yılında da artı (+198 / +71 / +64 / +221 / +85R), long 2025-26'da -162R. Bu, sonradan bakılan bilgidir, kural yapılmaz; canlı kâğıt kaydı yön ayrı tutularak izlenir.
+
+**Durum:** formasyon girişleri için 2024-26 artık defalarca açıldı ve temiz sınav sayılmaz. Bu veride yeni deneme, şansla geçen kural bulma ihtimalini artırır; bundan sonra bulunacak her kuralın gerçek sınavı canlı kâğıt işlemlerdir.
