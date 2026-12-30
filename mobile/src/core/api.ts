@@ -28,7 +28,8 @@ export interface ApiDeps {
 }
 
 export interface RequestItem { id: number; title: string; detail: string; dueDate: string | null; status: string }
-export interface DocItem { id: number; createdAt: string; status: string; detail: string; requestId: number | null; supplier?: string | null; total?: string | null }
+export interface DocItem { id: number; createdAt: string; status: string; detail: string; requestId: number | null; supplier?: string | null; total?: string | null; z?: boolean }
+const query = (p: string[]): string => { const q = p.filter(Boolean).join('&'); return q ? `?${q}` : ''; };
 export interface UploadResult { documentId: number; duplicate: boolean }
 
 export interface Summary {
@@ -101,12 +102,12 @@ export function createApi(baseUrl: string, deps: ApiDeps) {
     documents: async (): Promise<DocItem[]> => (await call<{ documents: DocItem[] }>('GET', '/api/m/documents')).documents,
     logout: () => call<{ ok: boolean }>('POST', '/api/m/logout', {}),
     /** Ham dosya gövdesiyle yükleme; sunucu SHA-256 ile mükerrer fotoğrafı tekrar kaydetmez (güvenli yeniden deneme). */
-    async uploadDocument(fileUri: string, requestId: number | null): Promise<UploadResult> {
+    async uploadDocument(fileUri: string, requestId: number | null, kind?: 'z'): Promise<UploadResult> {
       const t = deps.getToken();
       if (!t) throw new ApiError(401, 'NO_TOKEN', 'Oturum yok');
       let r: { status: number; body: string };
       try {
-        r = await deps.uploader(`${baseUrl}/api/m/documents${requestId !== null ? `?requestId=${requestId}` : ''}`, fileUri, { Authorization: `Bearer ${t}` }, uploadTimeoutMs);
+        r = await deps.uploader(`${baseUrl}/api/m/documents${query([requestId !== null ? `requestId=${requestId}` : '', kind ? `kind=${kind}` : ''])}`, fileUri, { Authorization: `Bearer ${t}` }, uploadTimeoutMs);
       } catch {
         throw new ApiError(0, 'NETWORK', 'Yükleme sırasında bağlantı koptu');
       }

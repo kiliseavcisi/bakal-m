@@ -27,26 +27,26 @@ function mainView(name, fin) {
   stop(); stop = () => {}; if (!fin) tab = 'send'; redraw = () => mainView(name, fin); clear(root); const expired = () => { setToken(null); loginView(); };
   root.append(h('div', { class: 'top noprint' }, h('span', {}, name), langs()));
   if (fin) root.append(h('nav', { class: 'mtabs noprint', 'aria-label': t('Bölümler') }, [['send', t('Fatura')], ['summary', t('Durum')], ['payroll', t('Bordro')], ['asks', t('İstekler')]].map(([k, n]) => h('button', { type: 'button', 'aria-current': tab === k ? 'page' : false, onclick: () => { tab = k; redraw(); } }, n))));
-  if (tab !== 'send') { const box = h('div'); root.append(box); stop = finance(box, tab, { call, lang, onExpired: expired }); return; } let req = null, busy = false; const out = h('div'), lists = h('div');
+  if (tab !== 'send') { const box = h('div'); root.append(box); stop = finance(box, tab, { call, lang, onExpired: expired }); return; } let req = null, kind = '', busy = false; const out = h('div'), lists = h('div');
   const cam = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true }), pick = h('input', { type: 'file', accept: 'image/jpeg,image/png,application/pdf', multiple: true, hidden: true });
   const send = async (inp) => {
-    const files = [...inp.files]; inp.value = ''; if (!files.length || busy) return; busy = true; const rq = req; req = null; let last = null, i = 0;
+    const files = [...inp.files]; inp.value = ''; if (!files.length || busy) return; busy = true; const rq = req, kd = kind; req = null; kind = ''; let last = null, i = 0;
     for (const f of files) {
       clear(out); out.append(h('div', { class: 'msg warn', role: 'status' }, t('Yükleniyor…') + (files.length > 1 ? ` ${++i} / ${files.length}` : '')));
-      try { if (f.size > 10 * 1024 * 1024) throw new Error('Dosya 10 MB sınırını aşıyor'); const r = await call('POST', '/api/m/documents' + (rq ? '?requestId=' + rq : ''), undefined, f); if (last?.[0] !== 'ok') last = r.duplicate ? ['warn', 'Bu belge daha önce gönderilmiş.'] : ['ok', 'Gönderildi. Muhasebecin inceleyecek.']; }
+      try { if (f.size > 10 * 1024 * 1024) throw new Error('Dosya 10 MB sınırını aşıyor'); const r = await call('POST', '/api/m/documents?' + new URLSearchParams({ ...(rq ? { requestId: rq } : {}), ...(kd ? { kind: kd } : {}) }), undefined, f); if (last?.[0] !== 'ok') last = r.duplicate ? ['warn', 'Bu belge daha önce gönderilmiş.'] : ['ok', 'Gönderildi. Muhasebecin inceleyecek.']; }
       catch (e) { last = ['err', e.message]; if (e.status === 401) { busy = false; setToken(null); return loginView(); } break; }
     }
     busy = false; clear(out); if (last) out.append(msg(...last)); void load();
   };
-  cam.addEventListener('change', () => void send(cam)); pick.addEventListener('change', () => void send(pick)); const shoot = (id) => () => { req = id; cam.click(); };
+  cam.addEventListener('change', () => void send(cam)); pick.addEventListener('change', () => void send(pick)); const shoot = (id, k = '') => () => { req = id; kind = k; cam.click(); };
   const load = async () => {
     try {
       const [d, r] = await Promise.all([call('GET', '/api/m/documents'), call('GET', '/api/m/requests')]); clear(lists); const open = r.requests.filter((x) => x.status !== 'closed');
       if (open.length) lists.append(h('h2', {}, t('Muhasebecin istiyor')), ...open.map((x) => h('div', { class: 'item' }, h('div', {}, h('b', {}, x.title), h('span', { class: 'small' }, [x.detail, x.dueDate ? `${t('Son gün')} ${when(lang, x.dueDate)}` : ''].filter(Boolean).join(' · '))), x.status === 'open' ? h('button', { class: 'sec', onclick: shoot(x.id) }, t('Yükle')) : h('span', { class: 'pill ok' }, t('Geldi')))));
-      lists.append(h('h2', {}, t('Gönderdiklerin')), ...(d.documents.length ? d.documents.map((x) => { const [k, s] = DOC_STATUS[x.status] ?? ['', x.status]; return h('div', { class: 'item' }, h('div', {}, h('b', {}, x.supplier || `${t('Belge')} ${x.id}`), h('span', { class: 'small' }, [when(lang, x.createdAt), x.total ? x.total + ' €' : '', x.detail].filter(Boolean).join(' · '))), h('span', { class: 'pill ' + k }, t(s))); }) : [h('p', { class: 'mut' }, t('Henüz fatura göndermedin.'))]));
+      lists.append(h('h2', {}, t('Gönderdiklerin')), ...(d.documents.length ? d.documents.map((x) => { const [k, s] = DOC_STATUS[x.status] ?? ['', x.status]; return h('div', { class: 'item' }, h('div', {}, h('b', {}, x.supplier || (x.z ? t('Z raporu') : `${t('Belge')} ${x.id}`)), h('span', { class: 'small' }, [when(lang, x.createdAt), x.total ? x.total + ' €' : '', x.detail].filter(Boolean).join(' · '))), h('span', { class: 'pill ' + k }, t(s))); }) : [h('p', { class: 'mut' }, t('Henüz fatura göndermedin.'))]));
     } catch (e) { if (e.status === 401) { setToken(null); return loginView(); } clear(lists); lists.append(msg('err', e.message), h('button', { class: 'sec alt', onclick: load }, t('Tekrar dene'))); }
   };
-  root.append(h('h1', {}, t('Faturanı çek, gerisi bizde')), h('button', { class: 'bigbtn', onclick: shoot(null) }, icon('camera'), t('Fatura çek')), h('button', { class: 'sec alt', onclick: () => { req = null; pick.click(); } }, t('Dosyadan seç')), cam, pick, h('p', { class: 'small' }, t('Faturayı düz yere koyun, dört kenarı da görünsün.')), out, lists,
+  root.append(h('h1', {}, t('Faturanı çek, gerisi bizde')), h('button', { class: 'bigbtn', onclick: shoot(null) }, icon('camera'), t('Fatura çek')), h('button', { class: 'sec alt', onclick: shoot(null, 'z') }, t('Z raporu çek (kasa gün sonu)')), h('button', { class: 'sec alt', onclick: () => { req = null; kind = ''; pick.click(); } }, t('Dosyadan seç')), cam, pick, h('p', { class: 'small' }, t('Faturayı düz yere koyun, dört kenarı da görünsün.')), out, lists,
     h('div', { style: 'margin-top:26px' }, h('button', { class: 'link', onclick: async () => { try { await call('POST', '/api/m/logout'); } catch { /* yerelde yine çıkılır */ } setToken(null); loginView(); } }, t('Çıkış yap')))); void load();
 }
 void start();

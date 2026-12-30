@@ -1,0 +1,32 @@
+'use strict';
+const { test } = require('node:test'); const assert = require('node:assert/strict'); const fs = require('node:fs'); const path = require('node:path');
+const R = require('../src/atk-kural.cjs');
+const SRC = path.join(__dirname, '..', 'src'); const read = (n) => fs.readFileSync(path.join(SRC, n), 'utf8');
+const J = { companyId: 1, filingId: 2, kind: 'payroll', period: '2026-12', taxId: '810 123 456', company: 'Demo', title: 'Ücret listesi', periodName: 'Aralık 2026', correction: false, lines: [{ label: 'Brüt', value: '1,00' }] };
+const zip = Buffer.concat([Buffer.from('PK'), Buffer.alloc(200)]); const { job } = R.cleanJob(J, zip); const URL_OK = 'https://edeklarimi.atk-ks.org/Pagat';
+const F = { password: false, files: 1, kinds: ['payroll'], taxId: true, period: [], fileName: '' };
+
+test('atk: adres: yalnız https ve atk-ks.org', () => {
+  for (const u of ['https://edeklarimi.atk-ks.org/x', 'https://atk-ks.org/', 'https://www.atk-ks.org/a?b=1']) assert.equal(R.allowed(u), true, u);
+  for (const u of ['http://edeklarimi.atk-ks.org/', 'https://atk-ks.org.kotu.com/', 'https://kotuatk-ks.org/', 'https://a@b.com/', 'https://x:y@atk-ks.org/', 'https://atk-ks.org:8443/', 'file:///c/x', 'javascript:1', '', 'http://127.0.0.1:1/']) assert.equal(R.allowed(u), false, u);
+  assert.equal(R.decide('https://atk-ks.org.kotu.com/', F, job) !== '', true);
+});
+test('atk: beş koşul tutunca izin', () => assert.equal(R.decide(URL_OK, F, job), ''));
+test('atk: giriş sayfası: parola alanı görünürken dokunmaz', () => assert.match(R.decide(URL_OK, { ...F, password: true }, job), /giriş yapın/));
+test('atk: tanınmayan sayfa: alan yok, birden çok, tür belirsiz ya da başka', () => {
+  for (const x of [{ files: 0 }, { files: 2 }, { kinds: [] }, { kinds: ['payroll', 'sales'] }, { kinds: ['sales'] }]) assert.notEqual(R.decide(URL_OK, { ...F, ...x }, job), '', JSON.stringify(x));
+  assert.notEqual(R.decide(URL_OK, null, job), ''); assert.notEqual(R.decide(URL_OK, {}, job), '');
+});
+test('atk: yanlış firma: vergi numarası sayfada yoksa dokunmaz', () => assert.match(R.decide(URL_OK, { ...F, taxId: false }, job), /810123456/));
+test('atk: iş denetimi: eksik vergi no, bozuk dosya, yanlış dönem ve tür reddedilir', () => {
+  for (const [x, b] of [[{ taxId: '' }, zip], [{ taxId: 'AB1' }, zip], [{ period: '2026-13' }, zip], [{ period: '../x' }, zip], [{ kind: 'x' }, zip], [{ filingId: null }, zip], [{}, null], [{}, Buffer.from('MZ' + 'x'.repeat(200))]]) assert.throws(() => R.cleanJob({ ...J, ...x }, b));
+  assert.equal(R.cleanJob({ ...J, kind: 'vat' }, null).data, null); assert.equal(R.cleanJob(J, zip).fileName, 'payroll-2026-12.xlsx');
+});
+test('atk: dönem yazılışları', () => { const p = R.periodForms('2026-03'); for (const x of ['03/2026', '3/2026', '2026-03', 'mars 2026']) assert.ok(p.includes(x), x); assert.ok(!p.includes('3')); });
+test('atk: gönderme yok: kodda düğmeye basan, form gönderen, tuş yollayan ya da parola okuyan bölüm bulunmaz', () => {
+  const s = ['atk.cjs', 'atk-kural.cjs', 'atk-panel.js', 'atk-panel-preload.cjs', 'preload.cjs'].map(read).join('\n');
+  for (const re of [/\.click\s*\(/, /\.submit\s*\(/, /requestSubmit/, /sendInputEvent/, /Input\.(dispatch|insert)/, /insertText/, /new (Mouse|Keyboard|Pointer|Submit)Event/, /dërgo|dergo|deklaro\b/i, /setUserAgent/, /captcha/i]) assert.doesNotMatch(s, re);
+  assert.equal((s.match(/dispatchEvent/g) || []).length, 1); // yalnız dönem listesinin "change" bildirimi
+  assert.doesNotMatch(R.inspect.toString(), /password[^\n]{0,80}\.value/);
+});
+test('atk: oturum: çerez diske yazılmaz, kapanınca oturum ve geçici dosya silinir', () => { const s = read('atk.cjs'); assert.doesNotMatch(s.replace(/\/\/.*/g, ''), /persist:/); assert.match(s, /clearStorageData/); assert.match(s, /rmSync\(dir/); assert.doesNotMatch(s, /certificate-error|setCertificateVerifyProc|ignore-certificate/); });

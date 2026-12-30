@@ -263,8 +263,26 @@ END;
 CREATE TABLE IF NOT EXISTS fx_rates (id INTEGER PRIMARY KEY, date TEXT NOT NULL, currency TEXT NOT NULL, rate_micro INTEGER NOT NULL CHECK (rate_micro > 0), created_by INTEGER NOT NULL, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_fx ON fx_rates(currency, date);
 
+-- Satış verisinin kaynağı (docs/SATIS_VE_ATK_V5.md): Z raporu belgesi, kasa dosyası ya da elle; kasa ve Z numarası mükerrer gün denetimi içindir
+CREATE TABLE IF NOT EXISTS sale_batches (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), mode TEXT NOT NULL CHECK (mode IN ('daily','invoice')), filename TEXT NOT NULL, sha256 TEXT NOT NULL,
+  from_date TEXT NOT NULL, to_date TEXT NOT NULL, sale_count INTEGER NOT NULL, total_cents INTEGER NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL, undone_at TEXT
+);
+CREATE TABLE IF NOT EXISTS sale_sources (
+  sale_id INTEGER PRIMARY KEY REFERENCES sales(id), document_id INTEGER REFERENCES documents(id), batch_id INTEGER REFERENCES sale_batches(id),
+  register TEXT NOT NULL DEFAULT '', z_no TEXT NOT NULL DEFAULT '', cash_cents INTEGER, card_cents INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_sale_src_doc ON sale_sources(document_id);
+CREATE INDEX IF NOT EXISTS ix_sale_src_batch ON sale_sources(batch_id);
+CREATE TRIGGER IF NOT EXISTS sale_src_doc_once BEFORE INSERT ON sale_sources
+BEGIN
+  SELECT RAISE(ABORT, 'document already used') WHERE NEW.document_id IS NOT NULL AND (
+    EXISTS (SELECT 1 FROM sale_sources x JOIN sales s ON s.id = x.sale_id WHERE x.document_id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = s.entry_id))
+    OR EXISTS (SELECT 1 FROM invoices i WHERE i.document_id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id)));
+END;
+
 -- Değişmezlik tetikleyicileri
-${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates']
+${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'sale_sources', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates']
   .map(
     (t) => `
 CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;

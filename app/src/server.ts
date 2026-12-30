@@ -10,7 +10,7 @@ import { HTML_CSP, bearer, int, pathId, readBody, readJson, send, sendBuffer, se
 import { authenticate, createCustomerLogin, deviceLogin, listCustomerLogins, resetCustomerPassword, setCustomerLoginDisabled, createInvite, createUser, login, logout, redeemInvite, requireDevice, requireUser, revokeDevice, revokeInvite } from './services/auth.ts';
 import type { Actor } from './services/auth.ts';
 import { updateCompany, applyCompanyImport, createCompany, listCompanies, previewCompanyImport, undoCompanyBatch } from './services/companies.ts';
-import { BANK_FIELDS, COMPANY_FIELDS, TB_FIELDS, autoMap, validateMapping } from './import/mapping.ts';
+import { BANK_FIELDS, COMPANY_FIELDS, SALES_FIELDS, TB_FIELDS, autoMap, validateMapping } from './import/mapping.ts';
 import type { Mapping } from './import/mapping.ts';
 import { readTable } from './import/table.ts';
 import type { Table } from './import/table.ts';
@@ -27,6 +27,9 @@ import { atkSummary, trialBalanceCsv, vatBookCsv, vatPurchaseBook } from './serv
 import { verifyAuditChain } from './services/audit.ts';
 import { createSale, listSales, salesBookCsv } from './services/sales.ts';
 import type { SaleKind } from './services/sales.ts';
+import { dailyAsInput, dailyGaps, importSales, listSaleBatches, previewSales, recordDaily, undoSalesImport } from './services/satis-kaynak.ts';
+import { findSalesHeader } from './core/satis-dosya.ts';
+import type { SalesField } from './core/satis-dosya.ts';
 import { listPayments, partyBalances, recordPayment } from './services/payments.ts';
 import { changeVatRule, postManual, voidEntry } from './services/corrections.ts';
 import { companyStatus, overview, setNoSales, setVatCarry, vatReturn } from './services/closing.ts';
@@ -70,6 +73,7 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/durum.js': { file: 'durum.js', type: 'text/javascript; charset=utf-8' },
   '/bordro.js': { file: 'bordro.js', type: 'text/javascript; charset=utf-8' },
   '/banka.js': { file: 'banka.js', type: 'text/javascript; charset=utf-8' },
+  '/satis.js': { file: 'satis.js', type: 'text/javascript; charset=utf-8' },
   '/ayarlar.js': { file: 'ayarlar.js', type: 'text/javascript; charset=utf-8' },
   '/pdf.mjs': { file: `${PDFJS}pdf.min.mjs`, type: 'text/javascript; charset=utf-8' },
   '/pdf.worker.mjs': { file: `${PDFJS}pdf.worker.min.mjs`, type: 'text/javascript; charset=utf-8' },
@@ -410,20 +414,20 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('GET', '/api/companies/:id/documents/:id2/previous', 'user', ({ res, params }) => {
     const co = pathId(params[0]);
     const last = db.prepare('SELECT id FROM invoices WHERE document_id = ? AND company_id = ? ORDER BY id DESC LIMIT 1').get(pathId(params[1]), co) as { id: number } | undefined;
-    send(res, 200, { previous: last ? invoiceAsInput(db, co, last.id) : null });
+    send(res, 200, { previous: last ? invoiceAsInput(db, co, last.id) : null, previousDaily: dailyAsInput(db, co, pathId(params[1])) });
   });
   add('GET', '/api/companies/:id/supplier-suggestion', 'user', ({ res, params, url }) => send(res, 200, { suggestion: supplierSuggestion(db, pathId(params[0]), (url.searchParams.get('name') ?? '').slice(0, 200), (url.searchParams.get('taxId') ?? '').slice(0, 40)) }));
-  add('POST', '/api/companies/:id/documents', 'user', async ({ req, res, actor, params }) => {
+  add('POST', '/api/companies/:id/documents', 'user', async ({ req, res, actor, params, url }) => {
     const co = pathId(params[0]);
     if (!db.prepare('SELECT 1 FROM companies WHERE id = ? AND deleted_at IS NULL').get(co)) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
     const body = await readBody(req, MAX_UPLOAD_BYTES + 1024);
-    const r = uploadDocument(db, cfg.dataDir, co, sid(actor), body, null, `user:${uid(actor)}`);
+    const r = uploadDocument(db, cfg.dataDir, co, sid(actor), body, null, `user:${uid(actor)}`, url.searchParams.get('kind') === 'z' ? 'z' : '');
     readLater(co, r);
     send(res, 201, r);
   });
 
   // ---- Satış, ödeme, elle fiş, düzeltme (docs/GELISTIRME_V2.md) ----
-  add('GET', '/api/companies/:id/sales', 'user', ({ res, params, url }) => send(res, 200, { sales: listSales(db, pathId(params[0]), periodParam(url)) }));
+  add('GET', '/api/companies/:id/sales', 'user', ({ res, params, url }) => send(res, 200, { sales: listSales(db, pathId(params[0]), periodParam(url)), gaps: dailyGaps(db, pathId(params[0]), periodParam(url)), batches: listSaleBatches(db, pathId(params[0])) }));
   add('POST', '/api/companies/:id/sales', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 64 * 1024);
     const fmt = moneyFmt(b.moneyFormat);
@@ -435,8 +439,28 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     });
     const inp = { kind: str(b, 'kind', 20, true) as SaleKind, customerName: str(b, 'customerName', 200), customerTaxId: str(b, 'customerTaxId', 40), docNo: str(b, 'docNo', 40), date: str(b, 'date', 10, true), priceMode: b.priceMode === 'gross' ? 'gross' as const : 'net' as const, lines, incomeAccountCode: str(b, 'incomeAccountCode', 20) || undefined, paidAccountCode: str(b, 'paidAccountCode', 20) || undefined, acknowledgePossibleDuplicate: b.acknowledgePossibleDuplicate === true };
     const cur = str(b, 'currency', 3) || 'EUR';
+    if (inp.kind === 'daily') {
+      const opt = (k: string): number | null => (str(b, k, 30).trim() === '' ? null : cents(b[k], fmt, k === 'cash' ? 'nakit' : 'kart'));
+      const daily = { register: str(b, 'register', 20), zNo: str(b, 'zNo', 12) || str(b, 'docNo', 12), cashCents: opt('cash'), cardCents: opt('card'), documentId: b.documentId === undefined || b.documentId === null ? null : int(b.documentId, 'belge') };
+      return send(res, 201, once(db, uid(actor), idem(req), () => recordDaily(db, uid(actor), pathId(params[0]), { ...inp, daily }, { acknowledgeX: b.acknowledgeX === true })));
+    }
     send(res, 201, once(db, uid(actor), idem(req), () => tx(db, () => createSale(db, uid(actor), pathId(params[0]), { ...inp, fx: cur === 'EUR' ? null : { currency: cur, rateMicro: useRate(db, uid(actor), cur, inp.date, str(b, 'rate', 20), b.acknowledgeRate === true) } }))));
   });
+  const salesFile = async (b: Record<string, unknown>) => {
+    const { table: raw, buf, filename } = await tableFromBody(b, true); const h = findSalesHeader(raw); const am = autoMap(h.table.headers, SALES_FIELDS); let mapping: Mapping<SalesField> = am.mapping;
+    if (b.mapping !== undefined) try { mapping = validateMapping(b.mapping, SALES_FIELDS, h.table.headers.length); } catch (e) { throw new AppError(400, 'BAD_MAPPING', (e as Error).message); }
+    return { ...h, buf, filename, mapping, am, fmt: moneyFmt(b.moneyFormat ?? 'auto'), mode: b.mode === 'invoice' ? 'invoice' as const : 'daily' as const };
+  };
+  add('POST', '/api/companies/:id/sales/file/preview', 'user', async ({ req, res, params }) => {
+    const b = await readJson(req); const f = await salesFile(b); const out = { headers: f.table.headers, mapping: f.mapping, ambiguous: f.am.ambiguous, missingRequired: f.am.missingRequired, fields: SALES_FIELDS };
+    if (b.mapping === undefined && (!f.found || f.am.missingRequired.length || f.am.ambiguous.length)) return send(res, 200, { ...out, preview: null });
+    send(res, 200, { ...out, ambiguous: [], missingRequired: [], preview: previewSales(db, pathId(params[0]), f.table, f.offset, f.mapping, f.fmt, f.mode) });
+  });
+  add('POST', '/api/companies/:id/sales/file/import', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req); const f = await salesFile(b);
+    send(res, 201, once(db, uid(actor), idem(req), () => importSales(db, uid(actor), pathId(params[0]), f.table, f.offset, f.mapping, f.fmt, f.mode, f.filename, f.buf, { expectedNew: int(b.expectedNew, 'satış sayısı'), expectedTotal: Number(b.expectedTotal), zeroBox: str(b, 'zeroBox', 4), paidAccountCode: str(b, 'paidAccountCode', 20) })));
+  });
+  add('POST', '/api/companies/:id/sales/batches/:id2/undo', 'user', ({ res, actor, params }) => send(res, 200, undoSalesImport(db, uid(actor), pathId(params[0]), pathId(params[1]))));
   add('GET', '/api/companies/:id/balances', 'user', ({ res, params }) => { const co = pathId(params[0]); send(res, 200, { suppliers: partyBalances(db, co, 'out'), customers: partyBalances(db, co, 'in'), payments: listPayments(db, co) }); });
   add('POST', '/api/companies/:id/payments', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 8192);
@@ -602,7 +626,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('GET', '/api/companies/:id/filings', 'user', ({ res, params, url }) => {
     const co = pathId(params[0]), p = periodParam(url); const vat = (db.prepare('SELECT vat_registered AS v FROM companies WHERE id = ?').get(co) as { v: number } | undefined)?.v === 1;
     const kinds: FilingKind[] = vat ? ['payroll', 'purchases', 'sales', 'vat'] : ['payroll'];
-    send(res, 200, { ready: kinds.map((k) => { const { rows, ...x } = prepareFiling(db, co, k, p); return { ...x, count: rows.length }; }), filings: listFilings(db, co, p), templates: listTemplates(db) });
+    send(res, 200, { ready: kinds.map((k) => { const { rows, ...x } = prepareFiling(db, co, k, p); return { ...x, count: rows.length, ...(k === 'vat' ? { boxes: rows.map((r) => ({ label: r.text.filter(Boolean).join(' '), cents: r.amounts.a ?? 0 })) } : {}) }; }), filings: listFilings(db, co, p), templates: listTemplates(db) });
   });
   add('POST', '/api/companies/:id/filings', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, await approveFiling(db, uid(actor), pathId(params[0]), fk(str(b, 'kind', 20, true)), str(b, 'period', 7, true), str(b, 'hash', 64, true), str(b, 'password', 200, true))); });
   add('GET', '/api/companies/:id/filings/:id2/file', 'user', ({ res, params }) => { const f = filingFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${f.name}"` }); });
@@ -621,13 +645,13 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     const { companyId, sessionId } = requireDevice(actor);
     const rq = url.searchParams.get('requestId');
     const body = await readBody(req, MAX_UPLOAD_BYTES + 1024);
-    const r = uploadDocument(db, cfg.dataDir, companyId, sessionId, body, rq === null ? null : pathId(rq, 'requestId'));
+    const r = uploadDocument(db, cfg.dataDir, companyId, sessionId, body, rq === null ? null : pathId(rq, 'requestId'), undefined, url.searchParams.get('kind') === 'z' ? 'z' : '');
     readLater(companyId, r);
     send(res, 201, r);
   });
   add('GET', '/api/m/documents', 'device', ({ res, actor }) => {
     const { companyId } = requireDevice(actor);
-    const docs = (listDocuments(db, companyId) as Array<Record<string, unknown>>).map((d) => ({ id: d.id, createdAt: d.createdAt, status: d.status, detail: d.status === 'YENIDEN_ISTENDI' || d.status === 'REDDEDILDI' ? d.detail : '', supplier: d.supplier, total: d.totalText, requestId: d.requestId }));
+    const docs = (listDocuments(db, companyId) as Array<Record<string, unknown>>).map((d) => ({ id: d.id, createdAt: d.createdAt, status: d.status, detail: d.status === 'YENIDEN_ISTENDI' || d.status === 'REDDEDILDI' ? d.detail : '', supplier: d.supplier, total: d.totalText, requestId: d.requestId, z: d.z === true }));
     send(res, 200, { documents: docs });
   });
   add('GET', '/api/m/requests', 'device', ({ res, actor }) => {

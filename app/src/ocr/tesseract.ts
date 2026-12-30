@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AppError } from '../db/db.ts';
 import type { Extraction, Extractor } from './index.ts';
-import { parseInvoiceFields } from './alanlar.ts';
+import { readFields } from './z.ts';
 import type { Own, Part } from './alanlar.ts';
 
 function run(cmd: string, args: string[], timeoutMs: number): Promise<string> {
@@ -116,7 +116,7 @@ export class TesseractExtractor implements Extractor {
         const tsv = await run(bin, [input, 'stdout', '-l', langs, '--psm', '6', '-c', 'tessedit_create_tsv=1'], timeout);
         const lines = tsvToLines(tsv);
         if (lines.length === 0) throw new AppError(422, 'OCR_EMPTY', 'Metin okunamadı; daha net, düz ve iyi aydınlatılmış fotoğraf isteyin');
-        return { engine: this.name, version: await this.version(), fields: parseInvoiceFields(lines, own) };
+        return { engine: this.name, version: await this.version(), fields: readFields(lines, own) };
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

@@ -6,7 +6,7 @@ import type { ExtractedField } from './index.ts';
 /** Yazı parçası. Konum yoksa her parça ayrı satır sayılır. */
 export interface Part { text: string; conf: number; x?: number; y?: number; w?: number; h?: number; ang?: number }
 /** Belgenin yüklendiği firma: numarası ve adı satıcı olarak ÖNERİLMEZ. */
-export interface Own { taxId?: string | null; name?: string | null }
+export interface Own { taxId?: string | null; name?: string | null; hint?: string } // hint 'z': telefondan Z raporu diye gönderildi
 interface Cell { text: string; f: string; conf: number; x: number; y: number; w: number; h: number; row: number }
 interface Money { cents: number; conf: number; cell: Cell; x: number; label: string; head: string; pct: number | null }
 

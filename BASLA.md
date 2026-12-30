@@ -18,10 +18,10 @@ Telefonun bağlanacağı adres: menü → **Telefon → Telefon bağlantı adres
 
 ## Her ay
 1. **Bugün** ekranı bekleyen belgeleri ve her firmanın sıradaki işini gösterir. **İncelemeye başla** ile belgeleri tek tek onaylayın.
-2. **Alış ve satış → Satışlar**'a Z raporlarını ve kesilen faturaları girin.
+2. **Alış ve satış → Satışlar**: kasa programının Excel/CSV dosyasını **Kasa dosyası al** ile yükleyin (örnek: `ornek-kasa-satis.csv`) ya da **Günlük satış gir** ile Z raporunun fotoğrafını okutun. Müşteri Z raporunu telefondan da çekebilir; belgeler arasına düşer, siz onaylarsınız. Aynı gün ikinci kez girilmez. Kesilen faturaları **Satış faturası gir** ile yazın.
 3. **Banka**: e-bankacılıktan indirdiğiniz Excel ya da CSV ekstresini yükleyin, önerileri kontrol edip onaylayın. **Mutabakat** banka ile defterin tutup tutmadığını gösterir. PDF ekstre okunmaz.
 4. **Bordro**: çalışanları bir kez ekleyin. Her ay mesai, ek ödeme ve avansı yazıp kaydedin, kâğıtları yazdırın, ödemeleri girin.
-5. **Vergi dairesi**: eksikleri tamamlayın, **Son kontrol ve onay** ile parolanızla onaylayın, dosyayı indirip EDI sitesine yükleyin, aldığınız onay numarasını yazın. Program ATK'ya kendiliğinden göndermez. İlk kullanımda EDI'den indirdiğiniz boş örneği (Mostra) aynı sayfadan yükleyin.
+5. **Vergi dairesi**: eksikleri tamamlayın, **Son kontrol ve onay** ile parolanızla onaylayın, sonra **ATK'ya gönder**'e basın. ATK sitesi açılır; girişi siz yaparsınız, yükleme sayfasında **Dosyayı yerleştir** dersiniz, rakamlara bakıp gönderme düğmesine siz basarsınız, numarayı kaydedersiniz. Program sayfayı tanımazsa durur; o zaman dosyayı elle yüklersiniz. Program kendiliğinden göndermez, ATK parolanızı saklamaz. İlk kullanımda EDI'den indirdiğiniz boş örneği (Mostra) aynı sayfadan yükleyin.
 6. **KDV beyanı** sayfasındaki adımlar bitince ayı kilitleyin. Önceki aydan kalan KDV alacağı kendiliğinden düşülür; programdan önceki alacağı aynı sayfadan bir kez yazın.
 7. **Müşteri istekleri**: telefondan gelen istekleri yazıyla veya dosyayla yanıtlayın.
 Yılda bir kez, 31 Aralık'tan sonra **Demirbaşlar** sayfasından amortismanı yazın. Yeni demirbaşı alış faturasında hesap olarak demirbaş türünü seçerek girin. Dövizli faturada para birimini seçip Merkez Bankası kurunu yazın.
@@ -42,5 +42,5 @@ Uygulama Arnavutça ve Türkçedir (üstteki düğmeden değişir). Uygulamada: 
 `cd desktop && npm install && node scripts/paketle.mjs` → `desktop/dist/Defteri-win-x64.zip` (+ `.sha256`). Ayrıntı: `docs/PAKETLEME_V1.md`.
 
 ## Doğrulanmayanlar (dürüst liste)
-Vergi dosyaları gerçek EDI sitesinde, tünel gerçek bir Cloudflare hesabında denenmedi. Bordro hesabı ve yeni hesap kodları ve amortismanda yarım yıl kuralı muhasebeci teyidi bekliyor. Banka ekstresi yalnız örnek dosyalarla denendi; arka plan bildirimi gerçek telefonda denenmedi.
+Vergi dosyaları ve yardımlı gönderim gerçek EDI sitesinde, Z okuma gerçek fişle, kasa dosyası gerçek kasa programıyla, tünel gerçek bir Cloudflare hesabında denenmedi. Bordro hesabı ve yeni hesap kodları ve amortismanda yarım yıl kuralı muhasebeci teyidi bekliyor. Banka ekstresi yalnız örnek dosyalarla denendi; arka plan bildirimi gerçek telefonda denenmedi.
 Windows'ta ve gerçek telefonda çalıştırma denenmedi (burada yalnız Linux; APK derlendi ve dosya olarak denetlendi, telefonda açılmadı). Windows paketi imzasız. Paketin klasör düzeni Linux Electron ile, boşluklu/Türkçe yolda doğrulandı (giriş, tohum veri, OCR çalıştı).

@@ -1,5 +1,5 @@
 // ATK (EDI) dosyaları: hazırla, denetle, muhasebeci onaylasın (docs/BORDRO_MUKELLEF_ATK_V3.md §2D-2E).
-// ATK'ya bağlanmaz: beyan için yazılımlara açık resmî bağlantı yok. Yükleme EDI sitesinde elle yapılır.
+// ATK'ya bağlanmaz: beyan için yazılımlara açık resmî bağlantı yok. Gönderim, masaüstünde yardımlı pencereyle ya da elle (docs/SATIS_VE_ATK_V5.md §2D).
 import { createHash } from 'node:crypto';
 import ExcelJS from 'exceljs';
 import type { DB } from '../db/db.ts';

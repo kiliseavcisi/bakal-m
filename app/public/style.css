@@ -123,3 +123,4 @@ button.rowbtn{width:100%;background:none;color:var(--ink);border:0;border-bottom
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.side,.acts,.tabs,.toast,.month button,button,.drop,.noprint{display:none!important}.shell{display:block}.main{padding:0;max-width:none}.month{border:0}body{font-size:12px}h1{font-size:20px}th,td{padding:5px 8px}a{color:inherit}.printonly{display:block!important}}
 .printonly{display:none}
+.alt+.alt{margin-top:10px}

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, resolvePaths, swapDirs, pickBackupDir } = require('./lib.cjs');
+const atk = require('./atk.cjs');
 const { ad: AD } = require('./ad.json'); // görünen ad (docs/AD.md). Veri klasörü package.json "name" değerinden gelir ve DEĞİŞMEZ.
 
 const { serverEntry: SERVER_ENTRY } = resolvePaths({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appDirEnv: process.env.MUHASEBE_APP_DIR, dirname: __dirname, join: path.join });
@@ -59,7 +60,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1360, height: 900, minWidth: 980, minHeight: 640, title: AD,
     backgroundColor: '#f4f6f9',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false },
   });
   // Başka köke gezinme ve yeni pencere engeli; harici http(s) bağlantı varsayılan tarayıcıda.
   win.webContents.on('will-navigate', (e, url) => { if (!isSameOrigin(url, origin)) e.preventDefault(); });
@@ -68,7 +69,7 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.loadURL(origin + '/');
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; atk.close(); });
 }
 
 function showPhoneInfo() {
@@ -220,6 +221,7 @@ async function main() {
   if (!ready) return fail('Sunucu başlatılamadı', `Sunucu 30 saniyede hazır olmadı.\nGünlük: ${logPath}`);
 
   buildMenu();
+  atk.install(() => win, `http://127.0.0.1:${port}`);
   createWindow();
   if (firstRun && !process.env.MUHASEBE_NO_DIALOG) {
     dialog.showMessageBoxSync(win, {

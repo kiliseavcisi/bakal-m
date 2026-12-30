@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { AppError } from '../db/db.ts';
 import type { Extraction, Extractor } from './index.ts';
-import { parseInvoiceFields } from './alanlar.ts';
+import { readFields } from './z.ts';
 import type { Own, Part } from './alanlar.ts';
 import type { Page, RawImage } from './motor.ts';
 import { TesseractExtractor, serialize } from './tesseract.ts';
@@ -86,13 +86,13 @@ export class AutoExtractor implements Extractor {
     let pages: Array<Buffer | RawImage> = [data];
     if (mime === 'application/pdf') {
       const { text, images } = await readPdf(data);
-      if (text.length >= 4) return { engine: 'pdf-metin', version: '2', fields: parseInvoiceFields(joinWords(text), own) };
+      if (text.length >= 4) return { engine: 'pdf-metin', version: '3', fields: readFields(joinWords(text), own) };
       if (!images.length) throw new AppError(422, 'OCR_EMPTY', 'PDF içinde okunacak yazı bulunamadı; elle giriş yapın'); pages = images;
     }
     let out: Page[];
     try { out = await this.motor.read(pages); }
     catch (e) { if (!(e instanceof AppError) || e.code !== 'OCR_UNAVAILABLE') throw e; return this.backup.extract(data, mime, own); }
     const parts = stack(out); if (!parts.length) throw new AppError(422, 'OCR_EMPTY', 'Metin okunamadı; daha net, düz ve iyi aydınlatılmış fotoğraf isteyin');
-    return { engine: 'yerel-motor', version: '1', fields: parseInvoiceFields(parts, own) };
+    return { engine: 'yerel-motor', version: '2', fields: readFields(parts, own) };
   }
 }

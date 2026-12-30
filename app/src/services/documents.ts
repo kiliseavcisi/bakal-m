@@ -31,7 +31,7 @@ export interface UploadResult {
   duplicate: boolean;
 }
 
-export function uploadDocument(db: DB, dataDir: string, companyId: number, sessionId: number, body: Buffer, requestId: number | null, actor = `device:${sessionId}`): UploadResult {
+export function uploadDocument(db: DB, dataDir: string, companyId: number, sessionId: number, body: Buffer, requestId: number | null, actor = `device:${sessionId}`, hint: '' | 'z' = ''): UploadResult {
   if (body.length === 0) throw new AppError(400, 'EMPTY', 'Dosya boş');
   if (body.length > MAX_UPLOAD_BYTES) throw new AppError(413, 'TOO_BIG', 'Dosya 10 MB sınırını aşıyor');
   const kind = sniffMime(body);
@@ -57,14 +57,14 @@ export function uploadDocument(db: DB, dataDir: string, companyId: number, sessi
   renameSync(tmp, abs);
   try {
     return tx(db, () => {
-      const r = db.prepare('INSERT INTO documents (company_id, session_id, request_id, sha256, mime, size, storage_path, created_at) VALUES (?,?,?,?,?,?,?,?)').run(
-        companyId, sessionId, requestId, sha, kind.mime, body.length, rel, nowIso(),
+      const r = db.prepare('INSERT INTO documents (company_id, session_id, request_id, sha256, mime, size, storage_path, created_at, hint) VALUES (?,?,?,?,?,?,?,?,?)').run(
+        companyId, sessionId, requestId, sha, kind.mime, body.length, rel, nowIso(), hint,
       );
       const id = Number(r.lastInsertRowid);
       addEvent(db, id, 'YUKLENDI', actor);
       addEvent(db, id, 'INCELEMEDE', 'system', '');
       if (requestId !== null) db.prepare("UPDATE doc_requests SET status = 'answered' WHERE id = ? AND status = 'open'").run(requestId);
-      appendAudit(db, companyId, 'DOCUMENT_UPLOADED', { documentId: id, sha256: sha, size: body.length, requestId });
+      appendAudit(db, companyId, 'DOCUMENT_UPLOADED', { documentId: id, sha256: sha, size: body.length, requestId, ...(hint ? { hint } : {}) });
       return { documentId: id, duplicate: false };
     });
   } catch (e) {
@@ -81,7 +81,7 @@ export function uploadDocument(db: DB, dataDir: string, companyId: number, sessi
 
 export function listDocuments(db: DB, companyId: number, status?: string): Array<Record<string, unknown>> {
   const rows = db.prepare(
-    `SELECT d.id, d.mime, d.size, d.created_at AS createdAt, d.request_id AS requestId,
+    `SELECT d.id, d.hint, (SELECT x.sale_id FROM sale_sources x JOIN sales i ON i.id = x.sale_id WHERE x.document_id = d.id AND ${live('i')}) AS saleId, d.mime, d.size, d.created_at AS createdAt, d.request_id AS requestId,
        (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) AS status,
        (SELECT detail FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) AS detail,
        (SELECT id FROM invoices i WHERE i.document_id = d.id AND ${live('i')}) AS invoiceId,
@@ -91,6 +91,8 @@ export function listDocuments(db: DB, companyId: number, status?: string): Array
   ).all(companyId) as Array<Record<string, unknown>>;
   for (const r of rows) {
     const f = r.fj ? (JSON.parse(String(r.fj)) as Record<string, { value?: string } | undefined>) : null;
+    const sale = r.saleId === null ? undefined : (db.prepare('SELECT total_cents AS t FROM sales WHERE id = ?').get(Number(r.saleId)) as { t: number });
+    r.z = r.invoiceId === null && (sale !== undefined || r.hint === 'z' || f?.docType !== undefined); if (sale) r.st = sale.t; delete r.hint;
     r.supplier = r.sn ?? f?.supplierName?.value ?? null; // onaysızsa okunan değer (öneri)
     r.totalText = r.st !== null ? formatCents(Number(r.st)) : (f?.total?.value ?? null);
     r.read = f !== null;
@@ -127,14 +129,14 @@ export function rejectDocument(db: DB, userId: number, companyId: number, docume
 
 /** I. OCR çıkarımı: yalnız ÖNERİ üretir; belge/kayıt durumunu değiştirmez. Sonuç değişmez saklanır (motor+sürüm başına bir kez). */
 export async function extractDocument(db: DB, dataDir: string, companyId: number, documentId: number, ex: Extractor): Promise<{ cached: boolean; engine: string; version: string; fields: Extraction['fields'] }> {
-  const d = db.prepare('SELECT d.id, c.name, c.tax_id AS taxId FROM documents d JOIN companies c ON c.id = d.company_id WHERE d.id = ? AND d.company_id = ?').get(documentId, companyId) as { id: number; name: string; taxId: string | null } | undefined;
+  const d = db.prepare('SELECT d.id, d.hint, c.name, c.tax_id AS taxId FROM documents d JOIN companies c ON c.id = d.company_id WHERE d.id = ? AND d.company_id = ?').get(documentId, companyId) as { id: number; hint: string; name: string; taxId: string | null } | undefined;
   if (!d) throw new AppError(404, 'NOT_FOUND', 'Belge bulunamadı');
   { // aynı motorun sonucu varsa yeniden okunmaz
     const prev = db.prepare('SELECT engine, engine_version AS version, fields_json AS fj FROM extractions WHERE document_id = ? AND engine IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 1').get(documentId, JSON.stringify(ex.engines ?? [ex.name])) as { engine: string; version: string; fj: string } | undefined;
     if (prev) return { cached: true, engine: prev.engine, version: prev.version, fields: JSON.parse(prev.fj) as Extraction['fields'] };
   }
   const { data, mime } = readDocumentFile(db, dataDir, companyId, documentId);
-  const res = await ex.extract(data, mime, { name: d.name, taxId: d.taxId });
+  const res = await ex.extract(data, mime, { name: d.name, taxId: d.taxId, hint: d.hint });
   if (!res) throw new AppError(503, 'OCR_UNAVAILABLE', 'Çıkarım motoru yok; elle giriş yapın');
   tx(db, () => {
     db.prepare('INSERT OR IGNORE INTO extractions (document_id, engine, engine_version, fields_json, created_at) VALUES (?,?,?,?,?)').run(documentId, res.engine, res.version, JSON.stringify(res.fields), nowIso());

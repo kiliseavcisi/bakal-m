@@ -1,6 +1,7 @@
 // Belge inceleme masası ve alış faturası formu (docs/GELISTIRME_V2.md §2A, §2J).
 import { h, clear, call, keyed, state, company, go, day, euro, money, msg, pill, field, inp, sel, amount, btn, toast, dialog, fmt } from '/ui.js';
 import { ASSET_KINDS, fxFields } from '/banka.js';
+import { zForm } from '/satis.js';
 
 const drafts = new Map(); // belge → yarım kalan form (sayfadan çıkınca kaybolmasın; yalnız bellekte)
 const RULES = [['deductible', 'KDV indirilir', 'İşle ilgili, KDV\'li fatura.'], ['none', 'KDV indirilmez', 'Temsil, ağırlama, kişisel ya da satıcı mükellef değil.'], ['car50', 'Araç, yarısı indirilir', 'Hem iş hem özel kullanılan binek araç.'], ['suspect', 'Sonra karar vereceğim', 'Beyana girmez, kapanışta hatırlatılır.']];
@@ -42,7 +43,7 @@ export function viewer(load, mime) {
 }
 
 /** Alış faturası formu. doc yoksa belgesiz (elle) kayıt. */
-export async function invoiceForm(c, { doc = null, initial = null, onDone }) {
+export async function invoiceForm(c, { doc = null, initial = null, alt = null, onDone }) {
   const post = keyed(); const f = {}; const key = doc ? `d${doc.id}` : null;
   const accounts = (await call('GET', `/api/companies/${c.id}/accounts`)).accounts.filter((a) => a.type === 'expense');
   f.kind = sel([['invoice', 'Fatura'], ['credit_note', 'İade (alacak dekontu)']], 'invoice');
@@ -122,7 +123,7 @@ export async function invoiceForm(c, { doc = null, initial = null, onDone }) {
     h('h3', {}, 'Tutarlar'), h('table', { class: 'lines' }, h('thead', {}, h('tr', {}, h('th', {}, 'Kalem'), h('th', {}, 'KDV\'siz tutar'), h('th', {}, 'KDV'), h('th', {}, h('span', { class: 'printonly' }, 'Sil')))), tb), btn('Kalem ekle', async () => { addLine(); lines.at(-1).d.focus(); }, 'link'), sum,
     h('div', { class: 'g2' }, wrap('vat', 'Faturada yazan KDV'), wrap('total', 'Faturada yazan toplam')), issues, ackBox,
     h('h3', {}, 'Kayıt'), h('div', { class: 'g2' }, field('Gider ya da demirbaş hesabı', f.exp), field('Ödeme', f.pay)), assetBox, note, h('h3', {}, 'KDV kararı'), h('div', { class: 'rules', role: 'radiogroup', 'aria-label': 'KDV kararı' }, rules.map((x) => x[1])), out),
-    h('div', { class: 'foot' }, approve, reject));
+    h('div', { class: 'foot' }, approve, reject, alt));
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); approve.click(); } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
   if (key && drafts.has(key)) { fill(drafts.get(key)); readBox.append(h('p', { class: 'small' }, 'Yarım kalan girişiniz geri getirildi.')); } else if (doc && !initial) void read();
   changed(); return el;
@@ -136,12 +137,16 @@ export async function deskView(body, id) {
   const c = company(); const { queue } = await call('GET', '/api/overview'); let doc = queue.find((d) => d.id === id && d.companyId === c.id);
   if (!doc) { const d = (await call('GET', `/api/companies/${c.id}/documents`)).documents.find((x) => x.id === id); if (!d) throw new Error('Belge bulunamadı'); if (d.status !== 'INCELEMEDE') return done(body, c, d); doc = d; }
   const at = queue.findIndex((d) => d.id === id); const next = queue.length > 1 ? queue[(at + 1) % queue.length] : null; const prev = queue.length > 1 && at >= 0 ? queue[(at - 1 + queue.length) % queue.length] : null;
-  const to = (d) => go(`#/f/${d.companyId}/belge/${d.id}`); const { previous } = await call('GET', `/api/companies/${c.id}/documents/${id}/previous`);
-  body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, c.name), h('span', { class: 'mut' }, `  Belge ${id}, ${day(doc.createdAt.slice(0, 10))} geldi`)), at >= 0 ? h('span', { class: 'mut' }, `${at + 1} / ${queue.length} bekleyen`) : null, prev ? btn('‹', async () => to(prev), 'sec') : null, next ? btn('›', async () => to(next), 'sec') : null),
-    h('div', { class: 'desk' }, viewer(() => call('GET', `/api/companies/${c.id}/documents/${id}/file`), doc.mime), await invoiceForm(c, { doc, initial: previous ? toForm(previous) : null, onDone: () => (next ? to(next) : go('#/bugun')) })));
+  const to = (d) => go(`#/f/${d.companyId}/belge/${d.id}`); const { previous, previousDaily } = await call('GET', `/api/companies/${c.id}/documents/${id}/previous`);
+  const onDone = () => (next ? to(next) : go('#/bugun')), slot = h('div', { style: 'display:contents' });
+  // Belge türü yanlış tanınmışsa ya da müşteri yanlış düğmeye bastıysa form elle değişir
+  const show = async (z) => { const alt = btn(z ? 'Bu bir alış faturası' : 'Bu bir Z raporu', async () => show(!z), 'link'); const form = z ? zForm(c, { doc, initial: previousDaily, alt, onDone }) : await invoiceForm(c, { doc, initial: previous ? toForm(previous) : null, alt, onDone }); clear(slot); slot.append(form); };
+  await show(previousDaily ? true : previous ? false : doc.z === true);
+  body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, c.name), h('span', { class: 'mut' }, `  ${doc.z ? 'Z raporu' : 'Belge'} ${id}, ${day(doc.createdAt.slice(0, 10))} geldi`)), at >= 0 ? h('span', { class: 'mut' }, `${at + 1} / ${queue.length} bekleyen`) : null, prev ? btn('‹', async () => to(prev), 'sec') : null, next ? btn('›', async () => to(next), 'sec') : null),
+    h('div', { class: 'desk' }, viewer(() => call('GET', `/api/companies/${c.id}/documents/${id}/file`), doc.mime), slot));
   const [p, n] = body.querySelectorAll('.deskhead button.sec:not(:first-child)'); p?.setAttribute('aria-label', 'Önceki belge'); n?.setAttribute('aria-label', 'Sonraki belge');
 }
 function done(body, c, d) {
-  body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, d.supplier || `Belge ${d.id}`), ' ', d.totalText ? h('span', { class: 'mut' }, d.totalText + ' €') : ''), pill(d.status === 'ONAYLANDI' ? 'ok' : 'err', d.status === 'ONAYLANDI' ? 'Onaylandı' : d.detail || 'Geri gönderildi')),
+  body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, d.supplier || (d.z ? 'Z raporu' : `Belge ${d.id}`)), ' ', d.totalText ? h('span', { class: 'mut' }, d.totalText + ' €') : ''), pill(d.status === 'ONAYLANDI' ? 'ok' : 'err', d.status === 'ONAYLANDI' ? 'Onaylandı' : d.detail || 'Geri gönderildi')),
     h('div', { class: 'desk solo', style: 'height:calc(100vh - 84px)' }, viewer(() => call('GET', `/api/companies/${c.id}/documents/${d.id}/file`), d.mime)));
 }

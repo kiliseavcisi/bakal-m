@@ -39,8 +39,10 @@ export function voidEntry(db: DB, userId: number, companyId: number, entryId: nu
     if (after !== null) voidEntry(db, userId, companyId, after, reason); // elden çıkarmayla birlikte yazılan satış
     const inv = db.prepare('SELECT id, document_id AS doc FROM invoices WHERE entry_id = ?').get(entryId) as { id: number; doc: number | null } | undefined;
     if (inv && inv.doc !== null) addEvent(db, inv.doc, 'INCELEMEDE', `user:${userId}`, `Fatura #${inv.id} iptal edildi: ${reason.trim()}`);
+    const z = db.prepare('SELECT s.id, x.document_id AS doc FROM sales s JOIN sale_sources x ON x.sale_id = s.id WHERE s.entry_id = ? AND x.document_id IS NOT NULL').get(entryId) as { id: number; doc: number } | undefined;
+    if (z) addEvent(db, z.doc, 'INCELEMEDE', `user:${userId}`, `Günlük satış #${z.id} iptal edildi: ${reason.trim()}`);
     appendAudit(db, companyId, 'ENTRY_VOIDED', { by: userId, entryId, reversalId: r.entryId, invoiceId: inv?.id ?? null, reason: reason.trim().slice(0, 300) });
-    return { entryNo: r.entryNo, documentId: inv?.doc ?? null };
+    return { entryNo: r.entryNo, documentId: inv?.doc ?? z?.doc ?? null };
   });
 }
 

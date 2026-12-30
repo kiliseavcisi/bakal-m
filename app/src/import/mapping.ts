@@ -39,6 +39,28 @@ export const BANK_FIELDS = {
   currency: { label: 'Para birimi', required: false, synonyms: ['valuta', 'monedha', 'currency', 'parabirimi', 'ccy'] },
 } as const satisfies FieldSpec<string>;
 
+/** Kasa/POS dosyası başlıkları. Gerçek kasa dosyası görülmedi; tutmazsa sütun elle seçilir. */
+export const SALES_FIELDS = {
+  date: { label: 'Tarih', required: true, synonyms: ['data', 'date', 'datum', 'tarih', 'dataora', 'datadheora', 'datetime', 'datafatures', 'dataefatures', 'invoicedate', 'dataeshitjes', 'saledate', 'dita', 'gun', 'faturatarihi', 'fistarihi'] },
+  gross: { label: 'KDV dahil tutar', required: false, synonyms: ['total', 'totali', 'totalimetvsh', 'totalmetvsh', 'shumametvsh', 'vlerametvsh', 'metvsh', 'bruto', 'gross', 'grossamount', 'totalamount', 'qarkullimi', 'qarkullimimetvsh', 'toplam', 'geneltoplam', 'kdvdahil', 'kdvdahiltoplam', 'ukupno', 'totaleur', 'shumatotale'] },
+  net: { label: 'KDV\'siz tutar', required: false, synonyms: ['neto', 'net', 'patvsh', 'shumapatvsh', 'vlerapatvsh', 'totalipatvsh', 'totalpatvsh', 'nentotali', 'subtotal', 'netamount', 'kdvsiz', 'kdvsiztutar', 'matrah', 'baza', 'qarkullimipatvsh'] },
+  vat: { label: 'KDV tutarı', required: false, synonyms: ['tvsh', 'vleratvsh', 'vleraetvsh', 'shumatvsh', 'shumaetvsh', 'vat', 'vatamount', 'kdv', 'kdvtutari', 'pdv', 'taxamount'] },
+  rate: { label: 'KDV oranı', required: false, synonyms: ['normatvsh', 'normaetvsh', 'norma', 'tvshnorma', 'perqindjatvsh', 'vatrate', 'taxrate', 'kdvorani', 'oran', 'stopapdv', 'grupitvsh', 'grupi', 'vatgroup'] },
+  g18: { label: '%18 satış (KDV dahil)', required: false, synonyms: ['total18', 'totali18', 'shitje18', 'shitjet18', 'gross18', 'satis18', 'qarkullimi18', 'metvsh18', 'qarkullimie'] },
+  g8: { label: '%8 satış (KDV dahil)', required: false, synonyms: ['total8', 'totali8', 'shitje8', 'shitjet8', 'gross8', 'satis8', 'qarkullimi8', 'metvsh8', 'qarkullimid'] },
+  g0: { label: '%0 satış', required: false, synonyms: ['total0', 'totali0', 'shitje0', 'shitjet0', 'gross0', 'satis0', 'qarkullimi0', 'metvsh0', 'liruar', 'muaf', 'exempt', 'eliruar'] },
+  zNo: { label: 'Z raporu no', required: false, synonyms: ['z', 'znr', 'nrz', 'zno', 'zraport', 'raportiz', 'nriraportitz', 'numriz', 'zraporu', 'zraporno', 'zreport', 'znumber'] },
+  register: { label: 'Kasa no', required: false, synonyms: ['arka', 'kasa', 'kasano', 'nrarkes', 'nriarkes', 'numriiarkes', 'register', 'pos', 'terminal', 'terminali', 'pajisja', 'pef'] },
+  docNo: { label: 'Fatura no', required: false, synonyms: ['nrfatures', 'nrifatures', 'numriifatures', 'faturanr', 'nrfature', 'fatura', 'invoiceno', 'invoicenumber', 'invoice', 'faturano', 'belgeno', 'nrdokumentit', 'documentno'] },
+  party: { label: 'Müşteri', required: false, synonyms: ['bleresi', 'emribleresit', 'emriibleresit', 'klienti', 'klient', 'customer', 'customername', 'buyer', 'musteri', 'musteriadi', 'alici', 'konsumatori', 'kupac'] },
+  taxId: { label: 'Müşteri vergi/NUI no', required: false, synonyms: ['nui', 'nrfiskal', 'numrifiskal', 'nuibleresit', 'nuiibleresit', 'taxid', 'customertaxid', 'vergino', 'vatnumber', 'nipt'] },
+  pay: { label: 'Ödeme türü', required: false, synonyms: ['pagesa', 'menyrapageses', 'menyraepageses', 'llojipageses', 'llojiipageses', 'payment', 'paymentmethod', 'paymenttype', 'odeme', 'odemeturu', 'odemesekli'] },
+  cash: { label: 'Nakit', required: false, synonyms: ['kesh', 'keshi', 'cash', 'nakit', 'gotovina', 'parategatshme'] },
+  card: { label: 'Kart', required: false, synonyms: ['kartele', 'kartela', 'kartel', 'mekartele', 'card', 'kart', 'kredikarti', 'creditcard', 'kartica', 'bankkarte'] },
+  status: { label: 'Durum (iptal, iade)', required: false, synonyms: ['statusi', 'status', 'gjendja', 'durum', 'lloji', 'type', 'tipi', 'tur'] },
+  currency: { label: 'Para birimi', required: false, synonyms: ['valuta', 'monedha', 'currency', 'parabirimi', 'ccy'] },
+} as const satisfies FieldSpec<string>;
+
 export type Mapping<F extends string> = Partial<Record<F, number>>;
 
 export function autoMap<F extends string>(headers: string[], spec: FieldSpec<F>): { mapping: Mapping<F>; ambiguous: F[]; missingRequired: F[] } {

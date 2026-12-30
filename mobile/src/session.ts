@@ -13,7 +13,7 @@ export let api: Api | null = null;
 
 export const queue = new UploadQueue(storage, files, async (item) => {
   if (!api) throw Object.assign(new Error('Sunucu yok'), { status: 0 });
-  return api.uploadDocument(item.uri, item.requestId);
+  return api.uploadDocument(item.uri, item.requestId, item.kind);
 });
 
 function build(): void {

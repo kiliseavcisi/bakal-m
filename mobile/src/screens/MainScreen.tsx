@@ -62,7 +62,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
     return () => { off(); net(); app.remove(); clearTimeout(timer); clearInterval(every); };
   }, [refresh, onLoggedOut]);
 
-  async function capture(source: 'camera' | 'gallery', requestId: number | null) {
+  async function capture(source: 'camera' | 'gallery', requestId: number | null, kind?: 'z') {
     if (busy) return;
     setBusy(true); setMsg(null);
     try {
@@ -72,7 +72,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       const res = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
       if (res.canceled || !res.assets[0]) return;
       const a = res.assets[0];
-      await queue.add(a.uri, a.mimeType, a.fileSize, requestId);
+      await queue.add(a.uri, a.mimeType, a.fileSize, requestId, kind);
       setMsg(['ok', 'Fotoğraf sıraya alındı. İnternet varsa hemen gönderilir.']);
       void queue.drain();
     } catch (e) {
@@ -96,6 +96,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       {tab === 'send' ? <>
       <Text style={s.h1}>{t('Faturanı çek, gerisi bizde')}</Text>
       <Pressable style={({ pressed }) => [s.big, (busy || pressed) && s.dis]} onPress={() => capture('camera', null)} disabled={busy} accessibilityRole="button"><Text style={s.bigT}>{t('Fatura çek')}</Text></Pressable>
+      <Pressable style={({ pressed }) => [s.ghost, { marginTop: 10 }, (busy || pressed) && s.dis]} onPress={() => capture('camera', null, 'z')} disabled={busy} accessibilityRole="button"><Text style={s.ghostT}>{t('Z raporu çek (kasa gün sonu)')}</Text></Pressable>
       <Pressable style={({ pressed }) => [s.ghost, { marginTop: 10 }, (busy || pressed) && s.dis]} onPress={() => capture('gallery', null)} disabled={busy} accessibilityRole="button"><Text style={s.ghostT}>{t('Galeriden seç')}</Text></Pressable>
       <Text style={[s.small, { marginTop: 10 }]}>{t('Faturayı düz yere koyun, dört kenarı da görünsün.')}</Text>
       {msg ? <Msg tone={msg[0]} text={t(msg[1])} /> : null}
@@ -105,7 +106,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       {waiting.map((it) => { const [tone, label] = STATE[it.state] ?? ['warn', it.state]; return (
         <View key={it.id} style={s.item}>
           <View style={{ flex: 1 }}>
-            <Text style={s.itemT}>{when(lang, new Date(it.createdAt).toISOString())}</Text>
+            <Text style={s.itemT}>{it.kind === 'z' ? `${t('Z raporu')}, ` : ''}{when(lang, new Date(it.createdAt).toISOString())}</Text>
             {it.error ? <Text style={[s.small, { color: C.err }]}>{t(it.error)}</Text> : null}
             <View style={{ flexDirection: 'row', gap: 20 }}>
               {it.state === 'failed' ? <Pressable onPress={() => queue.retry(it.id)} accessibilityRole="button"><Text style={s.link}>{t('Tekrar dene')}</Text></Pressable> : null}
@@ -130,7 +131,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       {docs.length === 0 ? <Text style={s.small}>{t('Henüz fatura göndermedin.')}</Text> : docs.slice(0, 30).map((d) => { const [tone, label] = DOC_STATUS[d.status] ?? (['warn', d.status] as [Tone, string]); return (
         <View key={d.id} style={s.item}>
           <View style={{ flex: 1 }}>
-            <Text style={s.itemT}>{d.supplier || `${t('Belge')} ${d.id}`}</Text>
+            <Text style={s.itemT}>{d.supplier || (d.z ? t('Z raporu') : `${t('Belge')} ${d.id}`)}</Text>
             <Text style={s.small}>{[when(lang, d.createdAt), d.total ? `${d.total} €` : '', d.detail].filter(Boolean).join(' · ')}</Text>
           </View>
           <Pill tone={tone} text={t(label)} />

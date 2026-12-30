@@ -19,6 +19,8 @@ export interface SaleInput {
   priceMode: 'net' | 'gross';
   lines: Array<{ description: string; amountCents: number; vatPercent: number; zeroBox?: string | null }>;
   incomeAccountCode?: string; paidAccountCode?: string; acknowledgePossibleDuplicate?: boolean;
+  daily?: { register: string; zNo: string; cashCents?: number | null; cardCents?: number | null; documentId?: number | null; batchId?: number | null }; // docs/SATIS_VE_ATK_V5.md: kasa, Z no, nakit/kart ayrımı ve kaynağı
+  batchId?: number | null; // dosyadan alınan fatura
   fx?: { currency: string; rateMicro: number } | null; // kalem tutarları bu para birimindedir; kayıt avroya çevrilir
 }
 const LABEL: Record<SaleKind, string> = { invoice: 'Satış faturası', daily: 'Günlük satış (Z raporu)', credit_note: 'Satış iadesi' };
@@ -35,7 +37,10 @@ export function computeSale(i: SaleInput): { net: number; vat: number; total: nu
 
 export function createSale(db: DB, userId: number, companyId: number, i0: SaleInput, today = todayLocalDate()): { saleId: number; entryId: number; entryNo: number; total: number } {
   const bad = (code: string, m: string): never => { throw new AppError(422, code, m); };
-  const { input: i, fxTotal } = saleToEur(i0);
+  const { input: i1, fxTotal } = saleToEur(i0); const Z = i1.daily;
+  if (Z && i1.kind !== 'daily') bad('BAD_KIND', 'Kasa bilgisi yalnız günlük satışta olur');
+  if (Z && (Z.register.length > 20 || Z.zNo.length > 12)) bad('TOO_LONG', 'Kasa ya da Z numarası çok uzun');
+  const i = Z ? { ...i1, docNo: dailyNo(Z.register, Z.zNo) } : i1;
   if (!(i.kind in LABEL)) bad('BAD_KIND', 'Satış türü geçersiz');
   if (!isValidDate(i.date)) bad('BAD_DATE', 'Tarih geçersiz');
   if (i.date > today) bad('FUTURE_DATE', 'Tarih gelecekte olamaz');
@@ -52,13 +57,16 @@ export function createSale(db: DB, userId: number, companyId: number, i0: SaleIn
       if (l.vatPercent === 0 && !(ZERO_BOXES as readonly string[]).includes(l.zeroBox ?? '')) bad('ZERO_REASON', `Kalem ${k + 1}: KDV'siz satışın nedenini seçin`);
     });
     const c = computeSale(i);
-    const no = normalizeInvoiceNo(i.docNo);
+    const no = Z ? dailyKey(Z.register, Z.zNo) : normalizeInvoiceNo(i.docNo);
     const sign = i.kind === 'credit_note' ? -1 : 1;
     if (no !== '') {
       const hit = db.prepare(`SELECT id FROM sales i WHERE company_id = ? AND kind = ? AND doc_no_norm = ? AND ${live('i')}`).get(companyId, i.kind, no) as { id: number } | undefined;
       if (hit) throw new AppError(409, 'DUPLICATE_SALE', `Bu numara zaten kayıtlı (satış #${hit.id})`);
     }
-    if (!i.acknowledgePossibleDuplicate) {
+    if (i.kind === 'daily' && !i.acknowledgePossibleDuplicate) {
+      const same = sameDay(db, companyId, i.date, Z?.register ?? '');
+      if (same) throw new AppError(409, 'POSSIBLE_DUPLICATE', `${i.date.split('-').reverse().join('.')} günü için kasa satışı zaten kayıtlı (${same.no || 'numarasız'}, ${formatCents(same.total)} €). İkinci bir Z raporuysa kutuyu işaretleyin.`);
+    } else if (!i.acknowledgePossibleDuplicate) {
       const sim = db.prepare(`SELECT id FROM sales i WHERE company_id = ? AND kind = ? AND sale_date = ? AND total_cents = ? AND customer_key = ? AND ${live('i')}`).get(companyId, i.kind, i.date, sign * c.total, custKey(i)) as { id: number } | undefined;
       if (sim) throw new AppError(409, 'POSSIBLE_DUPLICATE', `Aynı gün aynı tutarda kayıt var (satış #${sim.id}). Farklı bir satışsa onay kutusunu işaretleyin.`);
     }
@@ -68,23 +76,41 @@ export function createSale(db: DB, userId: number, companyId: number, i0: SaleIn
     if (!inc || inc.type !== 'income') throw new AppError(422, 'BAD_ACCOUNT', 'Gelir hesabı geçersiz');
     const debtor = i.paidAccountCode ? moneyAccount(db, companyId, i.paidAccountCode) : systemAccount(db, companyId, ACCOUNT_CODES.receivables);
     const who = i.customerName.trim().slice(0, 80);
-    let lines: LineInput[] = [{ accountId: debtor, debitCents: c.total, creditCents: 0, memo: who }, { accountId: inc.id, debitCents: 0, creditCents: c.net, memo: i.docNo }];
+    const cash = Z?.cashCents ?? null, card = Z?.cardCents ?? null; let pays: LineInput[] = [{ accountId: debtor, debitCents: c.total, creditCents: 0, memo: who }], settled = i.paidAccountCode ? debtor : null;
+    if (cash !== null || card !== null) {
+      if (![cash ?? 0, card ?? 0].every((x) => Number.isSafeInteger(x) && x >= 0) || (cash ?? 0) + (card ?? 0) !== c.total) bad('PAY_SPLIT', `Nakit ile kartın toplamı günün toplamına (${formatCents(c.total)} €) eşit değil`);
+      pays = ([['1010', cash ?? 0, 'Nakit'], ['1020', card ?? 0, 'Kart']] as const).filter((x) => x[1] > 0).map(([code, a, memo]) => ({ accountId: moneyAccount(db, companyId, code), debitCents: a, creditCents: 0, memo }));
+      settled = (pays[0] as LineInput).accountId;
+    }
+    let lines: LineInput[] = [...pays, { accountId: inc.id, debitCents: 0, creditCents: c.net, memo: i.docNo }];
     if (c.vat > 0) lines.push({ accountId: systemAccount(db, companyId, ACCOUNT_CODES.vatOutput), debitCents: 0, creditCents: c.vat, memo: 'Hesaplanan KDV' });
     if (sign < 0) lines = reverseLines(lines);
     const e = postEntry(db, { companyId, date: i.date, userId, sourceType: 'sale', description: `${LABEL[i.kind]} ${i.docNo || '(no yok)'}${who ? ` - ${who}` : ''}`, lines });
     const saleId = Number(db.prepare(`INSERT INTO sales (company_id, entry_id, kind, customer_name, customer_tax_id, customer_key, doc_no, doc_no_norm, sale_date, period, net_cents, vat_cents, total_cents, settlement_account_id, rules_version, created_by, created_at, currency, fx_rate_micro, fx_total_cents)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(companyId, e.entryId, i.kind, i.customerName.trim(), i.customerTaxId.trim(), custKey(i), i.docNo.trim(), no, i.date, periodOf(i.date), sign * c.net, sign * c.vat, sign * c.total, i.paidAccountCode ? debtor : null, RULES_VERSION, userId, nowIso(), i.fx?.currency ?? 'EUR', i.fx?.rateMicro ?? null, fxTotal === null ? null : sign * fxTotal).lastInsertRowid);
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(companyId, e.entryId, i.kind, i.customerName.trim(), i.customerTaxId.trim(), custKey(i), i.docNo.trim(), no, i.date, periodOf(i.date), sign * c.net, sign * c.vat, sign * c.total, settled, RULES_VERSION, userId, nowIso(), i.fx?.currency ?? 'EUR', i.fx?.rateMicro ?? null, fxTotal === null ? null : sign * fxTotal).lastInsertRowid);
     const ins = db.prepare('INSERT INTO sale_lines (sale_id, line_no, description, net_cents, vat_percent, vat_cents, zero_box) VALUES (?,?,?,?,?,?,?)');
     c.lines.forEach((l, k) => ins.run(saleId, k + 1, (i.lines[k]?.description ?? '').slice(0, 200), sign * l.net, l.pct, sign * l.vat, l.pct === 0 ? (i.lines[k]?.zeroBox ?? null) : null));
-    appendAudit(db, companyId, 'SALE_RECORDED', { by: userId, saleId, entryId: e.entryId, kind: i.kind, total: sign * c.total, no });
+    const batch = Z?.batchId ?? i.batchId ?? null;
+    if (Z || batch !== null) db.prepare('INSERT INTO sale_sources (sale_id, document_id, batch_id, register, z_no, cash_cents, card_cents) VALUES (?,?,?,?,?,?,?)').run(saleId, Z?.documentId ?? null, batch, Z?.register.trim() ?? '', Z?.zNo.trim() ?? '', Z?.cashCents ?? null, Z?.cardCents ?? null);
+    appendAudit(db, companyId, 'SALE_RECORDED', { by: userId, saleId, entryId: e.entryId, kind: i.kind, total: sign * c.total, no, documentId: Z?.documentId ?? null, batchId: batch });
     return { saleId, entryId: e.entryId, entryNo: e.entryNo, total: c.total };
   });
+}
+/** Birden çok kasada numaralar çakışmasın diye belge no kasa ile birlikte yazılır. */
+export const dailyNo = (register: string, zNo: string): string => (register.trim() && zNo.trim() ? `K${register.trim()} Z${zNo.trim()}` : zNo.trim()).slice(0, 40);
+/** Karşılaştırma anahtarı: 01 ile 1 aynı kasa, 0343 ile 343 aynı numaradır. */
+export const dailyKey = (register: string, zNo: string): string => { const r = normalizeInvoiceNo(register), z = normalizeInvoiceNo(zNo); return r && z ? `K${r}Z${z}` : z; };
+/** O gün için kayıtlı kasa satışı. İkisinin de kasa numarası varsa ve farklıysa ayrı kasadır, sayılmaz. */
+export function sameDay(db: DB, companyId: number, date: string, register: string): { id: number; no: string; total: number; register: string } | undefined {
+  const all = db.prepare(`SELECT i.id, i.doc_no AS no, i.total_cents AS total, COALESCE(x.register,'') AS register FROM sales i LEFT JOIN sale_sources x ON x.sale_id = i.id WHERE i.company_id = ? AND i.kind = 'daily' AND i.sale_date = ? AND ${live('i')} ORDER BY i.id`).all(companyId, date) as Array<{ id: number; no: string; total: number; register: string }>;
+  const r = normalizeInvoiceNo(register); return all.find((s) => !r || !s.register || normalizeInvoiceNo(s.register) === r);
 }
 const custKey = (i: SaleInput): string => (i.customerName.trim() === '' && i.customerTaxId.trim() === '' ? 'DAILY' : supplierKey(i.customerTaxId, i.customerName));
 
 export function listSales(db: DB, companyId: number, period: string): unknown[] {
   return db.prepare(`SELECT i.id, i.entry_id AS entryId, i.kind, i.customer_name AS party, i.customer_tax_id AS taxId, i.doc_no AS no, i.sale_date AS date, i.net_cents AS net, i.vat_cents AS vat, i.total_cents AS total,
-    i.settlement_account_id IS NOT NULL AS paid, i.currency, i.fx_total_cents AS fxTotal, NOT ${live('i')} AS void FROM sales i WHERE i.company_id = ? AND i.period = ? ORDER BY i.sale_date DESC, i.id DESC LIMIT 1000`).all(companyId, period);
+    i.settlement_account_id IS NOT NULL AS paid, i.currency, i.fx_total_cents AS fxTotal, NOT ${live('i')} AS void,
+    x.document_id AS documentId, x.batch_id AS batchId, (SELECT mime FROM documents d WHERE d.id = x.document_id) AS mime FROM sales i LEFT JOIN sale_sources x ON x.sale_id = i.id WHERE i.company_id = ? AND i.period = ? ORDER BY i.sale_date DESC, i.id DESC LIMIT 1000`).all(companyId, period);
 }
 
 const COLS = ['9', '10a', '10b', '10c', '11', '12', '14', '16', '18'] as const;

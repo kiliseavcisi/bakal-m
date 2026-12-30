@@ -84,6 +84,9 @@ test('api.uploadDocument: 201 → sonuç; duplicate; 415 hata; ağ kopması → 
   assert.equal(url, 'http://srv/api/m/documents');
   assert.deepEqual(await mkApi(f, up(201, '{"documentId":7,"duplicate":true}')).uploadDocument('file:///a.jpg', 3), { documentId: 7, duplicate: true });
   assert.equal(url, 'http://srv/api/m/documents?requestId=3');
+  const urls: string[] = []; const rec = async (u: string) => { urls.push(u); return { status: 201, body: '{"documentId":7}' }; };
+  await mkApi(f, rec).uploadDocument('x', 3, 'z'); await mkApi(f, rec).uploadDocument('x', null, 'z'); await mkApi(f, rec).uploadDocument('x', null);
+  assert.deepEqual(urls.map((u) => u.split('/documents')[1]), ['?requestId=3&kind=z', '?kind=z', '']);
   await assert.rejects(() => mkApi(f, up(415, '{"error":{"code":"BAD_TYPE","message":"Yalnız JPEG, PNG veya PDF kabul edilir"}}')).uploadDocument('x', null), (e: ApiError) => e.status === 415 && e.code === 'BAD_TYPE');
   await assert.rejects(() => mkApi(f, async () => { throw new Error('kopt'); }).uploadDocument('x', null), (e: ApiError) => e.status === 0);
   await assert.rejects(() => mkApi(f, up(201, 'html')).uploadDocument('x', null), (e: ApiError) => e.code === 'BAD_RESPONSE');

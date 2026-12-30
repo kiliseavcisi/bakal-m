@@ -36,6 +36,14 @@ test('doğrulama: biçim ve boyut', () => {
   assert.match(validateImage('image/jpeg', undefined) ?? '', /boyutu/);
 });
 
+test('kuyruk: tür (Z raporu) yeniden başlatmada da korunur', async () => {
+  const seen: Array<string | undefined> = [];
+  const { q, storage, files } = mk(async (it) => { seen.push(it.kind); return { documentId: 1, duplicate: false }; });
+  await q.add('file:///z.jpg', 'image/jpeg', 10, null, 'z'); await q.add('file:///f.jpg', 'image/jpeg', 10, null);
+  const q2 = new UploadQueue(storage, files, async (it) => { seen.push(it.kind); return { documentId: 1, duplicate: false }; }, () => 2_000_000, () => 0.5);
+  await q2.load(); await q2.drain(); assert.deepEqual(seen, ['z', undefined]);
+});
+
 test('hata sınıflandırma', () => {
   assert.equal(classifyError(new ApiError(0, 'NETWORK', 'x')), 'retry');
   assert.equal(classifyError(new ApiError(503, 'X', 'x')), 'retry');

@@ -23,7 +23,7 @@ function freshen(docs) {
   const at = location.hash; setTimeout(() => { if (location.hash === at && !document.querySelector('dialog') && !document.hidden) reload(); }, 3500);
 }
 const docTable = (docs, withCo) => table(['Satıcı', ...(withCo ? ['Firma'] : []), 'Geldi', 'Durum', '>Toplam'], docs.map((d) => { const [k, t] = STATUS[d.status]; const url = `#/f/${d.companyId ?? state.companyId}/belge/${d.id}`;
-  return h('tr', { class: 'go', onclick: () => go(url) }, h('td', {}, h('a', { href: url }, d.supplier || `Belge ${d.id}`)), withCo ? td(d.company, 'mut') : null, td(day(d.createdAt.slice(0, 10)), 'mut'), h('td', {}, pill(k, t)), td(d.totalText || '', 'num')); }));
+  return h('tr', { class: 'go', onclick: () => go(url) }, h('td', {}, h('a', { href: url }, d.supplier || (d.z ? 'Z raporu' : `Belge ${d.id}`))), withCo ? td(d.company, 'mut') : null, td(day(d.createdAt.slice(0, 10)), 'mut'), h('td', {}, pill(k, t)), td(d.totalText || '', 'num')); }));
 
 export async function docsView(body, tab) {
   const c = company(); const all = (await call('GET', `/api/companies/${c.id}/documents`)).documents; const wait = all.filter((d) => d.status === 'INCELEMEDE'); const list = tab === 'tumu' ? all : wait;
@@ -34,7 +34,7 @@ export async function docsView(body, tab) {
     if (bad.length) { clear(out); out.append(msg('warn', `${ok} belge yüklendi, ${bad.length} dosya alınmadı. ${bad.slice(0, 6).join('; ')}`), btn('Listeyi yenile', async () => reload(), 'sec')); } else { toast(`${ok} belge yüklendi.`); reload(); }
   };
   file.addEventListener('change', () => { if (file.files.length) void send([...file.files]); });
-  const drop = h('div', { class: 'drop' }, h('span', {}, 'Fatura resmi veya PDF\'leri buraya sürükleyin.'), btn('Dosya seç', async () => file.click(), 'sec'), file);
+  const drop = h('div', { class: 'drop' }, h('span', {}, 'Fatura ya da Z raporu fotoğraflarını ve PDF\'leri buraya sürükleyin.'), btn('Dosya seç', async () => file.click(), 'sec'), file);
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); }); drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) void send([...e.dataTransfer.files]); });
   body.append(head('Belgeler', c.name, btn('Belgesiz alış gir', async () => go(`#/f/${c.id}/alis-yeni`), 'sec'), wait.length ? btn('İncelemeye başla', async () => go(`#/f/${c.id}/belge/${wait.at(-1).id}`)) : null), drop, out,

@@ -8,7 +8,7 @@ export const SQ = {
   'Kullanıcı adı ve parolayı muhasebeciniz verir.': 'Përdoruesin dhe fjalëkalimin jua jep kontabilisti.',
   'Kullanıcı adı ve parolayı girin.': 'Shkruani përdoruesin dhe fjalëkalimin.', 'Kullanıcı adı veya parola hatalı': 'Përdoruesi ose fjalëkalimi është i gabuar',
   'Kullanıcı adını muhasebecinizin verdiği gibi yazın.': 'Shkruani përdoruesin ashtu siç jua dha kontabilisti.', 'Parola 12 karakter olmalı (ör. ABCD-EFGH-JKMN).': 'Fjalëkalimi duhet të ketë 12 shenja (p.sh. ABCD-EFGH-JKMN).',
-  'Faturanı çek, gerisi bizde': 'Fotografo faturën, pjesën tjetër e bëjmë ne', 'Fatura çek': 'Fotografo faturën', 'Dosyadan seç': 'Zgjidh nga telefoni', 'Galeriden seç': 'Zgjidh nga galeria',
+  'Faturanı çek, gerisi bizde': 'Fotografo faturën, pjesën tjetër e bëjmë ne', 'Fatura çek': 'Fotografo faturën', 'Dosyadan seç': 'Zgjidh nga telefoni', 'Z raporu çek (kasa gün sonu)': 'Fotografo raportin Z (mbyllja e ditës)', 'Z raporu': 'Raporti Z', 'Galeriden seç': 'Zgjidh nga galeria',
   'Faturayı düz yere koyun, dört kenarı da görünsün.': 'Vendoseni faturën në vend të rrafshët, me të katër anët të dukshme.',
   'Muhasebecin istiyor': 'Kontabilisti kërkon', 'Son gün': 'Afati', 'Yükle': 'Ngarko', 'Geldi': 'U dërgua', 'Gönderdiklerin': 'Të dërguarat', 'Henüz fatura göndermedin.': 'Ende nuk keni dërguar asnjë faturë.',
   'Yükleniyor…': 'Duke u ngarkuar…', 'Gönderildi. Muhasebecin inceleyecek.': 'U dërgua. Kontabilisti do ta shqyrtojë.', 'Bu belge daha önce gönderilmiş.': 'Ky dokument është dërguar më parë.', 'Belge': 'Dokumenti', 'Tekrar dene': 'Provo përsëri',
