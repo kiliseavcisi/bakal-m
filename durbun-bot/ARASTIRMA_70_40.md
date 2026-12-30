@@ -773,3 +773,48 @@ Elle paylaşılan işlemlerin vadeli coinlerdeki tekrarsız 70 kaydı (52'si gir
 - **Ayıran şey:** aynı uzaklık ve yaşta daha çok dilimin üst üste gelmesi (z 2,5). Çıkış gücü, kök ve karşı kutunun uzaklığı ayırmıyor. ChoCh ve trend aynı andaki adaylarda aynı olduğu için bu karşılaştırmayla ölçülemez.
 - **Girişin kendi üstünlüğü görünmüyor:** dolan 58 işlemde ilk stoptan önce 1R görme %45 (yönü bilmeyen girişte %50), 2R %29 (%33), 3R %21 (%25). Stop ortancası %1,6, masraf işlem başına 0,11R. Kendi yönetimi (erken kapama, stop taşıma) listede yok; örnek küçük.
 - **Genç kutu, 2020-23 sınaması** (emirden sonra 3 saat içinde dolanlar): işlem başına -0,075 / -0,123R, 2024-26 -0,102R. 12 saat ve üstünde +0,033 / -0,080 / +0,006R. Geçmedi, kurala eklenmedi.
+
+# 27. tur: çıkış karşı kutuda (2026-12-30)
+
+Fikir: elle paylaşılan işlemlerde pozisyon karşı kutuda kapanır (long satıcı kutusunda, short alıcı kutusunda). Listedeki giriş ve stoplar korunup yalnız çıkış değiştirildi.
+
+**Algoritma** (girdi → çıktı; olmazsa ne olur)
+1. Giriş, stop, yön, zaman → dolan işlem. 5 günde dolmazsa ya da fiyat ölçeği uymazsa kayıt dışı.
+2. Dolum anına kadar kapanmış mumlar → taze karşı kutular (15dk-2hf, girişten en az %0,45 uzakta). Kutu yoksa o çıkış için ölçüm yok.
+3. Çıkış türü → hedef: ilk kutu / 1s ve üstü / 4s ve üstü / üst üste en az 4 dilim; ayrıca yarısı kutuda, stop girişe.
+4. 5dk mumlarla sonuç, 20 gün sınır. Masraf %0,15 + long fonlama. Aynı mumda stop ve hedef varsa stop sayılır.
+5. Aynı coin, yön, stop oranı ve çıkışla 60 rastgele giriş (±30 gün) → fark.
+6. Bütün coinlerde benzer giriş: 15dk-4s kutu, 3 saat içinde ilk dokunuş, 15dk ChoCh yönü, çıkış aynı (`arastirma/kutu27.py`). Eşik: 2020-21 ve 2022-23'te artı.
+
+**Hatalar ve önlemler**
+
+| Hata | Önlem | Durum |
+|---|---|---|
+| Gelecekten kutu sızması | yalnız dolumdan önce kapanan mumun kutusu | kodda var, ayrı otomatik testi EKSİK |
+| Açıkken paylaşılan işlem zaten kârdadır (seçme yanlılığı) | ayrı gösterilir, bir de mesaj anındaki fiyattan oynatılır | ölçüldü |
+| Kâr kartları yalnız kazananlar | başarı hesabına katılmaz, yalnız kapanış yeri için bakılır | ölçüldü |
+| Değen emri dolu saymak | bütün coinlerde %0,05 aşma şartı; listede değme yeter (iyimser) | ölçüldü |
+| Çok çıkış denemek | hiçbiri sonuca göre seçilmez, hepsi yazılır | uyuldu |
+
+**Liste, masraf dahil**
+
+| Çıkış | Girişten önce paylaşılan | Rastgele giriş | Açıkken paylaşılan, kendi girişinden | Aynı işlemler, mesaj anından |
+|---|---|---|---|---|
+| İlk kutu | 41 işlem, %51, +0,02R, toplam +1,0R | %53, -0,12R | 18 işlem, %78, +0,38R | 16 işlem, %69, -0,01R |
+| 1s ve üstü | 39 işlem, %44, -0,10R, toplam -3,9R | %43, -0,11R | 16 işlem, %69, +0,78R | 14 işlem, %57, 0,00R |
+| 4s ve üstü | 35 işlem, %29, -0,01R, toplam -0,5R | %33, -0,10R | 14 işlem, %64, +1,13R | 11 işlem, %45, +0,08R |
+| 4+ dilim üst üste | 33 işlem, %33, -0,25R, toplam -8,4R | %35, -0,18R | 14 işlem, %71, +1,28R | 11 işlem, %55, +0,27R |
+
+Yarısını kutuda alıp stopu girişe çekmek girişten önce paylaşılanlarda %29-51 isabet, -7,6R ile +0,5R arası. Rastgele girişten farkın hiçbiri anlamlı değil (|t| ≤ 0,7). Açıkken paylaşılanlar kârdayken seçildiği için başarı ölçüsü olamaz.
+
+**Kapanış yeri:** fiyatı tutan 18 kâr kartının %94'ü bir karşı kutuya değerken kapanmış, ama benzer büyüklükte hareketlerde bu zaten %91. 1s ve üstü kutuda %67 (benzer hareketlerde %44). Fikirle uyumlu, örnek küçük.
+
+**Bütün coinler** (işlem başına R; parantezde rastgele giriş)
+
+| Giriş, çıkış | 2020-21 | 2022-23 | 2024-26 |
+|---|---|---|---|
+| Hepsi, ilk kutu | -0,178 (-0,136), %35 | -0,236 (-0,174), %35 | -0,205 (-0,161), %37 |
+| 3+ dilim üst üste, ilk kutu | -0,128 (-0,104), %42 | -0,184 (-0,137), %41 | -0,160 (-0,132), %43 |
+| 3+ dilim üst üste, 4s ve üstü | -0,151 (-0,096), %24 | -0,214 (-0,142), %25 | -0,173 (-0,133), %26 |
+
+Geçmedi, bota eklenmedi. Karşı kutu makul bir çıkış yeri, ama giriş rastgeleden iyi olmadıkça tek başına kazandırmıyor.
