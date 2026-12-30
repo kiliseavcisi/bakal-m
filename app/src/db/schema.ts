@@ -288,7 +288,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   created_by INTEGER NOT NULL REFERENCES users(id), created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS subscription_state (
-  id INTEGER PRIMARY KEY CHECK (id = 1), office_no TEXT NOT NULL, seen_day TEXT NOT NULL, ended_days INTEGER NOT NULL, ended_day TEXT NOT NULL
+  id INTEGER PRIMARY KEY CHECK (id = 1), office_no TEXT NOT NULL, seen_day TEXT NOT NULL, ended_days INTEGER NOT NULL, ended_day TEXT NOT NULL, trial_start TEXT NOT NULL DEFAULT ''
 );
 
 -- Değişmezlik tetikleyicileri

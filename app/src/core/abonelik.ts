@@ -62,7 +62,7 @@ export function readLicence(keys: KeyObject[], code: string): Licence | null {
   } catch { return null; }
 }
 /** `day` gününü kapsayan, bitişik ve çakışan dönemlerle uzatılmış son gün; kapsam yoksa null. */
-export function coveredUntil(ls: Licence[], day: string): string | null {
+export function coveredUntil(ls: ReadonlyArray<Pick<Licence, 'from' | 'until'>>, day: string): string | null {
   let end: string | null = null;
   for (const l of [...ls].sort((a, b) => a.from.localeCompare(b.from))) {
     if (end === null) { if (l.from <= day && l.until >= day) end = l.until; }
