@@ -1,10 +1,12 @@
 // İki sunumu üretir. Kullanım: node sunum.mjs CIKTI_KLASORU  (belge: DEMO_VE_SUNUM.md). Eksik çeviri ya da görselde hata verip durur.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { en } from './metin-en.mjs';
 import { SLAYT } from './sunum-metin.mjs';
 const out = process.argv[2]; if (!out) throw new Error('Kullanım: node sunum.mjs CIKTI');
 const OLCU = { telefon:[366,792], durum:[366,792], bordrotel:[366,792], istek:[366,792], bugun:[1664,612], okuma:[1664,565], mukerrer:[1664,532], z:[1664,592], banka:[1664,592], bordro:[1664,432], kdv:[1664,563], ozetserit:[1664,135], ozetadim:[1664,410], onay:[669,760], atkyan:[568,760] };
 const BLOB = {
+ en:{ telefon:'25e5da77879de6f605dcbf60e9f7e3d9', durum:'4271c07affc99682c6f031479bd40d24', bordrotel:'e95856f88638ef29382fb48f3b79ac85', istek:'17db8055ba82b54acc72b75f6b8a1519', bugun:'12cd7ab90a5c7d7cc105eb1d9ba5ce6d', okuma:'4d84bff3e6bacf4c97c51b1ad4ffc3b1', mukerrer:'b3ec5aee712851f2ec178b5a4aaaced4', z:'3c5c27bf95bbe7ebbbbc07dfb99a79f4', banka:'49ad1007c85c3c916dab46ef71ad62e4', bordro:'5053c276c7d993b7d02073edc202dce1', kdv:'8c4aac89d1eff06793f6f2564f8d9ef9', ozetserit:'88b4f314b50887bc796f97a2fdc47e96', ozetadim:'9c2a017fe11624b5373c4d55ac32458d', onay:'996a66d29d584897756f4d11b21619d8', atkyan:'a481ed8a70ce2dd54c651bab78c9c05b' }, // şimdilik Arnavutça ekranlar
  sq:{ atkyan:'7f50c111970206ac47eaa6a82e33476c', ozetserit:'7c13f4771a69fb5a15999e40eb5ebb34', ozetadim:'d94a9fff425b3cd739b613f5441a3dbd', telefon:'389e1845ebb6f9e22a31f6135d538c61', durum:'0cbbab0ae19b46e0eae87302c568178a', bordrotel:'3ffdb09a45bdc28e00acc27511f5d46b', istek:'c8cd288091e86c37ad14349d96331dbf', bugun:'daa530a0bbf3e03ac0bc9f31eecb0eed', okuma:'ac825a9c4ede3381c9d78720ac953023', mukerrer:'9c08ebf898010cc988caf0d6ca52c104', z:'a9145a29e0e8b1d7988e5fc7ee64adef', banka:'10e7048ef9a5d4ccad76d1a8497bb101', bordro:'976132192811cd07452cae7ec125a6e4', kdv:'44547f8fa09a3685f5111aeba4b9f328', onay:'b24a77686183e216f22b99d2809da7d8' },
  tr:{ atkyan:'e36d296b1b2e0b3d475a615465a005bf', ozetserit:'7336a534f705c1776039731baf0532a5', ozetadim:'44eb159f24d92b0d8ce6d849c97ec0cf', telefon:'1f7ec53e001c3d24216820694a09dd99', durum:'c974919fd180977e28f8359601ac85e9', bordrotel:'6f36cb023563cf972d586a6a0a69c1a5', istek:'b3019b5a67a09fee883f999b7c7c742c', bugun:'e9717d02a9aa84745a52488678925f3d', okuma:'80a9e75042010ed7600ac6247637bec1', mukerrer:'fb4c8302d0606e0232fe2a9910cadcc6', z:'2219d62d1f4baef5302cd3015b3e1365', banka:'027cf404780c3c434192423da2e8957c', bordro:'6d2badc1aeaa27f270d220a6e1b2e0fd', kdv:'564025b52d71a6475dfecef97ad8fa8d', onay:'31da132956316ca3bf2d5478648df352' } };
 const OLCU_SQ = { ozetserit:[1664,167], okuma:[1664,575], bordro:[1664,458], onay:[650,760] };
@@ -61,8 +63,8 @@ const CSS = `.s{width:1920px;height:1080px;box-sizing:border-box;position:relati
 .s.son h2{font-size:72px;max-width:1400px}
 `;
 const esc = (t) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-for (const [k, dil] of ['tr','sq'].entries()) {
-  const T = (p) => { if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); if (/uydurma|sahte|henüz|denenmedi|deneme sayfası|gerçek değil|trilluar|ende nuk është|nuk është provuar|faqe prove/i.test(p[k])) throw new Error('Soğutan ifade: ' + p[k]); return esc(p[k]); };
+for (const [k, dil] of ['tr','sq','en'].entries()) {
+  const T = (h) => { const p = k === 2 && Array.isArray(h) ? [,, en(h[0])] : h; if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); if (/uydurma|sahte|henüz|denenmedi|deneme sayfası|gerçek değil|trilluar|ende nuk është|nuk është provuar|faqe prove|fictional|made.up|not yet|untested|not real/i.test(p[k])) throw new Error('Soğutan ifade: ' + p[k]); return esc(p[k]); };
   const I = (ad, sinif, alt) => { const o = (k && OLCU_SQ[ad]) || OLCU[ad], b = BLOB[dil][ad]; if (!o || !b) throw new Error('Eksik görsel: ' + ad); return `<img class="${sinif}" src="/_blob/${b}" alt="${alt.replace(/"/g,'&quot;')}" width="${o[0]}" height="${o[1]}">`; };
   const d = join(out, dil, 'project'); mkdirSync(join(d, 'slides'), { recursive: true });
   SLAYT.forEach((s, n) => {
@@ -78,10 +80,10 @@ for (const [k, dil] of ['tr','sq'].entries()) {
       iki: () => `<h2>${h}</h2><div class="iki">${[['var',s.sol],['var',s.sag]].map(([c,[a,l]]) => `<div><h3 class="${c}">${T(a)}</h3><ul>${l.map((x) => `<li>${T(x)}</li>`).join('')}</ul></div>`).join('')}</div>`,
       son: () => `<h2>${h}</h2><ol class="sonra">${s.adim.map((x,i) => `<li><b>${i+1}</b><span>${T(x)}</span></li>`).join('')}</ol>` }[s.tur]();
         const kap = { kapak:'kapak koyu', son:'son koyu', yan:s.dar?'yan dar':'yan', uctel:'uctel', genis:'genis' }[s.tur] ?? '';
-    const not = T(s.not) + (dil === 'sq' ? '\n\nTürkçesi: ' + esc(s.not[2] ?? s.not[0]) : '');
+    const not = T(s.not) + (dil !== 'tr' ? '\n\nTürkçesi: ' + esc(s.not[2] ?? s.not[0]) : '');
     writeFileSync(join(d, 'slides', s.id + '.html'), `<section id="${s.id}" lang="${dil}" class="s ${kap}">\n${G}\n<div class="ayak"><span>${s.tur==='kapak' ? '' : 'Defteri'}</span><span>${s.tur==='kapak' ? '' : n+1}</span></div>\n<aside>${not}</aside>\n</section>\n`);
   });
   writeFileSync(join(d, 'deck.css'), CSS);
-  writeFileSync(join(d, 'deck.json'), JSON.stringify({ v:5, createdOnFiles:{ v:1, at:'2026-12-30T01:00:14Z' }, lists:'css', format:{ v:1, shared:['project/deck.css'] }, title:['Defteri sunumu (Türkçe)','Defteri prezantim (shqip)'][k], order:SLAYT.map((s) => s.id), cover:'cover', sections:{ s1:{ description:['Defteri tanıtımı','Prezantimi i Defterit'][k], start:'cover' } }, faces:{ 'instrument-sans':{ family:'Instrument Sans', href:'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap' } }, designSystems:[] }, null, 1));
+  writeFileSync(join(d, 'deck.json'), JSON.stringify({ v:5, createdOnFiles:{ v:1, at:'2026-12-30T01:00:14Z' }, lists:'css', format:{ v:1, shared:['project/deck.css'] }, title:['Defteri sunumu (Türkçe)','Defteri prezantim (shqip)','Defteri presentation (English)'][k], order:SLAYT.map((s) => s.id), cover:'cover', sections:{ s1:{ description:['Defteri tanıtımı','Prezantimi i Defterit','Introducing Defteri'][k], start:'cover' } }, faces:{ 'instrument-sans':{ family:'Instrument Sans', href:'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap' } }, designSystems:[] }, null, 1));
 }
-console.log('TAMAM', SLAYT.length, 'slayt x 2');
+console.log('TAMAM', SLAYT.length, 'slayt x 3');

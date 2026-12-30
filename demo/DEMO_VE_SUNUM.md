@@ -1,6 +1,6 @@
 # Defteri demosu ve sunumu: algoritma ve hata kataloğu
 
-Kod (`cek.mjs` ekranlar, `sunum.mjs` slaytlar, `sayfa.mjs` gösterim sayfası; metinler `sunum-metin.mjs` ve `sayfa-metin.mjs`) bu belgeye göre yazılır; değişiklikte belge ve denetimler birlikte güncellenir.
+Kod (`cek.mjs` ekranlar, `sunum.mjs` slaytlar, `sayfa.mjs` gösterim sayfası; metinler `sunum-metin.mjs` ve `sayfa-metin.mjs`, İngilizcesi `metin-en.mjs`) bu belgeye göre yazılır; değişiklikte belge ve denetimler birlikte güncellenir.
 Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalıştırılır. İzleyici varsayımı: Kosova'daki muhasebe büroları ve mükellefleri.
 
 ## Algoritma
@@ -14,6 +14,7 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | 5b | Firma özeti ve arama (`cek.mjs`), masaüstü programında "Prova yap" (`prova.cjs`), kırpma (`kirp.py`) | adım 4 kayıtları, Electron | ekranlar (sq, tr) | pencerede PROVA yazmıyorsa dur; boyut farklıysa kırpma |
 | 6 | Demo sayfasını üret | ekranlar + iki dilde metin | tek sayfa | eksik görsel ya da eksik çeviri varsa üretme |
 | 7 | Sunumu üret | aynı ekranlar | iki dilde sunum | görsel eksikse yayımlama |
+| 8 | İngilizce sürüm: Türkçe metin `metin-en.mjs` içinde aranır | Türkçe metinler, Arnavutça ekranlar (uygulamanın İngilizcesi gelince İngilizce ekranlar) | İngilizce sunum, sayfada English düğmesi | karşılığı yoksa üretme |
 
 ## Hata kataloğu
 | Tür | Hata | Önlem | Denetim |
@@ -37,3 +38,5 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | Kullanıcı | Örnek veriyle gerçek ATK sitesine gönderim | gösterim sayfasında uyarı; canlı gösterim yalnız "Prova yap" ile | `prova.cjs`: PROVA yazısı yoksa durur |
 | Dil | Arnavutça yanlış | anadili Arnavutça olan biri okur | **bekliyor** |
 | Dil | Arnavutça anlatımda Türkçe panel resmi kalır | ekranlar `cek.mjs UYGULAMA CIKTI sq` ile ayrı alınır; `-sq` görseli yoksa sayfa üretilmez | `sayfa.mjs`; son çalıştırma 23f458c, iki dilde de geçti |
+| Dil | Türkçe metin değişir, İngilizcesi eski kalır | anahtar Türkçe metnin kendisi, değişince karşılık bulunmaz ve üretim durur | `metin-en.mjs` |
+| Dil | İngilizce anlatımda Arnavutça ekran var | düğme adları `DUGME` tablosunda, ekranla birlikte değişir; slaytta "uygulama İngilizce" yazılmaz | **uygulamanın İngilizcesi bekleniyor** |

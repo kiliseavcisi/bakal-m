@@ -2,15 +2,16 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { S, ADIM } from './sayfa-metin.mjs';
+import { en, artik } from './metin-en.mjs';
 import { SLAYT } from './sunum-metin.mjs';
 const [gor, out] = process.argv.slice(2); if (!out) throw new Error('Kullanım: node sayfa.mjs GORSEL CIKTI'); mkdirSync(join(out, 'img'), { recursive: true });
-const SUNUM = { tr:'https://claude.ai/artifact/DC5q8bSFVFDefPUhcSRUv1', sq:'https://claude.ai/artifact/Nhf1YcKofNjMeza2yd3mdT' };
+const SUNUM = { tr:'https://claude.ai/artifact/DC5q8bSFVFDefPUhcSRUv1', sq:'https://claude.ai/artifact/Nhf1YcKofNjMeza2yd3mdT', en:'https://claude.ai/artifact/Hru2fADmVYkGrfLzbjRKVe' };
 const esc = (t) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const boyut = (f) => { const b = readFileSync(f); const t = b.toString('latin1', 12, 16); if (t === 'VP8 ') return [b.readUInt16LE(26) & 16383, b.readUInt16LE(28) & 16383]; if (t === 'VP8X') return [b.readUIntLE(24,3)+1, b.readUIntLE(27,3)+1]; throw new Error('Tanınmayan görsel: ' + f); };
 const parca = (k) => {
-  const L = ['tr','sq'][k];
-  const T = (p) => { if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); return esc(p[k]); };
-  const I = (ad, alt) => { const n = (ad.endsWith('-L') ? ad.replace('-L', '-' + L) : ad + (k ? '-sq' : '')) + '.webp', f = join(gor, n); if (!existsSync(f)) throw new Error('Eksik görsel: ' + n); copyFileSync(f, join(out, 'img', n)); const [w,h] = boyut(f); return `<img src="img/${n}" width="${w}" height="${h}" alt="${alt.replace(/"/g,'&quot;')}" loading="lazy">`; };
+  const L = ['tr','sq','en'][k], G = k ? 'sq' : 'tr'; // İngilizce ekran gelene kadar Arnavutça görüntü
+  const T = (h) => { const p = k === 2 && Array.isArray(h) ? [,, en(h[0])] : h; if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); return esc(p[k]); };
+  const I = (ad, alt) => { const n = (ad.endsWith('-L') ? ad.replace('-L', '-' + G) : ad + (k ? '-sq' : '')) + '.webp', f = join(gor, n); if (!existsSync(f)) throw new Error('Eksik görsel: ' + n); copyFileSync(f, join(out, 'img', n)); const [w,h] = boyut(f); return `<img src="img/${n}" width="${w}" height="${h}" alt="${alt.replace(/"/g,'&quot;')}" loading="lazy">`; };
   const slayt = (id) => { const s = SLAYT.find((x) => x.id === id); if (!s) throw new Error('Slayt yok: ' + id); return s; };
   const liste = (a, tag) => `<${tag}>${a.map((x) => `<li>${T(x)}</li>`).join('')}</${tag}>`;
   return `<div class="dil" lang="${L}" ${k ? 'hidden' : ''}>
@@ -57,14 +58,15 @@ ol,ul{margin:0;padding-left:1.3em}li{margin-bottom:8px;max-width:75ch}
 dl{margin:0}dt{font-weight:600}dd{margin:2px 0 16px}
 @media(max-width:700px){.ust{grid-template-columns:minmax(0,1fr);gap:0}.ust>div{padding-bottom:28px}.ust img{width:220px;height:240px;margin-inline:auto}.iki{grid-template-columns:minmax(0,1fr);gap:22px}section{padding:34px 0}}
 </style></head><body>
-<nav><div class="in" role="group" aria-label="Dil / Gjuha"><button id="b-tr" data-l="tr" aria-pressed="true" lang="tr">Türkçe</button><button id="b-sq" data-l="sq" aria-pressed="false" lang="sq">Shqip</button></div></nav>
+<nav><div class="in" role="group" aria-label="Dil / Gjuha / Language"><button id="b-tr" data-l="tr" aria-pressed="true" lang="tr">Türkçe</button><button id="b-sq" data-l="sq" aria-pressed="false" lang="sq">Shqip</button><button id="b-en" data-l="en" aria-pressed="false" lang="en">English</button></div></nav>
 ${parca(0)}
 ${parca(1)}
+${parca(2)}
 <script>{
 const K='defteri-demo-dil';
 const sec=(l,yaz)=>{document.documentElement.lang=l;document.querySelectorAll('.dil').forEach((d)=>{d.hidden=d.lang!==l});document.querySelectorAll('nav button').forEach((b)=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));if(yaz)try{localStorage.setItem(K,l)}catch{}};
 document.querySelectorAll('nav button').forEach((b)=>b.addEventListener('click',()=>sec(b.dataset.l,true)));
-let l=null;try{l=localStorage.getItem(K)}catch{}if(l==='sq')sec('sq',false);
+let l=null;try{l=localStorage.getItem(K)}catch{}if(l==='sq'||l==='en')sec(l,false);
 }</script></body></html>
 `);
-console.log('TAMAM', ADIM.length, 'adım x 2');
+console.log('TAMAM', ADIM.length, 'adım x 3');
