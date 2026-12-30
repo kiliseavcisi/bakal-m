@@ -16,7 +16,7 @@ export const ALWAYS_OPEN: ReadonlySet<string> = new Set([
   '/api/security/mfa/start', '/api/security/mfa/confirm', '/api/security/mfa/disable', '/api/security/password', '/api/security/sessions/revoke-others',
   '/api/backup/run', '/api/backup/recovery-code', '/api/subscription',
   '/api/invites/:id/revoke', '/api/devices/:id/revoke', '/api/customer-logins/:id/disable', '/api/customer-logins/:id/reset', '/api/customer-logins/:id/finance',
-  '/api/security/email', '/api/phone-address', // claude/project-thread-rmh8z5 dalında ekleniyor: giriş e-postası ve telefonların bağlanacağı adres
+  '/api/security/email', '/api/phone-address',
 ]);
 
 interface Row { office_no: string; seen_day: string; ended_days: number; ended_day: string }

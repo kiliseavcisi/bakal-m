@@ -64,7 +64,7 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 | Ağ | LAN'dan büro paneline erişim | `LAN_PHONE_ONLY` | guvenlik: ağ sınırı |
 | Ağ | Sahte `X-Forwarded-For` | başlık yalnız `TRUST_PROXY` ile, son değer | guvenlik: IP |
 | Ağ | Program yeniden açılınca port değişir, telefon bağlanamaz | önceki port saklanır | lib: port tercihi |
-| Limit/ban | Kaba kuvvet, istek seli | 5 deneme/15 dk; 300/dk | guvenlik: 429 |
+| Limit/ban | Kaba kuvvet, istek seli | adres başına 5 deneme/15 dk, hesap ve adres geneli sınırlar (`GIRIS_VE_PROVA_V7.md` §2B); 300/dk | guvenlik: 429 |
 | Limit/ban | Sınır tablosu belleği doldurur | 10.000 IP tavanı | guvenlik: tavan |
 | Saat | Telefon/bilgisayar saati kayık | ±1 adım, kurtarma kodu | guvenlik: TOTP penceresi |
 | Saat | Saat geri alınır, yedek hiç alınmaz | gelecekteki "son yedek" geçersiz sayılır | yedek: zamanlama |

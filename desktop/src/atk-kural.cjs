@@ -7,9 +7,9 @@ const MARKS = { payroll: ['pagave'], purchases: ['blerje'], sales: ['shitje'] };
 const PAGE = { payroll: 'Deklarimi i Pagave dhe Pensioneve', purchases: 'Libri i Blerjes', sales: 'Libri i Shitjes', vat: 'Deklarata e TVSH-së' };
 const MONTHS = ['janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nentor', 'dhjetor'];
 
-/** Pencerede yalnız ATK'nın kendi adresleri açılır. testOrigin yalnız paketlenmemiş denemede kullanılır. */
+/** Pencerede yalnız ATK'nın kendi adresleri açılır. testOrigin (prova ya da paketlenmemiş deneme) verilirse yalnız o açılır, ATK da kapalıdır. */
 function allowed(url, testOrigin = '') {
-  try { const u = new URL(url); if (testOrigin && u.origin === testOrigin) return true; return u.protocol === 'https:' && !u.port && !u.username && (u.hostname === 'atk-ks.org' || u.hostname.endsWith('.atk-ks.org')); } catch { return false; }
+  try { const u = new URL(url); if (testOrigin) return u.origin === testOrigin; return u.protocol === 'https:' && !u.port && !u.username && (u.hostname === 'atk-ks.org' || u.hostname.endsWith('.atk-ks.org')); } catch { return false; }
 }
 
 /** Panelden gelen işi denetler; bilinmeyen alanı almaz. Hata varsa istisna. */

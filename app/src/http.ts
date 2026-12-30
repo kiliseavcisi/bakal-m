@@ -64,7 +64,7 @@ export function bearer(req: IncomingMessage): string | undefined {
   return h.startsWith('Bearer ') ? h.slice(7).trim() : undefined;
 }
 
-const LABEL: Readonly<Record<string, string>> = { password: 'Parola', current: 'Şimdiki parola', next: 'Yeni parola', code: 'Kod', name: 'Ad', username: 'Kullanıcı adı', email: 'E-posta', reason: 'Neden', title: 'Başlık' };
+const LABEL: Readonly<Record<string, string>> = { password: 'Parola', current: 'Şimdiki parola', next: 'Yeni parola', code: 'Kod', name: 'Ad', username: 'Kullanıcı adı', email: 'E-posta', reason: 'Neden', title: 'Başlık', address: 'Adres' };
 export function str(o: Record<string, unknown>, k: string, max = 500, required = false): string {
   const v = o[k];
   if (v === undefined || v === null) {

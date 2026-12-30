@@ -1,6 +1,7 @@
 // Yedek, iki adımlı giriş, parola, oturumlar.
 import { h, clear, call, reload, msg, field, inp, table, td, btn, toast, when, head } from '/ui.js';
 import { subSection } from '/abonelik.js';
+import { lastEmail } from '/giris.js';
 export async function settingsView(body) {
   const s = await call('GET', '/api/security'); const pw = (ac = 'current-password') => inp({ type: 'password', autocomplete: ac }); const b = s.backup; const bo = h('div'), bp = pw();
   body.classList.add('dar'); body.append(head('Ayarlar ve yedek'), await subSection(), h('h2', {}, 'Yedek'));
@@ -13,6 +14,8 @@ export async function settingsView(body) {
     const r = await call('POST', '/api/security/mfa/start', { password: mp.value }); mp.value = ''; const o2 = h('div');
     mo.append(h('p', {}, '1. Telefonda Google Authenticator veya benzerini açın, "Kurulum anahtarı gir" deyin ve şu anahtarı yazın:'), h('div', { class: 'code sm' }, r.secret.match(/.{1,4}/g).join(' ')), h('p', {}, '2. Uygulamanın gösterdiği 6 haneli kodu yazın:'), h('div', { class: 'row' }, field('Doğrulama kodu', mc), btn('Aç', async () => { const x = await call('POST', '/api/security/mfa/confirm', { code: mc.value }); clear(mo); mo.append(msg('ok', 'İki adımlı giriş açıldı.'), h('p', {}, 'Telefonunuzu kaybederseniz bu kodlarla girersiniz. Her biri bir kez geçer ve bir daha gösterilmez:'), h('div', { class: 'code sm' }, x.recoveryCodes.join('  ')), h('div', { class: 'row' }, btn('Kaydettim', async () => reload(), 'sec'))); }, '', o2)), o2);
   }, '', mo)), mo);
+  const eo = h('div'), en = inp({ type: 'email', value: s.email, autocomplete: 'username' }), ep = pw();
+  body.append(h('h2', {}, 'Giriş e-postası'), h('div', { class: 'row' }, field('E-posta', en, 'w'), field('Parolanız', ep), btn('Değiştir', async () => { const r = await call('POST', '/api/security/email', { email: en.value, password: ep.value }); ep.value = ''; en.value = r.email; lastEmail.set(r.email); eo.append(msg('ok', 'E-posta değişti. Bundan sonra bununla girersiniz.')); }, 'sec', eo)), eo);
   const po = h('div'), p1 = pw(), p2 = pw('new-password'), p3 = pw('new-password');
   body.append(h('h2', {}, 'Parola'), h('div', { class: 'row' }, field('Şimdiki parola', p1), field('Yeni parola (en az 12 karakter)', p2), field('Yeni parola, tekrar', p3), btn('Değiştir', async () => { if (p2.value !== p3.value) throw new Error('Yeni parolalar aynı değil'); await call('POST', '/api/security/password', { current: p1.value, next: p2.value }); p1.value = p2.value = p3.value = ''; po.append(msg('ok', 'Parola değişti, diğer oturumlar kapatıldı.')); }, 'sec', po)), po,
     h('h2', {}, 'Açık oturumlar'), table(['Açıldı', ''], s.sessions.map((x) => h('tr', {}, td(when(x.createdAt)), td(x.current ? 'Bu oturum' : 'Başka oturum', 'mut')))), s.sessions.length > 1 ? h('div', { class: 'row' }, btn('Diğerlerini kapat', async () => { await call('POST', '/api/security/sessions/revoke-others', {}); reload(); }, 'sec')) : '');

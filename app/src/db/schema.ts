@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS mfa_recovery (
 );
 CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY, bucket TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_attempts ON login_attempts(bucket, at);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS doc_requests (
   id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id),

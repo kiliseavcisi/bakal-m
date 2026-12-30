@@ -5,7 +5,8 @@ const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 export function toTs(js) {
   return '// OTOMATİK ÜRETİLDİ: app/public/i18n.js → node app/scripts/dil-kopyala.mjs. Elle değiştirmeyin.\nexport type Lang = \'tr\' | \'sq\';\n' + js
     .replace('export const SQ = {', 'export const SQ: Record<string, string> = {').replace('const MONTHS = {', 'const MONTHS: Record<Lang, string[]> = {')
-    .replace('pickLang(saved, locale)', 'pickLang(saved: string | null, locale: string | undefined): Lang').replace('tr(lang, text) {', 'tr(lang: Lang, text: string): string {').replace('Object.hasOwn(SQ, text) ? SQ[text] : text', 'SQ[text] ?? text')
+    .replace('pickLang(saved, locale)', 'pickLang(saved: string | null, locale: string | undefined): Lang').replace('tr(lang, text) {', 'tr(lang: Lang, text: string): string {').replace('return SQ[text]; ', 'return SQ[text] as string; ').replace('return SQ[text];\n', 'return SQ[text] as string;\n').replace("? SQ[k].replace('{0}', n[2])", "? (SQ[k] as string).replace('{0}', n[2] as string)")
+    .replace('message(lang, address, username, password) {', 'message(lang: Lang, address: string, username: string, password: string): string {').replace('parseMessage(text) {', 'parseMessage(text: string): { address: string; username: string; password: string } | null {').replace('const g = (re) =>', 'const g = (re: RegExp): string =>')
     .replace('when(lang, iso, now = new Date()) {', 'when(lang: Lang, iso: string | null, now = new Date()): string {').replace('const k = (x) =>', 'const k = (x: Date): number =>')
     .replace('export const DOC_STATUS = {', "export const DOC_STATUS: Record<string, ['ok' | 'warn' | 'err', string]> = {")
     .replace('export const ASK = {', 'export const ASK: Record<string, string> = {').replace('export const ASK_STATUS = {', "export const ASK_STATUS: Record<string, ['ok' | 'warn' | 'err', string]> = {").replace('export const DUE = {', 'export const DUE: Record<string, string> = {')

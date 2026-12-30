@@ -123,7 +123,7 @@ test('abonelik: bütün uçlar: bitince listede olmayan her yazma ucu 402, okuma
     const x = await hit(r.method, path, tok); assert.equal(x.s, 402, `${r.method} ${r.path}`); assert.match(x.t, /SUBSCRIPTION_ENDED/); if (r.auth === 'device') assert.doesNotMatch(x.t, /abonelik|Abonelik/); closed++;
   }
   assert.ok(closed > 40, `yalnız ${closed} uç`); const after = count(); assert.deepEqual({ ...after, audit_events: 0 }, { ...before, audit_events: 0 });
-  const known = new Set([...routes.map((r) => r.path), '/api/security/email', '/api/phone-address']); // son ikisi diğer daldan gelecek; birleşince bu istisna kalkar
+  const known = new Set(routes.filter((r) => r.method === 'POST').map((r) => r.path));
   assert.deepEqual([...ALWAYS_OPEN].filter((p) => !known.has(p)), [], 'izin listesinde olmayan uç adı');
   assert.equal((await hit('POST', '/api/security/sessions/revoke-others', user)).s, 200); assert.equal((await hit('POST', '/api/backup/run', user)).s, 409); // yedek bu denemede tanımlı değil; kapıdan geçti
   const inv = createInvite(c.db, c.secret, c.userId, co, 'x') as { code: string }; assert.equal((await hit('POST', '/api/device/redeem', undefined, JSON.stringify({ code: inv.code }))).s, 200);

@@ -10,6 +10,9 @@ export type Actor =
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32
 export const INVITE_LEN = 10;
 export const MAX_FAILS = 5;
+export const IP_MAX_FAILS = 30;
+export const ACCOUNT_MAX_FAILS = 20;
+export const CODE_MAX_FAILS = 10;
 export const FAIL_WINDOW_MS = 15 * 60 * 1000;
 export const GLOBAL_MAX_FAILS = 50;
 const GLOBAL_WINDOW_MS = 60 * 60 * 1000;
@@ -34,6 +37,24 @@ export function createUser(db: DB, email: string, name: string, password: string
 
 function recordFail(db: DB, bucket: string): void {
   db.prepare('INSERT INTO login_attempts (bucket, at) VALUES (?,?)').run(bucket, nowIso());
+}
+/** Sayaç sıfırlama: satır silinmez, sayım dışı bırakılır. */
+const clearFails = (db: DB, bucket: string): void => { db.prepare("UPDATE login_attempts SET bucket = 'eski:' || bucket WHERE bucket = ?").run(bucket); };
+/** IPv6'da bir abone 2^64 adres kullanabilir: ilk 64 bit sayılır. */
+export function ipKey(ip: string): string {
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip); if (v4) return v4[1] as string; if (!ip.includes(':')) return ip;
+  const [a = '', b] = ip.toLowerCase().split('%')[0]!.split('::'); const head = a ? a.split(':') : []; const tail = b ? b.split(':') : [];
+  const full = b === undefined ? head : [...head, ...Array<string>(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail];
+  return `${full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+/** Sınır dolduysa en eski sayılan denemenin düşmesine kalan süreyle reddeder (docs/GIRIS_VE_PROVA_V7.md §2B). */
+function assertFree(db: DB, limits: Array<[bucket: string, max: number]>): void {
+  let wait = 0;
+  for (const [b, max] of limits) {
+    const r = db.prepare('SELECT at FROM login_attempts WHERE bucket = ? AND at > ? ORDER BY at DESC, id DESC LIMIT 1 OFFSET ?').get(b, iso(Date.now() - FAIL_WINDOW_MS), max - 1) as { at: string } | undefined;
+    if (r) wait = Math.max(wait, Math.min(15, Math.max(1, Math.ceil((Date.parse(r.at) + FAIL_WINDOW_MS - Date.now()) / 60_000))));
+  }
+  if (wait) throw new AppError(429, 'LOCKED', `Çok fazla yanlış deneme. ${wait} dakika sonra yeniden deneyin.`);
 }
 function countFails(db: DB, bucket: string, windowMs: number): number {
   const since = iso(Date.now() - windowMs);
@@ -63,9 +84,9 @@ function newToken(): string {
 
 /** verifyCode: iki adım açıksa kodu doğrular (services/mfa.ts); iki adım açık olup verilmemişse giriş reddedilir. */
 export function login(db: DB, email: string, password: string, ip: string, code = '', verifyCode?: (userId: number, code: string) => boolean): { token: string; expiresAt: string } {
-  const buckets = [`login:ip:${ip}`, `login:email:${email.toLowerCase()}`];
-  for (const b of buckets) if (countFails(db, b, FAIL_WINDOW_MS) >= MAX_FAILS) throw new AppError(429, 'LOCKED', 'Çok fazla başarısız deneme');
-  const u = db.prepare('SELECT id, pw_salt, pw_hash, mfa_enabled FROM users WHERE email = ?').get(email.toLowerCase()) as { id: number; pw_salt: string; pw_hash: string; mfa_enabled: number } | undefined;
+  const who = email.trim().toLowerCase(); const from = ipKey(ip); const own = `login:u:${who}|${from}`; const buckets = [own, `login:ip:${from}`, `login:acct:${who}`];
+  const u = db.prepare('SELECT id, pw_salt, pw_hash, mfa_enabled FROM users WHERE email = ?').get(who) as { id: number; pw_salt: string; pw_hash: string; mfa_enabled: number } | undefined;
+  assertFree(db, [[own, MAX_FAILS], [`login:ip:${from}`, IP_MAX_FAILS], ...(u?.mfa_enabled ? [] : [[`login:acct:${who}`, ACCOUNT_MAX_FAILS] as [string, number]])]);
   // Kullanıcı yoksa da aynı maliyetle hash hesapla (zamanlama farkı azaltma)
   const calc = hashPassword(password, u?.pw_salt ?? '00'.repeat(16)).hash;
   const good = u !== undefined && timingSafeEqual(Buffer.from(calc, 'hex'), Buffer.from(u.pw_hash, 'hex'));
@@ -75,11 +96,14 @@ export function login(db: DB, email: string, password: string, ip: string, code 
   }
   if (u.mfa_enabled) {
     if (code.trim() === '') throw new AppError(401, 'MFA_REQUIRED', 'Doğrulama uygulamasındaki 6 haneli kodu girin');
+    assertFree(db, [[`mfa:${u.id}`, CODE_MAX_FAILS]]);
     if (!verifyCode || !verifyCode(u.id, code)) {
+      recordFail(db, `mfa:${u.id}`);
       for (const b of buckets) recordFail(db, b);
       throw new AppError(401, 'BAD_CODE', 'Doğrulama kodu yanlış veya kullanılmış');
     }
   }
+  clearFails(db, own); if (u.mfa_enabled) clearFails(db, `mfa:${u.id}`);
   const token = newToken();
   const expiresAt = iso(Date.now() + USER_SESSION_TTL_MS);
   db.prepare('INSERT INTO sessions (token_hash, kind, user_id, created_at, expires_at) VALUES (?,?,?,?,?)').run(sha256(token), 'user', u.id, nowIso(), expiresAt);
@@ -240,6 +264,7 @@ export function resetCustomerPassword(db: DB, userId: number, loginId: number): 
     const r = loginRow(db, loginId);
     db.prepare('UPDATE customer_logins SET pw_salt = ?, pw_hash = ? WHERE id = ?').run(salt, hash, loginId);
     revokeLoginSessions(db, loginId);
+    db.prepare('UPDATE login_attempts SET bucket = \'eski:\' || bucket WHERE bucket >= ? AND bucket < ?').run(`dlogin:u:${r.username}|`, `dlogin:u:${r.username}}`); // yeni parola beklemeden denenebilsin
     appendAudit(db, r.company_id, 'CUSTOMER_PASSWORD_RESET', { loginId, by: userId });
   });
   return { password: formatPassword(password) };
@@ -260,9 +285,8 @@ export function listCustomerLogins(db: DB, companyId: number): unknown[] {
 
 export function deviceLogin(db: DB, rawUsername: string, rawPassword: string, label: string, ip: string): { token: string; companyId: number } {
   const username = rawUsername.trim().toLowerCase().slice(0, 60);
-  const buckets = [`dlogin:ip:${ip}`, `dlogin:user:${username}`];
-  for (const b of buckets) if (countFails(db, b, FAIL_WINDOW_MS) >= MAX_FAILS) throw new AppError(429, 'LOCKED', 'Çok fazla başarısız deneme; sonra tekrar deneyin');
-  if (countFails(db, 'global:dlogin', GLOBAL_WINDOW_MS) >= GLOBAL_MAX_FAILS) throw new AppError(429, 'LOCKED', 'Sistem geçici olarak kilitli');
+  const from = ipKey(ip); const own = `dlogin:u:${username}|${from}`; const buckets = [own, `dlogin:ip:${from}`];
+  assertFree(db, [[own, MAX_FAILS], [`dlogin:ip:${from}`, IP_MAX_FAILS]]); // hesap geneli sınır yok: parola 60 bit rastgele, sınır yalnız müşteriyi dışarıda bırakırdı
   const u = db.prepare('SELECT l.id, l.company_id, l.pw_salt, l.pw_hash, l.disabled_at, c.deleted_at AS cdel FROM customer_logins l JOIN companies c ON c.id = l.company_id WHERE l.username = ?').get(username) as
     | { id: number; company_id: number; pw_salt: string; pw_hash: string; disabled_at: string | null; cdel: string | null }
     | undefined;
@@ -270,9 +294,9 @@ export function deviceLogin(db: DB, rawUsername: string, rawPassword: string, la
   const good = u !== undefined && timingSafeEqual(Buffer.from(calc, 'hex'), Buffer.from(u.pw_hash, 'hex')) && !u.disabled_at && !u.cdel;
   if (!good || !u) {
     for (const b of buckets) recordFail(db, b);
-    recordFail(db, 'global:dlogin');
     throw new AppError(401, 'BAD_CREDENTIALS', 'Kullanıcı adı veya parola hatalı');
   }
+  clearFails(db, own);
   const token = newToken();
   tx(db, () => {
     db.prepare('INSERT INTO sessions (token_hash, kind, company_id, login_id, label, created_at, expires_at) VALUES (?,?,?,?,?,?,?)').run(
