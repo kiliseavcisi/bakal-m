@@ -975,3 +975,47 @@ Aynı giriş ve ilk stop; aynı mumda önce stop, dolum mumunda yalnız stop, ma
 | Bütün coinler, yalın, 2020-21 / 2022-23 | 280.536 | %66,2 / %65,5 | -0,101 / -0,134 | aynı |
 
 0,5R hedefte masrafsız başa baş %66,7'dir; dar stoplarda masraf bunu %71-75'e çıkarır. Giriş isabeti rastgeleden ayrılmıyor. Canlıda her `fib_1` işleminin yanında `r_yarim` olarak izlenir (F15).
+
+# 33. tur: stop olacak kurulumları girişten önce elemek (2026-12-31)
+
+Soru: 0,618 kurulumlarında stop olanlar, girişten önce bilinenlerle ayrılabilir mi; giriş ve hedef limit olunca ve dar stoplar elenince +0,5R çıkış masrafı karşılar mı.
+
+**Algoritma (ölçümden önce yazıldı)**
+
+| # | Adım | Çıktı | Başarısız olursa |
+|---|---|---|---|
+| 1 | Kurulumlar: 15dk-2s bacak, 15dk ChoCh, 0,618 limit, stop %0,5-12, dolumda fiyat emri %0,05 aşar | dolan kurulumlar | Aşma yoksa işlem yok |
+| 2 | Çıkış: +0,5R'de limit; fiyat hedefi de %0,05 aşmadan dolmaz. Aynı mumda önce stop, dolum mumunda yalnız stop, en çok 20 gün | kazandı / stop | Veri biterse kayıt dışı |
+| 3 | Masraf: hedefte %0,05 (iki limit), stop ve sürede %0,12; long fonlama günde %0,03 | net R | – |
+| 4 | Girişten önce bilinenler: üst üste dilim, 4s kutu / engulf, stopun önündeki kutu, dip hacmi, dönüşte karşı pay, stop genişliği (%, 24 saatlik ortalama muma göre), oynaklık, coin ve BTC trendi (4h EMA200), coin ve BTC'nin 24 saatlik gidişi, bacak boyu ve yaşı, saat | ölçüler | Eksik ölçü → kurulum elenir |
+| 5 | Eşikler 2020-21'in %20/40/60/80 dilimlerinden. 1, 2 ve 3 şartlı kurallar yalnız 2020-21'de seçilir: 2020 ve 2021 ayrı ayrı artıya en yakın, ayda en az 20 işlem, en yüksek ortalama net R. Her uzunluktan **tek** kural kalır | en çok 3 kural | – |
+| 6 | Sınav 2022-23, bir kez: net R > 0 ve haftalık kümeli t ≥ 2. Geçen olursa 2024-26'ya bir kez bakılır | geçti / kaldı | Kaldıysa bota eklenmez |
+| 7 | Rapor: elenen stop, kaybedilen kazanan, masraf dahil R, rastgele giriş | tablo | – |
+
+**Hatalar ve önlemler**
+
+| Tür | Hata | Önlem | Test (`arastirma/fib33.py test`) |
+|---|---|---|---|
+| Veri | Dolum mumunu ya da sonrasını ölçüye katmak | Bütün ölçüler dolum mumundan önceki kapanmış mumlardan | gelecek değişince ölçü değişmez |
+| Kural | Dokunmayı dolum saymak | Girişte ve hedefte %0,05 aşma | hedefe değip aşmayan mum |
+| Kural | Aynı mumda hedefi stoptan önce saymak | Önce stop; dolum mumunda hedef yok | aynı mum, dolum mumu |
+| Sayısal | Çok denemede şansla geçen kural | Seçim 2020-21, sınav 2022-23, uzunluk başına tek kural | EKSİK (yöntemle) |
+| Sayısal | Aynı anda açılan işlemleri bağımsız saymak | Haftalık kümeli t | EKSİK (yöntemle) |
+| Test-canlı | Limit hedef dolmaz, kaçan emir | %0,05 aşma; canlıda `r_yarim` izlenir | test_fib.py test_yarim_r |
+
+**Sonuç: kaldı.** 10.208 deneme. Elenen stop ve kaybedilen kazanan, aynı dönemin bütün kurulumlarına göre.
+
+| Kural (2020-21'de seçildi) | Dönem | Ayda | İsabet | Net R | t | Elenen stop | Kaybedilen kazanan | Rastgele |
+|---|---|---|---|---|---|---|---|---|
+| Hepsi | 2020-21 | 5787 | %64,8 | -0,076 | -14,5 | – | – | -0,073 |
+| | 2022-23 | 5623 | %63,8 | -0,103 | -18,6 | – | – | -0,082 |
+| Stop ≥ %3,25 | 2020-21 | 1158 | %69,3 | +0,023 | 2,2 | %83 | %79 | -0,003 |
+| | 2022-23 | 474 | %67,9 | 0,000 | 0,0 | %93 | %91 | 0,000 |
+| Stop ≥ 5,3 ortalama mum + oynak coin (5dk mum ≥ %0,84) | 2020-21 | 166 | %72,3 | +0,075 | 3,9 | %98 | %97 | +0,020 |
+| | 2022-23 | 33 | %71,0 | +0,053 | 1,0 | >%99 | %99 | +0,028 |
+| Üstteki + BTC 24 saatte işlemin tersine ≥ %1,8 | 2020-21 | 37 | %76,4 | +0,136 | 4,9 | >%99 | %99 | +0,025 |
+| | 2022-23 | 6 | %70,9 | +0,053 | 0,5 | >%99 | >%99 | -0,096 |
+
+Hiçbiri 2022-23'te t ≥ 2 vermedi; 2024-26'ya bakılmadı, bota kural eklenmedi. Stop olanlar önceden ayrılmıyor: eleyen her kural kazananı da neredeyse aynı oranda eliyor. Üst üste kutu, engulf, trend, alıcı payı ve BTC yönü tek başına net R'yi hiçbir beşte birde artıya geçirmiyor. Fark eden tek ölçü stop genişliği, o da masraf payından: %3,25'ten dar stoplar elenince kayıp sıfıra iniyor, kâr çıkmıyor.
+
+Bilgi için (seçim yapılmadı), dip hacmi ≥ 2,5 kat ve stop ≥ %3,25: +0,5R çıkış +0,025 / -0,007R; karşı kutuda çıkış -0,018 / -0,023R (2020-21 / 2022-23). Stop ≥ %0,5 iken karşı kutu -0,045 / -0,068R idi.
