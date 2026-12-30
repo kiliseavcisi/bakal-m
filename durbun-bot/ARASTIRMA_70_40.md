@@ -515,3 +515,29 @@ Kural `eski/FORMUL.md`'deki gibi, hiçbir sayı değiştirilmez. O modelin 106 i
 - Tam model ayda yalnız 2-6 işlem buluyor ve rastgele andan ayrılmıyor (fark t 0,0).
 - Eski belgedeki işlem başı +0,83R (106 işlem) tekrar çıkmadı. Eski testin yumuşak şartlarıyla da (%0,1 maliyet, fiyata değince doldu) vadelide 2025-26: -0,006R. Fark, coin listesi ve o dönemde şartların seçilmiş olmasıyla açıklanabilir; kesin nedeni ayrıştırılmadı.
 - Maliyet ağır: işlemlerin %82'sinde stop %1 tabanda, yani maliyet işlem başına 0,15R.
+
+# 16. tur: long neden kazandırmıyor (2026-12-30, ölçmeden önce yazıldı)
+
+1. **Girdi:** 14. turun girişleri (`f14.pkl`), aynı coin/yön/stop ile rastgele an kontrolü.
+2. **Teşhis (2020-23):** yıl yıl long ve short, formasyon ve rastgele an; coinlerin ortanca yıllık getirisi. Soru: long kaybı formasyondan mı, coinlerin genel düşüşünden mi?
+3. **Üç piyasa hali**, hepsi önceki günün kapanışından: (P1) BTC günlük kapanış > EMA200; (P2) coinlerin yarısından çoğu kendi 200 günlük EMA'sının üstünde; (P3) ikisi birden. Long yalnız bu halde, short yalnız tersinde.
+4. **Çıkış:** kutu_13 ve 0,5R. 3 x 2 = 6 deneme. Botun yer sınırıyla portföy.
+5. **Geçme (2020-23):** iki dönemde de artı, t ≥ 2,5 ve süzgeçsiz portföye haftalık fark t ≥ 2. Geçen en iyi tek kural 2024-26'da bir kez açılır; geçen yoksa açılmaz.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Günün kapanışı gün içinde bilinmiş sayılır | hal bir gün kaydırılır | bugünkü mum değişince bugünkü hal aynı |
+| Geçmişi 200 günden kısa coin genişliği bozar | en az 200 günlük coin sayılır; 20 coinden azsa hal belirsiz, işlem yok | az coinli örnek |
+
+**16. tur sonucu: geçen kural yok, 2024-26 açılmadı.**
+
+| Yıl | Ortanca coin getirisi | Long: formasyon / rastgele an | Short: formasyon / rastgele an |
+|---|---|---|---|
+| 2020 | +%129 | +0,163R / +0,205R | -0,106R / -0,134R |
+| 2021 | +%288 | +0,210R / +0,247R | -0,028R / -0,047R |
+| 2022 | -%83 | -0,253R / -0,269R | +0,279R / +0,136R |
+| 2023 | +%60 | +0,085R / -0,002R | +0,047R / +0,046R |
+
+- **Teşhis:** long kaybı formasyondan değil, coinlerin genel yönünden. Rastgele an da aynı yıllarda aynı işareti veriyor. Formasyonun belirgin katkısı 2022 short (+0,14R) ve 2023 long'da (+0,09R).
+- **Piyasa halleri (kutu_13, R/ay, 2020-21 | 2022-23; süzgeçsiz +18,7 | +9,7):** P1 +20,3 | +7,1; P2 +14,1 | +9,5; P3 +15,6 | +6,3. Süzgeçsize fark t -0,1 / -0,7 / -0,9. Kötü yılın long kaybı azalıyor, dönüşlerdeki kazanç da kaçıyor.
+- 0,5R çıkışında altı dönem ve halin hepsi ekside (isabet %66,5-69).
