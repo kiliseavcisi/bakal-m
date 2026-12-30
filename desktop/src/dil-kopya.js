@@ -2060,6 +2060,7 @@ const PANEL = {
   "Kendi hesabınızın yetkisini değiştiremez, kapatamaz ya da parolasını buradan yenileyemezsiniz": "Llogarisë suaj nuk mund t’ia ndryshoni lejen, ta mbyllni ose t’ia rinovoni fjalëkalimin nga këtu",
   "Yetki türü geçersiz": "Lloji i lejes është i pavlefshëm",
   "Önce yeni parolanızı belirleyin": "Së pari vendosni fjalëkalimin tuaj të ri",
+  "Çalışan hesabının parolasını büro yöneticisi Kullanıcılar sayfasından yeniler.": "Fjalëkalimin e llogarisë së punonjësit e rinovon administratori i zyrës te faqja Përdoruesit.",
 };
 const EN = {
   'Giriş': 'Sign in',
@@ -4233,6 +4234,7 @@ const PANEL_EN = {
   "Kendi hesabınızın yetkisini değiştiremez, kapatamaz ya da parolasını buradan yenileyemezsiniz": "You cannot change the permission of your own account, close it or reset its password here",
   "Yetki türü geçersiz": "The permission type is invalid",
   "Önce yeni parolanızı belirleyin": "Set your new password first",
+  "Çalışan hesabının parolasını büro yöneticisi Kullanıcılar sayfasından yeniler.": "The office administrator renews an employee account’s password on the Users page.",
 };
 function translator(dict) {
   const letters = (s) => s.replace(/\{\d\}/g, '').replace(/[^\p{L}]/gu, '').length; const cache = new Map();

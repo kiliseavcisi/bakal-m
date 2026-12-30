@@ -2000,4 +2000,5 @@ export const PANEL_EN = {
   "Kendi hesabınızın yetkisini değiştiremez, kapatamaz ya da parolasını buradan yenileyemezsiniz": "You cannot change the permission of your own account, close it or reset its password here",
   "Yetki türü geçersiz": "The permission type is invalid",
   "Önce yeni parolanızı belirleyin": "Set your new password first",
+  "Çalışan hesabının parolasını büro yöneticisi Kullanıcılar sayfasından yeniler.": "The office administrator renews an employee account’s password on the Users page.",
 };

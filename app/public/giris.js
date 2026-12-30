@@ -25,6 +25,7 @@ export function loginView(root, start, note = null) {
     h('details', { class: 'help' }, h('summary', {}, 'Giremiyor musunuz?'), h('ul', {},
       h('li', {}, 'İlk parola, program ilk açıldığında bir kez gösterilir.'),
       h('li', {}, desk ? 'Parolanızı unuttuysanız üstteki menüden Yardım, sonra "Parolamı unuttum" seçin. Kayıtlarınız silinmez.' : 'Parolanızı unuttuysanız programın kurulu olduğu bilgisayarda Yardım menüsünden "Parolamı unuttum" seçin. Kayıtlarınız silinmez.'),
+      h('li', {}, 'Çalışan hesabının parolasını büro yöneticisi Kullanıcılar sayfasından yeniler.'),
       h('li', {}, 'Doğrulama kodu gelmiyorsa telefonun saatini otomatiğe alın. Telefon kayıpsa kurtarma kodu yazın; o da yoksa "Parolamı unuttum" iki adımlı girişi de kapatır.'),
       h('li', {}, 'Müşteriler buradan girmez. Telefon uygulamasını ya da adresin sonuna /m yazarak telefon sayfasını kullanırlar.'))),
     h('p', { class: 'small' }, 'Deneme sürümü, gerçek veri girmeyin.'), langSwitch(() => loginView(root, start, note))));

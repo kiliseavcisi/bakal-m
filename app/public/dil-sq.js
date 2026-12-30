@@ -2017,4 +2017,5 @@ export const PANEL = {
   "Kendi hesabınızın yetkisini değiştiremez, kapatamaz ya da parolasını buradan yenileyemezsiniz": "Llogarisë suaj nuk mund t’ia ndryshoni lejen, ta mbyllni ose t’ia rinovoni fjalëkalimin nga këtu",
   "Yetki türü geçersiz": "Lloji i lejes është i pavlefshëm",
   "Önce yeni parolanızı belirleyin": "Së pari vendosni fjalëkalimin tuaj të ri",
+  "Çalışan hesabının parolasını büro yöneticisi Kullanıcılar sayfasından yeniler.": "Fjalëkalimin e llogarisë së punonjësit e rinovon administratori i zyrës te faqja Përdoruesit.",
 };
