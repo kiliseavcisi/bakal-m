@@ -28,7 +28,7 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | Sır | Ekranda parola, kurtarma kodu | parola gösteren ekran çekilmez | elle bakılır |
 | Yeniden başlatma | Sunucu yarıda kalır | betik biterken sunucuyu kapatır | adım 5 sonrası |
 | Eşzamanlılık | Okuma bitmeden ekran çekilir | "alan dolduruldu" yazısı beklenir | adım 3 |
-| Test-canlı farkı | Denenmemiş şey denenmiş gibi anlatılır | slaytta yalnız programın yaptığı yazılır, denenmiş iddiası kurulmaz; ATK ekranı "prova modundan" diye yazılır; sınırlar gösterim planındaki "Sorulursa" bölümünde | metin denetimi |
+| Test-canlı farkı | Denenmemiş şey denenmiş gibi anlatılır | slaytta yalnız programın yaptığı yazılır, denenmiş iddiası kurulmaz; ATK ekranı "yandaki prova modu" diye yazılır; sınırlar gösterim planındaki "Sorulursa" bölümünde | metin denetimi |
 | Metin | Slaytta soğutan ifade (uydurma, henüz denenmedi) kalır | `sunum.mjs` bu sözleri bulunca durur | `sunum.mjs` |
 | Kullanıcı | Sunan kişi gerçek veri girer | ilk adımda uyarı | not |
 | Veri | Uygulama değişir, ekran eski kalır | ATK resmi uygulama testinin çıktısından alınır; sürüm değişince `cek.mjs` yeniden çalışır | son çalıştırma: d06f4be (0.9.0); menü dışındaki eski ekranlar piksel karşılaştırmasında aynı çıktı |
