@@ -140,3 +140,31 @@ Adımlar, eşikler (t ≥ 3, tasarım yıllarının hepsi artıda) ve tek seferl
 | 2025 sonrası arşivde zaman mikro saniye | ms'ye çevrilir | damga 3600000'in katı |
 
 ## Defter
+
+**F7-F9 (2026-12-30):** F9 elendi (en yüksek t 2,7; eşik 4). F7 ve F8, aşağıdaki veri hatası yüzünden geçersiz; "coin sıralaması tek başına giriş olamaz" şartı geldiği için F7 yeniden ölçülmedi.
+
+## Veri hatası: alıcı payı fiyatla çarpılmış (2026-12-30)
+
+`arastirma/f3.py`, zaten USDT olan alıcı hacmini bir de kapanışla çarpıyordu. `al4/al24/al168` pay yerine fiyat seviyesine dönmüştü. 2. turdaki S1 sayıları, 3. turdaki F1 ve kâğıt short modeli bu veriyle üretildi. Canlı kod payı doğru hesapladığı için model canlıda eğitildiğinden farklı girdi görüyordu. Karşılaştırma testi hatayı kaçırdı, çünkü canlı koda aynı hatalı ara tabloyu veriyordu.
+
+- Önlem: pay 0-1 dışına çıkarsa özellik kodu durur. Karşılaştırma testi girdiyi ham arşivden almalı, eğitim kodundan değil.
+
+# 5. tur: her işlem formasyonla açıklanır (2026-12-30, ölçmeden önce yazıldı)
+
+**Yeni şart:** her işlemin girişi adı olan bir formasyona dayanır ve o işlem için gösterilebilir. Coini yalnız puanla seçen S1 hedef adayı değildir, kâğıt kolu kapatılır.
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| 1 | Formasyon girişlerini al | kutu → dönüş → ChoCh → BoS listesi, 2022-23 | giriş anı, yön, kutu, stop | Formasyonu olmayan giriş yok |
+| 2 | Coinin sıralama puanını ekle | son kapanan 4 saatin puanı (düzeltilmiş veri) | yönüne göre 0-1 puan | Puan yoksa giriş sayılmaz |
+| 3 | Süz: puan ≥ 0,9 / ≥ 0,8 / ≥ 0,5; kontrol ≤ 0,2 | | işlem listesi | |
+| 4 | Vadeli fiyatta, 5 dk gecikmeyle oynat | üç çıkış: formasyon stopu ve 0,5R; %12 stop ve 0,5R; 3 oynaklık stop ve 0,35R | isabet, R/ay, t, düşüş | |
+| 5 | Karar | 2022 ve 2023 ayrı | t ≥ 3 ve iki yıl da artıda: dondur, 2024-26'yı bir kez aç | Geçen yoksa "bulunamadı" |
+
+Ek hata: puan girişten sonra hesaplanmış olabilir. Önlem: puan anı ≤ giriş sinyali, testte denetlenir. Ek hata: spotta bulunan formasyon vadelide işlenir; vadelisi olmayan coin düşer, sayısı yazılır.
+
+## Defter
+
+**5. tur, 74 coin, 2022-23 (3 çıkış x 5 süzgeç = 15 deneme):** hiçbiri t ≥ 3 değil. En iyisi puan ≥ 0,8 ve 3 oynaklık / 0,35R: %73,2 isabet, ayda +3,6R, t +1,9, düşüş 29R (2022 +4,9R; 2023 +2,3R). Aynı çıkışta süzgeçsiz -0,4R, düşük puan -3,1R: puan formasyonu doğru yönde ayırıyor ama kazanç küçük.
+
+**Görülmemiş coin sınavı (ölçmeden önce yazıldı):** kural değişmez (puan ≥ 0,8; stop 3 oynaklık, hedef 0,35R, 10 gün; giriş +5 dk). Botun listesinde olmayan bütün vadeli coinlerde, 2022-23. Geçme şartı: t ≥ 2 ve iki yıl da artıda. Geçerse iki küme birlikte t ≥ 3 ise 2024-26 bir kez açılır.
