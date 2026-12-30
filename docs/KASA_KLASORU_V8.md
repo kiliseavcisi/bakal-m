@@ -75,5 +75,11 @@ Bilgi içindir; başvuru yapılmadı, fiş kesen kod yazılmadı. Kaynaklar 30.1
 - Yazılımın yapması gereken: her fişi imzalayıp anında ATK'ya göndermek, bağlantı yoksa saklayıp 48 saat içinde göndermek, fişe QR kod basmak (m. 32, 39, 44).
 - Başvuru ekleri: kimlik, işletme ve vergi kayıt belgeleri, teknik açıklama, yazılımın sahiplik/telif kanıtı, gönderilemeyen fişlerin saklanma çözümü, kullanım ve denetim modülü kılavuzları, uygunluk beyanı, deneme sürümü, bileşen listesi, kaynak kod belgesi, sabıka kaydı. [Başvuru formu](https://www.atk-ks.org/wp-content/uploads/2018/12/Forma-e-kerkeses-SEF.pdf)
 - Başvurudan önce ATK'nın deneme portalında satış, iptal ve iade fişleri başarıyla gönderilmelidir. [ATK başvuru sayfası](https://apps.atk-ks.org/sefaplikimi/), [EasyPos'un anlatımı](https://easypos-ks.com/en/blog/testimi-aplikimi-certifikim-sef-portali-atk)
-- **Okunamadı:** "Koşullar ve prosedürler" ile teknik şartname taranmış PDF'tir. Ücret, teminat ve vergi borcu şartı bu yüzden bilinmiyor.
+- ATK'nın 03.07.2026 tarihli koşulları ([7 sayfa, taranmış PDF](https://apps.atk-ks.org/sefaplikimi/uploads/documents/0d8c2056-98ad-403a-a685-57e8cf33d1cc.pdf)):
+  - Gerçek kişi, işletme ve tüzel kişi başvurabilir; kimlikte yerleşik olan ve olmayan kişi ayrımı geçer (m. 5/2, 5/5.2).
+  - Başvuru elden ya da elektronik yapılır (m. 5/4). İstenenler: form, kimlik ya da işletme kaydı (ARBK), yazılımın ve ATK bağlantısının açıklaması, kullanım kılavuzu, imzalı uygunluk beyanı (m. 5/5). Yukarıdaki form bundan uzun bir liste verir; başvurudan önce ATK'ya hangisinin geçerli olduğu sorulmalıdır.
+  - Eksik belge ve küçük teknik kusur için 7'şer iş günü verilir (m. 5/7, 6/4); ret olursa 30 gün sonra yeniden başvurulur (m. 7/6).
+  - Sertifika geri alınana kadar geçerlidir; fiş üretimini, saklamayı ya da gönderimi etkileyen her değişiklik önceden ATK'ya bildirilir (m. 7/3, 7/4).
+  - Ücret, teminat tutarı ve vergi borcu şartı bu metinde yazmıyor; ATK sonradan ek belge ve teminat isteyebilir (m. 5/9).
+- **Okunamadı:** teknik şartname (taranmış PDF).
 - "Dosya okumak sertifika gerektirmez" sonucu yönetmeliğin SEF tanımından (perakende satışı kaydeden, fiş üreten, ATK'ya bildiren yazılım, m. 4) çıkarıldı; hukuk görüşü değildir.

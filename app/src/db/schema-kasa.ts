@@ -2,8 +2,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 const SCHEMA = `
+-- path_key boşsa izleme durdurulmuştur; satır silinmez
 CREATE TABLE IF NOT EXISTS sale_folders (
-  company_id INTEGER PRIMARY KEY REFERENCES companies(id), path TEXT NOT NULL, path_key TEXT NOT NULL UNIQUE, since_day TEXT NOT NULL,
+  company_id INTEGER PRIMARY KEY REFERENCES companies(id), path TEXT NOT NULL, path_key TEXT UNIQUE, since_day TEXT NOT NULL,
   created_by INTEGER NOT NULL REFERENCES users(id), created_at TEXT NOT NULL
 );
 -- data: dosyanın sıkıştırılmış kopyası; onaylanan, önizlenen dosyanın kendisidir. Kapanan eski sürümde ve süresi dolanda boştur.

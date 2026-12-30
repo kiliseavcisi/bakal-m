@@ -29,7 +29,7 @@ export interface Folder { companyId: number; path: string; since: string }
 const real = (p: string): string => { let x = p; for (;;) { try { return realpathSync(x) + p.slice(x.length); } catch { const up = dirname(x); if (up === x) return p; x = up; } } };
 const keyOf = (p: string): string => { const x = p.normalize('NFC').replace(/[\\/]+$/, ''); return process.platform === 'win32' || process.platform === 'darwin' ? x.toLowerCase() : x; };
 const inside = (a: string, b: string): boolean => a === b || a.startsWith(b + sep);
-export const getFolder = (db: DB, companyId: number): Folder | null => (db.prepare('SELECT company_id AS companyId, path, since_day AS since FROM sale_folders WHERE company_id = ?').get(companyId) as unknown as Folder | undefined) ?? null;
+export const getFolder = (db: DB, companyId: number): Folder | null => (db.prepare('SELECT company_id AS companyId, path, since_day AS since FROM sale_folders WHERE company_id = ? AND path_key IS NOT NULL').get(companyId) as unknown as Folder | undefined) ?? null;
 
 /** forbidden: programın veri ve yedek klasörleri. */
 export function setFolder(db: DB, userId: number, companyId: number, path: string, since: string, forbidden: readonly string[], today = todayLocalDate()): Folder {
@@ -52,7 +52,7 @@ export function setFolder(db: DB, userId: number, companyId: number, path: strin
   });
 }
 export function removeFolder(db: DB, userId: number, companyId: number): void {
-  tx(db, () => { if (Number(db.prepare('DELETE FROM sale_folders WHERE company_id = ?').run(companyId).changes)) appendAudit(db, companyId, 'TILL_FOLDER_REMOVED', { by: userId }); });
+  tx(db, () => { if (Number(db.prepare("UPDATE sale_folders SET path = '', path_key = NULL WHERE company_id = ? AND path_key IS NOT NULL").run(companyId).changes)) appendAudit(db, companyId, 'TILL_FOLDER_REMOVED', { by: userId }); });
 }
 
 // ---- Bekleyen dosyalar ----
@@ -180,7 +180,7 @@ export class TillWatcher {
   forget(companyId: number): void { this.st.delete(companyId); for (const [k, v] of this.seen) if (k.startsWith(`${companyId}|`) && v.taken) this.seen.delete(k); }
   scan(): Promise<void> { this.running ??= this.all().finally(() => { this.running = null; }); return this.running; }
   private async all(): Promise<void> {
-    const rows = this.db.prepare('SELECT f.company_id AS companyId, f.path, f.since_day AS since FROM sale_folders f JOIN companies c ON c.id = f.company_id WHERE c.deleted_at IS NULL ORDER BY f.company_id').all() as unknown as Folder[];
+    const rows = this.db.prepare('SELECT f.company_id AS companyId, f.path, f.since_day AS since FROM sale_folders f JOIN companies c ON c.id = f.company_id WHERE c.deleted_at IS NULL AND f.path_key IS NOT NULL ORDER BY f.company_id').all() as unknown as Folder[];
     if (!rows.length || !this.o.writable()) return;
     for (const f of rows) {
       const prev = this.status(f.companyId), fail = (problem: string): void => { this.st.set(f.companyId, { ...prev, problem }); };
