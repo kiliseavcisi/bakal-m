@@ -1,10 +1,10 @@
 // İngilizce metinler: anahtar Türkçe metnin kendisi (sunum-metin.mjs, sayfa-metin.mjs). Türkçe değişirse karşılığı bulunmaz, üretim durur.
-// {Türkçe düğme adı}: programda görünen ad DUGME tablosundan gelir. Uygulamanın İngilizcesi gelene kadar Arnavutça adlar yazılıdır.
+// {Türkçe düğme adı}: programda görünen ad DUGME tablosundan gelir.
 export const DUGME = {
-  'Örnek (sahte) verilerle başla':'Fillo me të dhëna shembull (të rreme)', 'Müşteri telefonu':'Telefoni i klientit', 'Mesajı kopyala':'Kopjo mesazhin', 'Aç':'Aktivizo', 'Gelir gider ve bordro':'Të ardhurat, shpenzimet dhe pagat', 'Telefon menüsü':'Telefoni > Adresa për lidhjen e telefonit',
-  'Bugün':'Sot', 'İncelemeye başla':'Fillo shqyrtimin', 'KDV indirilir':'TVSH-ja zbritet', 'Onayla ve deftere işle':'Mirato dhe regjistro në libër', 'Geri gönder':'Ktheje mbrapsht', 'Satışlar':'Shitjet', 'Kasa dosyası al':'Merr skedarin e arkës', 'Banka':'Banka', 'Onayla':'Mirato', 'Emin değil':'Jo i sigurt',
-  'Bordro':'Pagat', 'Bordroyu kaydet':'Ruaj listën e pagave', 'Kâğıt':'Fletëpagesa', 'KDV beyanı':'Deklarimi i TVSH-së', 'Özet':'Përmbledhje', 'Vergi dairesi':'Administrata Tatimore', 'Son kontrol ve onay':'Kontrolli i fundit dhe miratimi', 'Prova yap':'Bëj provë', 'PROVA':'PROVË', 'Dosyayı yerleştir':'Vendose skedarin', 'GÖNDERMEYİN':'MOS E DËRGONI', "ATK'ya gönder":'Dërgo në ATK', 'Müşteri istekleri':'Kërkesat e klientëve',
-  'tel:Z raporu çek':'Fotografo raportin Z', 'tel:Gönderilenler':'Të dërguarat', 'tel:Durum':'Gjendja', 'tel:Bordro':'Pagat', 'tel:İstekler':'Kërkesat' };
+  'Örnek (sahte) verilerle başla':'Start with sample (fake) data', 'Müşteri telefonu':'Client phone', 'Mesajı kopyala':'Copy message', 'Aç':'Turn on', 'Gelir gider ve bordro':'Income, expenses and payroll', 'Telefon menüsü':'Phone > Phone connection address',
+  'Bugün':'Today', 'İncelemeye başla':'Start reviewing', 'KDV indirilir':'VAT is deducted', 'Onayla ve deftere işle':'Approve and post to the ledger', 'Geri gönder':'Send back', 'Satışlar':'Sales', 'Kasa dosyası al':'Import till file', 'Banka':'Bank', 'Onayla':'Approve', 'Emin değil':'Not certain',
+  'Bordro':'Payroll', 'Bordroyu kaydet':'Save payroll', 'Kâğıt':'Payslip', 'KDV beyanı':'VAT return', 'Özet':'Summary', 'Vergi dairesi':'Tax office', 'Son kontrol ve onay':'Final check and approval', 'Prova yap':'Practice run', 'PROVA':'PRACTICE', 'Dosyayı yerleştir':'Place file', 'GÖNDERMEYİN':'DO NOT SUBMIT', "ATK'ya gönder":'Send to ATK', 'Müşteri istekleri':'Client requests',
+  'tel:Z raporu çek':'Photograph Z report', 'tel:Gönderilenler':'What you sent', 'tel:Durum':'Overview', 'tel:Bordro':'Payroll', 'tel:İstekler':'Requests' };
 export const EN = new Map([
 ['Defteri','Defteri'],
 ["Kosova'daki muhasebe büroları ve müşterileri için muhasebe programı",'Accounting software for accounting firms in Kosovo and their clients'],
@@ -64,8 +64,8 @@ export const EN = new Map([
 ['Siteye muhasebeci girer, gönder düğmesine de o basar.','The accountant signs in to the site and presses the send button.'],
 ['Program onaylı dosyayı yerleştirir, KDV kutularına onaylı rakamları yazar.','The program places the approved file and writes the approved figures in the VAT boxes.'],
 ['Yazdığını geri okur, fark görürse uyarır.','It reads the figures back and warns if anything differs.'],
-['Yandaki prova modunda bütün adımlar gönderim yapılmadan görülür.','Rehearsal mode, shown here, runs every step without sending anything.'],
-['Prova moduyla başlıyoruz: az önce onayladığımız ücret listesini program yerine koyuyor, dönemi seçiyor. Yandaki rakamlar onayladığımız rakamlarla aynı, brüt 2.150. Karar hep muhasebecide: siteye o girer, gönder düğmesine o basar, program ATK parolasını saklamaz. Program tanımadığı bir sayfa görürse hiçbir şey yazmadan durur.','We start in rehearsal mode: the program puts the payroll list we just approved in place and picks the period. The figures at the side match the ones we approved, 2,150 euros gross. The decision always stays with the accountant, who signs in to the site and presses send. The program does not store the ATK password. If it meets a page it does not recognise, it stops without writing anything.'],
+['Yandaki prova modunda bütün adımlar gönderim yapılmadan görülür.','The practice run, shown here, goes through every step without sending anything.'],
+['Prova moduyla başlıyoruz: az önce onayladığımız ücret listesini program yerine koyuyor, dönemi seçiyor. Yandaki rakamlar onayladığımız rakamlarla aynı, brüt 2.150. Karar hep muhasebecide: siteye o girer, gönder düğmesine o basar, program ATK parolasını saklamaz. Program tanımadığı bir sayfa görürse hiçbir şey yazmadan durur.','We start with a practice run: the program puts the payroll list we just approved in place and picks the period. The figures at the side match the ones we approved, 2,150 euros gross. The decision always stays with the accountant, who signs in to the site and presses send. The program does not store the ATK password. If it meets a page it does not recognise, it stops without writing anything.'],
 ['Müşteri sonucu telefonunda görür','The client sees the result on the phone'],
 ['Gelir, gider ve kalan','Income, expenses and what is left'],
 ['Çalışan bordroları','Employee payslips'],
@@ -101,9 +101,9 @@ export const EN = new Map([
 ['Sunumu aç (Türkçe)','Open the slides (English)'],
 ['Yapın','Do'],['Söyleyin','Say'],['Türkçesi','Türkçesi'],
 ['Gösterimden önce','Before the demo'],
-["Defteri-win-x64.zip dosyasını açıp Defteri.exe'yi çalıştırın. İlk açılışta \"Örnek (sahte) verilerle başla\" deyin, çıkan parolayı not edin.",'Unzip Defteri-win-x64.zip and run Defteri.exe. The first time it opens, choose {Örnek (sahte) verilerle başla} (in Turkish: "Örnek (sahte) verilerle başla") and write down the password it shows.'],
+["Defteri-win-x64.zip dosyasını açıp Defteri.exe'yi çalıştırın. İlk açılışta \"Örnek (sahte) verilerle başla\" deyin, çıkan parolayı not edin.",'Unzip Defteri-win-x64.zip and run Defteri.exe. The first time it opens, choose {Örnek (sahte) verilerle başla} (if the window is in Turkish: "Örnek (sahte) verilerle başla") and write down the password it shows.'],
 ["Bunu gösterimden en az bir gün önce, kullanacağınız bilgisayarda deneyin. Program Windows'ta ve gerçek telefonda henüz çalıştırılmadı.",'Try this at least a day before, on the computer you will use. The program has not yet been run on Windows or on a real phone.'],
-["Dinleyiciler Arnavutça konuşuyorsa giriş sayfasında ya da menünün başında Shqip'i seçin.",'Choose the screen language on the sign-in page or at the top of the menu. The button names below are the Albanian ones.'],
+["Dinleyiciler Arnavutça konuşuyorsa giriş sayfasında ya da menünün başında Shqip'i seçin.",'Choose English on the sign-in page or at the top of the menu.'],
 ["Restoran Pëllumbi'yi seçin, Müşteri telefonu sayfasında \"pellumbi\" hesabını açın. Çıkan mesajı \"Mesajı kopyala\" ile alıp saklayın, içinde adres ve parola var. Sonra \"Gelir gider ve bordro\" yanındaki Aç düğmesine basın.",'Select Restoran Pëllumbi and open the account "pellumbi" on the page {Müşteri telefonu}. Copy the message with {Mesajı kopyala} and keep it, it holds the address and the password. Then press {Aç} next to {Gelir gider ve bordro}.'],
 ["Telefonu aynı Wi-Fi'a bağlayın. Tarayıcıda Telefon > Telefon bağlantı adresi menüsündeki adresi, sonuna /m ekleyerek açın.",'Connect the phone to the same Wi-Fi. In its browser, open the address from the menu {Telefon menüsü} and add /m at the end.'],
 ['z-raporu.jpg dosyasını telefona, kasa-satis.csv dosyasını bilgisayara koyun. İkisi de projenin muhasebe-demo klasöründe.','Put z-raporu.jpg on the phone and kasa-satis.csv on the computer. Both are in the muhasebe-demo folder of the project.'],
@@ -113,7 +113,7 @@ export const EN = new Map([
 ['Bu firmalar gerçek mi?','Are these real companies?'],
 ['Hayır, gösterim için hazırlanmış örnek firmalar ve rakamlar.','No, they are example companies and figures prepared for the demo.'],
 ['ATK sitesinde kullanıldı mı?','Has it been used on the ATK site?'],
-['Bugün prova modunda gösteriyoruz, gerçek sitede henüz kullanılmadı. İlk gönderimi bir muhasebeciyle birlikte yapacağız.','Today we are showing it in rehearsal mode; it has not yet been used on the real site. We will make the first submission together with an accountant.'],
+['Bugün prova modunda gösteriyoruz, gerçek sitede henüz kullanılmadı. İlk gönderimi bir muhasebeciyle birlikte yapacağız.','Today we are showing it as a practice run; it has not yet been used on the real site. We will make the first submission together with an accountant.'],
 ['Faturayı ne kadar doğru okuyor?','How accurately does it read invoices?'],
 ["Bizim hazırladığımız örnek faturalarda alanların yüzde 97'si ilk seferde doğru okundu. Gerçek faturalarla ölçmedik, bu yüzden her alanı muhasebeci onaylıyor. El yazısını ve Kiril harflerini okumuyor.",'On example invoices we prepared ourselves, 97 percent of the fields were read correctly the first time. We have not measured it on real invoices, so the accountant approves every field. It does not read handwriting or Cyrillic letters.'],
 ['Her kasanın Z raporunu okur mu?','Does it read the Z report of any till?'],
@@ -131,7 +131,7 @@ export const EN = new Map([
 ['Rakamları belgeye bakıp elle yazın. Akış aynı biçimde sürer.','Type the figures in from the document. The rest works the same way.'],
 ['Program açılmazsa','The program will not open'],
 ['Bu sayfadaki resimlerle anlatın. Sayfayı ve sunumu yola çıkmadan açık tutun.','Use the pictures on this page. Open the page and the slides before you set off.'],
-["Telefonda giriş yapın, üstten Shqip'i seçin.",'Sign in on the phone and choose the language at the top.'],
+["Telefonda giriş yapın, üstten Shqip'i seçin.",'Sign in on the phone and choose English at the top.'],
 ['"Z raporu çek" deyip z-raporu.jpg dosyasını seçin.','Tap {tel:Z raporu çek} and choose z-raporu.jpg.'],
 ['"Gönderildi" yazısını gösterin.','Show the photo under {tel:Gönderilenler}.'],
 ['Büro ekranında Bugün sayfasını açın.','On the office screen, open the page {Bugün}.'],
@@ -154,7 +154,7 @@ export const EN = new Map([
 ['Vergi dairesi sayfasında ücret listesinin yanındaki "Son kontrol ve onay"a basın.','On the page {Vergi dairesi}, press {Son kontrol ve onay} next to the payroll list.'],
 ['Rakamları okuyun, parolayı yazıp onaylayın.','Read out the figures, type the password and approve.'],
 ['Az önce onayladığınız ücret listesinin kutusunda "Prova yap"a basın. Pencerede PROVA yazdığını gösterin.','In the box of the payroll list you just approved, press {Prova yap}. Point out that the window says {PROVA}.'],
-['Deneme sayfasına herhangi bir ad ve parola yazıp girin, "Deklarimi i Pagave dhe Pensioneve"yi açın.','On the rehearsal page, sign in with any name and password and open "Deklarimi i Pagave dhe Pensioneve".'],
+['Deneme sayfasına herhangi bir ad ve parola yazıp girin, "Deklarimi i Pagave dhe Pensioneve"yi açın.','On the practice page, sign in with any name and password and open "Deklarimi i Pagave dhe Pensioneve".'],
 ['"Dosyayı yerleştir"e basın, rakamları karşılaştırın, sonra sayfadaki "Dërgo"ya siz basın.','Press {Dosyayı yerleştir}, compare the figures, then press "Dërgo" on the page yourself.'],
 ['KDV kutularını ve "GÖNDERMEYİN" uyarısını resimden anlatın, oradaki rakamlar ayrı bir örnekten.','Explain the VAT boxes and the {GÖNDERMEYİN} warning from the picture; its figures come from another example.'],
 ["\"ATK'ya gönder\"e basmayın, o düğme gerçek siteyi açar.","Do not press {ATK'ya gönder}: that button opens the real site."],

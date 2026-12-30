@@ -10,9 +10,9 @@ const SUNUM = { tr:'https://claude.ai/artifact/DC5q8bSFVFDefPUhcSRUv1', sq:'http
 const esc = (t) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const boyut = (f) => { const b = readFileSync(f); const t = b.toString('latin1', 12, 16); if (t === 'VP8 ') return [b.readUInt16LE(26) & 16383, b.readUInt16LE(28) & 16383]; if (t === 'VP8X') return [b.readUIntLE(24,3)+1, b.readUIntLE(27,3)+1]; throw new Error('Tanınmayan görsel: ' + f); };
 const parca = (k) => {
-  const L = ['tr','sq','en'][k], G = k ? 'sq' : 'tr'; // İngilizce ekran gelene kadar Arnavutça görüntü
+  const L = ['tr','sq','en'][k];
   const T = (h) => { const p = k === 2 && Array.isArray(h) ? [,, en(h[0])] : h; if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); return esc(p[k]); };
-  const I = (ad, alt) => { const n = (ad.endsWith('-L') ? ad.replace('-L', '-' + G) : ad + (k ? '-sq' : '')) + '.webp', f = join(gor, n); if (!existsSync(f)) throw new Error('Eksik görsel: ' + n); copyFileSync(f, join(out, 'img', n)); const [w,h] = boyut(f); return `<img src="img/${n}" width="${w}" height="${h}" alt="${alt.replace(/"/g,'&quot;')}" loading="lazy">`; };
+  const I = (ad, alt) => { const n = (ad.endsWith('-L') ? ad.replace('-L', '-' + L) : ad + (k ? '-' + L : '')) + '.webp', f = join(gor, n); if (!existsSync(f)) throw new Error('Eksik görsel: ' + n); copyFileSync(f, join(out, 'img', n)); const [w,h] = boyut(f); return `<img src="img/${n}" width="${w}" height="${h}" alt="${alt.replace(/"/g,'&quot;')}" loading="lazy">`; };
   const slayt = (id) => { const s = SLAYT.find((x) => x.id === id); if (!s) throw new Error('Slayt yok: ' + id); return s; };
   const liste = (a, tag) => `<${tag}>${a.map((x) => `<li>${T(x)}</li>`).join('')}</${tag}>`;
   return `<div class="dil" lang="${L}" ${k ? 'hidden' : ''}>
