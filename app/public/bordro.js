@@ -43,8 +43,8 @@ function posted(body, c, x) {
 async function slips(body, c, only) {
   const p = state.period; const { payroll: x } = await call('GET', `/api/companies/${c.id}/payroll?period=${p}`); const back = btn('‹ Bordro', async () => go(`#/f/${c.id}/bordro`), 'sec'); const L = x?.lines.filter((l) => !only || l.id === only) ?? [];
   body.append(head('Bordro kâğıdı', `${monthName(p)}, Arnavutça ve Türkçe`, back, L.length ? btn(L.length > 1 ? `${L.length} kâğıdı yazdır` : 'Yazdır', async () => print()) : null)); if (!L.length) return body.append(empty('Bu ay için bordro yok'));
-  body.append(...L.map((l) => h('section', { class: 'slip' }, h('div', { class: 'sliphead' }, h('div', {}, h('b', {}, c.name), h('div', {}, c.taxId ? `NUI ${c.taxId}` : '')), h('div', {}, h('b', {}, 'Fletëpagesa / Bordro'), h('div', {}, `${p.slice(5)}.${p.slice(0, 4)}`))), h('p', {}, h('b', {}, `${l.firstName} ${l.lastName}`), `  ${l.personalNo}`),
-    h('table', {}, h('tbody', {}, slipRows(l).map(([t, a, k]) => h('tr', { class: k === 't' ? 'total' : '' }, h('td', {}, plain(tr('sq', t)), h('span', { class: 'mut' }, plain(`  ${t}`))), n(a))))), h('div', { class: 'sign' }, h('span', {}, 'Punëdhënësi / İşveren'), h('span', {}, 'Punëtori / Çalışan')))));
+  body.append(...L.map((l) => h('section', { class: 'slip' }, h('div', { class: 'sliphead' }, h('div', {}, h('b', {}, c.name), h('div', {}, c.taxId ? `NUI ${c.taxId}` : '')), h('div', {}, h('b', {}, plain(lang() === 'en' ? 'Fletëpagesa / Payslip' : 'Fletëpagesa / Bordro')), h('div', {}, `${p.slice(5)}.${p.slice(0, 4)}`))), h('p', {}, h('b', {}, `${l.firstName} ${l.lastName}`), `  ${l.personalNo}`),
+    h('table', {}, h('tbody', {}, slipRows(l).map(([t, a, k]) => h('tr', { class: k === 't' ? 'total' : '' }, h('td', {}, plain(tr('sq', t)), h('span', { class: 'mut' }, plain(`  ${tr(lang() === 'en' ? 'en' : 'tr', t)}`))), n(a))))), h('div', { class: 'sign' }, h('span', {}, plain(lang() === 'en' ? 'Punëdhënësi / Employer' : 'Punëdhënësi / İşveren')), h('span', {}, plain(lang() === 'en' ? 'Punëtori / Employee' : 'Punëtori / Çalışan'))))));
 }
 
 async function staff(body, c) {

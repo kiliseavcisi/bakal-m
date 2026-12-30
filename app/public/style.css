@@ -102,8 +102,8 @@ dialog h2{margin:0 0 10px;font-size:20px}dialog .foot{display:flex;gap:10px;just
 .login{max-width:380px;margin:12vh auto 0;padding:0 20px}.login .f{margin:14px 0}.login button{width:100%;margin-top:6px}
 /* Telefon */
 .mobile main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
-.mobile .top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mut);margin-bottom:4px}.mobile .top button{min-height:44px}
-.mobile h1{font-size:27px;margin-bottom:16px}.mobile button{min-height:48px}.mobile input{min-height:50px;font-size:17px}
+.mobile .top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mut);margin-bottom:18px}.mobile .top button{min-height:44px}
+.mobile h1{font-size:27px;margin-bottom:16px}.mobile button{min-height:48px}.mobile input{min-height:50px;font-size:17px}.mobile input[type=checkbox]{min-height:0}
 .mobile .bigbtn{width:100%;min-height:86px;font-size:20px;font-weight:640;border-radius:12px;margin:0 0 10px;gap:12px}.mobile .bigbtn .icon{width:27px;height:27px}
 .mobile .alt{width:100%}
 .item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.item b{font-weight:600;display:block}.item .small{display:block}.item>div{min-width:0}

@@ -1,4 +1,4 @@
-// Müşterinin telefon tarayıcısı sayfası (/m). Arnavutça ve Türkçe.
+// Müşterinin telefon tarayıcısı sayfası (/m). Arnavutça, Türkçe ve İngilizce.
 import { h, clear, api, icon } from '/dom.js';
 import { finance } from '/durum.js';
 import { AD, DOC_STATUS, pickLang, tr, when } from '/i18n.js';
@@ -8,7 +8,7 @@ let token = mem.get('dtk'); const call = api(() => token); const setToken = (v) 
 const root = document.getElementById('app'); let lang = pickLang(mem.get('dil'), navigator.language); const t = (s) => tr(lang, s);
 const msg = (k, s) => h('div', { class: 'msg ' + k, role: k === 'err' ? 'alert' : 'status' }, t(s));
 let redraw = () => {}, stop = () => {}, tab = 'send';
-const langs = () => h('div', { class: 'lang', role: 'group', 'aria-label': 'Gjuha / Dil' }, [['sq', 'Shqip'], ['tr', 'Türkçe']].map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(lang === k), onclick: () => { lang = k; mem.set('dil', k); document.documentElement.lang = k; redraw(); } }, n)));
+const langs = () => h('div', { class: 'lang', role: 'group', 'aria-label': 'Gjuha / Dil / Language' }, [['sq', 'Shqip'], ['tr', 'Türkçe'], ['en', 'English']].map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(lang === k), onclick: () => { lang = k; mem.set('dil', k); document.documentElement.lang = k; redraw(); } }, n)));
 
 const ENDED = 'Oturumunuz kapandı, yeniden giriş yapın.';
 async function start() {
@@ -19,7 +19,7 @@ async function start() {
 function loginView(note = null) {
   stop(); tab = 'send';
   redraw = () => loginView(note); clear(root); const out = h('div'); if (note) out.append(msg('warn', note)); const see = h('input', { type: 'checkbox', onchange: () => { pw.type = see.checked ? 'text' : 'password'; } }); const user = h('input', { id: 'u', autocapitalize: 'none', autocomplete: 'username', spellcheck: 'false' }), pw = h('input', { id: 'p', type: 'password', autocomplete: 'current-password' }); const b = h('button', { type: 'submit' }, t('Giriş yap'));
-  root.append(h('div', { class: 'top' }, h('span', {}, AD), langs()), h('h1', {}, t('Giriş')), h('p', { class: 'mut' }, t('Kullanıcı adı ve parolayı muhasebeciniz verir.')), h('form', { onsubmit: async (e) => {
+  root.append(h('div', { class: 'top' }, h('img', { src: '/logo.svg', alt: AD, width: 102, height: 30 }), langs()), h('h1', {}, t('Giriş')), h('p', { class: 'mut' }, t('Kullanıcı adı ve parolayı muhasebeciniz verir.')), h('form', { onsubmit: async (e) => {
     e.preventDefault(); clear(out); if (b.disabled) return; if (!user.value.trim() || !pw.value.trim()) return out.append(msg('err', 'Kullanıcı adı ve parolayı girin.')); b.disabled = true;
     try { const r = await call('POST', '/api/device/login', { username: user.value, password: pw.value, label: navigator.userAgent.slice(0, 60) }); setToken(r.token); await start(); } catch (x) { out.append(msg('err', x.message)); } finally { b.disabled = false; } } },
     h('div', { style: 'margin:16px 0' }, h('label', { for: 'u' }, t('Kullanıcı adı')), user), h('div', { style: 'margin:16px 0' }, h('label', { for: 'p' }, t('Parola')), pw, h('label', { class: 'opt', style: 'margin-top:8px' }, see, t('Parolayı göster'))), out, h('div', { style: 'display:grid' }, b)), h('details', { style: 'margin-top:18px' }, h('summary', { style: 'min-height:44px;display:flex;align-items:center' }, t('Giremiyor musunuz?')), h('p', { class: 'mut' }, t('Parolanızı unuttuysanız muhasebecinizden yeni parola isteyin. Gönderdikleriniz silinmez.'))));

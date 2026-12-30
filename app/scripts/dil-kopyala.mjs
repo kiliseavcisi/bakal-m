@@ -3,9 +3,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 export function toTs(js) {
-  return '// OTOMATİK ÜRETİLDİ: app/public/i18n.js → node app/scripts/dil-kopyala.mjs. Elle değiştirmeyin.\nexport type Lang = \'tr\' | \'sq\';\n' + js
-    .replace('export const SQ = {', 'export const SQ: Record<string, string> = {').replace('const MONTHS = {', 'const MONTHS: Record<Lang, string[]> = {')
-    .replace('pickLang(saved, locale)', 'pickLang(saved: string | null, locale: string | undefined): Lang').replace('tr(lang, text) {', 'tr(lang: Lang, text: string): string {').replace('return SQ[text]; ', 'return SQ[text] as string; ').replace('return SQ[text];\n', 'return SQ[text] as string;\n').replace("? SQ[k].replace('{0}', n[2])", "? (SQ[k] as string).replace('{0}', n[2] as string)")
+  return '// OTOMATİK ÜRETİLDİ: app/public/i18n.js → node app/scripts/dil-kopyala.mjs. Elle değiştirmeyin.\nexport type Lang = \'tr\' | \'sq\' | \'en\';\n' + js
+    .replace('export const SQ = {', 'export const SQ: Record<string, string> = {').replace('export const EN = {', 'export const EN: Record<string, string> = {').replace('const DICT = {', 'const DICT: Partial<Record<Lang, Record<string, string>>> = {').replace('const MONTHS = {', 'const MONTHS: Record<Lang, string[]> = {')
+    .replace('pickLang(saved, locale)', 'pickLang(saved: string | null, locale: string | undefined): Lang').replace('tr(lang, text) {', 'tr(lang: Lang, text: string): string {').replace('return D[text];\n', 'return D[text] as string;\n').replace("? D[k].replace('{0}', n[2])", "? (D[k] as string).replace('{0}', n[2] as string)")
     .replace('message(lang, address, username, password) {', 'message(lang: Lang, address: string, username: string, password: string): string {').replace('parseMessage(text) {', 'parseMessage(text: string): { address: string; username: string; password: string } | null {').replace('const g = (re) =>', 'const g = (re: RegExp): string =>')
     .replace('when(lang, iso, now = new Date()) {', 'when(lang: Lang, iso: string | null, now = new Date()): string {').replace('const k = (x) =>', 'const k = (x: Date): number =>')
     .replace('export const DOC_STATUS = {', "export const DOC_STATUS: Record<string, ['ok' | 'warn' | 'err', string]> = {")
@@ -24,12 +24,12 @@ export const TARGETS = [
   ['../../mobile/app.json', (s, ad) => { const j = JSON.parse(s); j.expo.name = ad; return JSON.stringify(j, null, 2) + '\n'; }],
 ];
 /** Masaüstü sözlüğü: panel sözlüğü ve çevirici tek dosyada; ana süreç require ile, ATK yan paneli <script> ile okur. */
-export function toDesktop(i18n, dilSq, dil) {
+export function toDesktop(i18n, dilSq, dilEn, dil) {
   const obj = (js, name) => { const m = new RegExp(`export const ${name} = (\\{[\\s\\S]*?\\n\\});`).exec(js); const f = /export function translator[\s\S]*?\n\}\n/.exec(js); if (name ? !m : !f) throw new Error('sözlük okunamadı'); return name ? m[1] : f[0].replace('export ', ''); };
-  return `// OTOMATİK ÜRETİLDİ: app/public/{i18n,dil-sq,dil}.js → node app/scripts/dil-kopyala.mjs. Elle değiştirmeyin.\n(function (g) {\n'use strict';\nconst SQ = ${obj(i18n, 'SQ')};\nconst PANEL = ${obj(dilSq, 'PANEL')};\n${obj(dil, '')}const sq = translator({ ...SQ, ...PANEL });\nconst X = { ceviri: (l, s) => (l === 'sq' ? sq(String(s)) : s) };\nif (typeof module !== 'undefined') module.exports = X; else g.DIL = X;\n})(this);\n`;
+  return `// OTOMATİK ÜRETİLDİ: app/public/{i18n,dil-sq,dil-en,dil}.js → node app/scripts/dil-kopyala.mjs. Elle değiştirmeyin.\n(function (g) {\n'use strict';\nconst SQ = ${obj(i18n, 'SQ')};\nconst PANEL = ${obj(dilSq, 'PANEL')};\nconst EN = ${obj(i18n, 'EN')};\nconst PANEL_EN = ${obj(dilEn, 'PANEL_EN')};\n${obj(dil, '')}const TO = { sq: translator({ ...SQ, ...PANEL }), en: translator({ ...EN, ...PANEL_EN }) };\nconst X = { ceviri: (l, s) => (Object.hasOwn(TO, l) ? TO[l](String(s)) : s) };\nif (typeof module !== 'undefined') module.exports = X; else g.DIL = X;\n})(this);\n`;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const js = readFileSync(at('../public/i18n.js'), 'utf8'); const ad = adOf(js); writeFileSync(at('../../mobile/src/core/i18n.ts'), toTs(js));
-  writeFileSync(at('../../desktop/src/dil-kopya.js'), toDesktop(js, readFileSync(at('../public/dil-sq.js'), 'utf8'), readFileSync(at('../public/dil.js'), 'utf8')));
+  writeFileSync(at('../../desktop/src/dil-kopya.js'), toDesktop(js, readFileSync(at('../public/dil-sq.js'), 'utf8'), readFileSync(at('../public/dil-en.js'), 'utf8'), readFileSync(at('../public/dil.js'), 'utf8')));
   for (const [p, f] of TARGETS) { let old = ''; try { old = readFileSync(at(p), 'utf8'); } catch { /* ilk üretim */ } writeFileSync(at(p), f(old, ad)); }
 }

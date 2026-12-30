@@ -120,7 +120,7 @@ test('dil: app/public/i18n.js ile birebir aynı; eksik çeviri Türkçe görün�
   assert.equal(readFileSync(decodeURI(new URL('../src/core/i18n.ts', import.meta.url).pathname), 'utf8'), toTs(readFileSync(decodeURI(new URL('../../app/public/i18n.js', import.meta.url).pathname), 'utf8')));
   const { SQ, pickLang, tr, when } = await import('../src/core/i18n.ts');
   assert.equal(tr('sq', 'olmayan metin'), 'olmayan metin'); assert.equal(tr('tr', 'Parola'), 'Parola'); assert.equal(tr('sq', 'Parola'), 'Fjalëkalimi');
-  assert.deepEqual([pickLang(null, 'tr-TR'), pickLang(null, 'sq-XK'), pickLang(null, undefined), pickLang('tr', 'sq'), pickLang('xx', 'en')], ['tr', 'sq', 'sq', 'tr', 'sq']);
+  assert.deepEqual([pickLang(null, 'tr-TR'), pickLang(null, 'sq-XK'), pickLang(null, undefined), pickLang('tr', 'sq'), pickLang('xx', 'en-GB'), pickLang('en', 'tr'), pickLang(null, 'de')], ['tr', 'sq', 'sq', 'tr', 'en', 'en', 'sq']);
   const now = new Date(2026, 11, 29, 20, 0); assert.equal(when('tr', new Date(2026, 11, 29, 18, 55).toISOString(), now), 'Bugün 18.55'); assert.equal(when('sq', '2027-01-10', now), '10 janar'); assert.equal(when('sq', 'bozuk', now), '');
   // Ekranlarda t('…') ile geçen her metnin çevirisi var
   for (const f of ['../src/screens/FinanceViews.tsx', '../../app/public/durum.js', '../src/screens/MainScreen.tsx', '../src/screens/CodeScreen.tsx', '../src/screens/SetupScreen.tsx', '../../app/public/m.js']) for (const m of readFileSync(decodeURI(new URL(f, import.meta.url).pathname), 'utf8').matchAll(/\bt\('((?:[^'\\]|\\.)+)'\)/g)) assert.ok(Object.hasOwn(SQ, (m[1] as string).replace(/\\'/g, "'")), `${f}: ${m[1]}`);
@@ -145,7 +145,7 @@ test('bordro kâğıdı: satırlar toplama uyar, metin kaçışlanır; ay hesab�
 });
 test('giriş mesajı: panelin yazdığı mesaj iki dilde de okunur; adres ve kilit süresi', async () => {
   const { message, parseMessage, tr } = await import('../src/core/i18n.ts');
-  for (const l of ['tr', 'sq'] as const) for (const a of ['https://defteri.ornek.com', 'http://192.168.1.20:3000']) {
+  for (const l of ['tr', 'sq', 'en'] as const) for (const a of ['https://defteri.ornek.com', 'http://192.168.1.20:3000']) {
     const g = parseMessage(message(l, a, 'pellumbi.mutfak', 'ABCD-EFGH-JKMN')); assert.deepEqual(g, { address: a, username: 'pellumbi.mutfak', password: 'ABCD-EFGH-JKMN' }); assert.equal(normalizeServerUrl(g!.address), a); assert.ok(isValidPasswordFormat(g!.password)); assert.ok(isValidUsername(g!.username));
   }
   for (const x of ['', '192.168.1.20:3000', 'Adres: x', message('sq', '', 'a.b.c', 'ABCD-EFGH-JKMN'), 'x'.repeat(9999)]) assert.equal(parseMessage(x), null);

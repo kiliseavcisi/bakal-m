@@ -21,7 +21,7 @@ export function loginView(root, start, note = null) {
     pw.value = ''; session.set(r.token); lastEmail.set(email.value.trim().toLowerCase()); await start();
   }, '', out);
   const back = btn('Geri', async () => { clear(out); step(1); }, 'sec'); back.hidden = true; const desk = Boolean(window.masaustu);
-  root.append(h('main', { class: 'login', id: 'icerik' }, h('h1', {}, AD), h('p', { class: 'mut' }, 'Büro girişi'), h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); b.click(); } }, one, two, out, b, back, h('button', { type: 'submit', hidden: true })),
+  root.append(h('main', { class: 'login', id: 'icerik' }, h('h1', {}, h('img', { src: '/logo.svg', alt: AD, width: 150, height: 44 })), h('p', { class: 'mut' }, 'Büro girişi'), h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); b.click(); } }, one, two, out, b, back, h('button', { type: 'submit', hidden: true })),
     h('details', { class: 'help' }, h('summary', {}, 'Giremiyor musunuz?'), h('ul', {},
       h('li', {}, 'İlk parola, program ilk açıldığında bir kez gösterilir.'),
       h('li', {}, desk ? 'Parolanızı unuttuysanız üstteki menüden Yardım, sonra "Parolamı unuttum" seçin. Kayıtlarınız silinmez.' : 'Parolanızı unuttuysanız programın kurulu olduğu bilgisayarda Yardım menüsünden "Parolamı unuttum" seçin. Kayıtlarınız silinmez.'),
@@ -31,12 +31,12 @@ export function loginView(root, start, note = null) {
   (email.value ? pw : email).focus();
 }
 
-/** Yeni hesabın bilgileri: adres seçilir, mesaj iki dilde kopyalanır. Program mesajı kendisi göndermez. */
+/** Yeni hesabın bilgileri: adres seçilir, mesaj üç dilde kopyalanır. Program mesajı kendisi göndermez. */
 export async function customerCard(name, pw, done) {
   let a = { address: '', suggested: [] }; try { a = await call('GET', '/api/phone-address'); } catch { /* parola yine gösterilmeli */ }
   const list = [...new Set([a.address, ...a.suggested].filter(Boolean))]; const addr = list.length > 1 ? sel(list.map((x) => [x, x]), list[0]) : null; let lg = 'sq';
   const box = h('textarea', { rows: 7, readonly: true, class: 'mesaj', 'aria-label': 'Müşteriye gönderilecek mesaj' }); const fill = () => { box.value = message(lg, addr ? addr.value : list[0] ?? '', name, pw); };
-  const pick = sel([['sq', 'Shqip'], ['tr', 'Türkçe']], lg); pick.addEventListener('change', () => { lg = pick.value; fill(); }); addr?.addEventListener('change', fill); fill();
+  const pick = sel([['sq', 'Shqip'], ['tr', 'Türkçe'], ['en', 'English']], lg); pick.addEventListener('change', () => { lg = pick.value; fill(); }); addr?.addEventListener('change', fill); fill();
   const copy = async () => { box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* aşağıda söylenir */ } if (!ok) throw new Error('Kopyalanamadı. Mesaj seçili, Ctrl+C ile kopyalayın.'); toast('Kopyalandı.'); };
   dialog('Müşteriye verilecek bilgiler', (_c, out) => ({ body: h('div', {}, h('p', {}, 'Kullanıcı adı'), h('div', { class: 'code' }, name), h('p', {}, 'Parola'), h('div', { class: 'code' }, pw), msg('warn', 'Parola bir daha gösterilmez. Kaybolursa yenisini üretirsiniz.'),
     list.length ? null : msg('err', 'Telefon adresi yok. Bu sayfanın altındaki "Telefonların adresi" alanına yazın, sonra adresi müşteriye ayrıca verin.'),

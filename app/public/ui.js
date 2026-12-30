@@ -1,6 +1,6 @@
 // Büro paneli ortak parçaları: oturum, yönlendirme, tarih/tutar yazımı, kutu, bildirim, güvenli düğme.
 import { h, clear, fmt, api, icon, useText, plain } from '/dom.js';
-import { t, lang, setLang, csvText } from '/dil.js';
+import { t, lang, setLang, csvText, LANGS } from '/dil.js';
 export { h, clear, fmt, icon, plain, t, lang };
 useText(t);
 
@@ -115,6 +115,6 @@ export function missing(s) {
 export function langSwitch(redraw) {
   const put = (l) => { setLang(l); document.documentElement.lang = l; const s = document.querySelector('.skip'); if (s) s.textContent = t('İçeriğe geç'); redraw(); };
   const dirty = () => [...document.querySelectorAll('main input:not([type=password]):not([type=search]), main textarea')].some((e) => (e.type === 'checkbox' || e.type === 'radio' ? e.checked !== e.defaultChecked : e.dataset.ilk !== undefined && e.value !== e.dataset.ilk));
-  return h('div', { class: 'dil', role: 'group', 'aria-label': 'Dil' }, [['tr', 'Türkçe'], ['sq', 'Shqip']].map(([l, name]) => h('button', { type: 'button', lang: l, 'aria-pressed': String(lang() === l), onclick: () => { if (lang() === l) return; if (dirty()) dialog('Dil değişsin mi?', (close) => ({ body: h('p', {}, 'Kaydetmediğiniz bilgiler silinir.'), ok: 'Dili değiştir', onOk: async () => { close(); put(l); } })); else put(l); } }, name)));
+  return h('div', { class: 'dil', role: 'group', 'aria-label': 'Dil' }, LANGS.map(([l, name]) => h('button', { type: 'button', lang: l, 'aria-pressed': String(lang() === l), onclick: () => { if (lang() === l) return; if (dirty()) dialog('Dil değişsin mi?', (close) => ({ body: h('p', {}, 'Kaydetmediğiniz bilgiler silinir.'), ok: 'Dili değiştir', onOk: async () => { close(); put(l); } })); else put(l); } }, name)));
 }
 document.addEventListener('focusin', (e) => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.dataset.ilk === undefined) e.target.dataset.ilk = e.target.value; });
