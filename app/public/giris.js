@@ -1,5 +1,5 @@
 // Büro girişi (docs/GIRIS_VE_PROVA_V7.md §2A) ve müşteriye verilecek mesaj (§2C).
-import { h, clear, call, session, msg, field, inp, btn, sel, toast, dialog, langSwitch, t as tt } from '/ui.js';
+import { h, clear, call, session, msg, field, inp, btn, sel, toast, dialog, langSwitch, t as tt, only, can } from '/ui.js';
 import { AD, message } from '/i18n.js';
 
 const MAIL = 'sonEposta'; const FIRST = 'muhasebeci@demo.local';
@@ -44,5 +44,5 @@ export async function customerCard(name, pw, done) {
 }
 export async function phoneAddressBox() {
   const a = await call('GET', '/api/phone-address'); const i = inp({ value: a.address, maxlength: 200, placeholder: 'https://defteri.ornek.com', spellcheck: 'false' }); const out = h('div');
-  return h('div', {}, h('h2', {}, 'Telefonların adresi'), h('p', { class: 'small' }, a.suggested.length ? `Boş bırakırsanız büro içi Wi-Fi adresi kullanılır: ${a.suggested.join(', ')}` : 'Müşterinin telefon uygulamasına yazacağı adres.'), h('div', { class: 'row' }, field('Büro dışından bağlanılıyorsa adres', i, 'w'), btn('Kaydet', async () => { const r = await call('POST', '/api/phone-address', { address: i.value }); i.value = r.address; toast(tt('Kaydedildi.')); }, 'sec', out)), out);
+  return h('div', {}, h('h2', {}, 'Telefonların adresi'), h('p', { class: 'small' }, a.suggested.length ? `Boş bırakırsanız büro içi Wi-Fi adresi kullanılır: ${a.suggested.join(', ')}` : 'Müşterinin telefon uygulamasına yazacağı adres.'), only('office', h('div', { class: 'row' }, field('Büro dışından bağlanılıyorsa adres', i, 'w'), btn('Kaydet', async () => { const r = await call('POST', '/api/phone-address', { address: i.value }); i.value = r.address; toast(tt('Kaydedildi.')); }, 'sec', out))), a.address && !can('office') ? h('p', {}, a.address) : null, out);
 }

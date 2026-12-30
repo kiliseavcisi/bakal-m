@@ -153,13 +153,13 @@ export function trialBalance(db: DB, companyId: number, asOf?: string): { rows: 
   return { rows: out, totalDebit, totalCredit, balanced: totalDebit === totalCredit };
 }
 
-export function listEntries(db: DB, companyId: number, limit = 100, offset = 0): Array<{ id: number; reversedBy: number | null; fiscalYear: number; entryNo: number; date: string; description: string; sourceType: string; total: number; reverses: number | null; lines: Array<{ code: string; name: string; debit: number; credit: number }> }> {
-  const es = db.prepare('SELECT id, fiscal_year, entry_no, entry_date, description, source_type, total_debit, reverses_entry_id, (SELECT r.id FROM journal_entries r WHERE r.reverses_entry_id = journal_entries.id) AS rb FROM journal_entries WHERE company_id = ? ORDER BY id DESC LIMIT ? OFFSET ?').all(companyId, Math.min(Math.max(limit, 1), 500), Math.max(offset, 0)) as Array<{
-    id: number; fiscal_year: number; entry_no: number; entry_date: string; description: string; source_type: string; total_debit: number; reverses_entry_id: number | null; rb: number | null;
+export function listEntries(db: DB, companyId: number, limit = 100, offset = 0): Array<{ id: number; by: string | null; reversedBy: number | null; fiscalYear: number; entryNo: number; date: string; description: string; sourceType: string; total: number; reverses: number | null; lines: Array<{ code: string; name: string; debit: number; credit: number }> }> {
+  const es = db.prepare('SELECT id, fiscal_year, entry_no, entry_date, description, source_type, total_debit, reverses_entry_id, (SELECT r.id FROM journal_entries r WHERE r.reverses_entry_id = journal_entries.id) AS rb, (SELECT u.name FROM users u WHERE u.id = journal_entries.created_by) AS by_name FROM journal_entries WHERE company_id = ? ORDER BY id DESC LIMIT ? OFFSET ?').all(companyId, Math.min(Math.max(limit, 1), 500), Math.max(offset, 0)) as Array<{
+    id: number; fiscal_year: number; entry_no: number; entry_date: string; description: string; source_type: string; total_debit: number; reverses_entry_id: number | null; rb: number | null; by_name: string | null;
   }>;
   const q = db.prepare('SELECT a.code, a.name, l.debit_cents d, l.credit_cents c FROM journal_lines l JOIN accounts a ON a.id = l.account_id WHERE l.entry_id = ? ORDER BY l.line_no');
   return es.map((e) => ({
-    id: e.id, fiscalYear: e.fiscal_year, entryNo: e.entry_no, date: e.entry_date, description: e.description, sourceType: e.source_type, total: e.total_debit, reverses: e.reverses_entry_id, reversedBy: e.rb,
+    id: e.id, fiscalYear: e.fiscal_year, entryNo: e.entry_no, date: e.entry_date, description: e.description, sourceType: e.source_type, total: e.total_debit, reverses: e.reverses_entry_id, reversedBy: e.rb, by: e.by_name,
     lines: (q.all(e.id) as Array<{ code: string; name: string; d: number; c: number }>).map((l) => ({ code: l.code, name: l.name, debit: l.d, credit: l.c })),
   }));
 }

@@ -1,5 +1,5 @@
 // Defter, hesap planı, mizan, ekstre, kâr/zarar, bilanço, arşiv.
-import { h, clear, call, keyed, state, company, go, reload, day, today, monthName, lastDay, num, euro, money, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, head, save } from '/ui.js';
+import { h, clear, call, keyed, state, company, go, reload, day, today, monthName, lastDay, num, euro, money, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, head, save, only, can, plain } from '/ui.js';
 import { viewer } from '/inceleme.js';
 
 const TYPES = { asset: 'Varlık', liability: 'Borç (yükümlülük)', equity: 'Özkaynak', income: 'Gelir', expense: 'Gider' };
@@ -8,7 +8,7 @@ const tabs = (c, base, cur, list) => h('nav', { class: 'tabs', 'aria-label': 'B�
 
 export async function ledgerView(body, tab = '', arg) {
   const c = company(); const accs = async () => (await call('GET', `/api/companies/${c.id}/accounts`)).accounts;
-  body.append(head('Defter', c.name, tab === 'mizan' ? [btn('Yazdır', async () => print(), 'sec'), btn('CSV indir', async () => save(`/api/companies/${c.id}/reports/trial-balance.csv`, 'mizan.csv'), 'sec')] : tab === '' ? btn('Elle fiş gir', async () => manualDialog(c, await accs())) : null), tabs(c, 'defter', tab === 'ekstre' ? 'mizan' : tab, [['', 'Fişler'], ['mizan', 'Mizan'], ['hesaplar', 'Hesap planı'], ['acilis', 'Açılış']]));
+  body.append(head('Defter', c.name, tab === 'mizan' ? [btn('Yazdır', async () => print(), 'sec'), btn('CSV indir', async () => save(`/api/companies/${c.id}/reports/trial-balance.csv`, 'mizan.csv'), 'sec')] : tab === '' ? only('accounting', btn('Elle fiş gir', async () => manualDialog(c, await accs()))) : null), tabs(c, 'defter', tab === 'ekstre' ? 'mizan' : tab, [['', 'Fişler'], ['mizan', 'Mizan'], ['hesaplar', 'Hesap planı'], ...(can('accounting') ? [['acilis', 'Açılış']] : [])]));
   if (tab === 'mizan') {
     const [tb, integ, list] = await Promise.all([call('GET', `/api/companies/${c.id}/reports/trial-balance`), call('GET', `/api/companies/${c.id}/integrity`), accs()]); const id = Object.fromEntries(list.map((a) => [a.code, a.id])); const good = integ.ledger.ok && integ.audit.ok && tb.balanced;
     body.append(msg(good ? 'ok' : 'err', good ? 'Defter dengeli ve kayıt zinciri sağlam.' : 'Defterde sorun var. ' + [...integ.ledger.problems, integ.audit.ok ? null : `kayıt zinciri ${integ.audit.brokenAt}. olayda bozuk`, tb.balanced ? null : 'borç ve alacak eşit değil'].filter(Boolean).join('; ') + '. Yeni kayıt girmeyin, yedekten geri yükleyin.'),
@@ -20,12 +20,12 @@ export async function ledgerView(body, tab = '', arg) {
     body.append(h('div', { class: 'row noprint' }, field('Başlangıç', from, 's'), field('Bitiş', to, 's'), btn('Göster', draw), btn('Yazdır', async () => print(), 'sec')), box); return draw();
   }
   if (tab === 'hesaplar') return accountsTab(body, c, await accs());
-  if (tab === 'acilis') { body.append(h('p', {}, 'Eski programdaki mizanı, fişleri, müşteri ve satıcı bakiyelerini, demirbaşları ve çalışanları tek yerden aktarın.'), btn('Eski programdan geçiş', async () => go(`#/f/${c.id}/gecis`))); return; }
+  if (tab === 'acilis' && can('accounting')) { body.append(h('p', {}, 'Eski programdaki mizanı, fişleri, müşteri ve satıcı bakiyelerini, demirbaşları ve çalışanları tek yerden aktarın.'), btn('Eski programdan geçiş', async () => go(`#/f/${c.id}/gecis`))); return; }
   const box = h('div'); let off = 0; const more = btn('Daha eski fişler', async () => load(), 'sec');
   const load = async () => {
     const { entries } = await call('GET', `/api/companies/${c.id}/entries?offset=${off}`); if (!off && !entries.length) { box.append(empty('Henüz fiş yok', 'Onayladığınız her fatura burada fişe dönüşür.')); more.hidden = true; return; } off += entries.length; more.hidden = entries.length < 50;
     box.append(...entries.map((e) => h('details', { class: 'fis', style: 'border-bottom:1px solid var(--line);padding:9px 2px' }, h('summary', { style: 'cursor:pointer;display:flex;gap:14px;align-items:center' }, h('span', { class: 'mut', style: 'width:74px' }, `${e.fiscalYear}/${e.entryNo}`), h('span', { class: 'mut', style: 'width:104px' }, day(e.date)), h('b', { style: 'flex:1;font-weight:560' + (e.reversedBy ? ';text-decoration:line-through' : '') }, e.description), pill(e.reversedBy ? 'err' : '', e.reversedBy ? 'İptal edildi' : SRC[e.sourceType] ?? e.sourceType), h('span', { style: 'width:110px;text-align:right;font-variant-numeric:tabular-nums' }, num(e.total))),
-      table(['Hesap', '>Borç', '>Alacak'], e.lines.map((l) => h('tr', {}, td(`${l.code} ${l.name}`), td(l.debit ? num(l.debit) : '', 'num'), td(l.credit ? num(l.credit) : '', 'num')))), !e.reversedBy && !e.reverses ? btn('Bu fişi iptal et', async () => voidDialog(c.id, e.id, 'Fiş', reload), 'link') : '')));
+      table(['Hesap', '>Borç', '>Alacak'], e.lines.map((l) => h('tr', {}, td(`${l.code} ${l.name}`), td(l.debit ? num(l.debit) : '', 'num'), td(l.credit ? num(l.credit) : '', 'num')))), e.by ? h('p', { class: 'small' }, 'Kaydeden: ', plain(e.by)) : '', !e.reversedBy && !e.reverses ? only('accounting', btn('Bu fişi iptal et', async () => voidDialog(c.id, e.id, 'Fiş', reload), 'link')) : '')));
   };
   body.append(box, h('div', { class: 'row' }, more)); return load();
 }
@@ -41,8 +41,8 @@ function manualDialog(c, accounts) {
 function accountsTab(body, c, accounts) {
   const code = inp({ inputmode: 'numeric', maxlength: 20 }), name = inp({ maxlength: 200 }), type = sel(Object.entries(TYPES), 'expense'); const out = h('div'); const open = accounts.filter((a) => a.type === 'unclassified').length;
   body.append(h('p', { class: 'small' }, 'Kosova\'da zorunlu tek bir hesap planı yoktur; büronuzun kullandığı hesapları ekleyebilirsiniz.'), open ? msg('warn', `${open} hesabın türü belli değil. Türü seçilmeden kâr/zarar ve bilanço eksik kalır.`) : '',
-    table(['Kod', 'Ad', 'Tür'], accounts.map((a) => { if (a.type !== 'unclassified') return h('tr', {}, td(a.code), td(a.name), td(TYPES[a.type], 'mut')); const s = sel(Object.entries(TYPES), 'asset', { 'aria-label': `${a.code} türü`, style: 'width:150px' }); return h('tr', {}, td(a.code), td(a.name), h('td', {}, s, ' ', btn('Kaydet', async () => { await call('POST', `/api/companies/${c.id}/accounts/${a.id}/classify`, { type: s.value }); reload(); }, 'sec'))); })),
-    h('h2', {}, 'Hesap ekle'), h('div', { class: 'row' }, field('Kod', code, 's'), field('Ad', name, 'w'), field('Tür', type), btn('Ekle', async () => { await call('POST', `/api/companies/${c.id}/accounts`, { code: code.value, name: name.value, type: type.value }); toast('Hesap eklendi.'); reload(); }, '', out)), out);
+    table(['Kod', 'Ad', 'Tür'], accounts.map((a) => { if (a.type !== 'unclassified' || !can('accounting')) return h('tr', {}, td(a.code), td(a.name), td(TYPES[a.type] ?? 'Türü belli değil', 'mut')); const s = sel(Object.entries(TYPES), 'asset', { 'aria-label': `${a.code} türü`, style: 'width:150px' }); return h('tr', {}, td(a.code), td(a.name), h('td', {}, s, ' ', btn('Kaydet', async () => { await call('POST', `/api/companies/${c.id}/accounts/${a.id}/classify`, { type: s.value }); reload(); }, 'sec'))); })),
+    only('accounting', h('h2', {}, 'Hesap ekle')), only('accounting', h('div', { class: 'row' }, field('Kod', code, 's'), field('Ad', name, 'w'), field('Tür', type), btn('Ekle', async () => { await call('POST', `/api/companies/${c.id}/accounts`, { code: code.value, name: name.value, type: type.value }); toast('Hesap eklendi.'); reload(); }, '', out))), out);
 }
 export async function reportsView(body, tab = '') {
   const c = company(); const y = today().slice(0, 4); const box = h('div'); const from = inp({ type: 'date', value: y + '-01-01' }), to = inp({ type: 'date', value: today() }); const title = tab === '' ? 'Kâr ve zarar' : 'Bilanço';

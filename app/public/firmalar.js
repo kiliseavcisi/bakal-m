@@ -1,15 +1,15 @@
 // Bugün ekranı, firma listesi, firma bilgileri, müşteri telefon hesabı, belge listesi, talepler, içe aktarma.
 import { customerCard, phoneAddressBox } from '/giris.js';
-import { h, clear, call, state, company, go, reload, day, today, monthName, num, euro, msg, pill, empty, field, inp, sel, table, td, n, btn, toast, dialog, monthPicker, head, missing, STATUS, when, t as tt } from '/ui.js';
+import { h, clear, call, state, company, go, reload, day, today, monthName, num, euro, msg, pill, empty, field, inp, sel, table, td, n, btn, toast, dialog, monthPicker, head, missing, STATUS, when, t as tt, only, can } from '/ui.js';
 import { fileToBase64 } from '/dom.js';
 
 const bar = (p) => h('span', {}, h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${p}%` })), `%${p}`);
 export async function todayView(body) {
   const o = await call('GET', `/api/overview?period=${state.period}`); state.overview = o; const cs = o.companies; const q = o.queue;
-  if (!cs.length) { body.append(head('Hoş geldiniz', 'Önce müşteri firmalarınızı ekleyin.', btn('Firma ekle', async () => companyDialog(null)), btn('Excel\'den aktar', async () => go('#/firmalar/aktar'), 'sec'))); return; }
+  if (!cs.length) { body.append(head('Hoş geldiniz', can('companies@all') ? 'Önce müşteri firmalarınızı ekleyin.' : 'Size açık firma yok. Büro yöneticinize başvurun.', only('companies@all', btn('Firma ekle', async () => companyDialog(null))), only('companies@all', btn('Excel\'den aktar', async () => go('#/firmalar/aktar'), 'sec')))); return; }
   freshen(q); const w = cs.reduce((s, c) => s + c.waiting, 0), und = cs.reduce((s, c) => s + (c.steps.find((x) => x.key === 'vat')?.count ?? 0), 0), closed = cs.filter((c) => c.locked).length;
   const vat = cs.find((c) => c.vat) ?? cs[0]; const left = vat.daysLeft; const late = cs.reduce((s, c) => s + c.overdueRequests, 0);
-  body.append(head(w ? `${w} belge onay bekliyor` : 'Bekleyen belge yok', `${monthName(o.period)} ${vat.vat ? 'KDV beyanı' : 'kapanışı'} için son gün ${day(vat.due)}` + (left < 0 ? `, ${-left} gün geçti` : left <= 10 ? `, ${left} gün kaldı` : ''), monthPicker(reload), q.length ? btn('İncelemeye başla', async () => go(`#/f/${q[0].companyId}/belge/${q[0].id}`)) : null),
+  body.append(head(w ? `${w} belge onay bekliyor` : 'Bekleyen belge yok', `${monthName(o.period)} ${vat.vat ? 'KDV beyanı' : 'kapanışı'} için son gün ${day(vat.due)}` + (left < 0 ? `, ${-left} gün geçti` : left <= 10 ? `, ${left} gün kaldı` : ''), monthPicker(reload), q.length ? only('entry', btn('İncelemeye başla', async () => go(`#/f/${q[0].companyId}/belge/${q[0].id}`))) : null),
     left < 0 && closed < cs.length ? msg('err', `${monthName(o.period)} için son gün geçti ve ${cs.length - closed} firma kapanmadı.`) : '',
     h('div', { class: 'strip' }, [['Bekleyen belge', w], ['Kapanan firma', `${closed} / ${cs.length}`], ['KDV kararı bekleyen', und], ['Süresi geçen talep', late], ['Müşteri isteği', cs.reduce((s, c) => s + c.asks, 0)]].map(([l, v]) => h('div', {}, h('span', {}, l), h('b', {}, v)))),
     h('h2', {}, `${monthName(o.period, false)} kapanışı`),
@@ -38,17 +38,17 @@ export async function docsView(body, tab) {
   const drop = h('div', { class: 'drop' }, h('span', {}, 'Fatura ya da Z raporu fotoğraflarını ve PDF\'leri buraya sürükleyin.'), btn('Dosya seç', async () => file.click(), 'sec'), file);
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); }); drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) void send([...e.dataTransfer.files]); });
-  body.append(head('Belgeler', c.name, btn('Belgesiz alış gir', async () => go(`#/f/${c.id}/alis-yeni`), 'sec'), wait.length ? btn('İncelemeye başla', async () => go(`#/f/${c.id}/belge/${wait.at(-1).id}`)) : null), drop, out,
+  body.append(head('Belgeler', c.name, only('entry', btn('Belgesiz alış gir', async () => go(`#/f/${c.id}/alis-yeni`), 'sec')), wait.length ? only('entry', btn('İncelemeye başla', async () => go(`#/f/${c.id}/belge/${wait.at(-1).id}`))) : null), only('entry', drop), out,
     h('nav', { class: 'tabs', 'aria-label': 'Belge süzgeci' }, [['', `Onay bekleyen (${wait.length})`], ['tumu', `Tümü (${all.length})`]].map(([k, t]) => h('a', { href: `#/f/${c.id}/belgeler${k ? '/' + k : ''}`, 'aria-current': (tab || '') === k ? 'page' : false }, t))),
     list.length ? docTable(list) : empty(tab === 'tumu' ? 'Henüz belge yok' : 'Onay bekleyen belge yok', 'Müşteri telefondan gönderince ya da siz yükleyince burada görünür.'));
 }
 
 export async function companiesView(body, sub) {
-  if (sub === 'aktar') { body.append(head('Excel\'den firma aktar', 'Önce önizleme gösterilir. Hatalı satır varsa hiçbir şey yazılmaz.', btn('‹ Firmalar', async () => go('#/firmalar'), 'sec')), importBox()); return; }
+  if (sub === 'aktar' && can('companies@all')) { body.append(head('Excel\'den firma aktar', 'Önce önizleme gösterilir. Hatalı satır varsa hiçbir şey yazılmaz.', btn('‹ Firmalar', async () => go('#/firmalar'), 'sec')), importBox()); return; }
   const q = inp({ type: 'search', placeholder: 'Firma adı veya vergi numarası', 'aria-label': 'Firma ara' }); const box = h('div');
   const draw = () => { const s = q.value.toLocaleLowerCase('tr'); const list = state.companies.filter((c) => (c.name + ' ' + c.taxId).toLocaleLowerCase('tr').includes(s)); clear(box);
-    box.append(list.length ? table(['Firma', 'Vergi/NUI no', 'KDV', 'Telefon', ''], list.map((c) => h('tr', { class: 'go', onclick: () => go(`#/f/${c.id}/ozet`) }, h('td', {}, h('a', { href: `#/f/${c.id}/ozet` }, c.name)), td(c.taxId || '', 'mut'), td(c.vat ? 'Mükellef' : 'Mükellef değil', 'mut'), td(c.phone || '', 'mut'), h('td', { class: 'act' }, btn('Düzenle', async () => companyDialog(c), 'link'))))) : empty('Eşleşen firma yok')); };
-  q.addEventListener('input', draw); body.append(head('Firmalar', `${state.companies.length} firma`, btn('Excel\'den aktar', async () => go('#/firmalar/aktar'), 'sec'), btn('Firma ekle', async () => companyDialog(null))), h('div', { style: 'max-width:380px;margin-bottom:10px' }, q), box); draw();
+    box.append(list.length ? table(['Firma', 'Vergi/NUI no', 'KDV', 'Telefon', ''], list.map((c) => h('tr', { class: 'go', onclick: () => go(`#/f/${c.id}/ozet`) }, h('td', {}, h('a', { href: `#/f/${c.id}/ozet` }, c.name)), td(c.taxId || '', 'mut'), td(c.vat ? 'Mükellef' : 'Mükellef değil', 'mut'), td(c.phone || '', 'mut'), h('td', { class: 'act' }, only('companies', btn('Düzenle', async () => companyDialog(c), 'link')))))) : empty('Eşleşen firma yok')); };
+  q.addEventListener('input', draw); body.append(head('Firmalar', `${state.companies.length} firma`, only('companies@all', btn('Excel\'den aktar', async () => go('#/firmalar/aktar'), 'sec')), only('companies@all', btn('Firma ekle', async () => companyDialog(null)))), h('div', { style: 'max-width:380px;margin-bottom:10px' }, q), box); draw();
 }
 export function companyDialog(c) {
   dialog(c ? 'Firma bilgileri' : 'Firma ekle', (close) => {
@@ -60,7 +60,7 @@ export function companyDialog(c) {
 export async function phoneView(body) {
   const c = company(); const [lg, info] = await Promise.all([call('GET', `/api/companies/${c.id}/customer-logins`), call('GET', `/api/companies/${c.id}/invites`)]); const u = inp({ placeholder: 'ör. pellumbi.mutfak', maxlength: 60 }); const out = h('div'); const devs = info.devices.filter((d) => !d.revokedAt);
   const show = (name, pw) => customerCard(name, pw, () => reload());
-  body.append(head('Müşteri telefonu', c.name + ' bu hesapla telefondan fatura gönderir, yetki verirseniz gelir giderini ve bordrosunu görür.', btn('Firma bilgileri', async () => companyDialog(c), 'sec')), h('h2', {}, 'Hesaplar'),
+  body.append(head('Müşteri telefonu', c.name + ' bu hesapla telefondan fatura gönderir, yetki verirseniz gelir giderini ve bordrosunu görür.', only('companies', btn('Firma bilgileri', async () => companyDialog(c), 'sec'))), h('h2', {}, 'Hesaplar'),
     lg.logins.length ? table(['Kullanıcı adı', 'Durum', 'Gelir gider ve bordro', ''], lg.logins.map((l) => h('tr', {}, td(l.username), h('td', {}, l.disabledAt ? pill('', 'Kapalı') : pill('ok', 'Açık')), h('td', {}, l.finance ? pill('ok', 'Görebilir') : pill('', 'Göremez'), btn(l.finance ? 'Kapat' : 'Aç', async () => financeDialog(l), 'link')), h('td', { class: 'act' }, btn('Yeni parola', async () => { const r = await call('POST', `/api/customer-logins/${l.id}/reset`, {}); await show(l.username, r.password); }, 'sec'), btn(l.disabledAt ? 'Hesabı aç' : 'Hesabı kapat', async () => { await call('POST', `/api/customer-logins/${l.id}/disable`, { disabled: !l.disabledAt }); reload(); }, 'link'))))) : empty('Henüz hesap yok', 'Aşağıdan bir kullanıcı adı yazıp hesap açın.'),
     h('div', { class: 'row' }, field('Yeni hesabın kullanıcı adı', u, 'w'), btn('Hesap aç', async () => { const r = await call('POST', `/api/companies/${c.id}/customer-logins`, { username: u.value }); await show(r.username, r.password); }, '', out)), out,
     h('h2', {}, 'Bağlı telefonlar'), devs.length ? table(['Telefon', 'Bağlandı', ''], devs.map((d) => h('tr', {}, td(d.label), td(when(d.createdAt), 'mut'), h('td', { class: 'act' }, btn('Oturumu kapat', async () => { await call('POST', `/api/devices/${d.id}/revoke`); reload(); }, 'sec'))))) : empty('Bağlı telefon yok'), await phoneAddressBox());
@@ -71,8 +71,8 @@ const financeDialog = (l) => dialog(l.finance ? 'Gelir gider ve bordro kapatıls
 export async function requestsView(body) {
   const c = company(); const rs = (await call('GET', `/api/companies/${c.id}/requests`)).requests; const t = today();
   const st = (r) => r.status === 'closed' ? pill('', 'Kapandı') : r.status === 'open' ? (r.dueDate && r.dueDate < t ? pill('err', 'Süresi geçti') : pill('warn', 'Bekleniyor')) : pill('ok', 'Belge geldi');
-  body.append(head('Belge talepleri', 'Müşteriden istediğiniz belgeler, telefonunda görünür.', btn('Belge iste', async () => requestDialog(c.id))),
-    rs.length ? table(['İstenen', 'Son gün', 'Durum', ''], rs.map((r) => h('tr', {}, h('td', {}, h('b', {}, r.title), r.detail ? h('div', { class: 'small' }, r.detail) : ''), td(day(r.dueDate), 'mut'), h('td', {}, st(r)), h('td', { class: 'act' }, r.status !== 'closed' ? btn('Kapat', async () => { await call('POST', `/api/companies/${c.id}/requests/${r.id}/close`); reload(); }, 'link') : '')))) : empty('Talep yok', 'Eksik ekstre veya faturayı buradan isteyin.'));
+  body.append(head('Belge talepleri', 'Müşteriden istediğiniz belgeler, telefonunda görünür.', only('entry', btn('Belge iste', async () => requestDialog(c.id)))),
+    rs.length ? table(['İstenen', 'Son gün', 'Durum', ''], rs.map((r) => h('tr', {}, h('td', {}, h('b', {}, r.title), r.detail ? h('div', { class: 'small' }, r.detail) : ''), td(day(r.dueDate), 'mut'), h('td', {}, st(r)), h('td', { class: 'act' }, r.status !== 'closed' ? only('entry', btn('Kapat', async () => { await call('POST', `/api/companies/${c.id}/requests/${r.id}/close`); reload(); }, 'link')) : '')))) : empty('Talep yok', 'Eksik ekstre veya faturayı buradan isteyin.'));
 }
 export function requestDialog(selected) {
   dialog('Belge iste', (close) => {

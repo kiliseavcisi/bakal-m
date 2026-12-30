@@ -1,5 +1,5 @@
 // Belge inceleme masası ve alış faturası formu (docs/GELISTIRME_V2.md §2A, §2J).
-import { h, clear, call, keyed, state, company, go, day, euro, money, msg, pill, field, inp, sel, amount, btn, toast, dialog, fmt, t as tt } from '/ui.js';
+import { h, clear, call, keyed, state, company, go, day, euro, money, msg, pill, field, inp, sel, amount, btn, toast, dialog, fmt, t as tt, can } from '/ui.js';
 import { ASSET_KINDS, fxFields } from '/banka.js';
 import { zForm } from '/satis.js';
 
@@ -136,6 +136,7 @@ export const toForm = (p) => { const F = p.fx; const c = (o, e) => fmt(F ? o : e
 export async function deskView(body, id) {
   const c = company(); const { queue } = await call('GET', '/api/overview'); let doc = queue.find((d) => d.id === id && d.companyId === c.id);
   if (!doc) { const d = (await call('GET', `/api/companies/${c.id}/documents`)).documents.find((x) => x.id === id); if (!d) throw new Error('Belge bulunamadı'); if (d.status !== 'INCELEMEDE') return done(body, c, d); doc = d; }
+  if (!can('entry')) return done(body, c, doc); // yalnız görme: form açılmaz
   const at = queue.findIndex((d) => d.id === id); const next = queue.length > 1 ? queue[(at + 1) % queue.length] : null; const prev = queue.length > 1 && at >= 0 ? queue[(at - 1 + queue.length) % queue.length] : null;
   const to = (d) => go(`#/f/${d.companyId}/belge/${d.id}`); const { previous, previousDaily } = await call('GET', `/api/companies/${c.id}/documents/${id}/previous`);
   const onDone = () => (next ? to(next) : go('#/bugun')), slot = h('div', { style: 'display:contents' });
@@ -147,6 +148,6 @@ export async function deskView(body, id) {
   for (const x of body.querySelectorAll('.deskhead button.sec:not(:first-child)')) x.setAttribute('aria-label', tt(x.textContent === '‹' ? 'Önceki belge' : 'Sonraki belge'));
 }
 function done(body, c, d) {
-  body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, d.supplier || (d.z ? 'Z raporu' : `Belge ${d.id}`)), ' ', d.totalText ? h('span', { class: 'mut' }, d.totalText + ' €') : ''), pill(d.status === 'ONAYLANDI' ? 'ok' : 'err', d.status === 'ONAYLANDI' ? 'Onaylandı' : d.detail || 'Geri gönderildi')),
+  body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, d.supplier || (d.z ? 'Z raporu' : `Belge ${d.id}`)), ' ', d.totalText ? h('span', { class: 'mut' }, d.totalText + ' €') : ''), d.status === 'INCELEMEDE' ? pill('warn', 'Onay bekliyor') : pill(d.status === 'ONAYLANDI' ? 'ok' : 'err', d.status === 'ONAYLANDI' ? 'Onaylandı' : d.detail || 'Geri gönderildi')),
     h('div', { class: 'desk solo', style: 'height:calc(100vh - 84px)' }, viewer(() => call('GET', `/api/companies/${c.id}/documents/${d.id}/file`), d.mime)));
 }

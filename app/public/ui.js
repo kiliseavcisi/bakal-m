@@ -11,7 +11,7 @@ let onExpired = () => {};
 export const whenExpired = (f) => { onExpired = f; };
 export async function call(method, path, body, file, key) {
   try { return await raw(method, path, body, file, key); }
-  catch (e) { if (e.status === 401 && path !== '/api/login' && session.get()) { session.set(null); onExpired(); } throw e; }
+  catch (e) { if (e.status === 401 && path !== '/api/login' && session.get()) { session.set(null); onExpired(); } if (e.detail?.code === 'NO_PERMISSION') raw('GET', '/api/me').then((m) => { state.me = m; }).catch(() => {}); /* yetki arada değişmiş olabilir */ throw e; }
 }
 /** Aynı içerik için aynı anahtar: çift tıklama veya kopan yanıt ikinci kayıt oluşturmaz; içerik değişirse anahtar da değişir. */
 export function keyed() {
@@ -23,7 +23,11 @@ export function keyed() {
   };
 }
 
-export const state = { companies: [], companyId: null, period: null, overview: null };
+export const state = { companies: [], companyId: null, period: null, overview: null, me: null };
+/** Yetki yalnız düğme gizlemek içindir; asıl denetim sunucudadır (docs/KULLANICILAR_V8.md). 'yetki@all' bütün firmaları görmeyi de ister. */
+export function can(perm) { const [p, all] = perm.split('@'); return Boolean(state.me?.perms.includes(p) && (!all || state.me.allCompanies)); }
+export const only = (perm, node) => (can(perm) ? node : null);
+export async function refreshMe() { state.me = await call('GET', '/api/me'); return state.me; }
 export const company = () => state.companies.find((c) => c.id === state.companyId) || null;
 export const go = (hash) => { if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 export const reload = () => dispatchEvent(new HashChangeEvent('hashchange'));
@@ -74,6 +78,7 @@ export function btn(text, fn, cls = '', out = null) {
 }
 let tt = null;
 export function toast(text, undo) {
+  if (!can('accounting')) undo = null; // geri alma ters fiş yazar
   document.querySelector('.toast')?.remove(); clearTimeout(tt);
   const t = h('div', { class: 'toast', role: 'status' }, text, undo ? btn('Geri al', async () => { await undo(); t.remove(); }, 'link') : null);
   document.body.append(t); tt = setTimeout(() => t.remove(), undo ? 9000 : 5000);
