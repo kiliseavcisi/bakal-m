@@ -9,3 +9,6 @@ test('simge: indirilmiş gerçek Electron üzerinde ad ve simge yazılır', asyn
   const exe = require('node:child_process').execFileSync('unzip', ['-p', zip, 'electron.exe'], { maxBuffer: 1 << 29 }); const { brandExe } = await import('../scripts/simge.mjs');
   const out = brandExe(exe, fs.readFileSync(path.join(__dirname, '..', 'simge', 'defteri.ico')), 'Defteri', '1.2.3'); assert.ok(out.length > exe.length * 0.95); assert.ok(out.includes(Buffer.from('Defteri.exe', 'utf16le')));
 });
+test('yedekten geri yükleme: panodaki kod beklenerek okunur (Electron 45 readText söz döndürür)', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.cjs'), 'utf8'); for (const m of s.matchAll(/(.{0,8})clipboard\.readText\(\)/g)) assert.match(m[1], /await $/);
+});
