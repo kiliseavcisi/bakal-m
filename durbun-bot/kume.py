@@ -11,6 +11,7 @@ OMUR, EN_AZ, PAY = 60 * GUN, 4, 0.001              # B3, B4, B5
 KUME_AD, ENGULF, DOJILER = (2, 3, 4), 3, (2, 4)      # B4: paylaşılan işlemdeki formasyonlar (AD sırası)
 RISK_AZ, RISK_COK, HEDEF_AZ, HEDEF_COK = 0.005, 0.12, 1.5, 8.0    # B5, B6
 ASMA, EMIR_OMUR = 0.0005, 4 * SAAT                 # B7, M9
+ETH_GOVDE, ETH_HACIM, ETH_PAY, ETH_OLCEK = 2.0, 2.0, 0.54, 12 * SAAT      # M5b: kutudan ayrılış gücü ve en küçük ölçek
 PIVOT, HEDEF_YAKIN, EN_COK_KUTU, UZAK_COK = 9, 0.0045, 12, 0.35     # M4, M6; fiyattan %35 öteye bakılmaz
 
 
@@ -191,25 +192,29 @@ def dolum(p: dict, m5: np.ndarray) -> tuple:
 
 # ---------------------------------------------------------------- asıl model (KUTUDAN_KUTUYA.md)
 def choch(m15: np.ndarray, pv: int = PIVOT) -> tuple:
-    """M4: (yön, kırılan mumun kapandığı an); kırılım yoksa (0, 0). Ölçümdeki karşılığı arastirma/model23.py yapi."""
+    """M4: (yön, kırılan mumun kapandığı an, kök); kırılım yoksa (0, 0, 0). Kök: kıran hareketin başladığı uç, yani son belirgin dipten
+    (aşağı kırılımda tepeden) kırılıma kadarki en uç fiyat. Ölçümdeki karşılığı arastirma/model23.py yapi, model24.py kokler."""
     n = len(m15)
     if n < 2 * pv + 1:
-        return 0, 0
+        return 0, 0, 0.0
     h, l, c = m15[:, 2], m15[:, 3], m15[:, 4]
     pencere = np.lib.stride_tricks.sliding_window_view
     H, L = pencere(h, pv), pencere(l, pv)
     k = np.arange(pv, n - pv)                                            # iki yanı tamam olan mumlar
     tepe = (h[k] >= H[k - pv].max(1)) & (h[k] > H[k + 1].max(1))
     dip = (l[k] <= L[k - pv].min(1)) & (l[k] < L[k + 1].min(1))
-    yon, an, tp, tb = 0, 0, np.inf, -np.inf
+    yon, an, kok, tp, tb, it, ib = 0, 0, 0.0, np.inf, -np.inf, 0, 0
     for j in range(2 * pv, n):
         i = j - 2 * pv
-        tp, tb = h[j - pv] if tepe[i] else tp, l[j - pv] if dip[i] else tb
+        if tepe[i]:
+            tp, it = h[j - pv], j - pv
+        if dip[i]:
+            tb, ib = l[j - pv], j - pv
         if c[j] > tp:
-            yon, an, tp = 1, int(m15[j, 0]) + DK15, np.inf
+            yon, an, kok, tp = 1, int(m15[j, 0]) + DK15, float(l[ib:j + 1].min()), np.inf
         elif c[j] < tb:
-            yon, an, tb = -1, int(m15[j, 0]) + DK15, -np.inf
-    return yon, an
+            yon, an, kok, tb = -1, int(m15[j, 0]) + DK15, float(h[it:j + 1].max()), -np.inf
+    return yon, an, kok
 
 
 def oku(a: np.ndarray, ms: int, an: int, kay: int = 0) -> np.ndarray:
@@ -238,9 +243,28 @@ def bant(dl: np.ndarray, ad: np.ndarray, S: int) -> bool:
     return n >= EN_AZ
 
 
-def planlar(k: np.ndarray, T: int, fiyat: float, kirilim: tuple, S_ler, degdi: np.ndarray | None = None) -> list[dict]:
-    """M5-M6: her ölçekte fiyata en yakın limit yeri, büyük ölçek önce. k: T'de taze kutular; degdi: T'den sonra değilenler (giriş ve hedef olamaz)."""
-    y, ta = kirilim
+def ayrilis(s: np.ndarray, en: int, P: int, y: int) -> tuple:
+    """M5b: [en, P] içinde kapanan, yöndeki en güçlü 1s mum: (gövde / önceki 14 mumun ATR'si, hacim / önceki 30 günün ortancası, yöndeki tarafın payı, açılışı).
+    s satırı: an, açılış, tepe, dip, kapanış, hacim, taker alış. Bilinmeyen değer nan'dır ve şartı geçmez. Ölçümdeki karşılığı arastirma/neden25.py."""
+    en_g, ix = -np.inf, -1
+    for i in range(max(15, int(np.searchsorted(s[:, 0], en))), len(s)):
+        if s[i, 0] + SAAT > P:
+            break
+        once, onceki = s[i - 14:i], s[i - 15:i - 1, 4]
+        atr = (np.maximum(once[:, 2], onceki) - np.minimum(once[:, 3], onceki)).mean()
+        g = y * (s[i, 4] - s[i, 1]) / atr if atr > 0 else -np.inf
+        if g > en_g:
+            en_g, ix = g, i
+    if ix < 720 or not s[ix, 5] > 0 or s[ix, 6] < 0 or s[ix, 6] > 1.001 * s[ix, 5]:
+        return float(en_g), np.nan, np.nan, 0
+    orta, pay = np.median(s[ix - 720:ix, 5]), s[ix, 6] / s[ix, 5]
+    return float(en_g), float(s[ix, 5] / orta) if orta > 0 else np.nan, float(pay if y > 0 else 1 - pay), int(s[ix, 0])
+
+
+def planlar(k: np.ndarray, T: int, fiyat: float, kirilim: tuple, S_ler, degdi: np.ndarray | None = None, saatlik: np.ndarray | None = None) -> list[dict]:
+    """M5-M6: her ölçekte fiyata en yakın limit yeri, büyük ölçek önce. k: T'de taze kutular; degdi: T'den sonra değilenler (giriş ve hedef olamaz).
+    saatlik verilirse M5b de aranır: yapıyı kıran hareketin kökü kutuda, kutudan çıkış güçlü."""
+    y, ta, kok = kirilim
     if not y or not len(k):
         return []
     serbest = np.ones(len(k), bool) if degdi is None else ~degdi
@@ -251,14 +275,14 @@ def planlar(k: np.ndarray, T: int, fiyat: float, kirilim: tuple, S_ler, degdi: n
         return []
     for S in S_ler:
         b = (aday[:, 4] <= S) & (6 * aday[:, 4] >= S)
-        z = _plan(aday[b], k_serbest[b], karsi, T, fiyat, y, ta, S)
+        z = _plan(aday[b], k_serbest[b], karsi, T, fiyat, y, ta, kok, S, saatlik)
         if z and (z["e"], z["stop"]) not in gor:
             gor.add((z["e"], z["stop"]))
             out.append(z)
     return out
 
 
-def _plan(k, serbest, karsi, T: int, fiyat: float, y: int, ta: int, S: int) -> dict | None:
+def _plan(k, serbest, karsi, T: int, fiyat: float, y: int, ta: int, kok: float, S: int, saatlik) -> dict | None:
     if not bant(k[:, 4], k[:, 5], S):
         return None
     a, u = k[:, 2], k[:, 3]
@@ -277,13 +301,18 @@ def _plan(k, serbest, karsi, T: int, fiyat: float, y: int, ta: int, S: int) -> d
         r = y * (e - s)
         if not RISK_AZ <= r / e <= RISK_COK:
             continue
+        guc = None
+        if saatlik is not None:
+            guc = ayrilis(saatlik, int((k[q, 0] - k[q, 4]).min()), P, y)
+            if not (y * (e - kok) >= 0 and y * (kok - s) >= 0 and guc[0] >= ETH_GOVDE and guc[1] >= ETH_HACIM and guc[2] >= ETH_PAY):
+                continue
         uzak = karsi[:, 2] - e if y > 0 else e - karsi[:, 3]
         p = np.flatnonzero((karsi[:, 0] <= P) & (6 * karsi[:, 4] >= S) & (uzak >= HEDEF_YAKIN * e))
         if not len(p):
             continue
         p = p[np.argsort(uzak[p], kind="stable")][:EN_COK_KUTU]
         dayanak = sorted({(int(k[i, 4]), AD[int(k[i, 5])]) for i in q}, reverse=True)
-        return {"y": int(y), "e": e, "stop": s, "u": r / e, "hd": float(uzak[p[0]] / r), "T": int(T), "P": int(P), "choch": int(ta), "n": len({ms for ms, _ in dayanak}), "S": int(S),
+        return {"y": int(y), "e": e, "stop": s, "u": r / e, "hd": float(uzak[p[0]] / r), "T": int(T), "P": int(P), "choch": int(ta), "kok": float(kok), "guc": guc, "n": len({ms for ms, _ in dayanak}), "S": int(S),
                 "alt": float(a[q].min()), "ust": float(u[q].max()), "ms": int(k[j, 4]), "ad": AD[int(k[j, 5])], "bilindi": int(k[j, 0]),
                 "dayanak": [[ms, ad] for ms, ad in dayanak],
                 "karsi": [[float(karsi[i, 2]), float(karsi[i, 3]), int(karsi[i, 4]), AD[int(karsi[i, 5])]] for i in p]}

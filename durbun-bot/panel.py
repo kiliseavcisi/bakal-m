@@ -149,8 +149,8 @@ def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
     for h, v in r:
         hafta[h] += v - ort
     alt = ort - 2 * sum(v * v for v in hafta.values()) ** 0.5 / n if n and len(hafta) >= 8 else None
-    yeter = all(v >= ISLEM_AZ.get(k, 50) for k, v in adet.items())
-    ad = "En az 250 kapanan işlem" if "kutu" in GIRIS else "Beş yerin her birinde en az 50 kapanan işlem"
+    yeter = all(v >= (ISLEM_AZ.get(k, 50) if len(adet) == 1 else 50) for k, v in adet.items())
+    ad = "En az 250 kapanan işlem" if len(GIRIS) == 1 else f"{'Altı' if len(GIRIS) == 6 else 'Beş'} yerin her birinde en az 50 kapanan işlem"
     return [(f"{ad} (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
             ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde (kasanın %1'ine göre işlem başı "
              + (f"ortalama {ort:+.2f}, kötümser {alt:+.2f})" if alt is not None else "henüz hesaplanamaz)"),
@@ -234,20 +234,23 @@ ISLEM_AZ = {"kutu": 250}      # gerçek hesap şartı: tek yer, eski beş yerin 
 def model_kur() -> None:
     """KUTUDAN_KUTUYA.md M1: kartlar ve gerçek hesap şartı seçili modele göre."""
     import cuzdan
-    if cuzdan.kural_sec(env_oku().get("MODEL")) == cuzdan.KURALLAR["kutudan"]:
+    kural = cuzdan.kural_sec(env_oku().get("MODEL"))
+    if kural == cuzdan.KURALLAR["kutu_13"]:
+        return
+    if kural != cuzdan.KURALLAR["karma"]:
         GIRIS.clear()
-        GIRIS["kutu"] = "Kutudan kutuya"
+    GIRIS["kutu"] = "ETH kurgusu" if kural != cuzdan.KURALLAR["kutudan"] else "Kutudan kutuya"
 
 ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
     ("TELEGRAM_CHAT_ID", "Senin chat ID'n (birden fazlaysa virgülle)", "", None),
     ("ABONE_SIFRE", "Abone şifresi (boşsa herkes /start ile katılır)", "", None),
-    ("MODEL", "İşlem modeli", "", {"Kutudan kutuya": "kutudan", "Eski model (kutu_13)": "kutu_13"}),
+    ("MODEL", "İşlem modeli", "", {"Karma: eski model + ETH kurgusu": "karma", "Yalnız ETH kurgusu": "eth", "Kutudan kutuya, bütün dilimler (zarar etti)": "kutudan", "Eski model (kutu_13)": "kutu_13"}),
     ("TOP_N", "Taranacak coin sayısı", "", None),
     ("KASA", "Kasa, USDT (risk hep bu sayıdan hesaplanır, cüzdan dahil)", "", None),
     ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,12-0,8'i)", "", None),
 ]
-VARSAYILAN = {"MODEL": "kutudan", "TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
+VARSAYILAN = {"MODEL": "karma", "TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
 SAYI = {"TOP_N": (50, 600), "KASA": (10, 1e9), "RISK_YUZDE": (0.01, 10)}
 
 

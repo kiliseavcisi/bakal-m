@@ -26,7 +26,7 @@ T = 1_766_016_000_000 // G * G
 UC = np.array([[T - 9 * H, 1, 95, 100, 2 * H, 4], [T - 8 * H, 1, 96, 101, 4 * H, 2], [T - 7 * H, 1, 96.5, 101.5, 8 * H, 3], [T - 6 * H, 1, 97, 102, 12 * H, 3]], float)
 KARSI = np.array([[T - 20 * H, -1, 120, 125, G, 3], [T - 30 * H, -1, 140, 145, 12 * H, 3], [T - 40 * H, -1, 160, 165, G, 3]], float)
 KUTU = np.vstack([UC, KARSI])
-UP = 1, T - 5 * H
+UP = 1, T - 5 * H, 96.0
 STOP = 95 * .999
 
 
@@ -48,7 +48,7 @@ def test_kurulum_ve_ayna():
     z = tek(KUTU, T, 105, UP)
     assert (z["y"], z["e"], z["n"]) == (1, 102, 4) and z["stop"] == pytest.approx(STOP) and z["karsi"][0][:2] == [120, 125] and [b[0] for b in z["karsi"]] == [120, 140, 160]
     assert z["e"] * (1 + z["u"] * z["hd"]) == pytest.approx(120)
-    s = tek(ters(KUTU), T, 95, (-1, UP[1]))
+    s = tek(ters(KUTU), T, 95, (-1, UP[1], 104.0))
     assert (s["y"], s["e"], s["karsi"][0][:2]) == (-1, 98, [75, 80]) and s["stop"] == pytest.approx(105 * 1.001)
     assert tek(UC, T, 105, UP) is None                             # karşı kutu yok
     assert tek(KUTU[1:], T, 105, UP) is None                       # üç dilim
@@ -72,7 +72,7 @@ def test_butun_dilimler():
     ust[:4, 2:4] += 2                                                                     # küçük ölçek fiyata daha yakın
     z = kume.planlar(np.vstack([KUTU, ust[:4]]), T, 105, UP, [12 * H, 1.5 * H])
     assert [(q["S"], q["e"]) for q in z] == [(12 * H, 102), (1.5 * H, 104)]
-    assert not kume.planlar(olcekli(KUTU, 7), T, 105, (1, T), [12 * H])                   # dizilim ölçeğin dışında
+    assert not kume.planlar(olcekli(KUTU, 7), T, 105, (1, T, 96.0), [12 * H])                   # dizilim ölçeğin dışında
 
 
 def test_bant():
@@ -97,9 +97,62 @@ def test_oku_dilimler_olcumle_ayni():
     assert set(kume.oku(a, 3 * G, T, sade.KAYMA["3d"])[:, 0]) <= set(h[:, 0] + 3 * G)
 
 
+def saat1(guc=4.0, hacim=300.0, pay=.6, y=1, an=T - 8 * H, n=800):
+    """Sakin 1s mumlar (ATR 1, hacim 100), `an`da açılan mum güçlü."""
+    t = T - H * np.arange(n, 0, -1)
+    s = np.c_[t, np.full(n, 100.), np.full(n, 100.5), np.full(n, 99.5), np.full(n, 100.), np.full(n, 100.), np.full(n, 50.)]
+    i = int(np.searchsorted(t, an))
+    s[i, 2 if y > 0 else 3] = s[i, 4] = 100 + y * guc
+    s[i, 5:] = hacim, hacim * (pay if y > 0 else 1 - pay)
+    return s
+
+
+def eth(s, k=KUTU, kir=UP, fiyat=105, S=(12 * H,)):
+    return kume.planlar(k, T, fiyat, kir, list(S), None, s)
+
+
+def test_guclu_cikis():
+    """M5b: ETH'deki gibi güçlü çıkış şart; zayıf, geç ya da bilinmeyen değer emir verdirmez."""
+    z = eth(saat1())[0]
+    assert z["e"] == 102 and z["guc"] == pytest.approx((4, 3, .6, T - 8 * H))
+    assert eth(saat1(y=-1), ters(KUTU), (-1, UP[1], 104.0), 95)[0]["guc"][2] == pytest.approx(.6)
+    for bozuk in (saat1(guc=1.9), saat1(hacim=190), saat1(pay=.53), saat1(y=-1), saat1(an=T - 2 * H), saat1(an=T - 40 * H), saat1(n=300)):
+        assert eth(bozuk) == []
+    b = saat1()
+    b[:, 6] = -1                                                   # alıcı payı bilinmiyor
+    assert eth(b) == []
+    b[:, 6] = b[:, 5] * 3                                          # fiyatla çarpılmış pay
+    assert eth(b) == [] and eth(np.zeros((0, 7))) == []
+
+
+def test_kok_kutuda():
+    """M5b: yapıyı kıran hareket bu kutudan başlamadıysa girilmez; bütün dilimler modelinde aranmaz."""
+    assert eth(saat1(), kir=(1, UP[1], 103.0)) == [] and eth(saat1(), kir=(1, UP[1], 90.0)) == [] and tek(KUTU, T, 105, (1, UP[1], 90.0))
+    a = yuru(3)
+    y, an, kok = kume.choch(a)
+    j = int(np.searchsorted(a[:, 0], an - M15))
+    assert kok in (a[:j + 1, 3] if y > 0 else a[:j + 1, 2]) and y * (a[j, 4] - kok) > 0
+
+
+def test_kok_ve_guc_olcumle_ayni():
+    """Canlı kod ile ölçüm kodu (neden25, model24) aynı kökü ve gücü bulur."""
+    N = pytest.importorskip("neden25")
+    for i in range(8):
+        a = yuru(i)
+        assert kume.choch(a)[2] == pytest.approx(N.kokler(a[:, 2], a[:, 3], a[:, 4], 9)[-1])
+    rg = np.random.default_rng(5)
+    a = yuru(1, 900)
+    a[:, 0] = T - H * np.arange(900, 0, -1)
+    v = rg.uniform(10, 100, 900)
+    s = np.c_[a[:, :5], v, v * rg.uniform(.3, .7, 900)]
+    for y in (1, -1):
+        for en, P in ((T - 60 * H, T), (T - 90 * H, T - 20 * H)):
+            assert kume.ayrilis(s, en, P, y) == pytest.approx(tuple(N.ayrilis(s[:, 0].astype(np.int64), *s[:, 1:].T.copy(), en, P, y)))
+
+
 def test_choch_sarti():
-    assert tek(KUTU, T, 105, (0, 0)) is None and tek(KUTU, T, 105, (-1, T)) is None
-    assert tek(KUTU, T, 105, (1, T - 60 * H)) is None              # kırılım kutulardan eski
+    assert tek(KUTU, T, 105, (0, 0, 0.0)) is None and tek(KUTU, T, 105, (-1, T, 0.0)) is None
+    assert tek(KUTU, T, 105, (1, T - 60 * H, 96.0)) is None              # kırılım kutulardan eski
 
 
 def test_hedef_emir_aninda():
@@ -147,21 +200,21 @@ def elle(a, pv=9):
 
 
 def test_choch_olcumle_ayni():
-    yon = [kume.choch(yuru(i)) for i in range(20)]
+    yon = [kume.choch(yuru(i))[:2] for i in range(20)]
     assert yon == [elle(yuru(i)) for i in range(20)] and {y for y, _ in yon} == {1, -1}
 
 
 def test_choch_gelecegi_gormez():
     a = yuru(5)
     for n in range(300, 1000, 53):
-        y, an = kume.choch(a[:n])
+        y, an, _ = kume.choch(a[:n])
         assert an <= a[n - 1, 0] + M15 and (y, an) == elle(a[:n])
-    assert kume.choch(a[:10]) == (0, 0)
+    assert kume.choch(a[:10]) == (0, 0, 0.0)
 
 
 # ---------------------------------------------------------------- M9-M12
 def kayit(stage=sade.EMIR, y=1):
-    z = tek(KUTU if y > 0 else ters(KUTU), T, 105 if y > 0 else 95, (y, UP[1]))
+    z = tek(KUTU if y > 0 else ters(KUTU), T, 105 if y > 0 else 95, (y, UP[1], 96.0 if y > 0 else 104.0))
     ex = {"gun": 30, "paylar": [.5, .5], "girise": True, "surer": True, "tp_n": 0, "iz_n": 0, "kondu": T}
     sade.Bot._hedef_yaz(ex, z)
     s = {"direction": "UP" if y > 0 else "DOWN", "stage": sade.EMIR, "H": z["e"], "stop": z["stop"], "entry": z["e"], "entry_time": 0, "exit_time": 0, "r": 0., "son": T, "extra": ex}
@@ -329,7 +382,7 @@ def test_uzaklasinca_silinir(s):
 def test_kurulum_bozulunca_silinir(s, bozan):
     s.tur()
     if bozan == "choch":
-        s.kirilim = -1, T
+        s.kirilim = -1, T, 104.0
     else:
         s.k = KUTU[1:]
     s.tur(15)
@@ -423,7 +476,7 @@ def test_borsa_dolmazsa(s):
 def test_silinirken_dolan_emir(s):
     s.tur()
     s.b.doldur(1)                                                            # bot daha görmedi
-    s.kirilim = -1, T
+    s.kirilim = -1, T, 104.0
     s.tur(15)
     assert s.b.poz["AUSDT"] > 0 and len(s.bot.st["setups"]) == 1 and len(s.stoplar()) == 1
     s.tur(1)
@@ -550,9 +603,10 @@ def test_panel_bekleyen(s):
 
 # ---------------------------------------------------------------- M1, geçiş, gerçek hesap kilidi
 def test_model_ayari(monkeypatch):
-    for ad, kural in ((None, "kutudan_2"), ("kutudan", "kutudan_2"), (" Kutu_13 ", "kutu_13"), ("bozuk", "kutudan_2")):
+    for ad, kural in ((None, "karma_1"), ("karma", "karma_1"), ("eth", "kutudan_3"), ("kutudan", "kutudan_2"), (" Kutu_13 ", "kutu_13"), ("bozuk", "karma_1")):
         monkeypatch.delenv("MODEL", raising=False) if ad is None else monkeypatch.setenv("MODEL", ad)
         sade.model_kur()
+        assert min(sade.K_OLCEK) == (12 * H if kural in ("kutudan_3", "karma_1") else 2 * H)
         assert sade.KURGU == cuzdan.KURAL == kural and sum(sade.YER.values()) == int(cuzdan.YER)
 
 
@@ -563,18 +617,109 @@ def test_gercek_onay_duser(monkeypatch):
 
 
 def test_gercek_sart(monkeypatch):
-    monkeypatch.setattr(panel, "env_oku", lambda: {})
+    monkeypatch.setattr(panel, "env_oku", lambda: {"MODEL": "eth"})
     panel.model_kur()
     satir = lambda n: [{"tip": "kutu", "r": "1", "pay": ".25", "giris_zamani": f"{1 + i % 28:02d}.{1 + i % 6:02d}.2027 10:00"} for i in range(n)]      # noqa: E731
     assert [x[1] for x in panel.gercek_sart(satir(249))] == [False, False] and [x[1] for x in panel.gercek_sart(satir(250))] == [True, True]
     assert not panel.gercek_sart([{**x, "tip": "ana"} for x in satir(400)])[0][1]
 
 
+def test_karma_gercek_sart(monkeypatch):
+    """Karmada altı yerin her biri 50 işlem ister; birinin sayısı ötekini kapatmaz."""
+    panel.GIRIS.clear()
+    panel.GIRIS.update({k: k for k in sade.ESKI_MODEL[1]})
+    monkeypatch.setattr(panel, "env_oku", lambda: {})
+    panel.model_kur()
+    assert list(panel.GIRIS) == [*sade.ESKI_MODEL[1], "kutu"]
+    satir = lambda tip, n: [{"tip": tip, "r": "1", "pay": ".25", "giris_zamani": f"{1 + i % 28:02d}.{1 + i % 6:02d}.2027 10:00"} for i in range(n)]      # noqa: E731
+    hepsi = [x for t in panel.GIRIS for x in satir(t, 50)]
+    assert panel.gercek_sart(hepsi)[0][1] and not panel.gercek_sart(hepsi[:-1])[0][1] and not panel.gercek_sart(satir("ana", 400))[0][1]
+
+
+# ---------------------------------------------------------------- M13: karma
+@pytest.fixture
+def k(s, monkeypatch):
+    """Karma: eski modelin adayları `s.eski` listesinden gelir, ETH kurgusunun kutuları sahneden."""
+    monkeypatch.setenv("MODEL", "karma")
+    sade.model_kur()
+    s.eski, s.guc = [], (3.0, 3.0, .6, T)
+    monkeypatch.setattr(kume, "ayrilis", lambda *a: s.guc)
+    monkeypatch.setattr(sade.Bot, "_mumlar", lambda b, sym, an: ({}, {"1h": s.mum(sym, "1h", an)}))
+    monkeypatch.setattr(sade.Bot, "_olc", lambda *a: None)
+    monkeypatch.setattr(sade.Bot, "_yerles", lambda *a: None)
+    monkeypatch.setattr(sade.Bot, "ele", lambda *a: "")
+    monkeypatch.setattr(sade, "kurulumlar", lambda c, m, an, b: ([dict(x, t=an) for x in s.eski], []))
+    s.ac()
+    return s
+
+
+ADAY = {"kurgu": "ana", "yon": 1, "giris": 104.5, "stop": 100., "hedef": 8., "gun": 14, "hacim": 2., "tf": "4h", "kir": "1h", "ad": "durbun", "pay": .25, "alt": 100., "ust": 101., "ta": T}
+
+
+def test_karma_iki_model(k):
+    """İki model aynı taramada çalışır, ayrı coinlerde birlikte açılır, toplam yer 40."""
+    k.b._bilgi["BUSDT"] = dict(k.b._bilgi["ETHUSDT"])
+    asil = sade.kurulumlar
+    k.mp.setattr(sade.Bot, "_mumlar", lambda b, sym, an: (sym, {"1h": k.mum(sym, "1h", an)}))
+    k.mp.setattr(sade, "kurulumlar", lambda c, m, an, b: asil(c, m, an, b) if c == "BUSDT" else ([], []))
+    k.bot.semboller, k.eski = ["AUSDT", "BUSDT"], [ADAY]
+    k.mp.setattr(sade.Bot, "_plan", lambda b, sym, an, _p=sade.Bot._plan: _p(b, sym, an) if sym == "AUSDT" else ([], _p(b, sym, an)[1]))
+    k.tur()
+    tip = {r["symbol"]: (r["tip"], r["setup"]["stage"], r["kurgu"]) for r in k.bot.st["setups"].values()}
+    assert tip == {"AUSDT": ("kutu", sade.EMIR, "karma_1"), "BUSDT": ("ana", sade.ACIK, "karma_1")}
+    assert sum(sade.YER.values()) == int(cuzdan.YER) == 40 and sade.YER["kutu"] == 10 and sum(sade.ESKI_MODEL[2].values()) == 30
+    assert "ETH kurgusu 1/10" in k.bot.sayim() and "8R 1/10" in k.bot.sayim() and "güçlü çıkış" in "".join(k.bot.tg.m)
+
+
+def test_karma_ayni_coin(k):
+    """Y34: bir coinde tek işlem; önce gelen kalır, ikinci emir gitmez."""
+    k.eski = [ADAY]
+    k.tur()
+    assert k.rec["tip"] == "ana" and len(k.bot.st["setups"]) == 1
+    k.tur()
+    assert len(k.bot.st["setups"]) == 1
+
+
+def test_karma_emir_varken_eski_aday(k):
+    k.tur()
+    assert k.rec["tip"] == "kutu"
+    k.eski = [ADAY]
+    k.tur()
+    assert k.rec["tip"] == "kutu" and any("zaten açık" in x[-1] for x in k.bot.st["elenen"])
+
+
+def test_karma_zayif_cikis(k):
+    k.guc = 1.5, 3.0, .6, T
+    k.tur()
+    assert not k.bot.st["setups"]
+
+
+def test_karma_veri_ve_sinir(k, monkeypatch):
+    """Y35: iki modelden birinde verisi gelmeyen coin yeniden denenir; hız sınırında tarama bitmiş sayılmaz."""
+    monkeypatch.setattr(sade.Bot, "_plan", lambda *a: 1 / 0)
+    k.tur()
+    assert k.bot.kalan == ["AUSDT"] and k.bot.deneme == 1
+
+    def sinir(*a):
+        raise data.HizSiniri("dur")
+    monkeypatch.setattr(sade.Bot, "_plan", sinir)
+    k.tur()
+    assert k.bot.kalan == ["AUSDT"] and k.bot.deneme == 0
+
+
+def test_karma_emir_yeniden_baslatmada_durur(k):
+    k.tur()
+    st = json.loads(json.dumps(k.bot.st))
+    assert k.ac(st).eski_emirleri_sil() == 0 and len(k.bot.st["setups"]) == 1
+
+
 from test_uctan_uca import Dur, durum, sahne  # noqa: E402, F401
 
 
-def test_main_yeni_modelle(sahne):  # noqa: F811
+@pytest.mark.parametrize("model_ad,yazi", (("kutudan", "model: <b>Kutudan kutuya"), ("eth", "model: <b>Kutudan kutuya"), ("karma", "model: <b>Karma")))
+def test_main_yeni_modelle(sahne, monkeypatch, model_ad, yazi):  # noqa: F811
     """Program yeni modelle açılır: eski emir silinir, eski açık işlem kalır, eski sonuç kenara alınır, kollar durur."""
+    monkeypatch.setenv("MODEL", model_ad)
     eski = {"symbol": "ESKI", "kurgu": "kutu_13", "tip": "ana", "pay": .25, "htf": "1d", "formasyon": "durbun", "olcu": [], "setup": {
         "direction": "UP", "stage": sade.EMIR, "H": 100., "stop": 90., "entry_time": 1, "son": int(sahne.saat[0] * 1000) + G, "extra": {"tps": [180.], "tps_r": [8], "tp_n": 0}}}
     acik = {**eski, "symbol": "ACIK", "setup": {**eski["setup"], "stage": sade.ACIK}}
@@ -585,5 +730,5 @@ def test_main_yeni_modelle(sahne):  # noqa: F811
         raise Dur
     sahne(tur)
     m = "\n".join(sahne.tg.m + sahne.tg.s)
-    assert [r["symbol"] for r in durum(sahne)["setups"].values()] == ["ACIK"] and "model: <b>Kutudan kutuya" in m and sade.islemler() == []
-    assert list(sahne.yol.glob("canli_islemler_sade_eski_*.csv")) and "Hata" not in m and not sahne.b.emirler
+    assert [r["symbol"] for r in durum(sahne)["setups"].values()] == ["ACIK"] + ["AAAUSDT"] * (model_ad == "karma") and yazi in m and sade.islemler() == []
+    assert list(sahne.yol.glob("canli_islemler_sade_eski_*.csv")) and "Hata" not in m and bool(sahne.b.emirler) == (model_ad == "karma")

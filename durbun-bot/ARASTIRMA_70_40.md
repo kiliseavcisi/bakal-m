@@ -739,3 +739,28 @@ Kullanıcının tarifi: önce ChoCh oluşur, sonra limit geride kalan kutuya kon
 ChoCh ve ETH dizilimi şartları kaybı azaltıyor, bu yüzden ikisi de modelde kaldı; ama kural kazandırmıyor (F2 15m/9, 2020-23 t -2,55; 2024-26'da ayda 86 işlem). Asıl modelde (kutu_13) trend şartını kaldırmak sonucu düşürüyor: +10,8 / +9,5 / +2,4, şartla +21,4 / +13,1 / +11,8.
 
 Kullanıcı kararıyla (30 Aralık 2026) F2 + ChoCh 15m/9, Demo'da asıl model oldu (`KUTUDAN_KUTUYA.md`); aynı gün kutu dilimleri 15 dakikadan 2 haftaya genişletildi (`kutudan_2`), bu hali ölçülmedi. Karşı kutuda yarım satış ve kırılan kutuya stop taşıma **ölçülmedi**.
+
+# 24-25. tur: neden kaybediyor, güçlü çıkış, karma (2026-12-30)
+
+**24. tur, kök şartı** (yapıyı kıran hareket bu kutudan başlamış): 23. turun F2 15m/9 girişlerinde -0,4 / -3,1 / -1,5R/ay, şartsız -0,7 / -4,4 / -0,7. Tek başına düzeltmiyor.
+
+**25. tur** (`arastirma/neden25.py`): botun `kutudan_2` kuralı, 15 dilim, bütün ölçekler, botun çıkışıyla (yarım satış, stop girişe, kırılan kutuya taşınan stop, 30 gün), 30 yer. Ayda R, net (parantezde masrafsız):
+
+| Ölçek | 2020-21 | 2022-23 | 2024-26 |
+|---|---|---|---|
+| Hepsi | -13,5 (-4,4) | -30,0 (-11,3) | -45,0 (-9,1) |
+| 2-8 saat | -14,8 (-6,2) | -27,3 (-9,5) | -54,7 (-16,9) |
+| 12 saat ve üstü | +0,1 (+1,5) | -4,3 (-1,1) | -0,5 (+6,5) |
+
+Kaybın nedenleri: (1) masraf, 2024-26 kaybının %80'i; küçük ölçekte stop %2, masraf işlem başına 0,09R. (2) Giriş yeri masrafsız da aynı coin ve yönde rastgele bir andan iyi değil. Zararlı işlemlerin %40'ı 2R geri gidip sonra hedefe vardı, %35'i 2R ters gitti ve hedefi görmedi, %24'ü 2R görmeden hedefe vardı (dar stop). Stopu iki kat genişletmek kaybı azaltıyor (-0,100 → -0,063R, tek hedefle), kâra çevirmiyor.
+
+**Güçlü çıkış** (1s mum: gövde ≥ 2 ATR, hacim ≥ 2 kat, yöndeki pay ≥ %54, kök kutuda; eşikler ETH örneğinden yuvarlandı, taranmadı): bütün ölçeklerde işlem başına 2024-26 long -0,234R, yani tek başına işe yaramıyor. 12 saat ve üstüyle +0,7 / -0,2 / +0,4R/ay, ayda 3-10 işlem, t ≤ 1: kanıt değil.
+
+**Karma** (kutu_13'ün 30 yeri + ETH kurgusunun 10 yeri, coin başına tek işlem, ortak risk sınırı hesaba katılmadı):
+
+| | 2020-21 | 2022-23 | 2024-26 | 2024-26 düşüş |
+|---|---|---|---|---|
+| kutu_13 | +21,4 | +13,1 | +11,8 | 142R |
+| Karma | +22,8 | +13,0 | +12,2 | 117R |
+
+Kullanıcı kararıyla Demo'da asıl model karma. 2024-26 birçok kez açıldığı için temiz sınav değil.

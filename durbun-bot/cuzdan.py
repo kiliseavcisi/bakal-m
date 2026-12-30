@@ -392,9 +392,9 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURALLAR = {"kutudan": "kutudan_2", "kutu_13": "kutu_13"}      # KUTUDAN_KUTUYA.md M1: .env MODEL → kural adı
+KURALLAR = {"karma": "karma_1", "eth": "kutudan_3", "kutudan": "kutudan_2", "kutu_13": "kutu_13"}      # KUTUDAN_KUTUYA.md M1: .env MODEL → kural adı
 KURAL = "kutu_13"     # sade.KURGU ile aynı, kural_sec yazar; gerçek hesap onayı bu ada verilir (katalog 19)
-YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5
+YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5; karmada 10 yer de kutudan kutuya (kural_sec yazar)
 
 
 RISK_COK = {"demo": 3.0, "gercek": 0.5}      # işlem başı en çok risk, % (katalog 70)
@@ -486,11 +486,12 @@ def dolumlar() -> list[dict]:
 
 
 def kural_sec(model: str | None) -> str:
-    global KURAL
-    m = (model or "kutudan").strip().lower()
+    global KURAL, YER
+    m = (model or "karma").strip().lower()
     if m not in KURALLAR:
-        log.warning("MODEL ayarı tanınmadı (%s), kutudan kutuya kullanılıyor", m[:20])
-    KURAL = KURALLAR.get(m, KURALLAR["kutudan"])
+        log.warning("MODEL ayarı tanınmadı (%s), karma kullanılıyor", m[:20])
+    KURAL = KURALLAR.get(m, KURALLAR["karma"])
+    YER = "40" if KURAL == KURALLAR["karma"] else "30"
     return KURAL
 
 
