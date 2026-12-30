@@ -18,7 +18,7 @@ import requests
 
 log = logging.getLogger("web")
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
-KURGU = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu"}
+KURGU = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu", "kutu": "kutudan kutuya"}
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 FORMASYON |= {f"{k} {f}": f"{a} {v}" for k, a in (("kirik", "kırılan"), ("geri", "geri dönüşlü")) for f, v in FORMASYON.items()}
 
@@ -49,7 +49,7 @@ def anlik(st: dict, surum: str = "") -> dict:
             continue
         ex = s.get("extra") or {}
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if s.get("direction") == "UP" else "SHORT",
-                     "durum": "pozisyon", "giris": _f(s.get("H")), "stop": _f(s.get("stop")), "tp": ex.get("tps") or [],
+                     "durum": "pozisyon", "giris": _f(s.get("H")), "stop": _f(ex.get("iz") or s.get("stop")), "tp": ex.get("tps") or [],
                      "kurulum": f"{rec.get('htf') or ''} {FORMASYON.get(rec.get('formasyon'), '')} ({KURGU.get(rec.get('tip'), 'eski kural')})",
                      "neden": " · ".join(rec.get("olcu") or []), "zaman": s.get("entry_time") or 0})
     kapali = [{"sembol": r.get("sembol"), "yon": "LONG" if r.get("yon") == "UP" else "SHORT",

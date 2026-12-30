@@ -4,7 +4,7 @@ from __future__ import annotations
 import io
 from datetime import datetime
 
-AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf"}
+AD = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 AD |= {f"{k} {f}": f"{a} {v}" for k, a in (("kirik", "kırılan"), ("geri", "geri dönüşlü")) for f, v in AD.items()}
 
 

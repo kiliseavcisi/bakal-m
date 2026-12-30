@@ -149,8 +149,9 @@ def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
     for h, v in r:
         hafta[h] += v - ort
     alt = ort - 2 * sum(v * v for v in hafta.values()) ** 0.5 / n if n and len(hafta) >= 8 else None
-    yeter = min(adet.values()) >= 50
-    return [(f"Beş yerin her birinde en az 50 kapanan işlem (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
+    yeter = all(v >= ISLEM_AZ.get(k, 50) for k, v in adet.items())
+    ad = "En az 250 kapanan işlem" if "kutu" in GIRIS else "Beş yerin her birinde en az 50 kapanan işlem"
+    return [(f"{ad} (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
             ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde (kasanın %1'ine göre işlem başı "
              + (f"ortalama {ort:+.2f}, kötümser {alt:+.2f})" if alt is not None else "henüz hesaplanamaz)"),
              yeter and alt is not None and alt > 0)]
@@ -169,14 +170,17 @@ def neden_yok(st: dict, coin: str) -> str:
     return "Son 7 günde bu coinde giriş (ChoCh, BoS) oluşmadı ya da bot o sırada kapalıydı."
 
 
-ASAMA_AD = {"choch": "kutuya döndü, ChoCh bekleniyor", "geri": "ChoCh oldu, kutuya geri dönüş bekleniyor", "bos": "ChoCh oldu, BoS bekleniyor", "denge": "BoS oldu, alıcı-satıcı dengesi bekleniyor"}
-ASAMA_SIRA = ("denge", "bos", "geri", "choch")
+ASAMA_AD = {"emir": "limit emri kondu, fiyat bekleniyor", "limit": "ChoCh oldu, fiyatın kutuya yaklaşması bekleniyor", "choch": "kutuya döndü, ChoCh bekleniyor", "geri": "ChoCh oldu, kutuya geri dönüş bekleniyor", "bos": "ChoCh oldu, BoS bekleniyor", "denge": "BoS oldu, alıcı-satıcı dengesi bekleniyor"}
+ASAMA_SIRA = ("emir", "limit", "denge", "bos", "geri", "choch")
 
 
 def bekleyenler(st: dict) -> list[tuple]:
     """"Bekleyen kutular" tablosu: girişe en yakın üstte, sonra hacmi büyük olan."""
-    return [(x[0], "LONG" if x[3] > 0 else "SHORT", f"{x[1]} {FORMASYON.get(x[2], x[2])}", fiyat(x[4]), fiyat(x[5]), f"{x[6]:.1f}x", ASAMA_AD.get(x[7], x[7]))
-            for x in sorted(st.get("izlenen") or [], key=lambda x: (ASAMA_SIRA.index(x[7]) if x[7] in ASAMA_SIRA else 9, -x[6]))]
+    emir = [[r["symbol"], r["htf"], r["formasyon"], 1 if r["setup"]["direction"] == "UP" else -1, *r["kutu"], 0.0, "emir"]
+            for r in (st.get("setups") or {}).values() if r.get("tip") == "kutu" and r["setup"]["stage"] == "geri_test_bekleniyor"]
+    return [(x[0], "LONG" if x[3] > 0 else "SHORT", f"{x[1]} {FORMASYON.get(x[2], x[2])}", fiyat(x[4]), fiyat(x[5]),
+             "" if x[7] == "emir" else f"{x[6]:.1f}R uzak" if x[7] == "limit" else f"{x[6]:.1f}x", ASAMA_AD.get(x[7], x[7]))
+            for x in sorted(emir + (st.get("izlenen") or []), key=lambda x: (ASAMA_SIRA.index(x[7]) if x[7] in ASAMA_SIRA else 9, x[6] if x[7] == "limit" else -x[6]))]
 
 
 def elenenler(st: dict, coin: str = "") -> list[tuple]:
@@ -223,17 +227,27 @@ def zaman(ms) -> str:
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 FORMASYON |= {f"{k} {f}": f"{a} {v}" for k, a in (("kirik", "kırılan"), ("geri", "geri dönüşlü")) for f, v in FORMASYON.items()}
 GIRIS = {"ana": "8R", "genis": "Geniş stop", "kucuk": "Küçük kutu", "her": "Her coin", "kirik": "Kırılan kutu"}
-KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu"}
+KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu", "kutu": "kutudan kutuya"}
+ISLEM_AZ = {"kutu": 250}      # gerçek hesap şartı: tek yer, eski beş yerin toplamı kadar işlem ister
+
+
+def model_kur() -> None:
+    """KUTUDAN_KUTUYA.md M1: kartlar ve gerçek hesap şartı seçili modele göre."""
+    import cuzdan
+    if cuzdan.kural_sec(env_oku().get("MODEL")) == cuzdan.KURALLAR["kutudan"]:
+        GIRIS.clear()
+        GIRIS["kutu"] = "Kutudan kutuya"
 
 ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
     ("TELEGRAM_CHAT_ID", "Senin chat ID'n (birden fazlaysa virgülle)", "", None),
     ("ABONE_SIFRE", "Abone şifresi (boşsa herkes /start ile katılır)", "", None),
+    ("MODEL", "İşlem modeli", "", {"Kutudan kutuya": "kutudan", "Eski model (kutu_13)": "kutu_13"}),
     ("TOP_N", "Taranacak coin sayısı", "", None),
     ("KASA", "Kasa, USDT (risk hep bu sayıdan hesaplanır, cüzdan dahil)", "", None),
     ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,12-0,8'i)", "", None),
 ]
-VARSAYILAN = {"TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
+VARSAYILAN = {"MODEL": "kutudan", "TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
 SAYI = {"TOP_N": (50, 600), "KASA": (10, 1e9), "RISK_YUZDE": (0.01, 10)}
 
 
@@ -257,6 +271,7 @@ def ayar_kontrol(yeni: dict[str, str]):
 
 # ---------------------------------------------------------------- arayüz
 def arayuz() -> None:
+    model_kur()
     import tkinter as tk
     from tkinter import messagebox, ttk
 
@@ -948,7 +963,7 @@ def arayuz() -> None:
             if s.get("stage") != "pozisyonda":
                 continue
             satirlar.append((-(s.get("entry_time") or 0), (
-                rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", fiyat(s.get("H")), fiyat(s.get("stop")),
+                rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", fiyat(s.get("H")), fiyat((s.get("extra") or {}).get("iz") or s.get("stop")),
                 fiyat(((s.get("extra") or {}).get("tps") or [0])[-1]),
                 f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')} ({KISA_AD.get(rec.get('tip'), 'eski kural')})",
                 zaman(s.get("entry_time"))), key))

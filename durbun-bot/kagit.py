@@ -239,6 +239,7 @@ def liste() -> dict:
 class Kagit:
     def __init__(self):
         self.kilit, self.is_, self.mesaj = threading.RLock(), None, []
+        self.dur = False                       # asıl model kutudan kutuya: kollar yeni işlem açmaz, açık olanlar biter (KUTUDAN_KUTUYA.md)
         self.mum: dict = {}
         self.liste: dict = {}
         self.liste_t = 0
@@ -482,7 +483,7 @@ class Kagit:
     # --- yan iş parçacığı
     def calis(self) -> None:
         for ad, f in (("takip", self.takip), ("puan", self.sinyal)):
-            if ad != "takip" and self.model is None:
+            if ad != "takip" and (self.model is None or self.dur):
                 continue
             try:
                 f()
@@ -624,7 +625,7 @@ class Kagit:
         bugun = datetime.fromtimestamp(data._now_ms() / 1000, bot.a.tz).date().isoformat()
         with self.kilit:
             once, self.st["gun"] = self.st["gun"], bugun
-        if once in (None, bugun):
+        if once in (None, bugun) or self.dur and not self.st["acik"]:
             return
         import sade
         bas = datetime.fromtimestamp(self.st["bas"] / 1000, bot.a.tz).replace(tzinfo=None)

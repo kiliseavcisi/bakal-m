@@ -673,3 +673,69 @@ Kullanıcının açıklaması: long'da alıcı kutusundan gir, satıcı kutusund
 | F2 short | -1,3R, %26,6 (-1,1) | -2,5R, %23,9 (-1,2) | +2,7R, %30,3 (0,7) |
 
 Aynı formasyon dizilimi 2024-26'da kaybı durduruyor ama kazanç da bırakmıyor (ayda 76 işlem). Bottaki kâğıt kol F2'ye çevrildi, çünkü kullanıcı kümede bu formasyonları istedi.
+
+# 22. tur: testin denetimi (2026-12-30, ölçmeden önce yazıldı)
+
+**Bulgu (paylaşılan ETH işlemi).** Test bu yeri buluyor (4 dilim, 1550,77 kenarı, stop 1521,6; paylaşılan 1558 ve 1515) ama işlemi **almıyor**: 18:00'de düşüşün kendisi 1563,3'ten başlayan yeni satıcı kutuları bırakmış, en yakın karşı kutu 0,4R'de kalıyor ve "en az 1,5R" şartı eliyor. Paylaşılan hedef bu yakın kutuları değil, uzaktaki satıcı kutusunu almış. Yani hedef kuralı örnek işlemi temsil etmiyor.
+
+1. **Temel:** 21. turun F2'si, 30 yer, iki yön.
+2. **Her seferinde tek değişiklik:** (a) 1,5R'den yakın karşı kutular atlanır, hedef 1,5R'den uzaktaki ilk karşı kutudur; (b) en az R şartı yok; (c) kümede taze şartı yok, uzak kenarı 15m kapanışla kırılmamış olması yeter; (d) en az 3 dilim; (e) en az 2 dilim; (f) formasyon şartı yok, en az 4 dilim; (g) yer sınırı yok; (h) 8R üst sınırı yerine 20R; (i) stop genişliği sınırı yok; (j) emir 4 saat yerine 14 gün bekler, 1R kaçınca düşmez; (k) limit değince dolar; (l) maliyet sıfır; (m) aynı mumda önce hedef; (n) örnekteki paylarla: giriş kenarın %0,47 önünde, stop %0,43 daha geride; (o) a + n: örnek işlemin kendisi.
+3. **Çıktı:** dönem başına ayda işlem, isabet, ayda R, t. 15 deneme var; en iyi çıkan kanıt sayılmaz. k, l ve m gerçekçi değildir, yalnız sonucun bunlara ne kadar bağlı olduğunu gösterir.
+4. **Elle doğrulama:** ETH'de birkaç işlem ham 5m mumdan ayrı yazılmış basit kodla yeniden oynatılır; dolum, stop/hedef sırası, kutu kenarları ve maliyet karşılaştırılır.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Yeni kod temel kuralı farklı hesaplar | temel, 21. turun sonucuyla birebir karşılaştırılır | koşuda (kesin eşitlik) |
+| Kırılmış kutu taze olmayan kümeye girer | kırılma anı ayrı bulunur | test_kirilma |
+| Çıkış kodu yanlış | basit, bağımsız ikinci kod | test_cikis_bagimsiz |
+
+**22. tur sonucu:** şartların hiçbiri sonucu bozan taraf çıkmadı. 30 yer, iki yön; 2020-21 / 2022-23 / 2024-26, ayda R:
+
+| Hal | 20-21 | 22-23 | 24-26 |
+|---|---|---|---|
+| temel (F2) | +1,5 | -4,9 | +0,7 |
+| a: 1,5R'den yakın kutuyu atla | +4,3 | -3,3 | -1,8 |
+| b: en az R yok | +1,9 | -8,4 | -3,2 |
+| c: taze şartı yok | +10,7 | -9,3 | -23,2 |
+| d: en az 3 dilim | +6,8 | -6,0 | -0,3 |
+| e: en az 2 dilim | +10,3 | -4,3 | -4,6 |
+| f: formasyon şartı yok | +8,4 | -3,0 | +1,5 |
+| g: yer sınırı yok | +1,5 | -4,9 | +0,7 |
+| h: 20R sınırı | +3,2 | -5,8 | +2,3 |
+| i: stop sınırı yok | +1,1 | -5,1 | +1,2 |
+| j: emir 14 gün bekler | +1,2 | -4,5 | +0,4 |
+| k: limit değince dolar | +1,6 | -3,8 | +2,0 |
+| l: maliyet sıfır | +2,5 | -2,7 | +5,3 |
+| m: aynı mumda önce hedef | +1,5 | -4,9 | +0,8 |
+| n: örnekteki giriş ve stop payı | +0,4 | -2,6 | +0,8 |
+| o: a + n | +2,2 | -0,9 | +0,1 |
+
+# 23. tur: ChoCh, sonra limit, hedef karşı kutu, sabit R yok (2026-12-30, ölçmeden önce yazıldı)
+
+Kullanıcının tarifi: önce ChoCh oluşur, sonra limit geride kalan kutuya konur, fiyatın gelmesi beklenir; sabit R yok. ETH örneğinde (18:13 UTC'de dönüş): 15m'de (iki yanda 9 mum) son kırılım 11:30'da yukarı, 1h'de (iki yanda 3 mum) 06:00'da yukarı ve dönüşe kadar bozulmamış. 1h'de iki yanda 9 mumla yukarı kırılım yok. Bu yüzden iki aday: **15m/9** ve **1h/3**.
+
+1. **Küme:** 21. turun F2'si ya da (G) her formasyondan en az 3 dilim. Kutular taze.
+2. **ChoCh:** dokunuş anındaki son yapı kırılımı işlem yönünde ve kümenin ilk kutusunun başladığı andan sonra. Yalnız kapanmış mumlar.
+3. **Emir anı:** küme şartının tamamlandığı an ile ChoCh'tan geç olanı. **Hedef:** emir anına kadar oluşmuş ve dokunuşa kadar değilmemiş en yakın karşı kutunun yakın kenarı. Emirden sonra oluşan kutular hedefi değiştirmez (ETH'de 18:00'de oluşan 1563 kutuları böyle eleniyordu; bu kuralla hedef 1728 olur, paylaşılan 1715).
+4. Sabit R yok: alt ve üst R sınırı kalkar. Hedef girişe maliyetin üç katından (%0,45) yakınsa sonraki karşı kutu alınır; karşı kutu yoksa işlem yok. Stop kümenin arkası (%0,5-12 arası; çok dar stopta emir büyüklüğü patlar). En çok 14 gün.
+5. **Deneme (5):** F2 ChoCh'suz, F2 15m/9, F2 1h/3, G 15m/9, G 1h/3. 30 yer, aynı maliyet. **Geçme:** 2020-21 ve 2022-23 artı, t ≥ 2,5. 2024-26 gösterilir, temiz sınav değil.
+6. Ayrıca asıl modelde 4h EMA200 trend şartı kaldırılıp ölçülür (RED örneği).
+
+| Hata | Önlem | Test |
+|---|---|---|
+| ChoCh dokunuş mumuyla bilinir | yalnız dokunuş mumu açılmadan kapananlar | test_yapi_gelecek |
+| Hedef sonradan oluşan kutudan seçilir | kutunun bilindiği an ≤ emir anı | test_hedef_emir_aninda |
+
+**Sonuç (23. tur): hiçbiri geçmedi.** Ayda R, 30 yer:
+
+| Deneme | 2020-21 | 2022-23 | 2024-26 | İsabet |
+|---|---|---|---|---|
+| F2, ChoCh'suz | -0,8 | -7,6 | -6,0 | %51 / 47 / 52 |
+| F2, ChoCh 15m/9 | -0,7 | -4,4 | -0,7 | %47 / 45 / 51 |
+| F2, ChoCh 1h/3 | -1,6 | -4,8 | -2,4 | |
+| G, ChoCh 15m/9 | -14,1 | -28,7 | -31,2 | |
+| G, ChoCh 1h/3 | -7,4 | -20,9 | -32,1 | |
+
+ChoCh ve ETH dizilimi şartları kaybı azaltıyor, bu yüzden ikisi de modelde kaldı; ama kural kazandırmıyor (F2 15m/9, 2020-23 t -2,55; 2024-26'da ayda 86 işlem). Asıl modelde (kutu_13) trend şartını kaldırmak sonucu düşürüyor: +10,8 / +9,5 / +2,4, şartla +21,4 / +13,1 / +11,8.
+
+Kullanıcı kararıyla (30 Aralık 2026) F2 + ChoCh 15m/9, Demo'da asıl model oldu (`KUTUDAN_KUTUYA.md`). Karşı kutuda yarım satış ve kırılan kutuya stop taşıma **ölçülmedi**.

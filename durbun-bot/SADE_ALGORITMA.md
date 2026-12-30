@@ -1,5 +1,7 @@
 # Dürbün Bot — algoritma ve hata kataloğu
 
+**30 Aralık 2026'dan beri asıl model bu değil:** varsayılan model `KUTUDAN_KUTUYA.md`'dedir. Buradaki kural (`kutu_13`) yalnız `MODEL=kutu_13` seçilince yeni işlem açar; borsa adımları, takip, kayıt ve ağ önlemleri iki modelde ortaktır.
+
 Motor: `sade.py`. Ölçüm: `gecmis_test.py` (aynı kuralın bağımsız ikinci kodu). Önceki modeller `eski/` klasöründedir, bot onları kullanmaz.
 
 **Yol:** hacimli kutu → çıkış → kutuya dönüş → ChoCh → BoS → giriş. 15 dakikadan 2 haftaya 99 zaman diliminde kutu aranır, hiçbir coin baştan elenmez. Kutu ters yönde kırılırsa ters yönün kutusu olur (A4c). 4 saat ve üstü kutuda ikinci bir giriş yolu daha vardır: ChoCh kutunun içinde, fiyat kutuya geri döner, sonra BoS (A4d). Girişler beş yere dağılır; her yerin kendi sayısı ve kendi sonucu vardır, biri ötekinin yerini yemez. Bir adım eksikse işlem yok.

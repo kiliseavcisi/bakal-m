@@ -1316,7 +1316,7 @@ def test_iki_yol_bir_satir():
     x, = bak(*kurulum(yol=GERI[:-1]))[1]
     y, = bak(*kurulum(yol=YOL[:-1]))[1]
     assert (x[1], x[6], y[1], y[6]) == ("geri durbun", "bos", "durbun", "bos")
-    assert {*sade.ASAMA} == {*panel.ASAMA_AD} == {*panel.ASAMA_SIRA}
+    assert {*sade.ASAMA, "emir", "limit"} == {*panel.ASAMA_AD} == {*panel.ASAMA_SIRA}
 
 
 def test_onbes_dakikalik_kutu_bes_dakikada_kirilir():
@@ -1594,7 +1594,7 @@ def test_kurgular_ayri_sayilir(tmp_path, monkeypatch):
     assert panel.dolar(rows, {"KASA": "2000", "RISK_YUZDE": "1"})[0] == pytest.approx(usdt)
     o = web_yayin.anlik({})
     assert o["ozet"]["toplam_usdt"] == pytest.approx(usdt) == sum(x["usdt"] for x in o["kapali"])
-    assert [(x["islem"], x["toplam_r"]) for x in o["ozet"]["kurgular"]] == [(2, 7.0), (2, -0.6), (0, 0), (0, 0), (0, 0)] and "Kırılan kutu: kapanan yok" in m
+    assert [(x["islem"], x["toplam_r"]) for x in o["ozet"]["kurgular"]] == [(2, 7.0), (2, -0.6), (0, 0), (0, 0), (0, 0), (0, 0)] and "Kırılan kutu: kapanan yok" in m
 
 
 def test_hisse_taranmaz(monkeypatch):
@@ -1727,7 +1727,7 @@ def test_panel_ayar_kontrol():
     for k, v in (("TELEGRAM_BOT_TOKEN", "x"), ("TOP_N", "49"), ("KASA", "çok"), ("KASA", "5")):
         y, h = panel.ayar_kontrol({**iyi, k: v})
         assert y is None and h[0] == k
-    assert len(panel.ALANLAR) == 6
+    assert len(panel.ALANLAR) == 7
 
 
 def test_gercek_hesap_sarti():

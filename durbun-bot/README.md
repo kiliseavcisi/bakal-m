@@ -68,6 +68,7 @@ Varsayılan kapalı, bot sadece kâğıt üstünde çalışır. Önce **Demo** i
 | `gecmis_test.py` | Geçmiş test: `indir`, ölç, `esit` (bot koduyla karşılaştır) |
 | `canli_islemler_sade.csv` | Kapanan işlemler (kâğıt) |
 | `canli_dolum_sade.csv` | Borsadaki gerçek dolumlar |
+| `KUTUDAN_KUTUYA.md` | Asıl modelin algoritması ve hata kataloğu |
 | `eski/` | Önceki modeller ve araştırma; bot kullanmaz |
 
 Testler: `python -m pytest tests`

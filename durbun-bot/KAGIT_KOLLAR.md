@@ -1,5 +1,7 @@
 # Kâğıt kollar — algoritma ve hata kataloğu
 
+**30 Aralık 2026'dan beri durdu:** asıl model kutudan kutuya (`KUTUDAN_KUTUYA.md`) iken kollar yeni işlem açmaz, açık olanlar kendi kuralıyla biter. `MODEL=kutu_13` seçilince kaldığı yerden sürer.
+
 Kod bu belgeye göre yazıldı (`kagit.py`, `kume.py`). Üç kol **yalnız kâğıttır**: cüzdana hiç bağlanmaz, borsaya emir göndermez, kutu_13'ün yerlerini, sayacını ve risk sınırını etkilemez. Amaç: `ARASTIRMA_70_40.md`'de geçmişe bakarak seçilen üçlünün canlıda tutup tutmadığını görmek.
 
 ## Algoritma

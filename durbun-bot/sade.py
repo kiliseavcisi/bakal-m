@@ -17,10 +17,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import data
+import kume
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-30f"
+SURUM = "2026-12-30g"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -81,7 +82,12 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı taramada kaç kez (dakikada bir) yeniden denenir; 5 dakika sonra yeni tarama başlar
 ASAMA = "denge", "bos", "geri", "choch"      # bekleyen kutular, girişe en yakın önce
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_13"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_13"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24). model_kur() MODEL ayarına göre yazar
+KUTUDAN, KUTU_AD = "kutudan_1", "Kutudan kutuya"      # KUTUDAN_KUTUYA.md
+ESKI_MODEL = KURGU, KURGULAR, YER
+K_YER, K_PAY, K_GUN, K_YARIM = 30, 0.25, 30, 0.5      # M8, M12, M10
+K_KOY, K_SIL, K_BAYAT = 1.0, 2.0, SAAT_MS             # M7: emir mesafesi (R); Y2: doğrulanamayan emrin ömrü
+K_TF = {"2s": "2h", "4s": "4h", "6s": "6h", "8s": "8h", "12s": "12h", "1g": "1d"}
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -533,7 +539,40 @@ def hedefler(kurgu: str, hedef: float) -> dict:
 
 def simdiki_stop(s: dict) -> float:
     """A9b: TP1 görüldüyse giriş fiyatı, yoksa ilk stop. s["stop"] hiç değişmez, 1R onunla ölçülür (katalog 168)."""
-    return s["H"] if s["extra"].get("girise") and s["extra"].get("tp_n") else s["stop"]
+    return s["extra"].get("iz") or (s["H"] if s["extra"].get("girise") and s["extra"].get("tp_n") else s["stop"])
+
+
+def model_kur() -> None:
+    """M1: .env MODEL; kutudan (varsayılan) ya da kutu_13. Gerçek hesap onayı da kural adına bağlıdır."""
+    global KURGU, KURGULAR, YER
+    import cuzdan
+    KURGU = cuzdan.kural_sec(os.getenv("MODEL"))
+    KURGULAR, YER = ({"kutu": KUTU_AD}, {"kutu": K_YER}) if KURGU == KUTUDAN else ESKI_MODEL[1:]
+
+
+def emir_ilerlet(s: dict, m, adim: int) -> list[tuple]:
+    """M9: bekleyen limit emri. Dönen olaylar: ("doldu",) ya da ("düştü", neden). Dolduran mum yeniden okunur, orada yalnız stop sayılır."""
+    y, e, risk, ex = 1 if s["direction"] == "UP" else -1, s["H"], abs(s["H"] - s["stop"]), s["extra"]
+    for x in m:
+        if x.time < s["son"]:
+            continue
+        kotu, iyi = (x.low, x.high) if y > 0 else (x.high, x.low)
+        if ex.get("degdi") and x.time >= ex["degdi"] + kume.EMIR_OMUR:
+            return [("düştü", "kutuya değdi, 4 saatte dolmadı")]
+        if y * (kotu - e * (1 - y * kume.ASMA)) <= 0:
+            emir_doldu(s, x.time)
+            return [("doldu",)]
+        s["son"] = x.time + adim
+        if y * (kotu - e) <= 0:
+            ex.setdefault("degdi", x.time)
+        if ex.get("degdi") and y * (iyi - e) >= risk:
+            return [("düştü", "kutuya değip dolmadan 1R uzaklaştı")]
+    return []
+
+
+def emir_doldu(s: dict, t: int) -> None:
+    s["stage"], s["entry_time"], s["son"] = ACIK, t, t
+    s["extra"].update(dolum=t, biter=max(t, now_ms()) + BORSA_DK * 60_000)
 
 
 # --- A10
@@ -549,12 +588,16 @@ def ilerlet(s: dict, m, adim: int) -> list[tuple]:
         kotu, iyi = (x.low, x.high) if y > 0 else (x.high, x.low)
         stop = simdiki_stop(s)
         if y * (kotu - stop) <= 0:                            # aynı mumda önce stop
-            _bitir(s, stop, x.time + adim, "STOP" if not ex["tp_n"] else f"TP{ex['tp_n']}+{'GİRİŞ' if ex.get('girise') else 'STOP'}")
+            _bitir(s, stop, x.time + adim, "STOP" if not ex["tp_n"] else f"TP{ex['tp_n']}+{'KUTU' if ex.get('iz') else 'GİRİŞ' if ex.get('girise') else 'STOP'}")
             return out + [("bitti",)]
-        while ex["tp_n"] < len(tps) and y * (iyi - e) >= tps[ex["tp_n"]] * risk:
+        while ex["tp_n"] < len(tps) and x.time != ex.get("dolum") and y * (iyi - e) >= tps[ex["tp_n"]] * risk:
             ex["tp_n"] += 1
             out.append(("tp", ex["tp_n"]))
-        if ex["tp_n"] == len(tps):
+        if ex.get("surer") and ex["tp_n"] and (x.time + adim) % DK15_MS == 0:                 # M11
+            if yeni := kume.kirilan(ex["karsi"], y, x.close, simdiki_stop(s)):
+                ex["iz"], ex["iz_n"], ex["iz_kutu"] = yeni[0], ex.get("iz_n", 0) + 1, yeni[1]
+                out.append(("kutu",))
+        if ex["tp_n"] == len(tps) and not ex.get("surer"):
             _bitir(s, e + y * tps[-1] * risk, x.time + adim, "HEDEF")
             return out + [("bitti",)]
         if x.time + adim >= s["entry_time"] + ex.get("gun", ESKI_GUN) * GUN_MS:
@@ -725,6 +768,8 @@ class Bot:
         self.isi: dict = {}           # G4: coin → (saat, isi_payi)
         self.tarandi: dict = {}       # coin → en son hangi ana kadar tarandı
         self.kutular: dict = {}       # (coin, dilim) → (son kapanan mumun saati, kutular): mum değişmeden yeniden hesaplanmaz (katalog 107)
+        self.taze: dict = {}          # M3-M4: coin → (15m sınırı, taze kutular, kırılım)
+        self.kutu2s: dict = {}        # M3: coin → (2 saatlik dönem, kutular)
         self.cuzdan = self.web = self.kagit = None
 
     # --- fiyat yazımı
@@ -753,7 +798,7 @@ class Bot:
     def _unut(self) -> None:
         """Katalog 137: listede ve açık işlemde olmayan coinler bellekten silinir."""
         kalan = {*self.semboller, "BTCUSDT", *(r["symbol"] for r in self.st["setups"].values())}
-        for d in (self.tarandi, self.isi):
+        for d in (self.tarandi, self.isi, self.taze, self.kutu2s):
             for s in d.keys() - kalan:
                 del d[s]
         self.kutular = {k: v for k, v in self.kutular.items() if k[0] in kalan}
@@ -784,6 +829,8 @@ class Bot:
             return
         if an != self.tarama_an:
             self.tarama_an, self.kalan, self.deneme, self.oynak, self.ust, self.st["izlenen"] = an, list(liste), 0, {}, {}, []
+        if KURGU == KUTUDAN:
+            return self._tara_kutudan(an, liste)
         ilk, tekrar, aday, bas = self.deneme == 0, [], [], time.monotonic()
         try:
             for i in range(0, len(self.kalan), 20):
@@ -837,6 +884,163 @@ class Bot:
                      time.monotonic() - bas, len(liste), hata, len(self.st["izlenen"]), len(aday), acilan, self.sayim())
         if hata > 0.2 * len(liste):
             self._uyar(f"⚠️ Taramada {hata}/{len(liste)} coinin verisi alınamadı, dakikada bir yeniden deneniyor. İnternet ya da Binance erişimini kontrol et.")
+
+    # --- KUTUDAN_KUTUYA.md M2-M8
+    def _tara_kutudan(self, an: int, liste: list) -> None:
+        ilk, tekrar, aday, bas = self.deneme == 0, [], [], time.monotonic()
+        try:
+            for i in range(0, len(self.kalan), 20):
+                parca = self.kalan[i:i + 20]
+                veri = self._paralel(parca, lambda s: self._plan(s, an))
+                if len(parca) > 5 and not any(veri):
+                    tekrar += self.kalan[i:]
+                    break
+                for sym, v in zip(parca, veri):
+                    if not v:
+                        tekrar.append(sym)
+                    elif z := self._emir_bak(sym, an, *v):
+                        aday.append((sym, z))
+                if self.cuzdan:
+                    self.cuzdan.tick(self.st["setups"], tarama=True)
+            for key, rec in list(self.st["setups"].items()):      # Y2: verisi gelmeyen ya da listeden çıkan coinin emri
+                if rec["setup"]["stage"] == EMIR and not rec["setup"]["extra"].get("degdi") and an - rec.get("bakis", 0) > K_BAYAT:
+                    self._emir_sil(key, "bir saattir doğrulanamıyor")
+            acilan = sum([self._emir_koy(sym, z) for sym, z in sorted(aday, key=lambda x: x[1]["uzak"])])
+        except data.HizSiniri as e:
+            log.warning("Tarama kesildi: %s", e)
+            return
+        self.kalan, self.deneme = tekrar, self.deneme + 1
+        if ilk or acilan:
+            log.info("Tarama bitti (%.0f sn): %d coin, %d hata, kutudan kutuya: %d kurulum bekliyor, %d yeni emir · %s", time.monotonic() - bas,
+                     len(liste), len(tekrar), len(self.st["izlenen"]), acilan, self.sayim())
+        if len(tekrar) > 0.2 * len(liste):
+            self._uyar(f"⚠️ Taramada {len(tekrar)}/{len(liste)} coinin verisi alınamadı, dakikada bir yeniden deneniyor. İnternet ya da Binance erişimini kontrol et.")
+
+    def _plan(self, sym: str, an: int) -> tuple:
+        """M2-M6: (kurulum ya da None, son 5m mumlar). Eksik veri hatadır."""
+        m = {}
+        for t in ("5m", "15m", "1h"):
+            ms = data.INTERVAL_MS[t]
+            m[t] = kume.dizi([x for x in temel_mumlar(sym, t, an)[-120 if t == "5m" else 0:] if x.time + ms <= an])
+        m5, T = m["5m"], an // DK15_MS * DK15_MS
+        if not len(m5) or int(m5[-1, 0]) + DK5_MS != an or (abs(m5[1:, 0] - m5[:-1, 0] - DK5_MS) > 0).any():
+            raise ValueError("5m mumu bayat ya da boşluklu")
+        if self.taze.get(sym, (0,))[0] != T:
+            x = kume.seri(m["1h"], m["15m"], T)
+            if x is None:
+                raise ValueError("mumlar eksik ya da boşluklu")
+            donem = T // (2 * SAAT_MS) * 2 * SAAT_MS
+            if self.kutu2s.get(sym, (0,))[0] != donem:
+                self.kutu2s[sym] = donem, kume.kutular(m["1h"], donem)
+            m15 = m["15m"]
+            self.taze[sym] = T, kume.tazeler(self.kutu2s[sym][1], *x), kume.choch(m15[m15[:, 0] + DK15_MS <= T])
+        _, k, kirilim = self.taze[sym]
+        bu = m5[m5[:, 0] >= T]
+        degdi = ((k[:, 1] > 0) & (bu[:, 3].min() <= k[:, 3])) | ((k[:, 1] < 0) & (bu[:, 2].max() >= k[:, 2])) if len(bu) and len(k) else None
+        return kume.plan(k, T, float(m5[-1, 4]), kirilim, degdi), m5
+
+    def _emir_bak(self, sym: str, an: int, z: dict | None, m5) -> dict | None:
+        """M7: coindeki emri doğrular, bozulduysa siler; yeni emir verilecekse kurulumu döndürür."""
+        key, rec = next(((k, r) for k, r in self.st["setups"].items() if r["symbol"] == sym), (None, None))
+        if z:
+            z["uzak"] = z["y"] * (float(m5[-1, 4]) - z["e"]) / (z["e"] * z["u"])
+        if rec:
+            s = rec["setup"]
+            if s["stage"] != EMIR or s["extra"].get("sil"):
+                return None
+            rec["bakis"], y, ex = an, 1 if s["direction"] == "UP" else -1, s["extra"]
+            son = m5[m5[:, 0] + DK5_MS > ex["kondu"]]
+            if ex.get("degdi") or len(son) and y * ((son[:, 3].min() if y > 0 else son[:, 2].max()) - s["H"]) <= 0:
+                return None                                       # Y12: değen emrin sonucuna takip karar verir
+            ayni = z and z["y"] == y and abs(z["e"] / s["H"] - 1) < 1e-9 and abs(z["stop"] / s["stop"] - 1) < 1e-9
+            if ayni and z["uzak"] <= K_SIL:
+                if z["karsi"] != ex["karsi"]:
+                    self._hedef_yaz(ex, z)
+                    if self.cuzdan:
+                        self.cuzdan.hedef_guncelle(key, ex["tps"])
+                return None
+            neden = "fiyat uzaklaştı" if ayni else "yerine daha yakın kutu geldi" if z and z["y"] == y else "ChoCh ters döndü ya da kutular değişti"
+            if not self._emir_sil(key, neden):
+                return None
+        if not z:
+            return None
+        if z["uzak"] <= K_KOY:
+            return z
+        self.st["izlenen"] = [x for x in self.st["izlenen"] if x[0] != sym] + [[sym, K_TF[kume.DILIM_AD[z["ms"]]], z["ad"], z["y"], z["alt"], z["ust"], round(z["uzak"], 2), "limit"]]
+        return None
+
+    @staticmethod
+    def _hedef_yaz(ex: dict, z: dict) -> None:
+        ex.update(tps_r=[z["hd"]], tps=[z["karsi"][0][0 if z["y"] > 0 else 1]], karsi=z["karsi"])
+
+    def _emir_koy(self, sym: str, z: dict) -> bool:
+        """M7-M8."""
+        y, e, an = z["y"], z["e"], now_ms()
+        dolu, neden = len(self.st["setups"]), ""
+        if dolu >= K_YER:
+            neden = f"yer yok ({K_YER} emir ve işlem açık)"
+        elif self._acik_risk() + K_PAY > self._risk_siniri() + 1e-9:
+            neden = "toplam risk sınırı dolu"
+        if neden:
+            g = f"{sym}|kutu|{y}|{e:.8g}"
+            if g not in self.st["gorulen"]:
+                self.st["gorulen"][g] = an
+                self.st["elenen"].append([an, sym, K_TF[kume.DILIM_AD[z["ms"]]], z["ad"], y, "kutu", neden])
+            return False
+        try:
+            f = data.son_fiyat(sym)
+        except data.HizSiniri:
+            raise
+        except Exception as h:  # noqa: BLE001
+            log.warning("%s fiyatı alınamadı, emir sonraki taramada: %s", sym, h)
+            return False
+        if not y * (f - e) > 0:                                   # Y6
+            return False
+        ex = {"gun": K_GUN, "paylar": [K_YARIM, 1 - K_YARIM], "girise": True, "surer": True, "tp_n": 0, "iz_n": 0, "kondu": an, "borsa_fiyat": e}
+        self._hedef_yaz(ex, z)
+        s = {"direction": "UP" if y > 0 else "DOWN", "stage": EMIR, "H": e, "stop": z["stop"], "entry": e, "entry_time": 0, "exit_time": 0, "r": 0.0,
+             "son": -(-an // 60_000) * 60_000, "extra": ex}
+        rec = {"symbol": sym, "htf": K_TF[kume.DILIM_AD[z["ms"]]], "kir": "15m", "formasyon": z["ad"], "tur": "sade", "kurgu": KURGU, "tip": "kutu", "pay": K_PAY,
+               "kutu": [z["alt"], z["ust"]], "form_t": z["bilindi"] - z["ms"], "bakis": self.tarama_an, "setup": s,
+               "olcu": [" + ".join(z["dayanak"]), f"15m ChoCh {self.a.saat(z['choch'])}", f"hedef {z['karsi'][0][2]} kutusu"]}
+        key = f"{sym}|kutu|{y}|{an}"
+        self.st["setups"][key] = rec
+        log.info("LİMİT EMİR %s: %s", key, " · ".join(rec["olcu"]))
+        if self.cuzdan:
+            self.cuzdan.niyet(key, rec)
+        self.kaydet()
+        if self.cuzdan:
+            self.cuzdan.emir_ver(key, rec, _S(s))
+            self.kaydet()
+        self._mesaj_emir(rec)
+        return True
+
+    def _emir_sil(self, key: str, neden: str) -> bool:
+        """M7, Y8: borsada kaydı duran emir silinmiş sayılmaz; False dönerse sonraki tur yeniden denenir."""
+        rec = self.st["setups"][key]
+        if self.cuzdan:
+            self.cuzdan.iptal(key, neden)
+            if key in self.cuzdan.k or key in self.cuzdan.belirsiz:
+                rec["setup"]["extra"]["sil"] = neden
+                return False
+        del self.st["setups"][key]
+        log.info("EMİR SİLİNDİ %s: %s", key, neden)
+        self.tg.send(f"🗑 <b>{rec['symbol']}</b> limit emri silindi: {neden}")
+        return True
+
+    def _mesaj_emir(self, rec: dict) -> None:
+        s, sym, ex = rec["setup"], rec["symbol"], rec["setup"]["extra"]
+        y, f, r = 1 if s["direction"] == "UP" else -1, lambda x: self.f(sym, x), abs(s["H"] - s["stop"]) / s["H"]
+        b, sonra = ex["karsi"][0], ex["karsi"][1:3]
+        yazi = (f"📝 <b>{sym}</b> {'🟢 LONG' if y > 0 else '🔴 SHORT'} limit emri\n"
+                f"Giriş: <code>{f(s['H'])}</code>\nStop: <code>{f(s['stop'])}</code> (%{100 * r:.1f})\n"
+                f"Hedef: <code>{f(ex['tps'][0])}</code> ({ex['tps_r'][0]:.1f}R), {'satıcı' if y > 0 else 'alıcı'} kutusu {f(b[0])}-{f(b[1])} ({b[2]}): yarısı kapanır, stop girişe gelir\n"
+                + (f"Bu kutu kırılırsa stop onun {'altına' if y > 0 else 'üstüne'} geçer, işlem sürer. Sıradaki: {', '.join(f'{f(k[0])}-{f(k[1])}' for k in sonra)}\n" if sonra else "Bu kutu kırılırsa stop onun arkasına geçer, işlem sürer.\n")
+                + f"<i>Neden: {' · '.join(rec['olcu'])}</i>")
+        if not (self.cuzdan and self.cuzdan.acik):
+            risk = self.a.kasa * self.a.risk / 100 * rec["pay"]
+            yazi += f"\nKasa {self.a.kasa:g} USDT ile risk {risk:,.2f} USDT: {risk / r:,.0f} USDT pozisyon"
+        self._resimli(rec, yazi)
 
     def _olc(self, sym: str, m: list, an: int) -> None:
         """A7, G2, G4: bütün coinlerden toplanan ölçüler."""
@@ -1034,7 +1238,7 @@ class Bot:
 
     def eski_emirleri_sil(self) -> int:
         """Katalog 24: önceki kuralın dolmamış emirleri. Dolmuş olanlar sonuna kadar izlenir, sayılmaz."""
-        eski = [(k, r) for k, r in self.st["setups"].items() if r["setup"]["stage"] == EMIR]
+        eski = [(k, r) for k, r in self.st["setups"].items() if r["setup"]["stage"] == EMIR and (r.get("kurgu") != KURGU or KURGU != KUTUDAN)]
         for k, r in eski:
             del self.st["setups"][k]
             self._borsa_kapat(k, r["setup"])
@@ -1046,13 +1250,23 @@ class Bot:
             s, sym = rec["setup"], rec["symbol"]
             once = s["son"]
             acik = now_ms() - once
+            if s["stage"] == EMIR and self.cuzdan and self.cuzdan.k.get(key, {}).get("faz") == "pozisyon":      # Y8, Y9: borsa doldurdu
+                s["extra"].pop("sil", None)
+                emir_doldu(s, once)
+                self._olay(key, rec, ("doldu",))
+            if s["stage"] == EMIR and s["extra"].get("sil"):
+                self._emir_sil(key, s["extra"]["sil"])
+                continue
             if acik < 60_000:
                 continue
             tf = "1m" if acik < 900 * 60_000 else "15m"      # uzun ara: 15m mumlar (katalog 7, 58)
             adim = data.INTERVAL_MS[tf]
             try:
                 s["son"] = once // adim * adim
-                olay = ilerlet(s, data.fetch_beri(sym, tf, s["son"]), adim)
+                m = data.fetch_beri(sym, tf, s["son"])
+                olay = emir_ilerlet(s, m, adim) if s["stage"] == EMIR else []
+                if s["stage"] != EMIR:
+                    olay += ilerlet(s, m, adim)
             except data.HizSiniri:
                 return
             except Exception as e:  # noqa: BLE001
@@ -1077,7 +1291,18 @@ class Bot:
     def _olay(self, key: str, rec: dict, o: tuple) -> None:
         s, sym = rec["setup"], rec["symbol"]
         bas = f"<b>{sym}</b> {'LONG' if s['direction'] == 'UP' else 'SHORT'}"
-        if o[0] == "tp" and o[1] < len(s["extra"]["tps_r"]):
+        f = lambda x: self.f(sym, x)      # noqa: E731
+        if o[0] == "doldu":
+            self.tg.send(f"🎯 {bas} · limit emir doldu, giriş <code>{f(s['H'])}</code> · stop <code>{f(s['stop'])}</code> · hedef <code>{f(s['extra']['tps'][0])}</code>")
+        elif o[0] == "düştü":
+            self._emir_sil(key, o[1])
+        elif o[0] == "kutu":
+            b = s["extra"]["iz_kutu"]
+            self.tg.send(f"🛡 {bas} · {f(b[0])}-{f(b[1])} {'satıcı' if s['direction'] == 'UP' else 'alıcı'} kutusu ({b[2]}) kırıldı. "
+                         f"Yeni stop <code>{f(s['extra']['iz'])}</code>, işlem sürüyor.")
+        elif o[0] == "tp" and s["extra"].get("surer"):
+            self.tg.send(f"🎉 {bas} · karşı kutuya geldi ({s['extra']['tps_r'][0]:.1f}R): yarısı kapandı, kalanın stopu girişe çekildi (<code>{f(s['H'])}</code>)")
+        elif o[0] == "tp" and o[1] < len(s["extra"]["tps_r"]):
             self.tg.send(f"🎉 {bas} · TP{o[1]} alındı ({s['extra']['tps_r'][o[1] - 1]:g}R)"
                          + (f": %{100 * s['extra']['paylar'][o[1] - 1]:.0f} kapandı, kalanın stopu girişe çekildi (<code>{self.f(sym, s['H'])}</code>)" if s["extra"].get("girise") else ""))
         elif o[0] == "bitti":
@@ -1137,7 +1362,10 @@ class Bot:
         if not (self.cuzdan and self.cuzdan.acik):   # borsadaki adedi cüzdan yazar
             risk = self.a.kasa * self.a.risk / 100 * rec["pay"]
             yazi += f"\nKasa {self.a.kasa:g} USDT ile risk {risk:,.2f} USDT: {risk / r:,.0f} USDT pozisyon"
-        png = None
+        self._resimli(rec, yazi)
+
+    def _resimli(self, rec: dict, yazi: str) -> None:
+        sym, png = rec["symbol"], None
         if self.a.grafik:
             try:
                 import sade_grafik
@@ -1150,6 +1378,10 @@ class Bot:
     # --- tur
     def sayim(self) -> str:
         eski = sum(r.get("kurgu") != KURGU for r in self.st["setups"].values())
+        if KURGU == KUTUDAN:
+            emir = sum(r["setup"]["stage"] == EMIR for r in self.st["setups"].values())
+            return f"{KUTU_AD}: {self._acik('kutu') - emir} açık, {emir} limit emri bekliyor (en çok {K_YER})" + (f" · eski modelden {eski}" if eski else "") + \
+                f" · toplam risk %{self._acik_risk() * self.a.risk:.1f} (en çok %{self._risk_siniri() * self.a.risk:.0f})"
         return " · ".join(f"{ad} {self._acik(k)}/{YER[k]} açık" for k, ad in KURGULAR.items()) + (f" · eski kuraldan {eski}" if eski else "") + \
             f" · toplam açık risk %{self._acik_risk() * self.a.risk:.1f} (en çok %{self._risk_siniri() * self.a.risk:.0f})"
 
@@ -1164,7 +1396,7 @@ class Bot:
         dur = durma(rows, datetime.fromtimestamp(now_ms() / 1000, self.a.tz).replace(tzinfo=None), self.a.kasa * self.a.risk / 100)
         self.tg.send(f"🗓 <b>Günlük özet {g[:5]}</b>\n" + ("".join(
             f"{r['sembol']} {'LONG' if r['yon'] == 'UP' else 'SHORT'} ({KURGULAR.get(r['tip'], '')}): {r['sonuc']} {float(r['r']):+.2f}R\n"
-            for r in dun) or "Kapanan işlem yok\n") + f"{self.sayim()} · ChoCh/BoS bekleyen kutu {len(self.st.get('izlenen') or [])} · "
+            for r in dun) or "Kapanan işlem yok\n") + f"{self.sayim()} · bekleyen kutu {len(self.st.get('izlenen') or [])} · "
                      f"elenen {self._elenen(once)}\n📊 {ozet(rows, self.a)}"
                      + (f"\n⛔ Durma sınırı aşıldı: {dur}. Plan, bu durumda botu durdurup sonuca bakmaktı." if dur else ""))
 
@@ -1263,8 +1495,9 @@ def eski_pozisyonlar() -> str:
         return ""
 
 
-def main() -> None:
+def kur():
     load_env()
+    model_kur()
     from logging.handlers import RotatingFileHandler
     yazicilar = [logging.StreamHandler(), RotatingFileHandler(LOG, maxBytes=5_000_000, backupCount=2, encoding="utf-8")]
     for h in yazicilar:
@@ -1293,6 +1526,7 @@ def main() -> None:
     import kagit
     import web_yayin
     b.kagit = kagit.Kagit()
+    b.kagit.dur = KURGU == KUTUDAN
     b.cuzdan, b.web = cuzdan.Uygulayici(tg, st), web_yayin.Yayinci()
     if st.get("borsa") is not None and not st.get("eski_soruldu"):
         st["eski_soruldu"] = True
@@ -1305,6 +1539,12 @@ def main() -> None:
     tg.tanitim_ayarla()
     tg.send_sahip(b.cuzdan.durum())
     birim = a.kasa * a.risk / 100
+    if KURGU == KUTUDAN:
+        tg.send(f"▶️ <b>Bot başladı</b> · {SURUM} · model: <b>{KUTU_AD}</b>\n"
+                f"Üst üste taze kutular (en az 4 dilim, büyükte engulf, küçükte doji) → 15m ChoCh → kutuya limit emir → fiyat gelirse giriş. Long ve short.\n"
+                f"Stop kutuların arkasında, hedef karşı kutu. Karşı kutuda yarısı kapanır; kutu kırılırsa stop onun arkasına geçer, işlem sürer.\n"
+                f"{a.top_n} coin, en çok {K_YER} emir ve işlem, işlem başına risk {birim * K_PAY:g} USDT. Eski model yeni işlem açmaz, açık olanlar kendi kuralıyla biter.\n📊 {ozet(islemler(), a)}")
+        return b
     az = f"{birim * AZ * ZAYIF:.1f} ya da {birim * AZ * GUCLU:.1f}"
     tg.send(f"▶️ <b>Bot başladı</b> · {SURUM}\n15 dakikadan 2 haftaya {len(KUTU)} zaman diliminde hacimli kutu → kutuya dönüş → ChoCh → BoS → giriş. {a.top_n} coin 5 dakikada bir taranır, hiçbiri baştan elenmez.\n"
             f"• {KURGULAR[ANA]}: 4 saat ve üstü kutu, sakin coin; hedef {HEDEF[0]:g}R, risk {birim * AZ * ZAYIF:.1f}-{birim * IYI * GUCLU:.1f} USDT, {YER[ANA]} yer\n"
@@ -1318,7 +1558,12 @@ def main() -> None:
             f"Açık işlemlerin toplam riski en çok kasanın %{b._risk_siniri() * a.risk:.0f} kadarı.\n"
             f"🧪 Ayrıca üç kol yalnız kâğıtta deneniyor, borsaya emir göndermez; özeti her gün bot sahibine gelir.\n"
             f"Geçmişte günde ortalama 5-6 işlem çıktı.\n📊 {ozet(islemler(), a)}")
-    while True:
+    return b
+
+
+def main() -> None:
+    b = kur()
+    while b:
         try:
             b.tur()
         except Exception:

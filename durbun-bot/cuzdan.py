@@ -355,13 +355,13 @@ class Borsa:
                 raise
 
     def hepsini_iptal(self, sym):
-        """Bu coinde botun kendi emirleri (kimliği mh, ms, mt, mg ile başlar). Kullanıcının emrine dokunulmaz (katalog 128).
+        """Bu coinde botun kendi emirleri (kimliği mh, ms, mt, mg, mk ile başlar). Kullanıcının emrine dokunulmaz (katalog 128).
         Kimliği okunamayan stop botun sayılır: pozisyonsuz kalan stop sonra açılan işlemi kapatırdı."""
         for o in self.acik_emirler(sym) or []:
             if str(o.get("clientOrderId", "")).startswith(("mh", "mt")):
                 self.iptal(sym, o["orderId"])
         for a in self.acik_stoplar(sym) or []:
-            if str(a.get("clientAlgoId") or "ms").startswith(("ms", "mt", "mg")) and _tam_stop(a):
+            if str(a.get("clientAlgoId") or "ms").startswith(("ms", "mt", "mg", "mk")) and _tam_stop(a):
                 self.algo_iptal(a["algoId"])
 
 
@@ -392,7 +392,8 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_13"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+KURALLAR = {"kutudan": "kutudan_1", "kutu_13": "kutu_13"}      # KUTUDAN_KUTUYA.md M1: .env MODEL → kural adı
+KURAL = "kutu_13"     # sade.KURGU ile aynı, kural_sec yazar; gerçek hesap onayı bu ada verilir (katalog 19)
 YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5
 
 
@@ -484,9 +485,18 @@ def dolumlar() -> list[dict]:
         return []
 
 
+def kural_sec(model: str | None) -> str:
+    global KURAL
+    m = (model or "kutudan").strip().lower()
+    if m not in KURALLAR:
+        log.warning("MODEL ayarı tanınmadı (%s), kutudan kutuya kullanılıyor", m[:20])
+    KURAL = KURALLAR.get(m, KURALLAR["kutudan"])
+    return KURAL
+
+
 def _kapanis(ex: dict | None) -> dict:
     """A9b: işlemin kendi kapanış kuralı (paylar, TP1'den sonra stop girişe). Önceki kuralın kaydında yoktur (katalog 167)."""
-    return {a: ex[a] for a in ("paylar", "girise") if a in (ex or {})}
+    return {a: ex[a] for a in ("paylar", "girise", "surer") if a in (ex or {})}
 
 
 def yer_oku(env) -> str:
@@ -754,7 +764,7 @@ class Uygulayici:
                     kim = str(a.get("clientAlgoId", ""))
                     if kim.startswith("ms" + _oz(key, 14)):
                         return a["algoId"]                    # bu işlemin stopu
-                    if kim.startswith("ms"):
+                    if kim.startswith(("ms", "mg", "mk")):
                         self.b.algo_iptal(a["algoId"])        # botun eski işleminden kalmış
                 if son:
                     raise BorsaHata(e.code, "bu coinde senin koyduğun bir stop var") from None
@@ -885,6 +895,11 @@ class Uygulayici:
             self._emir_bitti(key, k, self.b.emir(k["sym"], k["oid"]), neden)
         except Exception as e:  # noqa: BLE001  kayıt durur, tick yeniden dener
             log.warning("Cüzdan iptal hatası %s: %s", k["sym"], e)
+
+    def hedef_guncelle(self, key: str, tps: list) -> None:
+        """M7: emir beklerken hedef kutusu değişti; hedef emri zaten dolumda konur."""
+        if (k := self.k.get(key)) and k["faz"] == "emir":
+            k["tps"] = list(tps)
 
     def _emir_bitti(self, key: str, k: dict, q: dict, neden: str) -> None:
         """Giriş emri artık beklemiyor: dolan kısım varsa onunla devam, yoksa önden konan stop da silinir."""
@@ -1073,6 +1088,10 @@ class Uygulayici:
 
     def _tp_bol(self, k: dict) -> list:
         """Tek hedef: hepsi oraya. TP1'li işlemde kayıttaki paylar; parça çok küçükse tamamı son hedefe (katalog 166). Önceki kuraldan kalan üç hedefli işlem 3'e bölünür; parça çok küçükse tek TP."""
+        if k.get("surer"):          # M10: yarısı karşı kutuda; bölünemezse tamamı orada
+            yari = self.b.adet_yuvarla(k["sym"], float(k["adet"]) * k["paylar"][0])
+            bi, olur = self.b.bilgi(k["sym"]), _ondalik(k["adet"]) - yari
+            return [[0, _yaz(yari) if all(q >= bi["min_adet"] and float(q) * min(k["giris"], k["tps"][0]) >= bi["min_tutar"] for q in (yari, olur)) else k["adet"], k["tps"][0]]]
         if len(k["tps"]) == 1:
             return [[0, k["adet"], k["tps"][0]]]
         bi, adet = self.b.bilgi(k["sym"]), _ondalik(k["adet"])
@@ -1191,38 +1210,53 @@ class Uygulayici:
 
     def _tasinacak(self, k: dict, rec: dict | None, amt: float | None = None) -> bool:
         """B6b: TP1'i kâğıt gördü ya da borsadaki pozisyon küçüldü (TP1 doldu), stop henüz girişte değil."""
-        if not k.get("girise") or k.get("stop_giriste") or k["faz"] != "pozisyon":
+        if not k.get("girise") or k["faz"] != "pozisyon":
             return False
         ex = ((rec or {}).get("setup") or {}).get("extra") or {}
+        if ex.get("iz") and ex.get("iz_n", 0) > k.get("iz_n", 0):      # M11: karşı kutu kırıldı
+            return True
+        if k.get("stop_giriste") or k.get("iz"):
+            return False
         return bool(ex.get("tp_n")) or amt is not None and abs(amt) < float(k["adet"]) * 0.999
 
-    def _stop_tasi(self, key: str, k: dict) -> None:
+    def _stop_yeri(self, key: str, k: dict) -> tuple:
+        """Pozisyonun şu anki stopu: (seviye, emir adının başı)."""
+        if k.get("iz"):
+            return k["iz"], f"mk{k['iz_n']}_"
+        return (k["giris"], "mg") if k.get("stop_giriste") else (k["stop"], "ms")
+
+    def _stop_tasi(self, key: str, k: dict, rec: dict | None = None) -> None:
         """B6b: botun eski stopunu sil, giriş fiyatına yenisini koy (borsa aynı yönde ikinci tam stopu kabul etmez).
         Olmazsa eski seviye hemen geri konur; "stop_giriste" yazılmadığı için sonraki tur yeniden denenir."""
         sym, self.b.koruma = k["sym"], True
         try:
-            ters, onek = "SELL" if k["up"] else "BUY", "ms" + _oz(key, 14)
+            ters = "SELL" if k["up"] else "BUY"
             stoplar = [a for a in self.b.acik_stoplar(sym) or [] if a.get("side") == ters and _tam_stop(a)]
-            if any(not str(a.get("clientAlgoId") or "ms").startswith(("ms", "mt", "mg")) for a in stoplar):      # katalog 169
+            if any(not str(a.get("clientAlgoId") or "ms").startswith(("ms", "mt", "mg", "mk")) for a in stoplar):      # katalog 169
                 if not k.get("tasi_uyari"):
                     k["tasi_uyari"] = True
                     self._sahip(f"⚠️ {sym}: bu coinde senin koyduğun stop var, bot stopu girişe çekmedi")
                 return
-            var = next((a for a in stoplar if str(a.get("clientAlgoId", "")).startswith("mg")), None)
+            ex = ((rec or {}).get("setup") or {}).get("extra") or {}
+            kutu, once = bool(ex.get("iz") and ex.get("iz_n", 0) > k.get("iz_n", 0)), self._stop_yeri(key, k)
+            yeni = {"iz": ex["iz"], "iz_n": ex["iz_n"]} if kutu else {"stop_giriste": True}
+            hedef, bas = self._stop_yeri(key, {**k, **yeni})
+            var = next((a for a in stoplar if str(a.get("clientAlgoId", "")).startswith(bas)), None)
             if var:                                    # önceki denemede konmuş, kayda yazılamamış (katalog 165)
-                k["stop_id"], k["stop_giriste"] = var["algoId"], True
+                k.update(yeni, stop_id=var["algoId"])
                 return
             for a in stoplar:
                 self.b.algo_iptal(a["algoId"])         # silinemezse hata çıkar, eski stop yerinde kalır
             k["stop_id"] = None
-            if self._stop_koy(k, k["giris"], "mg" + _oz(key, 14) + f"{int(time.time()) % 10**6}"):
-                k["stop_giriste"] = True
+            if self._stop_koy(k, hedef, bas + _oz(key, 14) + f"{int(time.time()) % 10**6}"):
+                k.update(yeni)
                 k.pop("tasi_uyari", None)
-                self._sahip(f"🛡 {sym} borsada TP1 görüldü, kalanın stopu girişe çekildi ({self.b.fiyat_yuvarla(sym, k['giris'])})")
+                self._sahip(f"🛡 {sym} borsada stop kırılan kutunun arkasına çekildi ({self.b.fiyat_yuvarla(sym, hedef)})" if kutu else
+                            f"🛡 {sym} borsada TP1 görüldü, kalanın stopu girişe çekildi ({self.b.fiyat_yuvarla(sym, k['giris'])})")
             elif k.get("stop_kod") == -2021:           # fiyat girişin ötesine dönmüş: kural burada kapatır (katalog 164)
-                self._kapat(key, k, "TP1'den sonra fiyat girişe döndü")
+                self._kapat(key, k, "fiyat kırılan kutuya geri döndü" if kutu else "TP1'den sonra fiyat girişe döndü")
             else:                                      # katalog 163
-                self._stop_koy(k, k["stop"], onek + f"{int(time.time()) % 10**6}")
+                self._stop_koy(k, once[0], once[1] + _oz(key, 14) + f"{int(time.time()) % 10**6}")
         finally:
             self.b.koruma = False
 
@@ -1243,13 +1277,14 @@ class Uygulayici:
             return
         self._stop_kontrol(k)
         if not k.get("stop_id"):
-            giriste = k.get("stop_giriste")
-            if not self._stop_koy(k, k["giris"] if giriste else k["stop"], ("mg" if giriste else "mt") + f"{int(time.time()) % 10**6}_" + _oz(key, 12)) \
-                    and giriste and k.get("stop_kod") == -2021:
-                self._kapat(key, k, "TP1'den sonra fiyat girişe döndü")
+            yer, bas = self._stop_yeri(key, k)
+            tasindi = bas != "ms"
+            if not self._stop_koy(k, yer, (bas if tasindi else "mt") + f"{int(time.time()) % 10**6}_" + _oz(key, 12)) \
+                    and tasindi and k.get("stop_kod") == -2021:
+                self._kapat(key, k, "fiyat taşınan stopun ötesine döndü" if k.get("iz") else "TP1'den sonra fiyat girişe döndü")
                 return
         if self._tasinacak(k, setups[key], amt):
-            self._stop_tasi(key, k)
+            self._stop_tasi(key, k, setups[key])
             if key not in self.k:
                 return
         if "tp_bekleyen" not in k or k["tp_bekleyen"]:

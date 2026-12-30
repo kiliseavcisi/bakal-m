@@ -42,7 +42,7 @@ jobs:
           if ($p.HasExited) { "motor erken kapandi: $($p.ExitCode)"; exit 1 }
           if (-not (Select-String -Path canli_log_sade.txt -Pattern "Tarama bitti" -Quiet)) { "tarama bitmedi"; exit 1 }
           if (-not (Select-String -Path canli_log_sade.txt -Pattern "short modeli y" -Quiet)) { "kagit model exe'de yok"; exit 1 }
-          if (-not (Select-String -Path canli_log_sade.txt -Pattern "kutudan kutuya: [1-9]" -Quiet)) { "kutudan kutuya kolu coinlere bakamadi"; exit 1 }
+          if (-not (Select-String -Path canli_log_sade.txt -Pattern "Tarama bitti .* [0-9]+ coin, [0-9] hata, kutudan kutuya" -Quiet)) { "asil model coinlere bakamadi"; exit 1 }
           if (-not (Test-Path canli_state_sade.json)) { "durum dosyasi yok"; exit 1 }
           Stop-Process -Name DurbunBot -Force
           $p = Start-Process .\DurbunBot.exe -PassThru

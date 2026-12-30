@@ -10,7 +10,8 @@ AD = ("dürbün", "at nalı", "doji", "engulf", "doji+engulf")
 OMUR, EN_AZ, PAY = 60 * GUN, 4, 0.001              # B3, B4, B5
 KUME_AD, ENGULF, DOJILER = (2, 3, 4), 3, (2, 4)      # B4: paylaşılan işlemdeki formasyonlar (AD sırası)
 RISK_AZ, RISK_COK, HEDEF_AZ, HEDEF_COK = 0.005, 0.12, 1.5, 8.0    # B5, B6
-ASMA, EMIR_OMUR = 0.0005, 4 * SAAT                 # B7
+ASMA, EMIR_OMUR = 0.0005, 4 * SAAT                 # B7, M9
+PIVOT, HEDEF_YAKIN, EN_COK_KUTU = 9, 0.0045, 12     # M4, M6
 
 
 def dizi(m) -> np.ndarray:
@@ -189,3 +190,71 @@ def dolum(p: dict, m5: np.ndarray) -> tuple:
             return "düştü", int(t)
         p["son"] = int(t)
     return "bekliyor", p["son"]
+
+
+# ---------------------------------------------------------------- asıl model (KUTUDAN_KUTUYA.md)
+def choch(m15: np.ndarray, pv: int = PIVOT) -> tuple:
+    """M4: (yön, kırılan mumun kapandığı an); kırılım yoksa (0, 0). Ölçümdeki karşılığı arastirma/model23.py yapi."""
+    n = len(m15)
+    if n < 2 * pv + 1:
+        return 0, 0
+    h, l, c = m15[:, 2], m15[:, 3], m15[:, 4]
+    pencere = np.lib.stride_tricks.sliding_window_view
+    H, L = pencere(h, pv), pencere(l, pv)
+    k = np.arange(pv, n - pv)                                            # iki yanı tamam olan mumlar
+    tepe = (h[k] >= H[k - pv].max(1)) & (h[k] > H[k + 1].max(1))
+    dip = (l[k] <= L[k - pv].min(1)) & (l[k] < L[k + 1].min(1))
+    yon, an, tp, tb = 0, 0, np.inf, -np.inf
+    for j in range(2 * pv, n):
+        i = j - 2 * pv
+        tp, tb = h[j - pv] if tepe[i] else tp, l[j - pv] if dip[i] else tb
+        if c[j] > tp:
+            yon, an, tp = 1, int(m15[j, 0]) + DK15, np.inf
+        elif c[j] < tb:
+            yon, an, tb = -1, int(m15[j, 0]) + DK15, -np.inf
+    return yon, an
+
+
+def plan(k: np.ndarray, T: int, fiyat: float, kirilim: tuple, degdi: np.ndarray | None = None) -> dict | None:
+    """M5-M6: fiyata en yakın limit yeri. k: T'de taze kutular; degdi: T'den sonra değilenler (giriş ve hedef olamaz)."""
+    y, ta = kirilim
+    if not y or not len(k):
+        return None
+    a, u, serbest = k[:, 2], k[:, 3], np.ones(len(k), bool) if degdi is None else ~degdi
+    yas = (k[:, 0] <= T) & (T - k[:, 0] <= OMUR)
+    aday = yas & np.isin(k[:, 5], KUME_AD) & (k[:, 1] == y)
+    kenar = u if y > 0 else a
+    for j in sorted(np.flatnonzero(aday & serbest & (y * (fiyat - kenar) > 0)), key=lambda i: -y * kenar[i]):
+        q = np.flatnonzero(aday & (a <= u[j]) & (u >= a[j]))
+        if not dizilim(k[q, 4], k[q, 5]) or ta < (k[q, 0] - k[q, 4]).min():
+            continue
+        q = q[np.argsort(k[q, 0], kind="stable")]
+        tamam = next(k[q[m - 1], 0] for m in range(EN_AZ, len(q) + 1) if dizilim(k[q[:m], 4], k[q[:m], 5]))
+        P = max(ta, tamam, k[j, 0])                                       # emir anı
+        e = float(kenar[j])
+        s = float(a[q].min() * (1 - PAY) if y > 0 else u[q].max() * (1 + PAY))
+        r = y * (e - s)
+        if not RISK_AZ <= r / e <= RISK_COK:
+            continue
+        uzak = a - e if y > 0 else e - u
+        p = np.flatnonzero(yas & serbest & (k[:, 1] == -y) & (k[:, 0] <= P) & (uzak >= HEDEF_YAKIN * e))
+        if not len(p):
+            continue
+        p = p[np.argsort(uzak[p], kind="stable")][:EN_COK_KUTU]
+        dayanak = sorted({(int(k[i, 4]), AD[int(k[i, 5])]) for i in q}, reverse=True)
+        return {"y": int(y), "e": e, "stop": s, "u": r / e, "hd": float(uzak[p[0]] / r), "T": int(T), "P": int(P), "choch": int(ta), "n": len({ms for ms, _ in dayanak}),
+                "alt": float(a[q].min()), "ust": float(u[q].max()), "ms": int(k[j, 4]), "ad": AD[int(k[j, 5])], "bilindi": int(k[j, 0]),
+                "dayanak": [f"{DILIM_AD[ms]} {ad}" for ms, ad in dayanak],
+                "karsi": [[float(a[i]), float(u[i]), f"{DILIM_AD[int(k[i, 4])]} {AD[int(k[i, 5])]}"] for i in p]}
+    return None
+
+
+def kirilan(karsi: list, y: int, kapanis: float, stop: float) -> tuple | None:
+    """M11: kapanışın ötesinde kaldığı karşı kutulardan en ileridekinin arkası (stop, kutu); şimdiki stoptan iyi değilse None."""
+    en = None
+    for b in karsi:
+        yakin, uzak = (b[0], b[1]) if y > 0 else (b[1], b[0])
+        yeni = yakin * (1 - y * PAY)
+        if y * (kapanis - uzak) > 0 and y * (yeni - (en[0] if en else stop)) > 0:
+            en = yeni, b
+    return en
