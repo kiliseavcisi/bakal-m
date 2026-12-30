@@ -62,6 +62,8 @@ import type { DisposalInput } from './services/assets.ts';
 import { lanAddresses, phoneAddress, setPhoneAddress } from './services/phone.ts';
 import { invoiceToEur, lastRate, useRate } from './services/fx.ts';
 import { CURRENCIES } from './core/fx.ts';
+import { Subscription } from './services/abonelik.ts';
+import type { SubConfig } from './services/abonelik.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(here, '..', 'public');
@@ -76,6 +78,7 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/bordro.js': { file: 'bordro.js', type: 'text/javascript; charset=utf-8' },
   '/banka.js': { file: 'banka.js', type: 'text/javascript; charset=utf-8' },
   '/satis.js': { file: 'satis.js', type: 'text/javascript; charset=utf-8' },
+  '/abonelik.js': { file: 'abonelik.js', type: 'text/javascript; charset=utf-8' },
   '/ayarlar.js': { file: 'ayarlar.js', type: 'text/javascript; charset=utf-8' },
   '/pdf.mjs': { file: `${PDFJS}pdf.min.mjs`, type: 'text/javascript; charset=utf-8' },
   '/pdf.worker.mjs': { file: `${PDFJS}pdf.worker.min.mjs`, type: 'text/javascript; charset=utf-8' },
@@ -106,6 +109,7 @@ export interface AppConfig {
   secret: Buffer;
   net?: NetPolicy;
   backup?: BackupService;
+  subscription?: SubConfig; // yalnız denemeler için; yoksa core/abonelik-ayar.ts
 }
 
 function loadSecret(dataDir: string): Buffer {
@@ -173,15 +177,16 @@ async function tableFromBody(b: Record<string, unknown>, loose = false): Promise
 type Handler = (ctx: { req: IncomingMessage; res: ServerResponse; actor: Actor; params: string[]; url: URL; ip: string }) => Promise<void> | void;
 interface Route {
   method: string;
+  path: string;
   re: RegExp;
   auth: 'none' | 'user' | 'device';
   h: Handler;
 }
 
-export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
+export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subscription(db, cfg.subscription)): Route[] {
   const R: Route[] = [];
   const add = (method: string, path: string, auth: Route['auth'], h: Handler): void => {
-    R.push({ method, re: new RegExp(`^${path.replace(/\./g, '\\.').replace(/:(\w+)/g, '(\\d+)')}$`), auth, h });
+    R.push({ method, path, re: new RegExp(`^${path.replace(/\./g, '\\.').replace(/:(\w+)/g, '(\\d+)')}$`), auth, h });
   };
   const uid = (a: Actor): number => requireUser(a).userId;
 
@@ -221,6 +226,9 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     send(res, 200, { ok: true });
   });
   add('GET', '/api/me', 'user', ({ res }) => send(res, 200, { kind: 'user', rulesVersion: RULES_VERSION }));
+  // ---- Abonelik (docs/ABONELIK_V7.md) ----
+  add('GET', '/api/subscription', 'user', ({ res }) => send(res, 200, sub.status()));
+  add('POST', '/api/subscription', 'user', async ({ req, res, actor }) => { const b = await readJson(req, 8192); send(res, 200, sub.install(uid(actor), str(b, 'code', 4000, true))); });
   // ---- Büro hesabı güvenliği ve yedek ----
   const sid = (a: Actor): number => a.sessionId;
   add('GET', '/api/security', 'user', ({ res, actor }) => {
@@ -275,7 +283,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('GET', '/api/m/me', 'device', ({ res, actor }) => {
     const { companyId, sessionId } = requireDevice(actor);
     const c = db.prepare('SELECT name FROM companies WHERE id = ?').get(companyId) as { name: string };
-    send(res, 200, { companyName: c.name, finance: financeLogin(db, sessionId) !== null });
+    send(res, 200, { companyName: c.name, finance: financeLogin(db, sessionId) !== null, readOnly: !sub.status().writable });
   });
 
   // ---- Firmalar ----
@@ -679,7 +687,8 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
 
 /** net üçüncü parametreyle değiştirilebilir: tünel kapısı aynı uygulamayı daha dar kuralla sunar. */
 export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: ServerResponse, net?: NetPolicy) => Promise<void> {
-  const routes = buildRoutes(db, cfg);
+  const sub = new Subscription(db, cfg.subscription);
+  const routes = buildRoutes(db, cfg, sub);
   const base = cfg.net ?? {};
   const limiter = new RateLimiter(base.ratePerMinute ?? 300);
   return async (req, res, net = base) => {
@@ -703,6 +712,7 @@ export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: S
         const actor = r.auth === 'none' ? ({ kind: 'user', userId: 0, sessionId: 0 } as Actor) : authenticate(db, bearer(req));
         if (r.auth === 'user') requireUser(actor);
         if (r.auth === 'device') requireDevice(actor);
+        sub.assertWritable(method, r.path, r.auth === 'device');
         await r.h({ req, res, actor, params: m.slice(1), url, ip });
         return;
       }

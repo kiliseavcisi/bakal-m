@@ -5,6 +5,7 @@ import type { UploadResult } from './api.ts';
 
 export const MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_ITEMS = 50;
+export const CLOSED_WAIT_MS = 3600_000; // büro yeni belge alamıyor: fotoğraf saklanır, saatte bir denenir (docs/ABONELIK_V7.md §2I)
 export const STORAGE_KEY = 'upload-queue-v1';
 
 export type ItemState = 'pending' | 'uploading' | 'done' | 'failed';
@@ -45,7 +46,7 @@ export function validateImage(mime: string | undefined, size: number | undefined
 export function classifyError(e: unknown): 'retry' | 'fail' | 'auth' {
   if (!(e instanceof ApiError)) return 'retry';
   if (e.status === 401) return 'auth';
-  if (e.status === 0 || e.status >= 500 || e.status === 408 || e.status === 429) return 'retry';
+  if (e.status === 0 || e.status >= 500 || e.status === 402 || e.status === 408 || e.status === 429) return 'retry';
   return 'fail';
 }
 
@@ -139,7 +140,7 @@ export class UploadQueue {
       const msg = e instanceof Error ? e.message : 'Bilinmeyen hata';
       if (kind === 'auth') { item.state = 'pending'; item.attempts -= 1; this.paused = 'auth'; }
       else if (kind === 'fail') { item.state = 'failed'; item.error = msg; }
-      else { item.state = 'pending'; item.error = msg; item.nextAt = this.now() + backoffMs(item.attempts, this.rand); }
+      else { item.state = 'pending'; item.error = msg; item.nextAt = this.now() + (e instanceof ApiError && e.status === 402 ? CLOSED_WAIT_MS : backoffMs(item.attempts, this.rand)); }
       await this.persist().catch(() => undefined);
       this.emit();
       return kind === 'auth' ? 'auth' : kind === 'fail' ? 'failed' : 'retry';

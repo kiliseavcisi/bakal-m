@@ -11,6 +11,7 @@ import { payrollView, filingView, asksView } from '/bordro.js';
 import { AD } from '/i18n.js';
 import { summaryView, searchBox, MENU, menuName } from '/ozet.js';
 import { settingsView } from '/ayarlar.js';
+import { refreshSub, subBanner } from '/abonelik.js';
 
 const root = document.getElementById('app'); let seq = 0;
 const VIEWS = { ozet: summaryView, belgeler: docsView, belge: (b, id) => deskView(b, Number(id)), ticaret: tradeView, 'alis-yeni': newPurchaseView, 'gunluk-satis': dailyView, 'satis-dosya': salesFileView, banka: bankPage, demirbas: assetsPage, bordro: payrollView, vergi: filingView, istekler: asksView, kdv: vatView, defter: ledgerView, raporlar: reportsView, arsiv: archiveView, talepler: requestsView, telefon: phoneView };
@@ -35,8 +36,8 @@ async function route() {
   if (!view) return go('#/bugun');
   const wait = setTimeout(() => { if (!body.firstChild) body.append(h('p', { class: 'mut', role: 'status' }, 'Yükleniyor…')); }, 250);
   const tmp = h('div', { style: 'display:contents' });
-  try { await view(tmp, ...(a === 'f' ? [d, e] : [b, c]).filter((x) => x !== undefined)); } catch (err) { if (my !== seq || !session.get()) return; if (!tmp.firstChild) tmp.append(head('Açılamadı')); tmp.append(msg('err', err.message), btn('Yeniden dene', async () => route(), 'sec')); }
-  clearTimeout(wait); if (my !== seq) return; clear(body); body.append(tmp); document.title = `${body.querySelector('h1')?.textContent ?? t('Belge')} · ${AD}`;
+  try { await Promise.all([refreshSub(), view(tmp, ...(a === 'f' ? [d, e] : [b, c]).filter((x) => x !== undefined))]); } catch (err) { if (my !== seq || !session.get()) return; if (!tmp.firstChild) tmp.append(head('Açılamadı')); tmp.append(msg('err', err.message), btn('Yeniden dene', async () => route(), 'sec')); }
+  clearTimeout(wait); if (my !== seq) return; clear(body); body.append((a === 'ayarlar' ? null : subBanner()) ?? '', tmp); document.title = `${body.querySelector('h1')?.textContent ?? t('Belge')} · ${AD}`;
   call('GET', '/api/overview').then((o) => { if (my !== seq) return; state.overview = o; const w = o.companies.reduce((s, x) => s + x.waiting, 0); const m = o.companies.find((x) => x.id === co?.id); for (const [i, k] of [['bugun', w], ['belgeler', m?.waiting], ['istekler', m?.asks]]) { const l = side.querySelector(`a[data-sayac=${i}]`); if (!l) continue; l.querySelector('b')?.remove(); if (k) l.append(h('b', {}, k)); } }).catch(() => {});
 }
 document.documentElement.lang = lang(); document.querySelector('.skip').textContent = t('İçeriğe geç');
