@@ -1,0 +1,42 @@
+// Firma özeti ve her sayfadan arama (docs/GIRIS_VE_PROVA_V7.md §2E-F).
+import { h, clear, call, state, company, go, reload, day, monthName, num, euro, msg, pill, inp, btn, monthPicker, head, table, td, n, t as tt } from '/ui.js';
+import { requestDialog, companyDialog } from '/firmalar.js';
+import { DUE } from '/i18n.js';
+
+/** Firma menüsü: tek kaynak; kenar menüsü ve arama aynı listeyi kullanır. */
+export const MENU = [['', [['ozet', 'Özet']]], ['Günlük işler', [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['banka', 'Banka'], ['bordro', 'Bordro'], ['demirbas', 'Demirbaşlar']]], ['Beyan', [['kdv', 'KDV beyanı'], ['vergi', 'Vergi dairesi']]], ['Kayıtlar', [['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv']]], ['Müşteri', [['talepler', 'Belge talepleri'], ['istekler', 'Müşteri istekleri'], ['telefon', 'Müşteri telefonu']]]];
+export const menuName = (k, name, co) => (k === 'kdv' && co && !co.vat ? 'Ay kapanışı' : name);
+
+const STEPS = { docs: ['Belgeleri onayla', 'belgeler', (k) => `${k} belge onay bekliyor`], requests: ['İstenen belgeleri tamamla', 'talepler', (k) => `${k} belge müşteriden bekleniyor`], vat: ['KDV kararlarını ver', 'ticaret', (k) => `${k} faturada karar bekliyor`], sales: ['Satışları gir', 'ticaret/satis', () => 'Bu ay için satış kaydı yok'], lock: ['Ayı kilitle', 'kdv', () => 'Beyan verildikten sonra kilitleyin'] };
+export async function summaryView(body) {
+  const c = company(); const { status: s, summary: v } = await call('GET', `/api/companies/${c.id}/summary?period=${state.period}`); const at = (x) => `#/f/${c.id}/${x}`; const next = s.steps.find((x) => !x.done);
+  const vat = v.vat ? (v.vat.payable < 0 ? ['Devreden KDV alacağı', -v.vat.payable] : ['Ödenecek KDV', v.vat.payable]) : null; const max = Math.max(1, ...v.months.flatMap((m) => [Math.abs(m.income), Math.abs(m.expense)])); const bar = (x, cls) => h('i', { class: cls, style: `width:${Math.max(0, Math.round((x / max) * 100))}%` });
+  body.append(head(c.name, [c.taxId ? `Vergi no ${c.taxId}` : '', `son gün ${day(s.due)}`, s.locked ? 'ay kilitli' : s.daysLeft < 0 ? `${-s.daysLeft} gün geçti` : `${s.daysLeft} gün kaldı`].filter(Boolean).join(', '), monthPicker(reload), btn('Firma bilgileri', async () => companyDialog(c), 'sec')),
+    h('div', { class: 'strip' }, [['Gelir', v.income], ['Gider', v.expense], ['Sonuç', v.result], ...(vat ? [vat] : []), ['Müşterilerden alacak', v.receivable], ['Satıcılara borç', v.payable]].map(([l, x]) => h('div', {}, h('span', {}, l), h('b', {}, euro(x))))),
+    v.final ? h('p', { class: 'small' }, 'Ay kilitli, rakamlar kesin.') : h('p', { class: 'small' }, 'Ay kilitlenmedi, rakamlar değişebilir.'),
+    h('div', { class: 'kisa', role: 'group', 'aria-label': 'Hızlı işlemler' }, [['Belge yükle', 'belgeler'], ['Alış gir', 'alis-yeni'], ['Günlük satış gir', 'gunluk-satis'], ['Banka ekstresi al', 'banka'], ['Bordro hazırla', 'bordro'], ['Vergi dairesine gönder', 'vergi']].map(([l, x]) => h('a', { href: at(x) }, l)), btn('Belge iste', async () => requestDialog(c.id), 'sec')),
+    h('div', { class: 'cols' }, h('section', {}, h('h2', {}, `${monthName(v.period, false)} için sıradaki işler`), h('ol', { class: 'adim' }, s.steps.map((x) => { const [l, to, why] = STEPS[x.key]; return h('li', { class: x.done ? 'tamam' : x === next ? 'simdi' : '' }, h('a', { href: at(to) }, l), x.done ? pill('ok', 'Tamam') : h('span', { class: 'small' }, why(x.count))); })), s.asks ? msg('warn', h('a', { href: at('istekler') }, `${s.asks} müşteri isteği yanıt bekliyor`)) : ''),
+      h('section', {}, h('h2', {}, 'Yaklaşan günler'), v.due.length ? table(['Ne', 'Son gün', '>Tutar'], v.due.map((d) => h('tr', {}, td(DUE[d.kind]), td(day(d.date), 'mut'), d.amount === null ? td('', 'num') : n(d.amount)))) : h('p', { class: 'mut' }, 'Bu ay için bekleyen son gün yok.'))),
+    h('h2', {}, 'Son altı ay'), table(['Ay', '', '>Gelir', '>Gider', '>Sonuç'], v.months.map((m) => h('tr', {}, td(monthName(m.period)), h('td', { class: 'cift', 'aria-hidden': 'true' }, bar(m.income, 'gelir'), bar(m.expense, 'gider')), n(m.income), n(m.expense), n(m.income - m.expense)))),
+    v.expenses.length ? [h('h2', {}, 'En büyük giderler'), table(['Hesap', '>Tutar'], v.expenses.map((x) => h('tr', {}, td(`${x.code} ${x.name}`), n(x.amount))))] : '');
+}
+
+const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i');
+const KIND = { company: 'Firma', document: 'Onay bekliyor', purchase: 'Alış', sale: 'Satış', employee: 'Çalışan' };
+let open = null;
+/** Ara ve git: sayfalar ağ olmadan da bulunur, kayıtlar sunucudan gelir. */
+export function searchBox() {
+  if (open || document.querySelector('dialog')) return; const co = company(); let seq = 0, timer, items = [], cur = 0;
+  const pages = [['Bugün', '#/bugun', ''], ['Firmalar', '#/firmalar', ''], ...(co ? [...MENU.flatMap(([, l]) => l.map(([k, name]) => [menuName(k, name, co), `#/f/${co.id}/${k}`, co.name])), ['Alış gir', `#/f/${co.id}/alis-yeni`, co.name], ['Günlük satış gir', `#/f/${co.id}/gunluk-satis`, co.name], ['Kasa dosyası al', `#/f/${co.id}/satis-dosya`, co.name], ['Borç, alacak ve ödemeler', `#/f/${co.id}/ticaret/odeme`, co.name]] : []), ['Firma aktar', '#/firmalar/aktar', ''], ['Ayarlar ve yedek', '#/ayarlar', '']].map(([a, url, sub]) => ({ a: tt(a), url, sub, tag: '' }));
+  const q = inp({ type: 'search', placeholder: 'Firma, fatura no, satıcı, tutar ya da sayfa', 'aria-label': 'Ara', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'bulunan', 'aria-autocomplete': 'list', maxlength: 60 }); const list = h('ul', { id: 'bulunan', role: 'listbox', 'aria-label': 'Sonuçlar' }); const note = h('p', { class: 'small', role: 'status' });
+  const d = h('dialog', { class: 'ara', 'aria-label': 'Ara' }, q, list, note); open = d; d.addEventListener('close', () => { open = null; clearTimeout(timer); seq++; d.remove(); }); d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  const pick = (x) => { d.close(); if (x.period) state.period = x.period; go(x.url); };
+  const mark = (k) => { cur = Math.max(0, Math.min(items.length - 1, k)); [...list.children].forEach((li, i) => { li.setAttribute('aria-selected', String(i === cur)); if (i === cur) { q.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } }); if (!items.length) q.removeAttribute('aria-activedescendant'); };
+  const draw = (rows) => { items = rows; clear(list); rows.forEach((x, i) => list.append(h('li', { id: `bulunan${i}`, role: 'option', onclick: () => pick(x), onmousemove: () => { if (cur !== i) mark(i); } }, h('span', {}, h('b', {}, x.a), x.sub ? h('span', { class: 'small' }, x.sub) : null), h('span', { class: 'mut' }, x.right ?? ''), x.void ? pill('', 'İptal') : x.tag ? pill('', x.tag) : null))); mark(0); };
+  const hit = (x) => ({ a: x.title || (x.type === 'sale' ? tt('Günlük satış') : x.no || tt(`Belge ${x.id}`)), sub: [x.type === 'company' ? x.no : x.company, x.type === 'company' ? '' : x.no, x.date ? day(x.date) : ''].filter(Boolean).join(' · '), right: x.cents === null ? '' : num(x.cents), tag: KIND[x.type], void: x.void, period: x.period || null,
+    url: x.type === 'company' ? `#/f/${x.companyId}/ozet` : x.type === 'employee' ? `#/f/${x.companyId}/bordro/calisanlar` : x.type === 'sale' ? `#/f/${x.companyId}/ticaret/satis` : x.documentId && !x.void ? `#/f/${x.companyId}/belge/${x.documentId}` : `#/f/${x.companyId}/ticaret` });
+  const run = () => { clearTimeout(timer); const my = ++seq; const s = fold(q.value.trim()); const local = s ? pages.filter((p) => fold(p.a).includes(s)) : pages; draw(s ? local.slice(0, 6) : local); clear(note); if (s.length < 2) return;
+    timer = setTimeout(async () => { try { const { hits } = await call('GET', `/api/search?q=${encodeURIComponent(q.value.trim())}`); if (my !== seq) return; const keep = cur; draw([...local.slice(0, 6), ...hits.map(hit)]); mark(keep); if (!items.length) note.textContent = tt('Sonuç yok. Fatura numarasını, satıcının adını ya da tutarı deneyin.'); } catch (e) { if (my === seq) note.textContent = tt(e.message); } }, 180); };
+  q.addEventListener('input', run); q.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark(cur + (e.key === 'ArrowDown' ? 1 : -1)); } else if (e.key === 'Enter' && items[cur]) { e.preventDefault(); pick(items[cur]); } });
+  document.body.append(d); d.showModal(); run(); q.focus();
+}

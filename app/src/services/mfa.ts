@@ -99,6 +99,20 @@ export function changePassword(db: DB, userId: number, sessionId: number, curren
   });
 }
 
+/** Giriş e-postası. Oturumlar sürer; yeni e-posta hemen geçerlidir. */
+export function changeEmail(db: DB, userId: number, password: string, raw: string): string {
+  const email = raw.trim().toLowerCase();
+  if (email.length > 200 || !/^[^@\s|]+@[^@\s|]+\.[^@\s|]+$/.test(email)) throw new AppError(400, 'BAD_EMAIL', 'Geçersiz e-posta');
+  checkUserPassword(db, userId, password);
+  return tx(db, () => {
+    if (db.prepare('SELECT 1 FROM users WHERE email = ? AND id <> ?').get(email, userId)) throw new AppError(409, 'EMAIL_TAKEN', 'Bu e-posta kullanılıyor');
+    db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email, userId);
+    appendAudit(db, OFFICE_CHAIN, 'EMAIL_CHANGED', { userId });
+    return email;
+  });
+}
+export const userEmail = (db: DB, userId: number): string => row(db, userId).email;
+
 /** Yalnız bilgisayar başında (scripts/parola-sifirla.mjs). İki adımı kapatır, bütün büro oturumlarını iptal eder. */
 export function resetPasswordLocally(db: DB, password: string): string {
   return tx(db, () => {

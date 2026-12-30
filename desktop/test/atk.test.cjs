@@ -50,3 +50,16 @@ test('atk: doldurma ön denetimi: tek koşul eksikse yazılmaz', () => {
   assert.match(go({ v: { ...V, lines: [...V.lines, { label: 'Blerjet [43]', value: '5,00', cents: 500, box: true }] } }), /Blerjet \[43\]/); assert.equal(R.pageKey('https://edeklarimi.atk-ks.org/Tvsh/123?x=1'), R.pageKey('https://edeklarimi.atk-ks.org/tvsh/987'));
 });
 test('atk: dosya sayfası hatırlanır, ama başka türün sayfası ve vergi no şartı gevşemez', () => { const known = { page: R.pageKey(URL_OK), key: 'dosya' }; const g = { ...F, kinds: [], key: 'dosya' }; assert.equal(R.decide(URL_OK, g, job, '', known), ''); assert.notEqual(R.decide(URL_OK, { ...g, kinds: ['sales'] }, job, '', known), ''); assert.notEqual(R.decide(URL_OK, { ...g, taxId: false }, job, '', known), ''); assert.notEqual(R.decide(URL_OK, { ...g, key: 'x' }, job, '', known), ''); });
+
+// ---- Prova (docs/GIRIS_VE_PROVA_V7.md §2D) ----
+const PR = require('../src/atk-prova.cjs'); const http = require('node:http');
+const ask = (o, p, h = {}, method = 'GET') => new Promise((ok, no) => { const q = http.request(o + p, { method, headers: h }, (r) => { let b = ''; r.on('data', (d) => { b += d; }); r.on('end', () => ok({ s: r.statusCode, b, l: r.headers.location })); }); q.on('error', no); q.end(); });
+test('prova: izinli tek adres yerel sayfa; o pencerede ATK da kapalı', () => { const o = 'http://127.0.0.1:5000'; assert.equal(R.allowed(`${o}/pagat`, o), true); for (const u of ['https://edeklarimi.atk-ks.org/', 'http://127.0.0.1:5001/', 'http://localhost:5000/']) assert.equal(R.allowed(u, o), false, u); });
+test('prova: sayfalar PROVA yazar, anahtarsız açılmaz, kapanınca erişilmez', async () => {
+  const f = await PR.start(job); const h = { [f.header]: f.key }; assert.equal((await ask(f.origin, '/')).s, 403); assert.equal((await ask(f.origin, '/', { [f.header]: 'x' })).s, 403);
+  for (const p of ['/', '/menu', '/pagat', '/blerjet', '/shitjet', '/tvsh']) { const r = await ask(f.origin, p, h); assert.equal(r.s, 200, p); assert.match(r.b, /PROVA[^]*ATK sitesi değildir/); assert.doesNotMatch(r.b, /atk-ks\.org/); if (p !== '/') assert.match(r.b, /810123456/); }
+  assert.equal((await ask(f.origin, '/kycu', h, 'POST')).l, '/menu'); const done = await ask(f.origin, '/dergo', h, 'POST'); assert.match(done.b, /përfundoi me sukses/); assert.doesNotMatch(done.b, /UNIREF[^<]{0,40}\d{4}/i); assert.equal((await ask(f.origin, '/yok', h)).s, 404);
+  f.close(); await assert.rejects(ask(f.origin, '/', h));
+});
+test('prova: firma bilgisi sayfada kaçışlı yazılır; ocak ayında önceki yıl', () => { const p = PR.pages({ ...job, taxId: '<b>1', period: '2027-01' }); assert.doesNotMatch(p['/menu'], /<b>1/); assert.match(p['/pagat'], /12\/2026[^]*01\/2027/); });
+test('prova: öğretilenler ayrı dosyada, numara kaydı ve tarayıcı kapalı, gerçek siteye geçiş yolu yok', () => { const s = read('atk.cjs'); assert.match(s, /atk-prova-alanlar\.json/); assert.match(s, /'atk:kaydet': async \(\) => \{ if \(fake\) return;/); assert.match(s, /'atk:tarayici': \(\) => fake \|\|/); assert.match(s, /cancel: !d\.url\.startsWith/); assert.match(s, /Gerçek siteye geçilmedi/); assert.doesNotMatch(read('atk-prova.cjs'), /writeFile|appendFile|console\./); });

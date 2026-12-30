@@ -41,7 +41,8 @@ import type { MoneyFormat } from './core/money.ts';
 import { isValidDate } from './core/dates.ts';
 import { RULES_VERSION } from './core/vat.ts';
 import { addAccount, classifyAccount, listAccounts } from './services/accounts.ts';
-import { changePassword, confirmMfa, consumeCode, disableMfa, listUserSessions, mfaEnabled, revokeOtherSessions, startMfa } from './services/mfa.ts';
+import { search } from './services/search.ts';
+import { changeEmail, userEmail, changePassword, confirmMfa, consumeCode, disableMfa, listUserSessions, mfaEnabled, revokeOtherSessions, startMfa } from './services/mfa.ts';
 import { BackupService, loadBackupKey, recoveryCode } from './services/backup.ts';
 import { RateLimiter, assertNetwork, clientIp, startupProblem } from './net.ts';
 import type { NetPolicy } from './net.ts';
@@ -58,6 +59,7 @@ import { findBankHeader } from './core/bank.ts';
 import type { BankField } from './core/bank.ts';
 import { addOpeningAsset, cancelOpeningAsset, disposeAsset, listAssets, listRuns, postDepreciation, previewDepreciation } from './services/assets.ts';
 import type { DisposalInput } from './services/assets.ts';
+import { lanAddresses, phoneAddress, setPhoneAddress } from './services/phone.ts';
 import { invoiceToEur, lastRate, useRate } from './services/fx.ts';
 import { CURRENCIES } from './core/fx.ts';
 
@@ -84,6 +86,8 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
   '/dil.js': { file: 'dil.js', type: 'text/javascript; charset=utf-8' },
   '/dil-sq.js': { file: 'dil-sq.js', type: 'text/javascript; charset=utf-8' },
+  '/ozet.js': { file: 'ozet.js', type: 'text/javascript; charset=utf-8' },
+  '/giris.js': { file: 'giris.js', type: 'text/javascript; charset=utf-8' },
   '/i18n.js': { file: 'i18n.js', type: 'text/javascript; charset=utf-8' },
   '/fonts/instrument-sans-latin.woff2': { file: 'fonts/instrument-sans-latin.woff2', type: 'font/woff2' },
   '/fonts/instrument-sans-latin-ext.woff2': { file: 'fonts/instrument-sans-latin-ext.woff2', type: 'font/woff2' },
@@ -216,7 +220,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   const sid = (a: Actor): number => a.sessionId;
   add('GET', '/api/security', 'user', ({ res, actor }) => {
     const id = uid(actor);
-    send(res, 200, { mfa: mfaEnabled(db, id), sessions: listUserSessions(db, id, sid(actor)), backup: cfg.backup?.status() ?? null });
+    send(res, 200, { email: userEmail(db, id), mfa: mfaEnabled(db, id), sessions: listUserSessions(db, id, sid(actor)), backup: cfg.backup?.status() ?? null });
   });
   add('POST', '/api/security/mfa/start', 'user', async ({ req, res, actor }) => {
     const b = await readJson(req, 4096);
@@ -236,6 +240,9 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
     changePassword(db, uid(actor), sid(actor), str(b, 'current', 200, true), str(b, 'next', 200, true));
     send(res, 200, { ok: true });
   });
+  add('POST', '/api/security/email', 'user', async ({ req, res, actor }) => { const b = await readJson(req, 4096); send(res, 200, { email: changeEmail(db, uid(actor), str(b, 'password', 200, true), str(b, 'email', 200, true)) }); });
+  add('GET', '/api/phone-address', 'user', ({ req, res, actor }) => { uid(actor); send(res, 200, { address: phoneAddress(db), suggested: cfg.net?.lanPhoneOnly ? lanAddresses(req.socket.localPort ?? 0) : [] }); });
+  add('POST', '/api/phone-address', 'user', async ({ req, res, actor }) => { const b = await readJson(req, 4096); send(res, 200, { address: setPhoneAddress(db, uid(actor), str(b, 'address', 200)) }); });
   add('POST', '/api/security/sessions/revoke-others', 'user', ({ res, actor }) => send(res, 200, { revoked: revokeOtherSessions(db, uid(actor), sid(actor)) }));
   add('POST', '/api/backup/run', 'user', ({ res, actor }) => {
     uid(actor);
@@ -484,6 +491,8 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
 
   // ---- Kapanış, beyan, raporlar ----
   add('GET', '/api/overview', 'user', ({ res, url }) => send(res, 200, overview(db, url.searchParams.has('period') ? periodParam(url) : undefined)));
+  add('GET', '/api/search', 'user', ({ res, actor, url }) => { uid(actor); send(res, 200, search(db, url.searchParams.get('q') ?? '')); });
+  add('GET', '/api/companies/:id/summary', 'user', ({ res, actor, params, url }) => { uid(actor); const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), summary: clientSummary(db, co, p) }); });
   add('GET', '/api/companies/:id/status', 'user', ({ res, params, url }) => { const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), vat: vatReturn(db, co, p) }); });
   add('POST', '/api/companies/:id/no-sales', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 4096);

@@ -20,7 +20,7 @@ const TABS: Array<[Tab, string]> = [['send', 'Fatura'], ['summary', 'Durum'], ['
 const CACHE = 'cache-lists-v1';
 const STATE: Record<string, [Tone, string]> = { pending: ['warn', 'Sırada'], uploading: ['warn', 'Gönderiliyor'], done: ['ok', 'Gönderildi'], failed: ['err', 'Gönderilemedi'] };
 
-export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
+export function MainScreen({ onLoggedOut }: { onLoggedOut: (ended?: boolean) => void }) {
   const { t, lang } = useT();
   const [company, setCompany] = useState('');
   const [items, setItems] = useState<QueueItem[]>(queue.list());
@@ -42,7 +42,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       setCompany(me.companyName); setReqs(r); setDocs(d); setOffline(false);
       await AsyncStorage.setItem(CACHE, JSON.stringify({ company: me.companyName, fin: me.finance === true, r, d })).catch(() => {});
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) { await signOut(); onLoggedOut(); return; }
+      if (e instanceof ApiError && e.status === 401) { await signOut(); onLoggedOut(true); return; }
       setOffline(true);
       const raw = await AsyncStorage.getItem(CACHE).catch(() => null);
       if (raw) { try { const c = JSON.parse(raw); setCompany(c.company ?? ''); setFin(c.fin === true); setReqs(c.r ?? []); setDocs(c.d ?? []); } catch { /* bozuk önbellek yok sayılır */ } }
@@ -51,7 +51,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
 
   // Kuyruk: değişiklikleri dinle, süresi gelince tekrar dene, ağ/uygulama öne gelince hemen dene.
   useEffect(() => {
-    const off = queue.onChange(() => { setItems(queue.list()); if (queue.isPausedForAuth()) { void signOut().then(onLoggedOut); } });
+    const off = queue.onChange(() => { setItems(queue.list()); if (queue.isPausedForAuth()) { void signOut().then(() => onLoggedOut(true)); } });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const kick = () => { void queue.drain().then(() => { const d = queue.nextDelay(); if (d !== null) { clearTimeout(timer); timer = setTimeout(kick, Math.max(d, 1000)); } else void refresh(); }); };
     kick();
@@ -80,7 +80,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
     } finally { setBusy(false); }
   }
 
-  const expired = useCallback(() => { void signOut().then(onLoggedOut); }, [onLoggedOut]);
+  const expired = useCallback(() => { void signOut().then(() => onLoggedOut(true)); }, [onLoggedOut]);
   const open = reqs.filter((r) => r.status !== 'closed');
   // Gönderilmiş olanlar aşağıdaki listede zaten görünür; burada yalnız bekleyen ve hatalılar kalır.
   const waiting = items.filter((it) => it.state !== 'done').slice().reverse();

@@ -143,3 +143,12 @@ test('bordro kâğıdı: satırlar toplama uyar, metin kaçışlanır; ay hesab�
   assert.ok(!slipHtml('<script>', 'x', '"&', '', [['<b>', '1', true]], 't').match(/<script>|<b><\/td>/));
   assert.equal(eur(-123456789), '−1.234.567,89 €'); assert.equal(addMonth('2026-01', -1), '2025-12'); assert.equal(addMonth('2026-12', 1), '2027-01'); assert.equal(monthLabel('sq', '2026-12'), 'Dhjetor 2026'); assert.equal(thisMonth(new Date(2026, 0, 5)), '2026-01');
 });
+test('giriş mesajı: panelin yazdığı mesaj iki dilde de okunur; adres ve kilit süresi', async () => {
+  const { message, parseMessage, tr } = await import('../src/core/i18n.ts');
+  for (const l of ['tr', 'sq'] as const) for (const a of ['https://defteri.ornek.com', 'http://192.168.1.20:3000']) {
+    const g = parseMessage(message(l, a, 'pellumbi.mutfak', 'ABCD-EFGH-JKMN')); assert.deepEqual(g, { address: a, username: 'pellumbi.mutfak', password: 'ABCD-EFGH-JKMN' }); assert.equal(normalizeServerUrl(g!.address), a); assert.ok(isValidPasswordFormat(g!.password)); assert.ok(isValidUsername(g!.username));
+  }
+  for (const x of ['', '192.168.1.20:3000', 'Adres: x', message('sq', '', 'a.b.c', 'ABCD-EFGH-JKMN'), 'x'.repeat(9999)]) assert.equal(parseMessage(x), null);
+  assert.equal(normalizeServerUrl(parseMessage('Adres: http://x.com/yol\nKullanıcı adı: abc\nParola: ABCD-EFGH-JKMN')!.address), null); // kötü adres yine reddedilir
+  assert.equal(tr('sq', 'Çok fazla yanlış deneme. 7 dakika sonra yeniden deneyin.'), 'Shumë përpjekje të gabuara. Provoni përsëri pas 7 minutash.'); assert.equal(tr('sq', 'bilinmeyen 7 şey'), 'bilinmeyen 7 şey');
+});

@@ -10,20 +10,23 @@ Programın adı "Muhasebe" iken kullandıysanız: eski klasörün yerine yenisin
 5. Fatura okuma programın içindedir, ayrıca bir şey kurulmaz.
 6. Güvenlik duvarı sorarsa **Özel ağlar**'a izin verin.
 
-Parolayı unutursanız: menü → **Yardım → Parolamı unuttum**. Yeni bilgisayara geçerken: **Yardım → Yedekten geri yükle** (kurtarma kodu gerekir).
+Giriş sayfasındaki **Giremiyor musunuz?** ne yapacağınızı yazar. Parolayı unutursanız: menü → **Yardım → Parolamı unuttum**. Giriş e-postasını **Ayarlar ve yedek** sayfasından kendi e-postanızla değiştirin. Yeni bilgisayara geçerken: **Yardım → Yedekten geri yükle** (kurtarma kodu gerekir).
 
 **Dil:** Panel Türkçe ve Arnavutçadır (Shqip). Giriş sayfasındaki ya da menünün başındaki düğmeden değişir; menü, ATK yan penceresi ve indirilen CSV raporlar da o dilde olur. Kayıtlı veriler ve ATK dosyaları değişmez.
 
 ## 2) Müşteri hesabı aç
-Panelde firmayı seç → **Müşteri telefonu** → kullanıcı adı yaz → **Hesap aç** → çıkan **parolayı müşteriye verin** (bir kez gösterilir).
-Telefonun bağlanacağı adres: menü → **Telefon → Telefon bağlantı adresi** (örn. `192.168.1.20:3000`).
+Panelde firmayı seç → **Müşteri telefonu** → kullanıcı adı yaz → **Hesap aç** → **Mesajı kopyala** → müşteriye gönderin (parola bir kez gösterilir). Mesaj Arnavutça ya da Türkçe hazırlanır; içinde adres, kullanıcı adı ve parola vardır.
+Büro dışından bağlanılıyorsa adresi aynı sayfanın altındaki **Telefonların adresi** alanına bir kez yazın.
+
+## Aradığınızı bulma
+Her sayfada **Ctrl+K** ya da menüdeki **Ara**: firma, satıcı, fatura numarası, tutar, çalışan ya da sayfa adı yazın, Enter'a basın. Bir firmaya tıklayınca **Özet** açılır: o ayın geliri, gideri, KDV'si, sıradaki işi ve yaklaşan günleri.
 
 ## Her ay
 1. **Bugün** ekranı bekleyen belgeleri ve her firmanın sıradaki işini gösterir. **İncelemeye başla** ile belgeleri tek tek onaylayın.
 2. **Alış ve satış → Satışlar**: kasa programının Excel/CSV dosyasını **Kasa dosyası al** ile yükleyin (örnek: `ornek-kasa-satis.csv`) ya da **Günlük satış gir** ile Z raporunun fotoğrafını okutun. Müşteri Z raporunu telefondan da çekebilir; belgeler arasına düşer, siz onaylarsınız. Aynı gün ikinci kez girilmez. Kesilen faturaları **Satış faturası gir** ile yazın.
 3. **Banka**: e-bankacılıktan indirdiğiniz Excel ya da CSV ekstresini yükleyin, önerileri kontrol edip onaylayın. **Mutabakat** banka ile defterin tutup tutmadığını gösterir. PDF ekstre okunmaz.
 4. **Bordro**: çalışanları bir kez ekleyin. Her ay mesai, ek ödeme ve avansı yazıp kaydedin, kâğıtları yazdırın, ödemeleri girin.
-5. **Vergi dairesi**: eksikleri tamamlayın, **Son kontrol ve onay** ile parolanızla onaylayın, sonra **ATK'ya gönder**'e basın. ATK sitesi açılır; girişi siz yaparsınız, yükleme sayfasında **Dosyayı yerleştir** dersiniz, rakamlara bakıp gönderme düğmesine siz basarsınız, numarayı kaydedersiniz. KDV beyanında ilk seferde **Kutuları öğret** ile her kutunun sitedeki yerine bir kez tıklarsınız; sonra **Rakamları doldur** yeter, program yazdıklarını geri okuyup karşılaştırır. Fark varsa "GÖNDERMEYİN" yazar. Program sayfayı tanımazsa durur; o zaman dosyayı elle yüklersiniz. Program kendiliğinden göndermez, ATK parolanızı saklamaz. İlk kullanımda EDI'den indirdiğiniz boş örneği (Mostra) aynı sayfadan yükleyin.
+5. **Vergi dairesi**: eksikleri tamamlayın, **Son kontrol ve onay** ile parolanızla onaylayın, sonra **ATK'ya gönder**'e basın. ATK sitesi açılır; girişi siz yaparsınız, yükleme sayfasında **Dosyayı yerleştir** dersiniz, rakamlara bakıp gönderme düğmesine siz basarsınız, numarayı kaydedersiniz. KDV beyanında ilk seferde **Kutuları öğret** ile her kutunun sitedeki yerine bir kez tıklarsınız; sonra **Rakamları doldur** yeter, program yazdıklarını geri okuyup karşılaştırır. Fark varsa "GÖNDERMEYİN" yazar. Program sayfayı tanımazsa durur; o zaman dosyayı elle yüklersiniz. Program kendiliğinden göndermez, ATK parolanızı saklamaz. Önce denemek isterseniz **Prova yap**: aynı adımlar bu bilgisayardaki deneme sayfasında yapılır, ATK sitesine bağlanılmaz. İlk kullanımda EDI'den indirdiğiniz boş örneği (Mostra) aynı sayfadan yükleyin.
 6. **KDV beyanı** sayfasındaki adımlar bitince ayı kilitleyin. Önceki aydan kalan KDV alacağı kendiliğinden düşülür; programdan önceki alacağı aynı sayfadan bir kez yazın.
 7. **Müşteri istekleri**: telefondan gelen istekleri yazıyla veya dosyayla yanıtlayın.
 Yılda bir kez, 31 Aralık'tan sonra **Demirbaşlar** sayfasından amortismanı yazın. Yeni demirbaşı alış faturasında hesap olarak demirbaş türünü seçerek girin. Dövizli faturada para birimini seçip Merkez Bankası kurunu yazın.
@@ -37,7 +40,7 @@ Büro dışından bağlanmak için: `BURO_DISI_ERISIM.md`.
 **Android:** `defteri.apk` dosyasını telefona atıp açın, "bilinmeyen kaynaklardan yüklemeye" izin verin (64-bit telefon; Play Protect uyarabilir).
 Alternatif (iPhone/deneme): telefonda **Expo Go** → `cd mobile && npm install && npx expo start` → QR okut (telefon ve bilgisayar aynı Wi-Fi).
 **Uygulama kurmadan:** telefonun tarayıcısında `http://ADRES/m` (örn. `http://192.168.1.20:3000/m`) → kullanıcı adı + parola.
-Uygulama Arnavutça ve Türkçedir (üstteki düğmeden değişir). Uygulamada: muhasebecinin adresi → kullanıcı adı + parola → **Fatura çek**. İnternet yoksa fotoğraf telefonda bekler, bağlantı gelince gider.
+Uygulama Arnavutça ve Türkçedir (üstteki düğmeden değişir). Uygulamada: muhasebecinin mesajının tamamını yapıştırın (ya da adresi yazın) → **Giriş yap** → **Fatura çek**. İnternet yoksa fotoğraf telefonda bekler, bağlantı gelince gider.
 **Bildirimleri aç** düğmesine basılırsa yeni bordro, yanıt, belge isteği ve yaklaşan ödeme telefona bildirim olarak düşer. Telefon en erken 30 dakikada bir sorduğu için bildirim gecikebilir; büro bilgisayarı açık olmalıdır.
 
 ## Geliştirici: paketi yeniden üret

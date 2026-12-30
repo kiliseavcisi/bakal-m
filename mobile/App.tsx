@@ -15,6 +15,8 @@ type Step = 'loading' | 'setup' | 'code' | 'main';
 
 export default function App() {
   const [step, setStep] = useState<Step>('loading');
+  const [given, setGiven] = useState<{ username: string; password: string } | null>(null); // yapıştırılan mesajdan; yalnız bellekte
+  const [ended, setEnded] = useState(false);
   const route = async () => {
     const r = await restore();
     setStep(!r.server ? 'setup' : !r.hasToken ? 'code' : 'main');
@@ -27,9 +29,9 @@ export default function App() {
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <StatusBar style="dark" />
       {step === 'loading' ? <ActivityIndicator style={{ marginTop: 120 }} /> : null}
-      {step === 'setup' ? <SetupScreen onDone={() => setStep('code')} /> : null}
-      {step === 'code' ? <CodeScreen onDone={() => setStep('main')} onBack={() => setStep('setup')} /> : null}
-      {step === 'main' ? <MainScreen onLoggedOut={() => void route()} /> : null}
+      {step === 'setup' ? <SetupScreen onDone={(g) => { setGiven(g); setStep('code'); }} /> : null}
+      {step === 'code' ? <CodeScreen given={given} ended={ended} onDone={() => { setGiven(null); setEnded(false); setStep('main'); }} onBack={() => setStep('setup')} /> : null}
+      {step === 'main' ? <MainScreen onLoggedOut={(x) => { setEnded(x === true); void route(); }} /> : null}
     </View>
     </LangCtx.Provider>
   );
