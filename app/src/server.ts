@@ -53,6 +53,12 @@ import type { EmployeeInput, PayRow } from './services/payroll.ts';
 import { answerAsk, clientFile, clientNews, clientSummary, createAsk, financeLogin, listAsks, requireFinance, setFinance } from './services/client.ts';
 import { approveFiling, filingFile, listFilings, listTemplates, prepareFiling, recordReceipt, saveTemplate } from './services/atk.ts';
 import type { FilingKind } from './services/atk.ts';
+import { approveTax, listTaxFilings, listTaxPayments, payTax, prepareTax, recordTaxReceipt, taxFile, taxOpen } from './services/beyan-onay.ts';
+import { approveStaff, saveStaffInfo, staffList } from './services/edi-calisan.ts';
+import { addLease, certificates, endLease, listLeases, listWht, recordWht } from './services/stopaj.ts';
+import { ANNUAL_FIELDS, QUARTER_FIELDS, incomeAccounts, saveTaxInput, saveTaxSettings, taxInput, taxSettings } from './services/vergi-ayar.ts';
+import type { TaxKind } from './services/vergi-ayar.ts';
+import type { WhtKind } from './core/vergi.ts';
 import { bankView, importBank, matchLine, previewBank, undoBankImport, unmatchLine } from './services/bank.ts';
 import type { MatchInput } from './services/bank.ts';
 import { findBankHeader } from './core/bank.ts';
@@ -79,6 +85,7 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/raporlar.js': { file: 'raporlar.js', type: 'text/javascript; charset=utf-8' },
   '/firmalar.js': { file: 'firmalar.js', type: 'text/javascript; charset=utf-8' },
   '/durum.js': { file: 'durum.js', type: 'text/javascript; charset=utf-8' },
+  '/beyanlar.js': { file: 'beyanlar.js', type: 'text/javascript; charset=utf-8' },
   '/bordro.js': { file: 'bordro.js', type: 'text/javascript; charset=utf-8' },
   '/banka.js': { file: 'banka.js', type: 'text/javascript; charset=utf-8' },
   '/gecis.js': { file: 'gecis.js', type: 'text/javascript; charset=utf-8' },
@@ -687,6 +694,37 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
   add('GET', '/api/companies/:id/filings/:id2/file', 'user', ({ res, params }) => { const f = filingFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${f.name}"` }); });
   add('POST', '/api/companies/:id/filings/:id2/receipt', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); recordReceipt(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'receiptNo', 60, true), str(b, 'filedOn', 10, true)); send(res, 201, { ok: true }); });
   add('POST', '/api/atk-templates', 'user', async ({ req, res, actor }) => { const b = await readJson(req); await saveTemplate(db, uid(actor), str(b, 'kind', 20, true), Buffer.from(str(b, 'contentBase64', 8 * 1024 * 1024, true), 'base64')); send(res, 201, { ok: true }); });
+
+  // ---- Diğer beyanlar (docs/DIGER_BEYANLAR.md) ----
+  const yearParam = (url: URL): number => { const y = url.searchParams.get('year') ?? ''; if (!/^20\d\d$/.test(y)) throw new AppError(400, 'BAD_PERIOD', 'Yıl geçersiz'); return Number(y); };
+  const maybe = (v: unknown, l: string): number | null => (v === undefined || v === null || String(v).trim() === '' ? null : cents(v, 'auto', l));
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+  add('GET', '/api/companies/:id/tax/settings', 'user', ({ res, params, url }) => { const co = pathId(params[0]), y = yearParam(url); send(res, 200, { settings: taxSettings(db, co, y), accounts: incomeAccounts(db, co, y) }); });
+  add('POST', '/api/companies/:id/tax/settings', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 64 * 1024); saveTaxSettings(db, uid(actor), pathId(params[0]), { year: int(b.year, 'yıl'), form: str(b, 'form', 10, true), regime: str(b, 'regime', 10, true), method: str(b, 'method', 10, true), startYear: int(b.startYear, 'işe başlama yılı'), classes: obj(b.classes) }); send(res, 201, { ok: true }); });
+  add('GET', '/api/companies/:id/tax/forms', 'user', ({ res, params, url }) => {
+    const co = pathId(params[0]), kind = url.searchParams.get('kind') ?? '', period = url.searchParams.get('period') ?? ''; const prepared = prepareTax(db, co, kind, period);
+    send(res, 200, { prepared, input: kind === 'annual' ? taxInput(db, co, 'annual', period) : kind === 'wht' ? null : taxInput(db, co, 'quarter', period), filings: listTaxFilings(db, co, kind, period), payments: listTaxPayments(db, co, kind, period), open: taxOpen(db, co, kind as TaxKind, period) });
+  });
+  add('POST', '/api/companies/:id/tax/inputs', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 32 * 1024); const v = obj(b.values); const kind = str(b, 'kind', 10, true);
+    const losses = (Array.isArray(b.losses) ? b.losses.slice(0, 20) : []).map((x) => { const o = obj(x); return { year: int(o.year, 'zarar yılı'), amount: cents(o.amount, 'auto', 'zarar tutarı') }; });
+    saveTaxInput(db, uid(actor), pathId(params[0]), kind, str(b, 'period', 7, true), Object.fromEntries((kind === 'annual' ? ANNUAL_FIELDS : QUARTER_FIELDS).map((k) => [k, maybe(v[k], 'tutar')])), { priorLoss: b.priorLoss === true, losses }); send(res, 201, { ok: true });
+  });
+  add('POST', '/api/companies/:id/tax/filings', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, await approveTax(db, uid(actor), pathId(params[0]), str(b, 'kind', 10, true) as TaxKind, str(b, 'period', 7, true), str(b, 'hash', 64, true), str(b, 'password', 200, true))); });
+  add('GET', '/api/companies/:id/tax/filings/:id2/file', 'user', ({ res, params }) => { const f = taxFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${f.name}"` }); });
+  add('POST', '/api/companies/:id/tax/filings/:id2/receipt', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); recordTaxReceipt(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'receiptNo', 60), str(b, 'filedOn', 10, true)); send(res, 201, { ok: true }); });
+  add('POST', '/api/companies/:id/tax/payments', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, once(db, uid(actor), idem(req), () => payTax(db, uid(actor), pathId(params[0]), { kind: str(b, 'kind', 10, true) as TaxKind, period: str(b, 'period', 7, true), date: str(b, 'date', 10, true), amountCents: cents(b.amount, 'auto', 'tutar'), moneyCode: str(b, 'accountCode', 20, true) }))); });
+  add('GET', '/api/companies/:id/tax/wht', 'user', ({ res, params, url }) => { const co = pathId(params[0]); send(res, 200, { records: listWht(db, co, periodParam(url)), leases: listLeases(db, co), form: taxSettings(db, co, Number(periodParam(url).slice(0, 4)))?.form ?? null }); });
+  add('POST', '/api/companies/:id/tax/wht', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 8192); const rate = maybe(b.rate, 'oran');
+    send(res, 201, once(db, uid(actor), idem(req), () => recordWht(db, uid(actor), pathId(params[0]), { kind: str(b, 'kind', 20, true) as WhtKind, leaseId: b.leaseId === null || b.leaseId === undefined ? null : int(b.leaseId, 'sözleşme'), payeeName: str(b, 'payeeName', 160), payeeTaxId: str(b, 'payeeTaxId', 30), date: str(b, 'date', 10, true), grossCents: cents(b.gross, 'auto', 'tutar'), rateBp: rate, treaty: str(b, 'treaty', 200), invoiced: b.invoiced === true, totalCents: maybe(b.total, 'KDV dahil tutar'), expenseCode: str(b, 'expenseCode', 20), moneyCode: str(b, 'accountCode', 20, true), acknowledgeDuplicate: b.acknowledge === true })));
+  });
+  add('POST', '/api/companies/:id/tax/leases', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, once(db, uid(actor), idem(req), () => addLease(db, uid(actor), pathId(params[0]), { name: str(b, 'name', 160, true), taxId: str(b, 'taxId', 30, true), areaCenti: cents(b.area, 'auto', 'alan'), monthlyCents: cents(b.monthly, 'auto', 'aylık kira'), from: str(b, 'from', 10, true) }))); });
+  add('POST', '/api/companies/:id/tax/leases/:id2/end', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 1024); endLease(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'to', 10, true)); send(res, 200, { ok: true }); });
+  add('GET', '/api/companies/:id/tax/certificates', 'user', ({ res, params, url }) => send(res, 200, { certificates: certificates(db, pathId(params[0]), yearParam(url)) }));
+  add('GET', '/api/companies/:id/tax/staff', 'user', ({ res, params }) => send(res, 200, { staff: staffList(db, pathId(params[0])) }));
+  add('POST', '/api/companies/:id/tax/staff/approve', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 128 * 1024); const rows = (Array.isArray(b.rows) ? b.rows : []).map((x) => { const o = obj(x); return { id: int(o.id, 'çalışan'), hash: str(o, 'hash', 64, true) }; }); send(res, 201, approveStaff(db, uid(actor), pathId(params[0]), rows, str(b, 'password', 200, true))); });
+  add('POST', '/api/companies/:id/tax/staff/:id2', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); saveStaffInfo(db, uid(actor), pathId(params[0]), pathId(params[1]), { education: str(b, 'education', 20, true), profession: str(b, 'profession', 80, true), position: str(b, 'position', 80, true) }); send(res, 200, { ok: true }); });
 
   // ---- Müşteri cihazı (mobil) ----
   add('GET', '/api/m/summary', 'device', ({ res, actor, url }) => send(res, 200, clientSummary(db, requireFinance(db, actor).companyId, periodParam(url))));

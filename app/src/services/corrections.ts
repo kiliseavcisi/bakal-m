@@ -8,6 +8,8 @@ import { assertAssetVoidable } from './assets.ts';
 import { appendAudit } from './audit.ts';
 import { addEvent } from './documents.ts';
 import { approveInvoice, invoiceAsInput } from './invoices.ts';
+import { assertTaxPaymentVoidable } from './beyan-onay.ts';
+import { assertWhtVoidable } from './stopaj.ts';
 import { accountByCode, postEntry, reverseEntry } from './ledger.ts';
 
 export function postManual(db: DB, userId: number, companyId: number, date: string, description: string, raw: Array<{ code: string; debitCents: number; creditCents: number }>, today = todayLocalDate()): { entryId: number; entryNo: number } {
@@ -35,6 +37,8 @@ export function voidEntry(db: DB, userId: number, companyId: number, entryId: nu
     if (e.s === 'opening' || e.s === 'reversal') throw new AppError(409, 'NOT_REVERSIBLE', e.s === 'opening' ? 'Açılış fişi iptal edilemez; farkı elle fişle düzeltin' : 'Bu zaten bir ters kayıt');
     if (e.s === 'transfer') throw new AppError(409, 'TRANSFERRED', 'Bu fiş eski programdan aktarıldı; tek başına iptal edilemez. Elle fişle düzeltin ya da Eski programdan geçiş sayfasından dosyayı geri alın');
     if (e.s === 'payroll' && db.prepare(`SELECT 1 FROM payroll_payments i JOIN payrolls p ON p.id = i.payroll_id WHERE p.entry_id = ? AND ${live('i')}`).get(entryId)) throw new AppError(409, 'PAYROLL_PAID', 'Bu bordronun ödemesi kayıtlı; önce ödemeyi iptal edin');
+    if (e.s === 'wht') assertWhtVoidable(db, companyId, entryId);
+    if (e.s === 'tax_payment') assertTaxPaymentVoidable(db, companyId, entryId);
     const after = assertAssetVoidable(db, companyId, entryId);
     const r = reverseEntry(db, userId, companyId, entryId, e.d, reason.trim());
     if (after !== null) voidEntry(db, userId, companyId, after, reason); // elden çıkarmayla birlikte yazılan satış

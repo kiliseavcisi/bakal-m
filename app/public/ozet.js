@@ -4,7 +4,7 @@ import { requestDialog, companyDialog } from '/firmalar.js';
 import { DUE } from '/i18n.js';
 
 /** Firma menüsü: tek kaynak; kenar menüsü ve arama aynı listeyi kullanır. */
-export const MENU = [['', [['ozet', 'Özet']]], ['Günlük işler', [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['banka', 'Banka'], ['bordro', 'Bordro'], ['demirbas', 'Demirbaşlar']]], ['Beyan', [['kdv', 'KDV beyanı'], ['vergi', 'Vergi dairesi']]], ['Kayıtlar', [['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv'], ['gecis', 'Eski programdan geçiş']]], ['Müşteri', [['talepler', 'Belge talepleri'], ['istekler', 'Müşteri istekleri'], ['telefon', 'Müşteri telefonu']]]];
+export const MENU = [['', [['ozet', 'Özet']]], ['Günlük işler', [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['banka', 'Banka'], ['bordro', 'Bordro'], ['demirbas', 'Demirbaşlar']]], ['Beyan', [['kdv', 'KDV beyanı'], ['vergi', 'Vergi dairesi'], ['beyanlar', 'Diğer vergiler']]], ['Kayıtlar', [['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv'], ['gecis', 'Eski programdan geçiş']]], ['Müşteri', [['talepler', 'Belge talepleri'], ['istekler', 'Müşteri istekleri'], ['telefon', 'Müşteri telefonu']]]];
 export const menuName = (k, name, co) => (k === 'kdv' && co && !co.vat ? 'Ay kapanışı' : name);
 
 const STEPS = { docs: ['Belgeleri onayla', 'belgeler', (k) => `${k} belge onay bekliyor`], requests: ['İstenen belgeleri tamamla', 'talepler', (k) => `${k} belge müşteriden bekleniyor`], vat: ['KDV kararlarını ver', 'ticaret', (k) => `${k} faturada karar bekliyor`], sales: ['Satışları gir', 'ticaret/satis', () => 'Bu ay için satış kaydı yok'], lock: ['Ayı kilitle', 'kdv', () => 'Beyan verildikten sonra kilitleyin'] };

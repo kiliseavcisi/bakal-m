@@ -41,7 +41,7 @@ test('atk: kutu numarası yanındaki yazıda aranır', () => { assert.ok(R.shows
 const MAP = { page: 'edeklarimi.atk-ks.org/tvsh', dec: ',', fields: { 'Shitjet [9]': { id: 'a', name: '', ro: false, type: 'text', ctx: '[9]' }, 'Shitjet [K1]': { none: true } } };
 test('atk: kayıt: bozuk kayıt yok sayılır, sağlam olan korunur', () => {
   for (const x of [null, 1, {}, { v: 2, vat: MAP }, { v: 1, vat: { ...MAP, dec: ';' } }, { v: 1, vat: { ...MAP, fields: { a: { id: 'x' } } } }, { v: 1, vat: { ...MAP, fields: { a: { id: 'p', name: '', ro: false, type: 'password', ctx: '' } } } }]) assert.equal(R.cleanMap(x).vat, null, JSON.stringify(x));
-  assert.deepEqual(R.cleanMap(JSON.parse(JSON.stringify({ v: 1, vat: MAP, files: { payroll: { page: 'p', key: 'k' }, vat: {} } }))), { v: 1, vat: MAP, files: { payroll: { page: 'p', key: 'k' } } });
+  assert.deepEqual(R.cleanMap(JSON.parse(JSON.stringify({ v: 1, vat: MAP, files: { payroll: { page: 'p', key: 'k' }, vat: {} } }))), { v: 1, vat: MAP, forms: {}, files: { payroll: { page: 'p', key: 'k' } } });
 });
 test('atk: doldurma ön denetimi: tek koşul eksikse yazılmaz', () => {
   const V = R.cleanJob({ ...J, kind: 'vat', lines: [{ label: 'Shitjet [9]', value: '1,00', cents: 100 }, { label: 'Shitjet [K1]', value: '2,00', cents: 200 }, { label: 'Rezultati 30 - 67', value: '1,00', cents: 100 }] }, null).job; assert.deepEqual(V.lines.map((l) => l.box), [true, true, false]);
@@ -63,3 +63,18 @@ test('prova: sayfalar PROVA yazar, anahtarsız açılmaz, kapanınca erişilmez'
 });
 test('prova: firma bilgisi sayfada kaçışlı yazılır; ocak ayında önceki yıl', () => { const p = PR.pages({ ...job, taxId: '<b>1', period: '2027-01' }); assert.doesNotMatch(p['/menu'], /<b>1/); assert.match(p['/pagat'], /12\/2026[^]*01\/2027/); });
 test('prova: öğretilenler ayrı dosyada, numara kaydı ve tarayıcı kapalı, gerçek siteye geçiş yolu yok', () => { const s = read('atk.cjs'); assert.match(s, /atk-prova-alanlar\.json/); assert.match(s, /'atk:kaydet': async \(\) => \{ if \(fake\) return;/); assert.match(s, /'atk:tarayici': \(\) => fake \|\|/); assert.match(s, /cancel: !d\.url\.startsWith/); assert.match(s, /Gerçek siteye geçilmedi/); assert.doesNotMatch(read('atk-prova.cjs'), /writeFile|appendFile|console\./); });
+
+// ---- Diğer beyanlar (docs/DIGER_BEYANLAR.md) ----
+const Q = { ...J, kind: 'quarter', form: 'QS', period: '2026-Q4', periodName: '4. çeyrek 2026', title: 'Üç aylık vergi', lines: [{ label: 'İşletme vergisi', value: '90,00', cents: 9000, box: true }, { label: 'Not', value: 'x' }] };
+test('atk: form haritası: her form ayrı öğretilir; çeyreğin yeri yıllıkta ve KDV\'de kullanılmaz', () => {
+  const q = R.cleanJob(Q, null).job; assert.deepEqual(q.lines.map((l) => l.box), [true, false]); assert.match(q.page, /QS/); const m = R.cleanMap(null); const v = { page: 'edeklarimi.atk-ks.org/qs', dec: ',', fields: { 'İşletme vergisi': { id: 'a', name: '', ro: false, type: 'text', ctx: 'x' } } }; R.putMap(m, q, v); assert.deepEqual(R.mapFor(R.cleanMap(JSON.parse(JSON.stringify(m))), q), v); assert.equal(m.vat, null);
+  const y = R.cleanJob({ ...Q, kind: 'annual', form: 'CD', period: '2026' }, null).job; assert.equal(R.mapFor(m, y), null); assert.equal(R.mapFor(m, R.cleanJob({ ...J, kind: 'vat' }, null).job), null);
+  assert.match(R.preFill('https://edeklarimi.atk-ks.org/cd', { password: false, taxId: true }, q, v, ['İşletme vergisi'], ['0'], true), /Deklarata tremujore \(QS\)/); assert.equal(R.preFill('https://edeklarimi.atk-ks.org/qs', { password: false, taxId: true }, q, v, ['İşletme vergisi'], ['0'], true), ''); assert.equal(R.showsBox('İşletme vergisi', 'tatimi'), true);
+});
+test('atk: diğer beyanlar: yanlış dönem, form ve dosyasız stopaj reddedilir; dönem aylıkla karışmaz', () => {
+  for (const x of [{ period: '2026-12' }, { period: '2026-Q5' }, { form: '' }, { form: 'XX' }, { kind: 'annual', form: 'CD', period: '2026-Q1' }]) assert.throws(() => R.cleanJob({ ...Q, ...x }, null), JSON.stringify(x)); assert.throws(() => R.cleanJob({ ...J, kind: 'wht' }, null)); const w = R.cleanJob({ ...J, kind: 'wht' }, zip); assert.equal(w.fileName, 'wht-2026-12.xlsx'); assert.equal(R.decide(URL_OK, { ...F, kinds: ['wht'] }, w.job), ''); assert.notEqual(R.decide(URL_OK, F, w.job), '');
+  assert.ok(R.periodForms('2026-Q1').includes('tm1 2026')); assert.ok(!R.periodForms('2026-Q1').includes('1/2026')); assert.deepEqual(R.periodForms('2026'), ['2026']);
+});
+test('prova: diğer beyan sayfaları: çeyrek ve yıl listesi, yalnız kendi formunun kutuları', () => {
+  const P = PR.pages(R.cleanJob(Q, null).job); assert.match(P['/tremujori'], /TM3 2026[^]*TM4 2026[^]*kutia0/); assert.doesNotMatch(P['/vjetore'], /kutia0/); assert.match(PR.pages(R.cleanJob({ ...Q, kind: 'annual', form: 'CD', period: '2026' }, null).job)['/vjetore'], /<option>2025<[^]*<option>2026<[^]*kutia0/); assert.match(PR.pages(R.cleanJob({ ...Q, period: '2027-Q1' }, null).job)['/tremujori'], /TM4 2026[^]*TM1 2027/); assert.match(PR.pages(R.cleanJob({ ...J, kind: 'wht' }, zip).job)['/burimi'], /Tatimi në burim[^]*type="file"/); for (const h of Object.values(P)) assert.doesNotMatch(h, /NaN|undefined/);
+});

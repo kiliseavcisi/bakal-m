@@ -8,6 +8,7 @@ import { dailyView, salesFileView } from '/satis.js';
 import { bankPage, assetsPage } from '/banka.js';
 import { transferView } from '/gecis.js';
 import { loginView as showLogin } from '/giris.js';
+import { otherTaxView } from '/beyanlar.js';
 import { payrollView, filingView, asksView } from '/bordro.js';
 import { AD } from '/i18n.js';
 import { summaryView, searchBox, MENU, menuName } from '/ozet.js';
@@ -15,7 +16,7 @@ import { settingsView } from '/ayarlar.js';
 import { refreshSub, subBanner } from '/abonelik.js';
 
 const root = document.getElementById('app'); let seq = 0;
-const VIEWS = { ozet: summaryView, belgeler: docsView, belge: (b, id) => deskView(b, Number(id)), ticaret: tradeView, 'alis-yeni': newPurchaseView, 'gunluk-satis': dailyView, 'satis-dosya': salesFileView, banka: bankPage, demirbas: assetsPage, bordro: payrollView, vergi: filingView, istekler: asksView, kdv: vatView, defter: ledgerView, raporlar: reportsView, arsiv: archiveView, talepler: requestsView, telefon: phoneView, gecis: transferView };
+const VIEWS = { ozet: summaryView, belgeler: docsView, belge: (b, id) => deskView(b, Number(id)), ticaret: tradeView, 'alis-yeni': newPurchaseView, 'gunluk-satis': dailyView, 'satis-dosya': salesFileView, banka: bankPage, demirbas: assetsPage, bordro: payrollView, vergi: filingView, beyanlar: otherTaxView, istekler: asksView, kdv: vatView, defter: ledgerView, raporlar: reportsView, arsiv: archiveView, talepler: requestsView, telefon: phoneView, gecis: transferView };
 
 const loginView = (note = null) => { seq++; showLogin(root, start, note); };
 async function start() {

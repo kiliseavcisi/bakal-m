@@ -30,7 +30,7 @@ export const SQ = {
   // Gelir gider, bordro ve istekler
   'Fatura': 'Fatura', 'Durum': 'Gjendja', 'Bordro': 'Pagat', 'İstekler': 'Kërkesat', 'Bölümler': 'Pjesët',
   'Gelir': 'Të ardhurat', 'Gider': 'Shpenzimet', 'Kalan': 'Mbetja', 'Son 6 ay': '6 muajt e fundit', 'En büyük giderler': 'Shpenzimet më të mëdha', 'Yaklaşan ödemeler': 'Pagesat e ardhshme', 'KDV': 'TVSH', 'Ödenecek KDV': 'TVSH për pagesë', 'Alacak KDV': 'TVSH e kreditueshme',
-  'KDV beyanı': 'Deklarimi i TVSH-së', 'Üç aylık beyan': 'Deklarimi tremujor', 'Ücret vergisi ve emeklilik': 'Tatimi në paga dhe kontributet', 'Alacaklarım': 'Për t\'u arkëtuar', 'Borçlarım': 'Për t\'u paguar', 'Personel maliyeti': 'Kostoja e personelit',
+  'Yıllık vergi beyanı': 'Deklarata vjetore e tatimit', 'Stopaj beyanı': 'Deklarata e tatimit në burim', 'KDV beyanı': 'Deklarimi i TVSH-së', 'Üç aylık beyan': 'Deklarimi tremujor', 'Ücret vergisi ve emeklilik': 'Tatimi në paga dhe kontributet', 'Alacaklarım': 'Për t\'u arkëtuar', 'Borçlarım': 'Për t\'u paguar', 'Personel maliyeti': 'Kostoja e personelit',
   'Geçici rakamlar. Muhasebecin ayı kapatınca kesinleşir.': 'Shifra të përkohshme. Bëhen përfundimtare kur kontabilisti e mbyll muajin.', 'Ay kapandı, rakamlar kesin.': 'Muaji u mbyll, shifrat janë përfundimtare.', 'Muhasebecinin henüz işlemediği belge sayısı': 'Dokumente ende të papërpunuara nga kontabilisti',
   'Bu ay için kayıt yok.': 'Nuk ka shënime për këtë muaj.', 'Güncellendi': 'Përditësuar', 'Bağlantı yok. Son görülen rakamlar gösteriliyor.': 'Nuk ka lidhje. Shfaqen shifrat e fundit.', 'Önceki ay': 'Muaji i kaluar', 'Sonraki ay': 'Muaji tjetër',
   'Henüz bordro yok.': 'Ende nuk ka paga.', 'çalışan': 'punëtorë', 'net': 'neto', 'Geri': 'Kthehu', 'Yazdır veya PDF': 'Printo ose PDF', 'Bordro kâğıdı': 'Fletëpagesa', 'Bordro telefonda saklanmaz; açmak için bağlantı gerekir.': 'Pagat nuk ruhen në telefon; për t\'i hapur duhet lidhje.',
@@ -132,6 +132,8 @@ export const EN = {
   'KDV': 'VAT',
   'Ödenecek KDV': 'VAT to pay',
   'Alacak KDV': 'VAT credit',
+  'Yıllık vergi beyanı': 'Annual tax return',
+  'Stopaj beyanı': 'Withholding tax return',
   'KDV beyanı': 'VAT return',
   'Üç aylık beyan': 'Quarterly return',
   'Ücret vergisi ve emeklilik': 'Payroll tax and pension',
@@ -249,7 +251,7 @@ export const DOC_STATUS = { YUKLENDI: ['warn', 'İnceleniyor'], INCELEMEDE: ['wa
 /** İstek türleri (sunucudaki ASK_KINDS ile aynı) */
 export const ASK = { payslip: 'Bordro kâğıdı', certificate: 'Çalışma belgesi', vat: 'KDV beyanı', statement: 'Hesap ekstresi', tax: 'Vergi borcu durumu', other: 'Başka bir şey' };
 export const ASK_STATUS = { open: ['warn', 'Yanıt bekliyor'], done: ['ok', 'Yanıtlandı'], rejected: ['err', 'Reddedildi'] };
-export const DUE = { vat: 'KDV beyanı', quarter: 'Üç aylık beyan', payroll: 'Ücret vergisi ve emeklilik' };
+export const DUE = { vat: 'KDV beyanı', quarter: 'Üç aylık beyan', payroll: 'Ücret vergisi ve emeklilik', annual: 'Yıllık vergi beyanı', wht: 'Stopaj beyanı' };
 export function monthLabel(lang, p) { const m = MONTHS[lang][Number(p.slice(5, 7)) - 1]; return `${m[0].toUpperCase()}${m.slice(1)} ${p.slice(0, 4)}`; }
 export function addMonth(p, k) { const m = Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7)) - 1 + k; return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`; }
 export function thisMonth(now = new Date()) { return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; }
