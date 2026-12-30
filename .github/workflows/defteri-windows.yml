@@ -48,15 +48,24 @@ jobs:
         run: node test/paket-dene.cjs "$env:EXE" ../ekran
         shell: pwsh
         working-directory: desktop
-      - name: ATK penceresi, yerel sahte sayfa
-        if: always()
-        shell: pwsh
-        working-directory: desktop
-        run: |
-          npm ci
-          npm i --no-save --ignore-scripts playwright@1.63.0
-          npm ci --prefix ../app --omit=dev --no-audit
-          node test/atk-e2e.cjs node_modules/electron/dist/electron.exe ../ekran
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ekran-windows, path: ekran, retention-days: 7 }
+  atk:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Kur
+        shell: pwsh
+        run: |
+          npm ci --prefix app --omit=dev --no-audit
+          npm ci --prefix desktop --no-audit
+          npm i --prefix desktop --no-save --ignore-scripts playwright@1.63.0
+          node desktop/node_modules/electron/install.js
+          Test-Path desktop/node_modules/electron/dist/electron.exe
+      - name: ATK penceresi, yerel sahte sayfa
+        run: node test/atk-e2e.cjs node_modules/electron/dist/electron.exe
+        working-directory: desktop

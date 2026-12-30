@@ -3,9 +3,9 @@
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path'); const assert = require('node:assert/strict');
 const { _electron } = require('playwright'); const [, , exe, shots] = process.argv; if (shots) fs.mkdirSync(shots, { recursive: true });
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'Büro Şükrü ')); const PW = 'deneme-parola-2026'; const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: home, APPDATA: home, MUHASEBE_BACKUP_DIR: path.join(home, 'Yedek Klasörü'), MUHASEBE_PASSWORD: PW, MUHASEBE_SEED: '1', MUHASEBE_NO_DIALOG: '1' }; delete env.NODE_OPTIONS; delete env.ELECTRON_RUN_AS_NODE;
-const step = (s) => console.log(`TAMAM ${s}`); const data = path.join(home, 'muhasebe-masaustu');
+const step = (s) => console.log(`TAMAM ${s}`); let data = path.join(home, 'muhasebe-masaustu'); // Windows'ta ortam değişkeni işlemez, programdan sorulur
 let el, w, base, token;
-async function open() { el = await _electron.launch({ executablePath: exe, args: ['--no-sandbox', '--lang=tr'], env, timeout: 90000 }); w = await el.firstWindow({ timeout: 90000 }); w.setDefaultTimeout(30000); await w.waitForSelector('.login input[type=password]'); base = new URL(w.url()).origin; }
+async function open() { el = await _electron.launch({ executablePath: exe, args: ['--no-sandbox', '--lang=tr'], env, timeout: 90000 }); w = await el.firstWindow({ timeout: 90000 }); w.setDefaultTimeout(30000); await w.waitForSelector('.login input[type=password]'); base = new URL(w.url()).origin; data = await el.evaluate(({ app }) => app.getPath('userData')); }
 const shot = async (n) => { if (shots) await w.screenshot({ path: path.join(shots, `${n}.png`) }); };
 async function login(pw) { await w.fill('input[type=password]', pw); await w.keyboard.press('Enter'); await w.waitForSelector('.strip'); token = (await api('POST', '/api/login', { email: 'muhasebeci@demo.local', password: pw })).token; }
 async function api(m, p, b, raw) { const r = await fetch(base + p, { method: m, headers: { ...(raw ? { 'Content-Type': 'image/png' } : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: raw ?? (b ? JSON.stringify(b) : undefined) }); const j = await r.json(); assert.ok(r.ok, `${p}: ${JSON.stringify(j)}`); return j; }
@@ -15,7 +15,7 @@ const menu = (label, o = {}) => el.evaluate(({ Menu, dialog, app, clipboard }, [
 const seen = () => el.evaluate(() => globalThis.seen); const wait = async (f, what, n = 120) => { for (let i = 0; i < n; i++) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 500)); } throw new Error(`beklenen olmadı: ${what}`); };
 const closed = () => new Promise((r) => el.once('close', r));
 (async () => {
-  await open(); await shot('1-giris'); await login(PW); await shot('2-bugun'); step('ilk açılış ve giriş');
+  await open(); assert.match(data, /muhasebe-masaustu$/); await shot('1-giris'); await login(PW); await shot('2-bugun'); step('ilk açılış ve giriş');
   const cs = (await api('GET', '/api/companies')).companies; assert.equal(cs.length, 3); const co = cs.find((c) => /llumbi/.test(c.name)).id;
   const d = await api('POST', `/api/companies/${cs.find((c) => /Lulja/.test(c.name)).id}/documents`, null, fs.readFileSync(path.join(__dirname, '../../app/samples/fatura-ornek.png'))); const x = await api('POST', `/api/companies/${cs.find((c) => /Lulja/.test(c.name)).id}/documents/${d.documentId}/extract`, {}); const f = x.fields ?? x.extraction?.fields ?? {};
   assert.deepEqual([f.invoiceNo?.value, f.date?.value, f.total?.value, f.vat?.value], ['PF-2026-0457', '2026-12-12', '519,20', '79,20'], JSON.stringify(x).slice(0, 400)); step('fatura okuma');
