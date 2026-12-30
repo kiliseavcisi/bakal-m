@@ -217,14 +217,14 @@ test('v2 uçları: yalnız büro oturumu, tekrar anahtarı, doğrulama, panel do
   const send = async (b: string) => (await fetch(`${base}/api/companies/${co}/sales`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ut}`, 'Idempotency-Key': 'aynianahtar1' }, body: b })).json() as Promise<{ saleId: number }>;
   assert.equal((await send(body)).saleId, (await send(body)).saleId);
   assert.equal((await req('POST', `/api/companies/${co}/sales`, ut, { ...JSON.parse(body), docNo: 'Z10', lines: [{ amount: '1.234', vatPercent: 18 }] })).status, 422); // belirsiz tutar
-  for (const f of ['/ui.js', '/inceleme.js', '/isler.js', '/raporlar.js', '/firmalar.js', '/ayarlar.js', '/bordro.js', '/banka.js', '/durum.js', '/i18n.js', '/pdf.mjs', '/pdf.worker.mjs', '/fonts/instrument-sans-latin.woff2']) assert.equal((await req('GET', f)).status, 200, f);
+  for (const f of ['/ui.js', '/inceleme.js', '/isler.js', '/raporlar.js', '/firmalar.js', '/ayarlar.js', '/bordro.js', '/banka.js', '/kasa.js', '/durum.js', '/i18n.js', '/pdf.mjs', '/pdf.worker.mjs', '/fonts/instrument-sans-latin.woff2']) assert.equal((await req('GET', f)).status, 200, f);
 });
 
 test('V4 uçları: ekstre önizleme → al → eşle → geri al; yetki; döviz; demirbaş; haber', async () => {
   const B = `/api/companies/${companyA}`; const P = async (p: string, b: unknown) => req('POST', B + p, ut, b);
   const csv = b64('Banka\n\nData;Përshkrimi;Debi;Kredi;Bilanci\n01.12.2026;Komision;3,50;;96,50\n02.12.2026;Provizion;1,00;;95,50\n'); const f = { filename: 'e.csv', contentBase64: csv, account: '1020' };
   const inv = await P('/invites', { label: 't4' }); const phone = (await req('POST', '/api/device/redeem', undefined, { code: inv.json.code, label: 't4' })).json.token as string;
-  for (const [m, p] of [['GET', '/bank'], ['POST', '/bank/preview'], ['POST', '/bank/import'], ['POST', '/bank/lines/1/match'], ['POST', '/vat-carry'], ['GET', '/assets'], ['POST', '/depreciation']] as const) { assert.equal((await req(m, B + p)).status, 401, p); assert.equal((await req(m, B + p, phone, m === 'POST' ? {} : undefined)).status, 403, p); }
+  for (const [m, p] of [['GET', '/bank'], ['POST', '/bank/preview'], ['POST', '/bank/import'], ['POST', '/bank/lines/1/match'], ['POST', '/vat-carry'], ['GET', '/assets'], ['POST', '/depreciation'], ['GET', '/kasa'], ['POST', '/kasa/folder'], ['POST', '/kasa/folder/remove'], ['POST', '/kasa/scan'], ['POST', '/kasa/files/1/preview'], ['POST', '/kasa/files/1/import'], ['POST', '/kasa/files/1/dismiss'], ['POST', '/kasa/files/1/reopen']] as const) { assert.equal((await req(m, B + p)).status, 401, p); assert.equal((await req(m, B + p, phone, m === 'POST' ? {} : undefined)).status, 403, p); }
   const pv = await P('/bank/preview', f); assert.equal(pv.status, 200); assert.equal(pv.json.preview.fresh, 2); assert.equal(pv.json.preview.chain, 'ok');
   assert.equal((await P('/bank/preview', { ...f, contentBase64: b64('A;B\n1;2\n') })).json.preview, null);
   assert.equal((await P('/bank/preview', { ...f, mapping: { date: 99 } })).status, 400);

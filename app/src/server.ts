@@ -28,6 +28,7 @@ import { verifyAuditChain } from './services/audit.ts';
 import { createSale, listSales, salesBookCsv } from './services/sales.ts';
 import type { SaleKind } from './services/sales.ts';
 import { dailyAsInput, dailyGaps, importSales, listSaleBatches, previewSales, recordDaily, undoSalesImport } from './services/satis-kaynak.ts';
+import { TillWatcher, LIMITS as TILL, dismissInbox, getFolder, importInbox, listInbox, previewInbox, removeFolder, setFolder } from './services/kasa-klasor.ts';
 import { findSalesHeader } from './core/satis-dosya.ts';
 import type { SalesField } from './core/satis-dosya.ts';
 import { listPayments, partyBalances, recordPayment } from './services/payments.ts';
@@ -44,7 +45,7 @@ import { addAccount, classifyAccount, listAccounts } from './services/accounts.t
 import { search } from './services/search.ts';
 import { changeEmail, userEmail, changePassword, confirmMfa, consumeCode, disableMfa, listUserSessions, mfaEnabled, revokeOtherSessions, startMfa } from './services/mfa.ts';
 import { BackupService, loadBackupKey, recoveryCode } from './services/backup.ts';
-import { RateLimiter, assertNetwork, clientIp, startupProblem } from './net.ts';
+import { RateLimiter, assertNetwork, clientIp, isLoopback, relayed, startupProblem } from './net.ts';
 import type { NetPolicy } from './net.ts';
 import { checkUserPassword } from './services/auth.ts';
 
@@ -77,6 +78,7 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/durum.js': { file: 'durum.js', type: 'text/javascript; charset=utf-8' },
   '/bordro.js': { file: 'bordro.js', type: 'text/javascript; charset=utf-8' },
   '/banka.js': { file: 'banka.js', type: 'text/javascript; charset=utf-8' },
+  '/kasa.js': { file: 'kasa.js', type: 'text/javascript; charset=utf-8' },
   '/satis.js': { file: 'satis.js', type: 'text/javascript; charset=utf-8' },
   '/abonelik.js': { file: 'abonelik.js', type: 'text/javascript; charset=utf-8' },
   '/ayarlar.js': { file: 'ayarlar.js', type: 'text/javascript; charset=utf-8' },
@@ -109,6 +111,8 @@ export interface AppConfig {
   secret: Buffer;
   net?: NetPolicy;
   backup?: BackupService;
+  till?: TillWatcher; // kasa klasörü izleyicisi; yoksa yalnız "Şimdi bak" ile taranır
+  backupDir?: string | null; // kasa klasörü olarak seçilemesin diye
   subscription?: SubConfig; // yalnız denemeler için; yoksa core/abonelik-ayar.ts
 }
 
@@ -189,6 +193,7 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
     R.push({ method, path, re: new RegExp(`^${path.replace(/\./g, '\\.').replace(/:(\w+)/g, '(\\d+)')}$`), auth, h });
   };
   const uid = (a: Actor): number => requireUser(a).userId;
+  const till = cfg.till ?? new TillWatcher(db, { writable: () => sub.status().writable });
 
   // Kimliksiz sağlık yoklaması: masaüstü açılışı ve mobil "adres doğru mu" kontrolü. Hiçbir veri sızdırmaz.
   add('GET', '/api/health', 'none', ({ res }) => send(res, 200, { ok: true, app: 'muhasebe' }));
@@ -483,6 +488,23 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
     send(res, 201, once(db, uid(actor), idem(req), () => importSales(db, uid(actor), pathId(params[0]), f.table, f.offset, f.mapping, f.fmt, f.mode, f.filename, f.buf, { expectedNew: int(b.expectedNew, 'satış sayısı'), expectedTotal: Number(b.expectedTotal), zeroBox: str(b, 'zeroBox', 4), paidAccountCode: str(b, 'paidAccountCode', 20) })));
   });
   add('POST', '/api/companies/:id/sales/batches/:id2/undo', 'user', ({ res, actor, params }) => send(res, 200, undoSalesImport(db, uid(actor), pathId(params[0]), pathId(params[1]))));
+  // ---- Kasa klasörü (docs/KASA_KLASORU_V8.md) ----
+  const pick = (b: Record<string, unknown>) => ({ ...(b.mode === undefined ? {} : { mode: b.mode === 'invoice' ? 'invoice' as const : 'daily' as const }), ...(b.mapping === undefined ? {} : { mapping: b.mapping }), ...(b.moneyFormat === undefined ? {} : { fmt: moneyFmt(b.moneyFormat) }) });
+  add('GET', '/api/companies/:id/kasa', 'user', async ({ res, params }) => { const co = pathId(params[0]), folder = getFolder(db, co); send(res, 200, { folder, status: folder ? till.status(co) : null, ...(await listInbox(db, co)) }); });
+  add('POST', '/api/companies/:id/kasa/folder', 'user', async ({ req, res, actor, params }) => {
+    // Yol bu bilgisayarındır: uzaktan gelen istek sunucudaki klasörleri yoklayamasın
+    if (!isLoopback(req.socket.remoteAddress ?? '') || relayed(req)) throw new AppError(403, 'OFFICE_LOCAL_ONLY', 'Klasör yalnız programın kurulu olduğu bilgisayardan seçilir');
+    const b = await readJson(req, 4096), co = pathId(params[0]), f = setFolder(db, uid(actor), co, str(b, 'path', 400, true), str(b, 'since', 10, true), [cfg.dataDir, ...(cfg.backupDir ? [cfg.backupDir] : [])]); till.forget(co); void till.scan(); send(res, 200, { folder: f });
+  });
+  add('POST', '/api/companies/:id/kasa/folder/remove', 'user', ({ res, actor, params }) => { const co = pathId(params[0]); removeFolder(db, uid(actor), co); till.forget(co); send(res, 200, { ok: true }); });
+  add('POST', '/api/companies/:id/kasa/scan', 'user', async ({ res, params }) => { const co = pathId(params[0]); till.forget(co); await till.scan(); if (till.status(co).settling) setTimeout(() => void till.scan(), TILL.stableMs + 1000).unref(); send(res, 200, { status: till.status(co) }); });
+  add('POST', '/api/companies/:id/kasa/files/:id2/preview', 'user', async ({ req, res, params }) => send(res, 200, await previewInbox(db, pathId(params[0]), pathId(params[1]), pick(await readJson(req, 64 * 1024)))));
+  add('POST', '/api/companies/:id/kasa/files/:id2/import', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 64 * 1024), c = pick(b); if (c.mapping === undefined || c.mode === undefined || c.fmt === undefined) throw new AppError(400, 'BAD_INPUT', 'Önce önizleyin');
+    send(res, 201, await importInbox(db, uid(actor), pathId(params[0]), pathId(params[1]), { mode: c.mode, mapping: c.mapping, fmt: c.fmt, expectedNew: int(b.expectedNew, 'satış sayısı'), expectedTotal: Number(b.expectedTotal), zeroBox: str(b, 'zeroBox', 4), paidAccountCode: str(b, 'paidAccountCode', 20) }, idem(req)));
+  });
+  add('POST', '/api/companies/:id/kasa/files/:id2/dismiss', 'user', ({ res, actor, params }) => { dismissInbox(db, uid(actor), pathId(params[0]), pathId(params[1]), true); send(res, 200, { ok: true }); });
+  add('POST', '/api/companies/:id/kasa/files/:id2/reopen', 'user', ({ res, actor, params }) => { dismissInbox(db, uid(actor), pathId(params[0]), pathId(params[1]), false); send(res, 200, { ok: true }); });
   add('GET', '/api/companies/:id/balances', 'user', ({ res, params }) => { const co = pathId(params[0]); send(res, 200, { suppliers: partyBalances(db, co, 'out'), customers: partyBalances(db, co, 'in'), payments: listPayments(db, co) }); });
   add('POST', '/api/companies/:id/payments', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 8192);
@@ -503,7 +525,7 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
   });
 
   // ---- Kapanış, beyan, raporlar ----
-  add('GET', '/api/overview', 'user', ({ res, url }) => send(res, 200, overview(db, url.searchParams.has('period') ? periodParam(url) : undefined)));
+  add('GET', '/api/overview', 'user', ({ res, url }) => { const o = overview(db, url.searchParams.has('period') ? periodParam(url) : undefined); send(res, 200, { ...o, companies: o.companies.map((c) => ({ ...c, kasaProblem: getFolder(db, c.id) ? till.status(c.id).problem : '' })) }); });
   add('GET', '/api/search', 'user', ({ res, actor, url }) => { uid(actor); send(res, 200, search(db, url.searchParams.get('q') ?? '')); });
   add('GET', '/api/companies/:id/summary', 'user', ({ res, actor, params, url }) => { uid(actor); const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), summary: clientSummary(db, co, p) }); });
   add('GET', '/api/companies/:id/status', 'user', ({ res, params, url }) => { const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), vat: vatReturn(db, co, p) }); });
@@ -688,7 +710,7 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
 /** net üçüncü parametreyle değiştirilebilir: tünel kapısı aynı uygulamayı daha dar kuralla sunar. */
 export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: ServerResponse, net?: NetPolicy) => Promise<void> {
   const sub = new Subscription(db, cfg.subscription);
-  const routes = buildRoutes(db, cfg, sub);
+  const routes = buildRoutes(db, cfg.till ? cfg : { ...cfg, till: new TillWatcher(db, { writable: () => sub.status().writable }) }, sub);
   const base = cfg.net ?? {};
   const limiter = new RateLimiter(base.ratePerMinute ?? 300);
   return async (req, res, net = base) => {
@@ -757,7 +779,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const backup = new BackupService(db, dataDir, process.env.BACKUP_DIR || null); // konum geçersizse başlamaz
   if (!process.env.BACKUP_DIR) console.log('[yedek] KAPALI: BACKUP_DIR tanımlı değil');
-  const app = createApp(db, { dataDir, secret, backup, autoRead: true, net: { trustProxy: process.env.TRUST_PROXY === '1', lanPhoneOnly: process.env.LAN_PHONE_ONLY === '1' } });
+  const till = new TillWatcher(db, { writable: () => new Subscription(db).status().writable });
+  const app = createApp(db, { dataDir, secret, backup, till, backupDir: process.env.BACKUP_DIR || null, autoRead: true, net: { trustProxy: process.env.TRUST_PROXY === '1', lanPhoneOnly: process.env.LAN_PHONE_ONLY === '1' } });
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? '127.0.0.1';
   const server = createServer((req, res) => void app(req, res));
@@ -775,5 +798,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`Demo: http://${host}:${port}/  (müşteri/mobil: /m)`);
     setTimeout(() => backup.tick(), 5_000).unref();
     setInterval(() => backup.tick(), 3600_000).unref();
+    const look = (): void => void till.scan().catch((e: unknown) => console.error('[kasa] tarama:', (e as Error).name)); setTimeout(look, 8_000).unref(); setInterval(look, TILL.tickMs).unref();
   });
 }

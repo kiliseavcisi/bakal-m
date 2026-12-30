@@ -8,7 +8,7 @@ export function isLoopback(ip: string): boolean {
   return ip === '::1' || /^(::ffff:)?127\.\d+\.\d+\.\d+$/.test(ip);
 }
 /** Araya giren her vekil bu başlıklardan birini ekler: yerelden gelmiş gibi görünse de istek dışarıdandır. */
-const relayed = (req: IncomingMessage): boolean => ['cf-connecting-ip', 'cf-ray', 'x-forwarded-for', 'forwarded'].some((h) => req.headers[h] !== undefined);
+export const relayed = (req: IncomingMessage): boolean => ['cf-connecting-ip', 'cf-ray', 'x-forwarded-for', 'forwarded'].some((h) => req.headers[h] !== undefined);
 
 /** Vekil arkasında yalnız en yakın vekilin yazdığı SON değer güvenilirdir; öndekileri istemci uydurabilir. */
 export function clientIp(req: IncomingMessage, trustProxy: boolean, cloudflare = false): string {

@@ -115,4 +115,4 @@ Dosya sayfalarında tür yazıdan anlaşılamazsa muhasebeci "Bu sayfa doğru, h
 `desktop/test/atk-e2e.cjs` gerçek programı **yerel sahte sayfayla** baştan sona dener: panelde onay, giriş sayfasında durma, yanlış firma, yanlış ve belirsiz sayfa, dışarı geçiş, dosya ve dönem, gönderme olmaması, numaranın kaydı, geçici dosyanın silinmesi; KDV kutularını öğretme, doldurma, geri okuma ve bozulan hâller. Gerçek ATK sitesine bağlanmaz; gerçek sayfada tür ya da vergi numarası farklı yazılıyorsa program durur ve elle yükleme kalır.
 
 ## 4. Bu sürümde olmayanlar
-ATK'ya kendiliğinden gönderim (son düğme muhasebecinin), kasa programına doğrudan bağlantı, eski .xls, Z'den ürün kırılımı.
+ATK'ya kendiliğinden gönderim (son düğme muhasebecinin), kasa programına doğrudan bağlantı (dosyanın klasörden kendiliğinden gelmesi: `KASA_KLASORU_V8.md`), eski .xls, Z'den ürün kırılımı.

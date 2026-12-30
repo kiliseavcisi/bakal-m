@@ -52,12 +52,13 @@ export function dailyGaps(db: DB, companyId: number, period: string, today = tod
 }
 
 // ---- Kasa dosyası ----
-export type DayState = 'new' | 'same' | 'conflict' | 'locked' | 'today';
+export type DayState = 'new' | 'same' | 'conflict' | 'locked' | 'today' | 'old';
 export type PlannedSale = SaleGroup & { state: DayState; why: string };
 export interface SalesPreview extends Omit<SalesParse, 'groups'> { fresh: number; freshTotal: number; needsZero: boolean; needsPay: boolean; counts: Record<DayState, number>; sample: PlannedSale[] }
-export interface SalesOptions { zeroBox: string; paidAccountCode: string }
+/** since: bu günden öncesi alınmaz (kasa klasörünün başlangıç günü). inboxId: dosyanın geldiği klasör kaydı. */
+export interface SalesOptions { zeroBox: string; paidAccountCode: string; since?: string; inboxId?: number }
 
-function plan(db: DB, companyId: number, t: Table, offset: number, map: Mapping<SalesField>, fmt: MoneyFormat, mode: SalesMode, today: string): { parse: SalesParse; list: PlannedSale[] } {
+function plan(db: DB, companyId: number, t: Table, offset: number, map: Mapping<SalesField>, fmt: MoneyFormat, mode: SalesMode, today: string, since = ''): { parse: SalesParse; list: PlannedSale[] } {
   const co = db.prepare('SELECT vat_registered AS vat FROM companies WHERE id = ? AND deleted_at IS NULL').get(companyId) as { vat: number } | undefined;
   if (!co) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
   const parse = parseSales(t, offset, map, fmt, mode, co.vat === 1, today);
@@ -69,6 +70,7 @@ function plan(db: DB, companyId: number, t: Table, offset: number, map: Mapping<
     const kind = mode === 'daily' ? 'daily' : g.credit ? 'credit_note' : 'invoice', total = g.credit ? -g.total : g.total;
     const no = byNo.get(companyId, kind, mode === 'daily' ? dailyKey(g.register, g.zNo) : normalizeInvoiceNo(g.docNo)) as { d: string; t: number } | undefined;
     const s = (state: DayState, why = ''): PlannedSale => ({ ...g, state, why });
+    if (g.date < since) return s('old', 'Başlangıç gününden önce');
     if (no) return no.d === g.date && no.t === total ? s('same') : s('conflict', `Bu numara ${no.d.split('-').reverse().join('.')} günü ${eur(Math.abs(no.t))} ile kayıtlı`);
     if (mode === 'daily') { const d = sameDay(db, companyId, g.date, g.register); if (d) return d.total === total && !(d.no && dailyKey(g.register, g.zNo)) ? s('same') : s('conflict', `Bu gün için ${eur(d.total)} kayıtlı${d.no ? ` (${d.no})` : ''}`); }
     else if (noNumber.get(companyId, kind, g.date, total, supplierKey(g.taxId, g.party))) return s('conflict', 'Aynı gün, müşteri ve tutarda numarasız bir kayıt var');
@@ -83,21 +85,21 @@ function plan(db: DB, companyId: number, t: Table, offset: number, map: Mapping<
   }
   return { parse, list };
 }
-export function previewSales(db: DB, companyId: number, t: Table, offset: number, map: Mapping<SalesField>, fmt: MoneyFormat, mode: SalesMode, today = todayLocalDate()): SalesPreview {
-  const { parse: { groups: _g, ...p }, list } = plan(db, companyId, t, offset, map, fmt, mode, today); const fresh = list.filter((g) => g.state === 'new');
-  const counts: Record<DayState, number> = { new: 0, same: 0, conflict: 0, locked: 0, today: 0 }; for (const g of list) counts[g.state]++;
+export function previewSales(db: DB, companyId: number, t: Table, offset: number, map: Mapping<SalesField>, fmt: MoneyFormat, mode: SalesMode, today = todayLocalDate(), since = ''): SalesPreview {
+  const { parse: { groups: _g, ...p }, list } = plan(db, companyId, t, offset, map, fmt, mode, today, since); const fresh = list.filter((g) => g.state === 'new');
+  const counts: Record<DayState, number> = { new: 0, same: 0, conflict: 0, locked: 0, today: 0, old: 0 }; for (const g of list) counts[g.state]++;
   return { ...p, fresh: fresh.length, freshTotal: fresh.reduce((s, g) => s + (g.credit ? -g.total : g.total), 0), needsZero: fresh.some((g) => g.gross[0] !== undefined), needsPay: fresh.some((g) => g.cash === null), counts, sample: list.slice(0, 400) };
 }
 export function importSales(db: DB, userId: number, companyId: number, t: Table, offset: number, map: Mapping<SalesField>, fmt: MoneyFormat, mode: SalesMode, filename: string, buf: Buffer, i: { expectedNew: number; expectedTotal: number } & SalesOptions, today = todayLocalDate()): { batchId: number; added: number; total: number } {
   return tx(db, () => {
-    const { parse, list } = plan(db, companyId, t, offset, map, fmt, mode, today);
+    const { parse, list } = plan(db, companyId, t, offset, map, fmt, mode, today, i.since);
     if (parse.errors.length) throw new AppError(422, 'SALES_FILE', parse.errors[0] as string, parse.errors);
     const fresh = list.filter((g) => g.state === 'new'), total = fresh.reduce((s, g) => s + (g.credit ? -g.total : g.total), 0);
     if (!fresh.length) throw new AppError(409, 'SALES_KNOWN', 'Bu dosyada alınacak yeni satış yok');
     if (fresh.length !== i.expectedNew || total !== i.expectedTotal) throw new AppError(409, 'CHANGED', 'Kayıtlar önizlemeden sonra değişti; yeniden önizleyin');
     if (mode === 'daily' && !i.paidAccountCode && fresh.some((g) => g.cash === null)) throw new AppError(422, 'PAY', 'Tahsilatın nereye girdiğini seçin');
-    const batchId = Number(db.prepare('INSERT INTO sale_batches (company_id, mode, filename, sha256, from_date, to_date, sale_count, total_cents, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .run(companyId, mode, filename.slice(0, 200), createHash('sha256').update(buf).digest('hex'), parse.from, parse.to, fresh.length, total, userId, nowIso()).lastInsertRowid);
+    const batchId = Number(db.prepare('INSERT INTO sale_batches (company_id, mode, filename, sha256, from_date, to_date, sale_count, total_cents, created_by, created_at, inbox_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .run(companyId, mode, filename.slice(0, 200), createHash('sha256').update(buf).digest('hex'), parse.from, parse.to, fresh.length, total, userId, nowIso(), i.inboxId ?? null).lastInsertRowid);
     for (const g of fresh) {
       const lines = ([18, 8, 0] as const).filter((p) => g.gross[p] !== undefined).map((p) => ({ description: `%${p} satışlar`, amountCents: g.gross[p] as number, vatPercent: p, zeroBox: p === 0 ? i.zeroBox : null }));
       const base = { customerName: g.party, customerTaxId: g.taxId, date: g.date, priceMode: 'gross' as const, lines, acknowledgePossibleDuplicate: true }; // mükerrer denetimi plan() içinde, aynı işlemde yapıldı
@@ -111,12 +113,13 @@ export function importSales(db: DB, userId: number, companyId: number, t: Table,
 export const listSaleBatches = (db: DB, companyId: number): unknown[] => db.prepare('SELECT id, mode, filename, from_date AS "from", to_date AS "to", sale_count AS count, total_cents AS total, created_at AS createdAt FROM sale_batches WHERE company_id = ? AND undone_at IS NULL ORDER BY id DESC LIMIT 50').all(companyId);
 export function undoSalesImport(db: DB, userId: number, companyId: number, batchId: number): { voided: number } {
   return tx(db, () => {
-    const b = db.prepare('SELECT undone_at AS u FROM sale_batches WHERE id = ? AND company_id = ?').get(batchId, companyId) as { u: string | null } | undefined;
+    const b = db.prepare('SELECT undone_at AS u, inbox_id AS inbox FROM sale_batches WHERE id = ? AND company_id = ?').get(batchId, companyId) as { u: string | null; inbox: number | null } | undefined;
     if (!b) throw new AppError(404, 'NOT_FOUND', 'Dosya bulunamadı');
     if (b.u) throw new AppError(409, 'ALREADY_UNDONE', 'Bu dosya zaten geri alınmış');
     const es = db.prepare(`SELECT i.entry_id AS e FROM sales i JOIN sale_sources x ON x.sale_id = i.id WHERE x.batch_id = ? AND ${live('i')} ORDER BY i.id`).all(batchId) as Array<{ e: number }>;
     for (const { e } of es) voidEntry(db, userId, companyId, e, 'Satış dosyası geri alındı');
     db.prepare('UPDATE sale_batches SET undone_at = ? WHERE id = ?').run(nowIso(), batchId);
+    if (b.inbox !== null) db.prepare("UPDATE sale_inbox SET state = CASE WHEN data IS NULL THEN 'replaced' ELSE 'waiting' END, handled_at = NULL, handled_by = NULL WHERE id = ? AND company_id = ?").run(b.inbox, companyId); // klasörden gelen dosya yeniden bekler
     appendAudit(db, companyId, 'SALES_IMPORT_UNDONE', { by: userId, batchId, voided: es.length });
     return { voided: es.length };
   });

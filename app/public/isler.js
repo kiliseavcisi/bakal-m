@@ -3,12 +3,13 @@ import { h, clear, call, keyed, state, company, go, reload, day, today, monthNam
 import { invoiceForm, toForm, viewer, PAY } from '/inceleme.js';
 import { fxFields } from '/banka.js';
 import { ZERO, dflt, gapNote } from '/satis.js';
+import { tillNote } from '/kasa.js';
 
 export async function tradeView(body, tab = '') {
-  const c = company(); const p = state.period; const acts = { '': btn('Alış gir', async () => go(`#/f/${c.id}/alis-yeni`)), satis: [btn('Kasa dosyası al', async () => go(`#/f/${c.id}/satis-dosya`), 'sec'), btn('Satış faturası gir', async () => saleDialog(c), 'sec'), btn('Günlük satış gir', async () => go(`#/f/${c.id}/gunluk-satis`))], odeme: null };
+  const c = company(); const p = state.period; const acts = { '': btn('Alış gir', async () => go(`#/f/${c.id}/alis-yeni`)), satis: [btn('Kasa klasörü', async () => go(`#/f/${c.id}/kasa-klasoru`), 'sec'), btn('Kasa dosyası al', async () => go(`#/f/${c.id}/satis-dosya`), 'sec'), btn('Satış faturası gir', async () => saleDialog(c), 'sec'), btn('Günlük satış gir', async () => go(`#/f/${c.id}/gunluk-satis`))], odeme: null };
   body.append(head('Alış ve satış', c.name, tab === 'odeme' ? null : monthPicker(reload), acts[tab]), h('nav', { class: 'tabs', 'aria-label': 'Bölüm' }, [['', 'Alışlar'], ['satis', 'Satışlar'], ['odeme', 'Borç, alacak ve ödemeler']].map(([k, t]) => h('a', { href: `#/f/${c.id}/ticaret${k ? '/' + k : ''}`, 'aria-current': tab === k ? 'page' : false }, t))));
   if (tab === 'odeme') return balances(body, c);
-  const got = await call('GET', `/api/companies/${c.id}/${tab === '' ? 'invoices' : 'sales'}?period=${p}`), rows = got.invoices ?? got.sales; const gap = tab === '' ? null : gapNote(got.gaps); if (gap) body.append(gap); const live = rows.filter((r) => !r.void); const tot = (k) => live.reduce((s, r) => s + r[k], 0);
+  const got = await call('GET', `/api/companies/${c.id}/${tab === '' ? 'invoices' : 'sales'}?period=${p}`), rows = got.invoices ?? got.sales; const gap = tab === '' ? null : gapNote(got.gaps); if (gap) body.append(gap); const till = tab === '' ? null : tillNote(state.overview?.companies.find((x) => x.id === c.id)); if (till) body.append(till); const live = rows.filter((r) => !r.void); const tot = (k) => live.reduce((s, r) => s + r[k], 0);
   if (!rows.length) return body.append(empty(tab === '' ? `${monthName(p)} için alış yok` : `${monthName(p)} için satış yok`, tab === '' ? 'Onaylanan faturalar burada listelenir.' : 'Z raporunun fotoğrafını Belgeler\'e yükleyin, kasa programının dosyasını "Kasa dosyası al" ile alın ya da elle girin.'));
   const KIND = { credit_note: 'İade', daily: 'Günlük satış', invoice: '' };
   const total = h('tr', { class: 'total' }, td(`${live.length} kayıt`), td(''), td(''), ...(tab === '' ? [td('')] : []), n(tot('net')), n(tot('vat')), n(tot('total')), td(''));
