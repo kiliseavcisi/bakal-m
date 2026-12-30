@@ -10,16 +10,16 @@ const boyut = (f) => { const b = readFileSync(f); const t = b.toString('latin1',
 const parca = (k) => {
   const L = ['tr','sq'][k];
   const T = (p) => { if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); return esc(p[k]); };
-  const I = (ad, alt) => { const n = ad.replace('-L', '-' + L) + '.webp', f = join(gor, n); if (!existsSync(f)) throw new Error('Eksik görsel: ' + n); copyFileSync(f, join(out, 'img', n)); const [w,h] = boyut(f); return `<img src="img/${n}" width="${w}" height="${h}" alt="${alt.replace(/"/g,'&quot;')}" loading="lazy">`; };
+  const I = (ad, alt) => { const n = (ad.endsWith('-L') ? ad.replace('-L', '-' + L) : ad + (k ? '-sq' : '')) + '.webp', f = join(gor, n); if (!existsSync(f)) throw new Error('Eksik görsel: ' + n); copyFileSync(f, join(out, 'img', n)); const [w,h] = boyut(f); return `<img src="img/${n}" width="${w}" height="${h}" alt="${alt.replace(/"/g,'&quot;')}" loading="lazy">`; };
   const slayt = (id) => { const s = SLAYT.find((x) => x.id === id); if (!s) throw new Error('Slayt yok: ' + id); return s; };
   const liste = (a, tag) => `<${tag}>${a.map((x) => `<li>${T(x)}</li>`).join('')}</${tag}>`;
   const durum = slayt('durum');
   return `<div class="dil" lang="${L}" ${k ? 'hidden' : ''}>
 <header><div class="in ust"><div><h1>${T(S.baslik)}</h1><p>${T(S.giris)}</p><p class="ince">${T(S.kime)}</p><a class="dugme" href="${SUNUM[L]}">${T(S.sunum)}</a></div>${I('01-telefon-fatura-L', T(slayt('telefon').baslik)).replace(' loading="lazy"','')}</div></header>
 <main class="in">
-<section><h2>${T(S.hazirlik)}</h2>${liste(S.hazir.map((x) => x[0]), 'ol')}<p class="uyari">${T(S.uyari)}</p>${k ? `<p>${T(S.panel)}</p>` : ''}</section>
-${ADIM.map((a, i) => { const s = slayt(a.s), tel = a.img[0].endsWith('-L'); return `<section class="adim" id="${L}-${a.s}"><h2><span>${i+1}</span>${T(s.baslik)}</h2><div class="iki"><div><h3>${T(S.yap)}</h3>${liste(a.yap,'ul')}</div><div class="soz"><h3>${T(S.soyle)}</h3><p>${T(s.not)}</p>${k ? `<p class="ince" lang="tr">Türkçesi: ${esc(s.not[0])}</p>` : ''}</div></div><div class="${tel ? 'tel' : a.dik ? 'dik' : 'ekran'}" tabindex="0">${a.img.map((x) => I(x, T(s.baslik))).join('')}</div></section>`; }).join('\n')}
-<section><h2>${T(durum.baslik)}</h2><div class="iki">${[durum.sol, durum.sag].map(([b,l]) => `<div><h3>${T(b)}</h3>${liste(l,'ul')}</div>`).join('')}</div><p>${T(durum.dip)}</p></section>
+<section><h2>${T(S.hazirlik)}</h2>${liste(S.hazir.map((x) => x[0]), 'ol')}<p class="uyari">${T(S.uyari)}</p></section>
+${ADIM.map((a, i) => { const s = slayt(a.s), img = (k && a.imgSq) || a.img, tel = a.img[0].endsWith('-L'); return `<section class="adim" id="${L}-${a.s}"><h2><span>${i+1}</span>${T(s.baslik)}</h2><div class="iki"><div><h3>${T(S.yap)}</h3>${liste(a.yap,'ul')}</div><div class="soz"><h3>${T(S.soyle)}</h3><p>${T(s.not)}</p>${k ? `<p class="ince" lang="tr">Türkçesi: ${esc(s.not[2] ?? s.not[0])}</p>` : ''}</div></div><div class="${tel ? 'tel' : a.dik ? 'dik' : 'ekran'}" tabindex="0">${img.map((x) => I(x, T(s.baslik))).join('')}</div></section>`; }).join('\n')}
+<section><h2>${T(durum.baslik)}</h2><div class="iki">${[durum.sol, durum.sag].map(([b,l]) => `<div><h3>${T(b)}</h3>${liste(l,'ul')}</div>`).join('')}</div></section>
 <section><h2>${T(S.ters)}</h2><dl>${S.tersler.map(([a,b]) => `<dt>${T(a)}</dt><dd>${T(b)}</dd>`).join('')}</dl></section>
 </main></div>`; };
 writeFileSync(join(out, 'index.html'), `<!DOCTYPE html>

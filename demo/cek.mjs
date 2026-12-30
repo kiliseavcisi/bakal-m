@@ -1,15 +1,20 @@
-// Demo ekranlarını çeker. Kullanım: node cek.mjs UYGULAMA_KOPYASI CIKTI_KLASORU  (docs: DEMO_VE_SUNUM.md)
+// Demo ekranlarını çeker. Kullanım: node cek.mjs UYGULAMA_KOPYASI CIKTI_KLASORU [tr|sq] (büro panelinin dili)  (docs: DEMO_VE_SUNUM.md)
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [app, out] = process.argv.slice(2); if (!app || !out) throw new Error('Kullanım: node cek.mjs UYGULAMA CIKTI'); mkdirSync(out, { recursive: true });
-const PW = 'demo-parola-2026', PORT = 3123, B = `http://127.0.0.1:${PORT}`; let log = '';
+const [app, out, dil = 'tr'] = process.argv.slice(2); if (!app || !out) throw new Error('Kullanım: node cek.mjs UYGULAMA CIKTI'); mkdirSync(out, { recursive: true });
+const PW = 'demo-parola-2026', PORT = Number(process.env.PORT ?? (dil === 'sq' ? 3124 : 3123)), B = `http://127.0.0.1:${PORT}`; let log = '';
 const srv = spawn(process.execPath, ['src/server.ts'], { cwd: app, env: { ...process.env, DATA_DIR: mkdtempSync(join(tmpdir(), 'demo-')), DEMO_SEED: '1', DEMO_PASSWORD: PW, PORT: String(PORT) } });
 srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
 const until = async (f, what, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return; await new Promise((r) => setTimeout(r, 200)); } throw new Error('Beklenen olmadı: ' + what); };
+// Panel dili: tam metin uygulamanın sözlüğünden, parçalar aşağıdan. Karşılığı yoksa durur.
+const PARCA = { 'Giriş yap': 'Hyr', 'belge onay bekliyor': 'dokumente presin miratim', '3 belge onay bekliyor': '3 dokumente presin miratim', 'alan dolduruldu': 'U plotësuan', 'dolduruldu': 'U plotësuan', 'deftere işlendi': 'u regjistrua në libër', 'satışı deftere işlendi': 'u regjistrua në libër', 'satış deftere işlendi': 'u regjistruan në libër', 'daha önce': 'më parë', 'Mükerrer fatura': 'Faturë e dyfishtë', 'KDV': 'TVSH', 'Onaylandı, yüklenmesi': 'pret ngarkimin' };
+const { PANEL } = dil === 'sq' ? await import(pathToFileURL(join(app, 'public/dil-sq.js')).href) : {};
+const P = (s) => { if (dil === 'tr') return s; const v = PARCA[s] ?? PANEL[s]; if (!v) throw new Error('Arnavutça karşılığı yok: ' + s); return v; };
 let br;
 try {
   await until(() => log.includes('Demo: http'), 'sunucu'); if (!/"warnings":\[\]/.test(log)) throw new Error('Tohum uyarısı: ' + log);
@@ -24,7 +29,7 @@ try {
   // telefon ekranını iki dilde çek
   const both = async (n, sq, tr) => { await phone.getByRole('button', { name: 'Shqip' }).click(); await see(phone, sq); await shot(phone, n + '-sq'); await phone.getByRole('button', { name: 'Türkçe' }).click(); await see(phone, tr); await shot(phone, n + '-tr'); };
 
-  await desk.goto(B); await desk.locator('input[type=password]').fill(PW); await desk.getByRole('button', { name: 'Giriş yap' }).first().click(); await see(desk, 'belge onay bekliyor');
+  await desk.goto(B); if (dil === 'sq') await desk.getByRole('button', { name: 'Shqip' }).click(); await desk.locator('input[type=password]').fill(PW); await desk.getByRole('button', { name: P('Giriş yap') }).first().click(); await see(desk, P('belge onay bekliyor'));
   const tok = await desk.evaluate(() => Object.values({ ...sessionStorage, ...localStorage })[0]);
   const api = async (m, p, b) => { const r = await fetch(B + p, { method: m, headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: b && JSON.stringify(b) }); const j = await r.json(); if (!r.ok) throw new Error(p + ' ' + JSON.stringify(j)); return j; };
   const id = (await api('GET', '/api/companies')).companies.find((c) => c.name.includes('Pëllumbi')).id; const F = `#/f/${id}`;
@@ -34,17 +39,17 @@ try {
   await phone.goto(B + '/m'); await phone.locator('#u').fill('pellumbi'); await phone.locator('#p').fill(cl.password); await phone.locator('button[type=submit]').click(); await both('01-telefon-fatura', 'Fotografo faturën', 'Fatura çek');
   const [fc] = await Promise.all([phone.waitForEvent('filechooser'), phone.getByRole('button', { name: 'Z raporu çek' }).click()]); await fc.setFiles({ name: 'z.jpg', mimeType: 'image/jpeg', buffer: zjpg }); await see(phone, 'Gönderildi. Muhasebecin'); await phone.waitForTimeout(500); await both('02-telefon-gonderildi', 'Të dërguarat', 'Gönderdiklerin');
   // 2 büro
-  await until(async () => (await api('GET', '/api/overview')).queue.length === 3, '3 bekleyen belge'); await go('#/bugun'); await desk.reload(); await see(desk, '3 belge onay bekliyor'); await desk.waitForTimeout(8000); await desk.reload(); await see(desk, 'Dardania'); await shot(desk, '03-bugun');
-  await desk.getByRole('button', { name: 'İncelemeye başla' }).click(); await see(desk, 'alan dolduruldu'); await desk.locator('label.opt', { hasText: 'KDV indirilir' }).click(); await desk.waitForTimeout(900); await shot(desk, '04-okuma');
-  await desk.getByRole('button', { name: 'Onayla ve deftere işle' }).click(); await see(desk, 'deftere işlendi'); await see(desk, 'alan dolduruldu'); await see(desk, 'daha önce').catch(() => {}); await desk.waitForTimeout(1200);
-  await see(desk, 'Mükerrer fatura'); await desk.locator('.msg.err').first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot(desk, '05-mukerrer'); 
-  await desk.getByRole('button', { name: 'Geri gönder' }).click(); await desk.locator('dialog input').first().fill('Kjo faturë është dërguar më parë'); await desk.locator('dialog input[type=checkbox]').uncheck(); await desk.locator('dialog').getByRole('button', { name: 'Geri gönder' }).click();
-  await see(desk, 'Raporun günü'); await see(desk, 'dolduruldu'); await desk.waitForTimeout(1200); await shot(desk, '06-z-raporu'); await desk.getByRole('button', { name: /işle/ }).first().click(); await see(desk, 'satışı deftere işlendi'); await desk.waitForTimeout(500);
-  await go(F + '/satis-dosya'); await desk.locator('input[type=file]').first().setInputFiles(join(app, 'samples/kasa-satis.csv')); await see(desk, 'Alınacak gün'); await shot(desk, '07-kasa'); const imp = desk.getByRole('button', { name: /günü deftere işle/ }); console.log(await imp.innerText()); await imp.click(); await see(desk, 'satış deftere işlendi');
-  await go(F + '/banka'); await see(desk, 'Öneri'); await shot(desk, '08-banka');
-  await go(F + '/bordro'); await see(desk, 'Net ücret'); await desk.getByRole('button', { name: 'Bordroyu kaydet' }).click(); await see(desk, 'Bordro kâğıtları'); await desk.waitForTimeout(6000); await shot(desk, '09-bordro');
-  await go(F + '/kdv'); await see(desk, 'KDV'); await shot(desk, '10-kdv'); await shot(desk, '10-kdv-tam', { fullPage: true });
-  await go(F + '/vergi'); await see(desk, 'Ücret listesi'); await desk.getByRole('button', { name: 'Son kontrol ve onay' }).first().click(); await desk.locator('dialog').waitFor(); await shot(desk, '11-onay'); await desk.locator('dialog input[type=password]').fill(PW); await desk.locator('dialog').getByRole('button', { name: 'Onayla' }).click(); await see(desk, 'Onaylandı, yüklenmesi'); await desk.waitForTimeout(6000); await shot(desk, '12-onaylandi');
+  await until(async () => (await api('GET', '/api/overview')).queue.length === 3, '3 bekleyen belge'); await go('#/bugun'); await desk.reload(); await see(desk, P('3 belge onay bekliyor')); await desk.waitForTimeout(8000); await desk.reload(); await see(desk, 'Dardania'); await shot(desk, '03-bugun');
+  await desk.getByRole('button', { name: P('İncelemeye başla') }).click(); await see(desk, P('alan dolduruldu')); await desk.locator('label.opt', { hasText: P('KDV indirilir') }).click(); await desk.waitForTimeout(900); await shot(desk, '04-okuma');
+  await desk.getByRole('button', { name: P('Onayla ve deftere işle') }).click(); await see(desk, P('deftere işlendi')); await see(desk, P('alan dolduruldu')); await see(desk, P('daha önce')).catch(() => {}); await desk.waitForTimeout(1200);
+  await see(desk, P('Mükerrer fatura')); await desk.locator('.msg.err').first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot(desk, '05-mukerrer'); 
+  await desk.getByRole('button', { name: P('Geri gönder') }).click(); await desk.locator('dialog input').first().fill('Kjo faturë është dërguar më parë'); await desk.locator('dialog input[type=checkbox]').uncheck(); await desk.locator('dialog').getByRole('button', { name: P('Geri gönder') }).click();
+  await see(desk, P('Raporun günü')); await see(desk, P('dolduruldu')); await desk.waitForTimeout(1200); await shot(desk, '06-z-raporu'); await desk.getByRole('button', { name: dil === 'sq' ? /regjistro/i : /işle/ }).first().click(); await see(desk, P('satışı deftere işlendi')); await desk.waitForTimeout(500);
+  await go(F + '/satis-dosya'); await desk.locator('input[type=file]').first().setInputFiles(join(app, 'samples/kasa-satis.csv')); await see(desk, P('Alınacak gün')); await shot(desk, '07-kasa'); const imp = desk.getByRole('button', { name: dil === 'sq' ? /ditë në libër/ : /günü deftere işle/ }); console.log(await imp.innerText()); await imp.click(); await see(desk, P('satış deftere işlendi'));
+  await go(F + '/banka'); await see(desk, P('Öneri')); await shot(desk, '08-banka');
+  await go(F + '/bordro'); await see(desk, P('Net ücret')); await desk.getByRole('button', { name: P('Bordroyu kaydet') }).click(); await see(desk, P('Bordro kâğıtları')); await desk.waitForTimeout(6000); await shot(desk, '09-bordro');
+  await go(F + '/kdv'); await see(desk, P('KDV')); await shot(desk, '10-kdv'); await shot(desk, '10-kdv-tam', { fullPage: true });
+  await go(F + '/vergi'); await see(desk, P('Ücret listesi')); await desk.getByRole('button', { name: P('Son kontrol ve onay') }).first().click(); await desk.locator('dialog').waitFor(); await shot(desk, '11-onay'); await desk.locator('dialog input[type=password]').fill(PW); await desk.locator('dialog').getByRole('button', { name: P('Onayla') }).click(); await see(desk, P('Onaylandı, yüklenmesi')); await desk.waitForTimeout(6000); await shot(desk, '12-onaylandi');
   await go(F + '/arsiv'); await shot(desk, '13-arsiv');
   // 3 telefonda sonuç
   await phone.reload(); await phone.waitForTimeout(500); await phone.locator('.mtabs button').nth(1).click(); await phone.waitForTimeout(700); await both('20-telefon-durum', 'Të ardhurat', 'Gelir');

@@ -5,9 +5,9 @@ import { SLAYT } from './sunum-metin.mjs';
 const out = process.argv[2]; if (!out) throw new Error('Kullanım: node sunum.mjs CIKTI');
 const OLCU = { telefon:[366,792], durum:[366,792], bordrotel:[366,792], istek:[366,792], bugun:[1664,612], okuma:[1664,565], mukerrer:[1664,532], z:[1664,592], banka:[1664,592], bordro:[1664,432], kdv:[1664,563], onay:[669,760], atk:[960,676] };
 const BLOB = {
- sq:{ telefon:'389e1845ebb6f9e22a31f6135d538c61', durum:'0cbbab0ae19b46e0eae87302c568178a', bordrotel:'3ffdb09a45bdc28e00acc27511f5d46b', istek:'c8cd288091e86c37ad14349d96331dbf', bugun:'60f339eae8e315015089248ab207ecc6', okuma:'13b2bc0f254e08f79aa04f9bce1c8d2f', mukerrer:'4f9c3ff596b60eb7c32fec5c961def3c', z:'ceea5b72e913d5dad17dc4a99d599c93', banka:'9e43773acc57680060a2b9892931af6d', bordro:'6dd5a247f63d8a3e813ac59ccab29995', kdv:'910f606c9e71e9c39d34840970e163b1', onay:'bb7e9f2c2d2b65d77a7f255ad001938c', atk:'2f3c8f99a57810831e644ec68658ffa3' },
+ sq:{ telefon:'389e1845ebb6f9e22a31f6135d538c61', durum:'0cbbab0ae19b46e0eae87302c568178a', bordrotel:'3ffdb09a45bdc28e00acc27511f5d46b', istek:'c8cd288091e86c37ad14349d96331dbf', bugun:'daa530a0bbf3e03ac0bc9f31eecb0eed', okuma:'ac825a9c4ede3381c9d78720ac953023', mukerrer:'9c08ebf898010cc988caf0d6ca52c104', z:'a9145a29e0e8b1d7988e5fc7ee64adef', banka:'10e7048ef9a5d4ccad76d1a8497bb101', bordro:'976132192811cd07452cae7ec125a6e4', kdv:'44547f8fa09a3685f5111aeba4b9f328', onay:'b24a77686183e216f22b99d2809da7d8', atk:'63e49e5631a8acba37c813cd1b846678' },
  tr:{ telefon:'1f7ec53e001c3d24216820694a09dd99', durum:'c974919fd180977e28f8359601ac85e9', bordrotel:'6f36cb023563cf972d586a6a0a69c1a5', istek:'b3019b5a67a09fee883f999b7c7c742c', bugun:'e9717d02a9aa84745a52488678925f3d', okuma:'80a9e75042010ed7600ac6247637bec1', mukerrer:'fb4c8302d0606e0232fe2a9910cadcc6', z:'2219d62d1f4baef5302cd3015b3e1365', banka:'027cf404780c3c434192423da2e8957c', bordro:'6d2badc1aeaa27f270d220a6e1b2e0fd', kdv:'564025b52d71a6475dfecef97ad8fa8d', onay:'31da132956316ca3bf2d5478648df352', atk:'159fd2aacf51a9f9521dcb90c5275a27' } };
-const PANEL = new Set(['bugun','okuma','mukerrer','z','banka','bordro','kdv','onay','atk']);
+const OLCU_SQ = { okuma:[1664,575], bordro:[1664,458], onay:[650,760], atk:[960,650] };
 const CSS = `.s{width:1920px;height:1080px;box-sizing:border-box;position:relative;padding:128px 128px 160px;background:#FAFCFA;color:#17241D;font-family:'Instrument Sans',sans-serif;display:flex;flex-direction:column;overflow:hidden}
 .koyu{background:#0C5C3C;color:#FFFFFF}
 .s h1,.s h2,.s h3,.s p,.s ul,.s ol{margin:0;padding:0}
@@ -64,7 +64,7 @@ const CSS = `.s{width:1920px;height:1080px;box-sizing:border-box;position:relati
 const esc = (t) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 for (const [k, dil] of ['tr','sq'].entries()) {
   const T = (p) => { if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); return esc(p[k]); };
-  const I = (ad, sinif, alt) => { const o = OLCU[ad], b = BLOB[dil][ad]; if (!o || !b) throw new Error('Eksik görsel: ' + ad); return `<img class="${sinif}" src="/_blob/${b}" alt="${alt.replace(/"/g,'&quot;')}" width="${o[0]}" height="${o[1]}">`; };
+  const I = (ad, sinif, alt) => { const o = (k && OLCU_SQ[ad]) || OLCU[ad], b = BLOB[dil][ad]; if (!o || !b) throw new Error('Eksik görsel: ' + ad); return `<img class="${sinif}" src="/_blob/${b}" alt="${alt.replace(/"/g,'&quot;')}" width="${o[0]}" height="${o[1]}">`; };
   const d = join(out, dil, 'project'); mkdirSync(join(d, 'slides'), { recursive: true });
   SLAYT.forEach((s, n) => {
     const h = T(s.baslik), img = (ad, c) => I(ad, c, h), M = (m) => `<ul class="madde">${m.map((x) => `<li>${T(x)}</li>`).join('')}</ul>`;
@@ -79,9 +79,9 @@ for (const [k, dil] of ['tr','sq'].entries()) {
       liste: () => `<h2>${h}</h2><div class="liste">${s.satir.map(([a,b]) => `<div><h3>${T(a)}</h3><p>${T(b)}</p></div>`).join('')}</div>`,
       iki: () => `<h2>${h}</h2><div class="iki">${[['var',s.sol],['yok',s.sag]].map(([c,[a,l]]) => `<div><h3 class="${c}">${T(a)}</h3><ul>${l.map((x) => `<li>${T(x)}</li>`).join('')}</ul></div>`).join('')}</div>`,
       son: () => `<h2>${h}</h2><ol class="sonra">${s.adim.map((x,i) => `<li><b>${i+1}</b><span>${T(x)}</span></li>`).join('')}</ol>` }[s.tur]();
-    const sag = s.dip ? T(s.dip) : PANEL.has(s.img) ? ['Örnek veriler','Ekrani në turqisht, të dhëna shembull'][k] : Array.isArray(s.img) || s.img ? ['Örnek veriler','Të dhëna shembull'][k] : '';
+    const sag = s.dip ? T(s.dip) : Array.isArray(s.img) || s.img ? ['Örnek veriler','Të dhëna shembull'][k] : '';
     const kap = { kapak:'kapak koyu', son:'son koyu', yan:'yan', uctel:'uctel', genis:'genis' }[s.tur] ?? '';
-    const not = T(s.not) + (dil === 'sq' ? '\n\nTürkçesi: ' + esc(s.not[0]) : '');
+    const not = T(s.not) + (dil === 'sq' ? '\n\nTürkçesi: ' + esc(s.not[2] ?? s.not[0]) : '');
     writeFileSync(join(d, 'slides', s.id + '.html'), `<section id="${s.id}" lang="${dil}" class="s ${kap}">\n${G}\n<div class="ayak"><span>${s.tur==='kapak' ? sag : 'Defteri'}</span><span>${s.tur==='kapak' ? '' : sag ? sag + ' · ' + (n+1) : n+1}</span></div>\n<aside>${not}</aside>\n</section>\n`);
   });
   writeFileSync(join(d, 'deck.css'), CSS);

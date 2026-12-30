@@ -29,9 +29,9 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | Eşzamanlılık | Okuma bitmeden ekran çekilir | "alan dolduruldu" yazısı beklenir | adım 3 |
 | Test-canlı farkı | Denenmemiş şey denenmiş gibi anlatılır | "Henüz denenmedi" bölümü iki dilde de var; ATK ekranı "deneme sayfası" diye yazılır | metin denetimi |
 | Kullanıcı | Sunan kişi gerçek veri girer | ilk adımda uyarı | not |
-| Veri | Uygulama değişir, ekran eski kalır | ATK resmi uygulama testinin çıktısından alınır; sürüm değişince `cek.mjs` yeniden çalışır | son çalıştırma: 43b3e9e |
+| Veri | Uygulama değişir, ekran eski kalır | ATK resmi uygulama testinin çıktısından alınır; sürüm değişince `cek.mjs` yeniden çalışır | son çalıştırma: 00d7f04 |
 | Veri | ATK resmindeki rakam KDV ekranıyla karışır | resim ayrı denemeden; konuşma notunda yazılır | metin denetimi |
 | Metin | Bir dilde metin ya da görsel eksik | betik hata verip durur, yayımlanmaz | `sunum.mjs`, `sayfa.mjs` |
 | Kullanıcı | Örnek veriyle gerçek ATK sitesine gönderim | gösterim sayfasında uyarı; ATK adımı yalnız resimden | metin denetimi |
 | Dil | Arnavutça yanlış | anadili Arnavutça olan biri okur | **bekliyor** |
-| Dil | Büro ekranı yalnız Türkçe | Arnavutça metinde açıkça yazılır | metin denetimi |
+| Dil | Arnavutça anlatımda Türkçe panel resmi kalır | ekranlar `cek.mjs UYGULAMA CIKTI sq` ile ayrı alınır; `-sq` görseli yoksa sayfa üretilmez | `sayfa.mjs`; son çalıştırma 00d7f04, iki dilde de geçti |
