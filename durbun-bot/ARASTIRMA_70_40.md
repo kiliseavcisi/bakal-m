@@ -177,3 +177,21 @@ Ek hata: puan girişten sonra hesaplanmış olabilir. Önlem: puan anı ≤ giri
 - Stop 3 günlük oynaklık, hedef 0,35R, en çok 10 gün. Maliyet %0,15 + gerçek fonlama. Hisse/emtia kontratı yok. Ocak 2024 - Kasım 2026.
 - Geçti demek için: isabet ≥ %70, üç yıl da artıda, t ≥ 3. **Hedefe ulaştı** demek için ayrıca ayda ≥ 40R ve düşüş ≤ 100R.
 - Bilinen zayıflık: puanın long tarafının 2025'te kaybettirdiği S1'den biliniyor; bu bilgi kurala sokulmadı.
+
+**FP1 sınav sonucu: KALDI.** 664 coin, Ocak 2024 - Kasım 2026: isabet %71,1, ayda 863 işlem, +0,1R, t 0,0, düşüş 273R.
+
+| Yıl | İsabet | Ayda | Long | Short |
+|---|---|---|---|---|
+| 2024 | %73,0 | +10,7R | -1,3R | +12,0R |
+| 2025 | %69,6 | -18,3R | -34,2R | +15,9R |
+| 2026 | %71,0 | +7,9R | -8,1R | +16,0R |
+
+**Düzeltilmiş veriyle S1 (karar değişmedi, KALDI):** 2022-23 %73,6 ve ayda +18,0R, t +3,0; 2024-26 %72,3 ve ayda +9,6R, t +1,2, düşüş 287R.
+
+**Sonuç görüldükten sonra (kanıt değil):** yalnız short formasyonu + zayıf coin, 2022 - Kasım 2026.
+
+| | İşlem/ay | İsabet | Ayda | Düşüş |
+|---|---|---|---|---|
+| Bütün vadeli coinler | 360 | %73,9 | +12,0R | 149R |
+| Botun 200 coini (kâğıtta denenen) | 162 | %74,2 | +5,4R | 99R |
+| kutu_13 + geniş stop + botun coinlerinde short | 427 | %64,8 | +23,4R | 175R |

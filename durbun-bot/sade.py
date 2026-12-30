@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-30c"
+SURUM = "2026-12-30d"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -811,6 +811,7 @@ class Bot:
                     self.cuzdan.tick(self.st["setups"], tarama=True)
             hata, acilan = len(tekrar), 0
             if self.kagit and aday:
+                self.kagit.short_adaylar(aday)
                 self.kagit.genis_adaylar(self, aday)         # KAGIT_KOLLAR.md: borsaya emir göndermez, hatası buraya geçmez
             for sym, k in aday:
                 self._yerles(sym, k)                         # A7b: sıralamadan önce (katalog 102)

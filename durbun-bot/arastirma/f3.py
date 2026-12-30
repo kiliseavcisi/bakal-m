@@ -4,7 +4,7 @@ from multiprocessing import Pool
 BA=[(1.,.5),(1.,1.),(2.,.5),(2.,1.),(3.,.5),(3.,1.)]        # stop: 24 saatlik oynaklık katı; hedef: stop katı
 def saat(X):
     t,o,h,l,c,q,b,ft,fc=X
-    s=pd.DataFrame({'k':t//H,'h':h,'l':l,'c':c,'q':q,'b':b*c}).groupby('k').agg(h=('h','max'),l=('l','min'),c=('c','last'),q=('q','sum'),b=('b','sum'))
+    s=pd.DataFrame({'k':t//H,'h':h,'l':l,'c':c,'q':q,'b':b}).groupby('k').agg(h=('h','max'),l=('l','min'),c=('c','last'),q=('q','sum'),b=('b','sum'))
     return s.reindex(np.arange(s.index[0],s.index[-1]+1))
 def bir(s):
     X=oku(s)
@@ -26,6 +26,7 @@ def bir(s):
     lq=np.log(S.q.clip(lower=1)); f['kfh']=r.rolling(168,min_periods=100).corr(lq); f['oto']=r.rolling(168,min_periods=100).corr(r.shift(1)); f['sgsg']=np.log(sg/np.sqrt((r**2).rolling(720,min_periods=200).mean()))
     f['e24g']=(L.shift(24)-L.shift(168)-be*(btc.shift(24)-btc.shift(168)))/(sg*12); f['e168g']=(L.shift(168)-L.shift(720)-be*(btc.shift(168)-btc.shift(720)))/(sg*23.5)
     dd=(L-L.shift(24)); f['yukgun']=(np.sign(dd)).rolling(720,min_periods=200).mean(); f['ayrik']=np.sign(L-L.shift(720))*(np.sign(r).rolling(720,min_periods=200).mean()); f['fz']=pd.Series(f['f3g'],index=S.index)-pd.Series(f['f14g'],index=S.index)*3/14; f['q7']=np.log((S.q.rolling(168,min_periods=100).sum()/7).clip(lower=1)/(S.q.rolling(720,min_periods=200).sum()/30).clip(lower=1))
+    assert all(f[f'al{n}'].abs().max()<=.5001 for n in(4,24,168)),(s,'alıcı payı 0-1 dışında')
     D=pd.DataFrame(f,index=S.index).astype('float32'); D['T']=T; D['s24']=sg*24**.5; m=(T%(4*H)==0)&(q24.to_numpy()>=5e6)&(S.index-S.index[0]>=168)&(sg>.0005).to_numpy()&S.c.notna().to_numpy(); D=D[m]; n=len(D)
     if n<50: return None
     TT=D['T'].to_numpy(); kes=SON-5*M5; z=np.zeros(n); su=np.full(n,3*G)

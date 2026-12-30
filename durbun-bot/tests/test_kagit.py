@@ -69,7 +69,7 @@ def test_ozellikler_egitimle_ayni(tmp_path, monkeypatch):
         t = bas + np.arange(ilk, n) * M5
         c = 100 * np.exp(np.cumsum(rg.normal(0, .003, len(t))))
         q = rg.lognormal(11.5, 1, len(t))
-        d = pd.DataFrame({"t": t, "o": np.r_[c[0], c[:-1]], "h": c * 1.002, "l": c * .998, "c": c, "q": q, "b": q * rg.uniform(.3, .7, len(t)) / c})
+        d = pd.DataFrame({"t": t, "o": np.r_[c[0], c[:-1]], "h": c * 1.002, "l": c * .998, "c": c, "q": q, "b": q * rg.uniform(.3, .7, len(t))})       # Binance alanı gibi USDT
         if s == "ESKIUSDT":
             d = d.drop(range(20_000, 20_030))                                     # 2,5 saatlik boşluk
             d.loc[21_000:21_050, ["q", "b"]] = 0.0                                # sıfır hacimli saatler
@@ -78,8 +78,9 @@ def test_ozellikler_egitimle_ayni(tmp_path, monkeypatch):
     f3.basla()
 
     def saatlik(s):
-        S = f3.saat(ortak.oku(s)).dropna(subset=["c"])
-        return [(int(i) * H, *map(float, x)) for i, x in zip(S.index, S[["h", "l", "c", "q", "b"]].to_numpy())]
+        d = pd.read_parquet(tmp_path / f"{s}.parquet")                            # eğitim kodundan geçmeden, borsanın vereceği gibi (K20)
+        S = d.groupby(d.t // H).agg({"h": "max", "l": "min", "c": "last", "q": "sum", "b": "sum"})
+        return [(int(i) * H, *map(float, x)) for i, x in zip(S.index, S.to_numpy())]
     btc_m = saatlik("BTCUSDT")
     for s in ("ESKIUSDT", "YENIUSDT"):
         A, m, X = f3.bir(s), saatlik(s), ortak.oku(s)
@@ -95,6 +96,14 @@ def test_ozellikler_egitimle_ayni(tmp_path, monkeypatch):
                 x = x if np.isfinite(x) else np.nan
                 assert (np.isnan(x) and np.isnan(o[a])) or abs(x - o[a]) <= 2e-4 * max(1, abs(x)), (s, T, a, x, o[a])
             assert o["_s24"] == pytest.approx(b["s24"], rel=1e-9)
+
+
+def test_alici_payi_oran():
+    """K20: model eşikleri pay ölçeğinde; fiyatla çarpılmış veriyle eğitilseydi binlere çıkardı."""
+    m = kagit.Model(KOK / "kagit_model.npz")
+    i = [m.adlar.index(a) for a in ("al4", "al24", "al168")]
+    es = np.concatenate([a["es"][np.isin(a["oz"], i)] for a in m.ag.values()])
+    assert len(es) > 100 and np.abs(es).max() <= .5
 
 
 def test_model_tahmini():
@@ -156,7 +165,7 @@ def kur(k, monkeypatch, n=60, bozuk=()):
         return [x for x in seri(tohum=adlar.index(s)) if x[0] >= bas]
     monkeypatch.setattr(kagit, "saatlik", saatlik)
     monkeypatch.setattr(kagit, "fonlama", lambda s, a, b: [(T0 - 8 * H, 1e-4)])
-    monkeypatch.setattr(kagit, "fiyatlar", lambda: {a: 10.0 for a in adlar})
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 10.0)
     return istek
 
 
@@ -168,42 +177,78 @@ def doldur(k):
 def test_ilk_doldurma_parca_parca(k, monkeypatch):
     istek = kur(k, monkeypatch)
     k.an[0] = T0 + 3 * H + 1000
-    k.st["sinyal"] = T0
     k.sinyal()
     assert len(istek) == kagit.PARCA and istek[0] == "BTCUSDT" or "BTCUSDT" in istek[:4]
 
 
-def test_sinyal_ve_giris(k, monkeypatch):
+def test_puan(k, monkeypatch):
     kur(k, monkeypatch)
     doldur(k)
-    T, sec = k.bekleyen
-    assert T == T0 and len(sec) == 6                         # 60 coinin en zayıf %10'u
-    k.gir()
-    assert not k.st["acik"]                                  # T+5 dakikadan önce giriş yok
-    k.an[0] = T0 + 5 * 60_000 + 3000
-    k.gir()
-    assert len(k.st["acik"]) == 6 and k.st["sinyal"] == T0
-    p = k.st["acik"][0]
-    assert p["y"] == -1 and p["stop"] > 10 > p["hedef"] and (10 - p["hedef"]) / (p["stop"] - 10) == pytest.approx(.35)
+    T, p = k.puan
+    assert T == T0 and len(p) == 60 and sum(v <= kagit.S_PAY for v, _ in p.values()) == 12 and all(.01 <= u <= .45 for _, u in p.values())
+    n = k.puan
     k.sinyal()
-    assert k.bekleyen is None                                # aynı an ikinci kez sinyal vermez
+    assert k.puan is n                                       # aynı an ikinci kez hesaplanmaz
+
+
+def test_gec_acilista_puan_hesaplanir(k, monkeypatch):
+    kur(k, monkeypatch)
+    k.an[0] = T0 + 2 * H
+    doldur(k)
+    assert k.puan[0] == T0 and len(k.puan[1]) == 60
 
 
 def test_eksik_veride_sinyal_yok(k, monkeypatch):
     kur(k, monkeypatch, bozuk={f"C{i:02d}USDT" for i in range(10)})
     doldur(k)
-    assert k.bekleyen is None and k.st["sinyal"] == 0
+    assert k.puan == (0, {})
 
 
-def test_gec_kalan_sinyal(k, monkeypatch):
-    kur(k, monkeypatch)
-    doldur(k)
-    k.an[0] = T0 + 16 * 60_000
-    k.gir()
-    assert not k.st["acik"] and k.st["atlanan"] == 1 and k.st["sinyal"] == T0
-    k.an[0] = T0 + kagit.DILIM + 20 * 60_000                 # bot kapalıydı: bir sonraki anın sinyali de kaçtı
-    k.sinyal()
-    assert k.st["atlanan"] == 2 and k.bekleyen is None
+def kisa(sym="AUSDT", t=T0 + H, yon=-1, giris=10.0, hacim=2.0):
+    return sym, {"yon": yon, "t": t, "hacim": hacim, "giris": giris, "ad": "at nalı", "tf": "4h", "alt": 9.9, "ust": 10.4}
+
+
+def test_short_formasyon(k, monkeypatch):
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 10.0)
+    k.puan = (T0, {"AUSDT": (.1, .2), "BUSDT": (.21, .2), "CUSDT": (.1, .2), "DUSDT": (.05, .2), "EUSDT": (.01, .2)})
+    k.short_adaylar([])
+    assert not k.st["acik"]                                  # zayıf coin var, formasyon yok: işlem yok
+    k.short_adaylar([kisa(), kisa(t=T0 + H + 1), kisa("BUSDT"), kisa("CUSDT", yon=1), kisa("DUSDT", giris=10.5), kisa("ZUSDT")])
+    assert [p["sym"] for p in k.st["acik"]] == ["AUSDT"]     # B yeterince zayıf değil, C long, D'de fiyat kaçmış, Z puansız
+    p = k.st["acik"][0]
+    assert p["y"] == -1 and p["stop"] == pytest.approx(12) and p["hedef"] == pytest.approx(10 - 2 * .35)
+    assert "at nalı 4h kutu 9.9-10.4" in p["formasyon"] and "short" in p["formasyon"]
+    k._yaz(p, "HEDEF", .3, T0 + M5)
+    assert k.islemler()[0]["formasyon"] == p["formasyon"]
+    k.st["acik"] = []
+    k.short_adaylar([kisa()])
+    assert not k.st["acik"]                                  # aynı kutuya ikinci kez girilmez
+    y = {a: b for a, b in kisa("EUSDT")[1].items() if a != "ad"}
+    k.short_adaylar([("EUSDT", y)])
+    assert not k.st["acik"]                                  # formasyonu yazılamayan işlem açılmaz
+
+
+def test_bayat_puanla_giris_yok(k, monkeypatch):
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 10.0)
+    k.puan = (T0, {"AUSDT": (.1, .2)})
+    k.short_adaylar([kisa(t=T0 - 1), kisa(t=T0 + kagit.PUAN_OMUR + 1)])
+    assert not k.st["acik"]
+    k.short_adaylar([kisa(t=T0 + kagit.PUAN_OMUR)])
+    assert len(k.st["acik"]) == 1
+
+
+def test_eski_surumden_gecis(k):
+    p = ac(k)
+    ac(k, "genis", 1)
+    k._yaz(p, "STOP", -1.0, T0)
+    k._yaz({**p, "kol": "genis", "anahtar": "g"}, "HEDEF", .5, T0)
+    st = {a: b for a, b in k.st.items() if a != "surum"} | {"sinyal": T0, "atlanan": 3}
+    kagit.DURUM.write_text(json.dumps(st), encoding="utf-8")
+    x = kagit.Kagit()
+    assert [q["kol"] for q in x.st["acik"]] == ["genis"] and [r["kol"] for r in x.islemler()] == ["genis"] and "yenilendi" in x.mesaj[0]
+    assert len(list(kagit.DURUM.parent.glob("canli_kagit_eski_*.csv"))) == 1
+    x.kaydet()
+    assert not kagit.Kagit().mesaj                           # ikinci açılışta tekrar ayıklanmaz
 
 
 def ac(k, kol="short", y=-1, e=10.0, u=.1):
@@ -231,10 +276,9 @@ def test_fonlama_gelmezse_beklenir(k, monkeypatch):
 
 def test_yeniden_baslatma(k, monkeypatch):
     p = ac(k)
-    k.st["sinyal"] = T0
     k.kaydet()
     y = kagit.Kagit()
-    assert y.st["acik"] == [p] and y.st["sinyal"] == T0
+    assert y.st["acik"] == [p]
     y._yaz(p, "STOP", -1.0, T0 + M5)                         # sonuç yazıldı, durum kaydedilmeden kapandı
     y._yaz(p, "STOP", -1.0, T0 + M5)
     assert len(y.islemler()) == 1
@@ -261,7 +305,7 @@ def test_kaldirilan_coin(k, monkeypatch):
 
 
 def aday(sym="AUSDT", hacim=2.0, giris=10.0):
-    return sym, {"yon": 1, "t": T0, "hacim": hacim, "giris": giris, "stop": None, "kurgu": "her"}
+    return sym, {"yon": 1, "t": T0, "hacim": hacim, "giris": giris, "stop": None, "kurgu": "her", "ad": "dürbün", "tf": "1h", "alt": 9.0, "ust": 9.9}
 
 
 def test_genis_kol(k, monkeypatch):
@@ -284,8 +328,11 @@ def test_hata_taramayi_durdurmaz(k, monkeypatch):
         raise data.HizSiniri("dur")
     monkeypatch.setattr(sade, "temel_mumlar", patla)
     k.genis_adaylar(Bot(), [aday()])
+    monkeypatch.setattr(data, "son_fiyat", patla)
+    k.puan = (T0, {"AUSDT": (.1, .2)})
+    k.short_adaylar([kisa()])
     assert not k.st["acik"]
-    for ad in ("takip", "gir", "sinyal"):
+    for ad in ("takip", "sinyal"):
         monkeypatch.setattr(k, ad, patla)
     k.calis()
 
