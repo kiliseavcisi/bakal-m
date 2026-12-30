@@ -62,8 +62,11 @@ export function can(role: Role, method: string, path: string) {
   if (role === "owner") return true;
   if (path === "/admin/users") return false;
   if (role === "manager") return true;
-  if (path === "/admin/messages") return false;
+  if (path === "/admin/messages" || path === "/admin/audit" || path === "/admin/history") return false;
   if (method === "GET") return path === "/admin/cfg" || role !== "catalog";
   if (role === "viewer") return false;
-  return path === "/admin/cfg" ? true : role === "orders";
+  if (path === "/admin/cfg" || path === "/admin/stock") return true;
+  return path === "/admin/img" ? role === "catalog" : role === "orders";
 }
+/* Katalog sorumlusunun değiştirebildiği ayarlar (panelde açık olan sayfaların karşılığı). */
+export const CATALOG_KEYS = ["catV", "trays", "items", "trayNames", "ribbons", "tags", "flower", "occ", "tpl", "products", "lowStock", "bagDisc"];

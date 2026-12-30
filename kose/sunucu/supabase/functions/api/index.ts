@@ -1,9 +1,9 @@
 // Tuana's API: WhatsApp / Viber doğrulama kodu, sipariş kaydı, durum bildirimi, katalog yayını.
 // Supabase Edge Function (Deno). Kurulum: kose/sunucu/KURULUM.md
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { type Catalog, cpHash, priceOrder, publicCoupons } from "./price.ts";
+import { type Catalog, cleanItems, cleanOrder, cpHash, priceOrder, publicCoupons, takeDiff, takeOf } from "./price.ts";
 import { orderList } from "./mail.ts";
-import { can, checkPw, cleanImport, lastOwner, makeToken, newPass, okName, okPass, pub, readToken, ROLES, type User } from "./users.ts";
+import { can, CATALOG_KEYS, checkPw, cleanImport, lastOwner, makeToken, newPass, okName, okPass, pub, readToken, ROLES, type User } from "./users.ts";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
@@ -153,14 +153,65 @@ async function catalog(): Promise<Catalog | null> {
   const c = data?.[0]?.value;
   return c && typeof c === "object" && c.trays && c.prod ? c as Catalog : null;
 }
-async function body(req: Request) {
+async function body(req: Request, max = 400_000) {
   try {
+    if (Number(req.headers.get("content-length") ?? 0) > max * 3) return null;
     const t = await req.text();
-    if (t.length > 400_000) return null;
+    if (t.length > max) return null;
     return JSON.parse(t || "{}");
   } catch { return null; }
 }
 const since = (ms: number) => new Date(now() - ms).toISOString();
+
+/* Bir ayar satırını, başkası araya girdiyse yeniden okuyarak günceller. fn undefined dönerse yazmaz. */
+async function mutate(key: string, fn: (v: any, at: string) => any): Promise<{ v: any; at: string }> {
+  for (let i = 0; i < 6; i++) {
+    const { data, error } = await db.from("settings").select("value,updated_at").eq("key", key).limit(1);
+    if (error) throw error;
+    const cur = data?.[0], v = fn(cur ? structuredClone(cur.value) : null, cur?.updated_at ?? "");
+    if (v === undefined) return { v: cur?.value ?? null, at: cur?.updated_at ?? "" };
+    const at = new Date().toISOString();
+    if (!cur) {
+      const { data: ins, error: e } = await db.from("settings").insert({ key, value: v, updated_at: at }).select("updated_at");
+      if (!e) return { v, at: ins![0].updated_at };
+      continue;
+    }
+    const { data: up, error: e } = await db.from("settings").update({ value: v, updated_at: at }).eq("key", key).eq("updated_at", cur.updated_at).select("updated_at");
+    if (e) throw e;
+    if (up?.length) return { v, at: up[0].updated_at };
+  }
+  throw new Error("busy:" + key);
+}
+/* Anahtar sırasından bağımsız karşılaştırma (veritabanı sırayı değiştirir). */
+const canon = (v: any): string => JSON.stringify(v, (_k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x) ?? "";
+const audit = (who: string, act: string, det = "") => db.from("audit").insert({ who, act, det: str(det, 400) }).then(({ error }) => { if (error) console.error("audit", error); });
+/* Müşteri notları, engelli numaralar, kampanya takibi: bütün cihazlarda aynı olsun diye sunucuda durur. */
+type Crm = { blocked: string[]; notes: Record<string, string>; sent: Record<string, number>; mail?: string };
+const crmOf = (v: any): Crm => ({ blocked: Array.isArray(v?.blocked) ? v.blocked : [], notes: v?.notes && typeof v.notes === "object" ? v.notes : {}, sent: v?.sent && typeof v.sent === "object" ? v.sent : {}, mail: typeof v?.mail === "string" ? v.mail : "" });
+const loadCrm = async () => crmOf((await db.from("settings").select("value").eq("key", "crm").limit(1)).data?.[0]?.value);
+const telKey = (p: unknown) => digits(p).replace(/^0+/, "");
+/* Aynı iş art arda yapılırsa (ör. her tuşta kayıt) geçmiş dolmasın: son 60 hal saklanır. */
+async function logCfg(who: string, keys: string, before: any, cfg: any) {
+  const { count } = await db.from("cfg_log").select("id", { count: "exact", head: true });
+  if (!count && before) await db.from("cfg_log").insert({ who: "-", keys: "", cfg: before });
+  await db.from("cfg_log").insert({ who, keys: str(keys, 200), cfg });
+  const { data } = await db.from("cfg_log").select("id").order("id", { ascending: false }).range(60, 60);
+  if (data?.[0]) await db.from("cfg_log").delete().lte("id", data[0].id);
+}
+async function putImage(req: Request, b: any) {
+  const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(b?.data ?? ""));
+  if (!m) return fail(req, "img");
+  let u: Uint8Array;
+  try { u = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)); } catch { return fail(req, "img"); }
+  const is = (o: number, a: number[]) => a.every((x, i) => u[o + i] === x);
+  const type = is(0, [0x52, 0x49, 0x46, 0x46]) && is(8, [0x57, 0x45, 0x42, 0x50]) ? "webp" : is(0, [0xff, 0xd8, 0xff]) ? "jpeg" : is(0, [0x89, 0x50, 0x4e, 0x47]) ? "png" : "";
+  if (!type || u.length > 2_000_000) return fail(req, "img");
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", u))].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const name = `p/${h}.${type === "jpeg" ? "jpg" : type}`;
+  const { error } = await db.storage.from("site").upload(name, u, { contentType: "image/" + type, cacheControl: "31536000", upsert: true });
+  if (error) { console.error("img", error); return fail(req, "img_save", 502); }
+  return json(req, { ok: true, url: db.storage.from("site").getPublicUrl(name).data.publicUrl });
+}
 
 /* ---------- panel hesapları ---------- */
 async function loadUsers(): Promise<User[]> {
@@ -183,8 +234,9 @@ async function login(req: Request, b: any) {
   if (!U.length) return fail(req, "no_users", 409);
   const u = String(b?.u ?? "").trim().toLowerCase(), x = U.find((z) => z.u === u);
   if (!okPass(b?.p) || !await checkPw(x, b.p)) { await db.from("auth_fail").insert({ ip: ip(req), kind: "login" }); return fail(req, "auth", 401); }
-  x!.last = now();
-  await saveUsers(U);
+  // Yalnız son giriş zamanı yazılır; o sırada yapılan başka bir kullanıcı değişikliği geri alınmaz.
+  await mutate("users", (L) => { const y = Array.isArray(L) ? L.find((z: User) => z.u === u) : null; if (!y) return undefined; y.last = now(); return L; });
+  await audit(u, "login");
   return json(req, await makeToken(ADMIN_KEY, x!, !!b.rem));
 }
 /* İlk hesap ve "şifremi unuttum": ikisi de ADMIN_KEY ister. */
@@ -285,12 +337,15 @@ async function tokenPhone(token: string) {
 }
 async function orderCreate(req: Request, b: any) {
   const known = await tokenPhone(String(b?.token ?? ""));
-  const o = b?.order;
+  let o = b?.order;
   if (!known && await otpOn()) return json(req, { error: "unverified", mail: !phoneOtp() }, 401);
   const byMail = known?.ch === "em", v = { phone: known && !byMail ? known.phone : digits(o?.phone) };
   if (!o || typeof o !== "object" || !/^KS-[\w-]{4,24}$/.test(o.no ?? "") || !Array.isArray(o.items) || !o.items.length || o.items.length > 40) return fail(req, "order");
   if (JSON.stringify(o).length > 60_000) return fail(req, "order");
   if (digits(o.phone) !== v.phone) return fail(req, "phone_mismatch", 403);
+  o = { ...cleanOrder(o), ch: o.ch, lang: o.lang };
+  if (!o.name || !o.phone) return fail(req, "order");
+  if ((await loadCrm()).blocked.some((p) => telKey(p) && telKey(p) === telKey(o.phone))) return fail(req, "blocked", 403);
   if (byMail && (v.phone.length < 8 || v.phone.length > 15)) return fail(req, "phone");
   if (byMail) {
     const { count } = await db.from("orders").select("no", { count: "exact", head: true }).eq("data->>email", known.phone).eq("status", "pending").gte("created_at", since(24 * 3600_000));
@@ -342,6 +397,13 @@ async function orderCreate(req: Request, b: any) {
   }
   if (typeof res === "string" && res.startsWith("stock:")) return json(req, { error: "stock", info: res.slice(6) }, 409);
   if (known) await sendStatus({ phone: o.phone, ch, lang, first: str(o.first, 40), no: o.no, email: byMail ? known.phone : "", data }, "received");
+  // Yeni sipariş haberi: panelde adres yazılıysa mağazaya e-posta gider.
+  const shop = okEmail((await loadCrm()).mail);
+  if (shop && emOn()) {
+    const line = `${o.no} · ${o.name} · ${o.phone} · ${o.city} · ${total.toFixed(2)} €`;
+    const r = await sendEM(shop, `Yeni sipariş ${o.no} · ${total.toFixed(2)} €`, "Yeni sipariş geldi. " + line, "", orderList(data, "tr", true, false));
+    await logMsg(shop, "em", "shop", r);
+  }
   return json(req, { ok: true, no: o.no, total });
 }
 async function myOrders(req: Request, b: any) {
@@ -365,7 +427,9 @@ Deno.serve(async (req) => {
       const mail = !phoneOtp() && await mailOtp();
       return json(req, { cfg, stock: m.stock ?? null, at, noOtp: !phoneOtp() && !mail, mail });
     }
-    const b = req.method === "POST" ? await body(req) : {};
+    // Panel istekleri: önce oturum denetlenir, büyük gövde (fotoğraf, ayar) ancak ondan sonra okunur.
+    const adm = path.startsWith("/admin/");
+    const b = req.method === "POST" && !adm ? await body(req) : {};
     if (b === null) return fail(req, "body");
     if (req.method === "POST" && path === "/otp/send") return await otpSend(req, b);
     if (req.method === "POST" && path === "/otp/verify") return await otpVerify(req, b);
@@ -397,7 +461,7 @@ Deno.serve(async (req) => {
     }
 
     /* ---- panel (x-admin-token ya da x-admin-key) ---- */
-    if (path.startsWith("/admin/")) {
+    if (adm) {
       if (!adminKeyOk) return fail(req, "weak_key", 503);
       let meU: User | null = null;
       if (req.headers.get("x-admin-key")) {
@@ -409,7 +473,9 @@ Deno.serve(async (req) => {
         if (meU.mustChange && path !== "/admin/me" && path !== "/admin/password") return fail(req, "must_change", 403);
         if (!can(meU.role, req.method, path)) return fail(req, "role", 403);
       }
-      const role = meU?.role ?? "owner";
+      const role = meU?.role ?? "owner", who = meU?.u ?? "admin-key";
+      const b: any = req.method === "POST" ? await body(req, path === "/admin/img" ? 3_000_000 : path === "/admin/cfg" ? 3_000_000 : 400_000) : {};
+      if (b === null || typeof b !== "object") return fail(req, "body", 413);
       if (req.method === "GET" && path === "/admin/me") return json(req, meU ? pub(meU) : { role });
       if (req.method === "POST" && path === "/admin/password") {
         if (!meU) return fail(req, "session", 401);
@@ -419,22 +485,72 @@ Deno.serve(async (req) => {
         const U = await loadUsers(), x = U.find((z) => z.u === meU!.u)!;
         Object.assign(x, await newPass(b.p), { mustChange: false });
         await saveUsers(U);
+        await audit(who, "password");
         return json(req, await makeToken(ADMIN_KEY, x, !!b.rem));
       }
-      if (path === "/admin/users") return req.method === "GET" ? json(req, { users: (await loadUsers()).map(pub) }) : await usersPost(req, b, meU);
+      if (path === "/admin/users") {
+        if (req.method === "GET") return json(req, { users: (await loadUsers()).map(pub) });
+        const res = await usersPost(req, b, meU);
+        if (res.ok) await audit(who, "user:" + str(b?.op, 10), str(b?.u, 30) + (b?.role ? " · " + str(b.role, 10) : ""));
+        return res;
+      }
+      if (req.method === "POST" && path === "/admin/img") return await putImage(req, b);
+      if (req.method === "POST" && path === "/admin/stock") {
+        const rows = (Array.isArray(b.d) ? b.d : []).slice(0, 500).filter((x: any) => Array.isArray(x) && ["tray", "item", "prod"].includes(x[0]) && /^[\w-]{1,60}$/.test(x[1]) && Number.isFinite(x[2]) && Number.isFinite(x[3])).map((x: any) => [x[0], x[1], Math.round(x[2]), Math.max(0, Math.round(x[3]))]);
+        if (!rows.length) return fail(req, "stock");
+        const { data, error } = await db.rpc("stock_adj", { p_rows: rows });
+        if (error) { console.error("stock_adj", error); return fail(req, "db", 500); }
+        await audit(who, "stock", rows.map((x: any) => `${x[1]} ${x[2] > 0 ? "+" : ""}${x[2]}`).join(", "));
+        return json(req, { ok: true, stock: data });
+      }
+      if (path === "/admin/crm") {
+        if (req.method === "GET") return json(req, await loadCrm());
+        if (b.op === "mail" && role !== "owner" && role !== "manager") return fail(req, "role", 403);
+        if (b.op === "mail" && b.mail && !okEmail(b.mail)) return fail(req, "email");
+        const { v } = await mutate("crm", (c0) => {
+          const c = crmOf(c0);
+          if (b.op === "block") { const k = str(b.phone, 30); c.blocked = c.blocked.filter((p) => telKey(p) !== telKey(k)); if (b.on && telKey(k)) c.blocked.push(k); }
+          else if (b.op === "note") { const k = str(b.phone, 40), t = String(b.text ?? "").slice(0, 1000).trim(); if (k) { if (t) c.notes[k] = t; else delete c.notes[k]; } }
+          else if (b.op === "sent") { const k = str(b.k, 80); if (k) c.sent[k] = now(); }
+          else if (b.op === "mail") c.mail = okEmail(b.mail);
+          else if (b.op === "merge") {
+            for (const p of (Array.isArray(b.blocked) ? b.blocked : []).slice(0, 500)) if (telKey(p) && !c.blocked.some((x) => telKey(x) === telKey(p))) c.blocked.push(str(p, 30));
+            for (const [k, t] of Object.entries(b.notes ?? {}).slice(0, 2000)) if (typeof t === "string" && t.trim() && !c.notes[k]) c.notes[str(k, 40)] = t.slice(0, 1000);
+            for (const [k, t] of Object.entries(b.sent ?? {}).slice(0, 2000)) c.sent[str(k, 80)] = Math.max(Number(c.sent[k]) || 0, Number(t) || 0);
+          } else return undefined;
+          return c;
+        });
+        await audit(who, "crm:" + str(b.op, 10), b.op === "block" ? str(b.phone, 30) + (b.on ? "" : " −") : b.op === "note" ? str(b.phone, 40) : "");
+        return json(req, crmOf(v));
+      }
+      if (req.method === "GET" && path === "/admin/audit") {
+        const { data } = await db.from("audit").select("*").order("id", { ascending: false }).limit(400);
+        return json(req, { audit: data ?? [] });
+      }
+      if (req.method === "GET" && path === "/admin/history") {
+        const id = Number(new URL(req.url).searchParams.get("id"));
+        if (id) {
+          const { data } = await db.from("cfg_log").select("*").eq("id", id).limit(1);
+          return data?.[0] ? json(req, data[0]) : fail(req, "not_found", 404);
+        }
+        const { data } = await db.from("cfg_log").select("id,at,who,keys").order("id", { ascending: false }).limit(60);
+        return json(req, { list: data ?? [] });
+      }
       if (req.method === "GET" && path === "/admin/cfg") {
         const { data } = await db.from("settings").select("key,value,updated_at").in("key", ["cfg", "stock"]);
         const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
         const at = Math.max(0, ...(data ?? []).map((r) => Date.parse(r.updated_at)));
-        return json(req, { cfg: m.cfg ?? null, stock: m.stock ?? null, at });
+        return json(req, { cfg: m.cfg ?? null, stock: m.stock ?? null, at, cfgAt: (data ?? []).find((r) => r.key === "cfg")?.updated_at ?? "" });
       }
       if (req.method === "GET" && path === "/admin/orders") {
         const s = new URL(req.url).searchParams.get("since");
-        let q = db.from("orders").select("no,status,updated_at,data").order("updated_at", { ascending: false }).limit(500);
+        const before = new URL(req.url).searchParams.get("before");
+        let q = db.from("orders").select("no,status,updated_at,data,restocked").order("updated_at", { ascending: false }).limit(500);
+        if (before && Date.parse(before)) q = q.lt("updated_at", before);
         if (s && Date.parse(s)) q = q.gt("updated_at", new Date(Date.parse(s)).toISOString());
         const { data, error } = await q;
         if (error) return fail(req, "db", 500);
-        return json(req, { orders: (data ?? []).map((r) => ({ ...r.data, status: r.status, updated: Date.parse(r.updated_at) })), at: now() });
+        return json(req, { orders: (data ?? []).map((r) => ({ ...r.data, status: r.status, updated: Date.parse(r.updated_at), restocked: r.restocked })), at: now(), next: (data ?? []).length === 500 ? data![499].updated_at : "" });
       }
       if (req.method === "POST" && path === "/admin/status") {
         if (!STATUSES.includes(b?.status)) return fail(req, "status");
@@ -442,7 +558,11 @@ Deno.serve(async (req) => {
         const row = data?.[0];
         if (!row) return fail(req, "not_found", 404);
         const d = { ...row.data, status: b.status };
-        await db.from("orders").update({ status: b.status, data: d, updated_at: new Date().toISOString() }).eq("no", b.no);
+        const { data: prev, error } = await db.rpc("order_status", { p_no: row.no, p_status: b.status, p_take: takeOf(row.data?.items) });
+        if (error) { console.error("order_status", error); return fail(req, "db", 500); }
+        if (prev === "none") return fail(req, "not_found", 404);
+        if (prev === "same") return json(req, { ok: true, same: true, sent: false });
+        await audit(who, "status", `${row.no} · ${prev} → ${b.status}`);
         let sent = false;
         if (b.notify !== false && ["confirmed", "preparing", "shipped", "delivered", "cancelled", "change"].includes(b.status)) sent = await sendStatus({ phone: row.phone, ch: row.ch, lang: row.lang, first: d.first, no: row.no, email: d.email, data: d }, b.status);
         return json(req, { ok: true, sent });
@@ -454,43 +574,46 @@ Deno.serve(async (req) => {
         const row = old?.[0];
         if (!row) return fail(req, "not_found", 404);
         // Durumu yalnız /admin/status değiştirir; e-posta ve dil siparişte ne ise öyle kalır.
-        const nd = { ...o, status: row.status, email: row.data?.email, verified: row.data?.verified };
+        if (!Array.isArray(o.items) || !o.items.length) return fail(req, "order");
+        const c = cleanOrder(o);
+        for (const k of ["no", "gift", "hide", "country", "method", "when", "day", "slot"]) c[k] = row.data?.[k];
+        const nd = { ...row.data, ...c, items: cleanItems(o.items), status: row.status, edited: now() };
+        if (!row.restocked) {
+          const { error } = await db.rpc("stock_add", { p_take: takeDiff(takeOf(row.data?.items), takeOf(nd.items)), p_sign: -1 });
+          if (error) console.error("stock_add", error);
+        }
+        await audit(who, "order", `${row.no} · ${Number(row.total).toFixed(2)} → ${(Number(o.total) || 0).toFixed(2)} €`);
         await db.from("orders").update({ data: nd, total: Number(o.total) || 0, phone: digits(o.phone), updated_at: new Date().toISOString() }).eq("no", o.no);
         const sent = b.notify === true && row.ch === "em" && !["cancelled", "refused"].includes(row.status)
           ? await sendStatus({ phone: o.phone, ch: row.ch, lang: row.lang, first: str(o.first, 40), no: row.no, email: row.data?.email, data: nd }, "edited") : false;
         return json(req, { ok: true, sent });
       }
       if (req.method === "POST" && path === "/admin/cfg") {
-        const rows: { key: string; value: unknown; updated_at: string }[] = [];
-        const at = new Date().toISOString();
-        if (role === "orders" || role === "catalog") {
-          // Sipariş sorumlusu yalnız kuponları ve stoğu, katalog sorumlusu kuponlar dışında kalanı değiştirir.
-          const { data } = await db.from("settings").select("key,value").in("key", ["cfg", "catalog"]);
-          const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
-          if (role === "orders") {
-            const cp = Array.isArray(b?.cfg?.coupons) ? b.cfg.coupons : m.cfg?.coupons ?? [];
-            b.cfg = { ...(m.cfg ?? {}), coupons: cp };
-            b.catalog = m.catalog;
-          } else if (b?.cfg && typeof b.cfg === "object") b.cfg.coupons = m.cfg?.coupons ?? [];
+        let out: { v: any; at: string } | null = null, old: any = null, keys: string[] = [], clash = false;
+        if (b.cfg && typeof b.cfg === "object" && !Array.isArray(b.cfg)) {
+          out = await mutate("cfg", (cur, at) => {
+            old = cur ?? {};
+            // Panel hangi hali düzenlediğini söyler; arada başkası kaydettiyse güncel hali geri gönderilir, panel birleştirir.
+            if (typeof b.base === "string" && b.base !== at) { clash = true; return undefined; }
+            let c = b.cfg;
+            if (role === "orders") c = { ...old, coupons: Array.isArray(c.coupons) ? c.coupons : old.coupons ?? [] };
+            else if (role === "catalog") c = { ...old, ...Object.fromEntries(CATALOG_KEYS.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])) };
+            // Bir tarayıcı yanlışlıkla sitedeki (kodu gizlenmiş) kupon listesini gönderirse eski kodları koru.
+            if (Array.isArray(c.coupons)) c = { ...c, coupons: c.coupons.map((x: any) => x?.code || !x?.h ? x : (old.coupons ?? []).find((y: any) => y?.code && cpHash(y.code) === x.h) ?? null).filter(Boolean) };
+            keys = [...new Set([...Object.keys(old), ...Object.keys(c)])].filter((k) => canon(old[k]) !== canon(c[k]));
+            return c;
+          });
+          if (clash) return json(req, { error: "conflict", cfg: out.v, cfgAt: out.at }, 409);
         }
-        if (b?.cfg && typeof b.cfg === "object") {
-          // Bir tarayıcı yanlışlıkla sitedeki (kodu gizlenmiş) kupon listesini gönderirse eski kodları koru.
-          if (Array.isArray(b.cfg.coupons) && b.cfg.coupons.some((c: any) => c && !c.code && c.h)) {
-            const { data } = await db.from("settings").select("value").eq("key", "cfg").limit(1);
-            const old: any[] = data?.[0]?.value?.coupons ?? [];
-            b.cfg.coupons = b.cfg.coupons.map((c: any) => c?.code ? c : old.find((x) => x?.code && cpHash(x.code) === c?.h) ?? null).filter(Boolean);
-          }
-          rows.push({ key: "cfg", value: b.cfg, updated_at: at });
-        }
-        if (b?.catalog && typeof b.catalog === "object") {
-          b.catalog.coupons = Array.isArray(b.cfg?.coupons) ? b.cfg.coupons : (b.catalog.coupons ?? []);
-          rows.push({ key: "catalog", value: b.catalog, updated_at: at });
-        }
-        if (b?.stock && typeof b.stock === "object") rows.push({ key: "stock", value: b.stock, updated_at: at });
-        if (!rows.length) return fail(req, "cfg");
-        const { error } = await db.from("settings").upsert(rows);
-        if (error) return fail(req, "db", 500);
-        return json(req, { ok: true, at: Date.parse(at) });
+        const cfg = out?.v;
+        if (b.catalog && typeof b.catalog === "object") await mutate("catalog", (cur) => role === "orders"
+          ? { ...(cur ?? {}), coupons: cfg?.coupons ?? cur?.coupons ?? [] }
+          : { ...b.catalog, ...(role === "catalog" && cur ? { fee: cur.fee, free: cur.free, wolt: cur.wolt } : {}), coupons: Array.isArray(cfg?.coupons) ? cfg.coupons : cfg ? [] : b.catalog.coupons ?? [] });
+        // Eski panel sürümü stoğu bütün olarak gönderir; yenisi /admin/stock ile yalnız farkı yollar.
+        if (b.stock && typeof b.stock === "object") await mutate("stock", () => b.stock);
+        if (!out && !b.catalog && !b.stock) return fail(req, "cfg");
+        if (out && keys.length) { await logCfg(who, keys.join(", "), old, cfg); await audit(who, "cfg", keys.join(", ")); }
+        return json(req, { ok: true, at: now(), cfgAt: out?.at ?? "", cfg: role === "owner" || role === "manager" ? undefined : cfg });
       }
       if (req.method === "GET" && path === "/admin/suggest") {
         const { data } = await db.from("suggestions").select("*").order("created_at", { ascending: false }).limit(300);

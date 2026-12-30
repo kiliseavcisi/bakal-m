@@ -151,3 +151,89 @@ grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
 grant execute on function place_order(text, text, text, text, numeric, text, jsonb, jsonb), otp_check(text, text), cleanup() to service_role;
+
+-- Panel güvenliği: işlem kaydı, ayar geçmişi, stok farkı, sipariş durumu tek işlemde
+create table if not exists audit (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  who text not null, act text not null, det text not null default ''
+);
+create index if not exists audit_at_idx on audit (at desc);
+create table if not exists cfg_log (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  who text not null, keys text not null default '', cfg jsonb not null
+);
+-- İptal ya da teslim alınmayan siparişin stoğu geri eklendi mi? (iki cihaz aynı siparişi iki kez iade edemesin)
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'orders' and column_name = 'restocked') then
+    alter table orders add column restocked boolean not null default false;
+    update orders set restocked = true where status in ('cancelled', 'refused');
+  end if;
+end $$;
+
+-- Stoğa fark ekle/çıkar. p_take: {"tray":{id:n},"item":{...},"prod":{...}}; takip edilmeyen ürüne dokunmaz.
+create or replace function stock_add(p_take jsonb, p_sign int) returns void language plpgsql set search_path = public as $$
+declare st jsonb; k text; id text; n numeric;
+begin
+  select value into st from settings where key = 'stock' for update;
+  if st is null or p_take is null then return; end if;
+  foreach k in array array['tray','item','prod'] loop
+    for id, n in select key, value::numeric from jsonb_each_text(coalesce(p_take->k, '{}'::jsonb)) loop
+      if n <> 0 and st->k ? id then
+        st := jsonb_set(st, array[k, id], to_jsonb(greatest(0, coalesce((st->k->>id)::numeric, 0) + n * p_sign)));
+      end if;
+    end loop;
+  end loop;
+  update settings set value = st, updated_at = now() where key = 'stock';
+end $$;
+
+-- Panelden stok değişikliği: [[tür, ürün, fark, panelde görünen eski miktar], ...]. Yeni stok döner.
+create or replace function stock_adj(p_rows jsonb) returns jsonb language plpgsql set search_path = public as $$
+declare st jsonb; r jsonb; k text; id text;
+begin
+  insert into settings (key, value) values ('stock', '{"tray":{},"item":{},"prod":{}}') on conflict (key) do nothing;
+  select value into st from settings where key = 'stock' for update;
+  for r in select * from jsonb_array_elements(p_rows) loop
+    k := r->>0; id := r->>1;
+    if k not in ('tray','item','prod') then continue; end if;
+    if not st ? k then st := jsonb_set(st, array[k], '{}'::jsonb); end if;
+    st := jsonb_set(st, array[k, id], to_jsonb(greatest(0, least(100000, coalesce((st->k->>id)::numeric, (r->>3)::numeric, 0) + (r->>2)::numeric))));
+  end loop;
+  update settings set value = st, updated_at = now() where key = 'stock';
+  return st;
+end $$;
+
+-- Sipariş durumu + stok iadesi tek işlemde. Dönüş: 'none' | 'same' | önceki durum
+create or replace function order_status(p_no text, p_status text, p_take jsonb) returns text language plpgsql set search_path = public as $$
+declare r orders%rowtype; back boolean := p_status in ('cancelled','refused');
+begin
+  select * into r from orders where no = p_no for update;
+  if not found then return 'none'; end if;
+  if r.status = p_status then return 'same'; end if;
+  if back and not r.restocked then perform stock_add(p_take, 1);
+  elsif not back and r.restocked then perform stock_add(p_take, -1); end if;
+  update orders set status = p_status, restocked = back, data = jsonb_set(data, '{status}', to_jsonb(p_status)), updated_at = now() where no = p_no;
+  return r.status;
+end $$;
+
+create or replace function cleanup() returns void language sql set search_path = public as $$
+  delete from otp where created_at < now() - interval '2 days';
+  delete from verified where expires_at < now();
+  delete from auth_fail where at < now() - interval '2 days';
+  delete from messages where at < now() - interval '180 days';
+  delete from audit where at < now() - interval '365 days';
+$$;
+
+alter table audit enable row level security;
+alter table cfg_log enable row level security;
+revoke all on audit, cfg_log from anon, authenticated;
+revoke all on sequence audit_id_seq, cfg_log_id_seq from anon, authenticated;
+grant all on audit, cfg_log to service_role;
+grant usage, select on sequence audit_id_seq, cfg_log_id_seq to service_role;
+revoke all on function stock_add(jsonb, int), stock_adj(jsonb), order_status(text, text, jsonb), cleanup() from public, anon, authenticated;
+grant execute on function stock_add(jsonb, int), stock_adj(jsonb), order_status(text, text, jsonb), cleanup() to service_role;
+
+-- Ürün fotoğrafları (herkes görebilir, yalnız sunucu yazabilir)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('site', 'site', true, 2097152, array['image/webp','image/jpeg','image/png']) on conflict (id) do nothing;

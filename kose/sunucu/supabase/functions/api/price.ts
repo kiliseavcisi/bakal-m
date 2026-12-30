@@ -123,6 +123,54 @@ export function priceOrder(o: any, cat: Catalog, ctx: Ctx): Priced {
   return { ok: true, sub: s, disc: d, ship, total, lines, take };
 }
 
+// Siparişin stoktan düşürdükleri (iade ve sipariş düzenleme için; fiyat hesabı gerekmez).
+export function takeOf(items: unknown): Take {
+  const t: Take = { tray: {}, item: {}, prod: {} };
+  for (const i of Array.isArray(items) ? items as any[] : []) {
+    const q = Math.max(0, Math.min(20, Math.round(Number(i?.qty) || 0)));
+    if (i?.bag) { for (const id of Array.isArray(i.bag.items) ? i.bag.items : []) add(t.prod, String(id), q); }
+    else if (i?.cfg) { add(t.tray, String(i.cfg.tray), q); for (const k of Array.isArray(i.cfg.slots) ? i.cfg.slots : []) if (k) add(t.item, String(k), q); }
+    else if (i?.prod) add(t.prod, String(i.prod), q);
+  }
+  return t;
+}
+export function takeDiff(a: Take, b: Take): Take {
+  const o: Take = { tray: {}, item: {}, prod: {} };
+  for (const k of ["tray", "item", "prod"] as const) for (const id of new Set([...Object.keys(a[k]), ...Object.keys(b[k])])) o[k][id] = (b[k][id] ?? 0) - (a[k][id] ?? 0);
+  return o;
+}
+
+// Siparişin bilinen alanları, düz yazı ve sayı olarak. Tarayıcıdan gelen başka hiçbir şey kaydedilmez.
+const txt = (v: unknown, n: number) => (typeof v === "string" || typeof v === "number" ? String(v) : "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+function plain(v: unknown, depth = 0): unknown {
+  if (typeof v === "string") return txt(v, 400);
+  if (typeof v === "number") return isFinite(v) ? v : 0;
+  if (typeof v === "boolean" || v === null) return v;
+  if (depth > 2) return null;
+  if (Array.isArray(v)) return v.slice(0, 40).map((x) => plain(x, depth + 1));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).slice(0, 30).filter(([k]) => /^\w{1,24}$/.test(k) && k !== "__proto__").map(([k, x]) => [k, plain(x, depth + 1)]));
+  return null;
+}
+export function cleanItems(items: unknown[]): any[] {
+  return items.slice(0, 40).map((i: any) => {
+    const o: Record<string, unknown> = { qty: Number(i?.qty) || 0, name: txt(i?.name, 160), d: txt(i?.d, 600), price: Number(i?.price) || 0 };
+    if (i?.prod) o.prod = txt(i.prod, 60);
+    if (i?.tpl) o.tpl = txt(i.tpl, 60);
+    if (i?.id) o.id = txt(i.id, 60);
+    if (i?.bag && typeof i.bag === "object") o.bag = plain(i.bag);
+    if (i?.cfg && typeof i.cfg === "object") o.cfg = plain(i.cfg);
+    return o;
+  });
+}
+export function cleanOrder(o: any): Record<string, any> {
+  return {
+    no: txt(o.no, 30), first: txt(o.first, 60), name: txt(o.name, 100), phone: txt(o.phone, 30), gift: !!o.gift, rName: txt(o.rName, 100), rPhone: txt(o.rPhone, 30), hide: !!o.hide,
+    country: txt(o.country, 2), city: txt(o.city, 80), addr: txt(o.addr, 240), note: txt(o.note, 600), method: txt(o.method, 20), when: txt(o.when, 20),
+    day: typeof o.day === "number" && isFinite(o.day) ? o.day : txt(o.day, 20), slot: txt(o.slot, 30), items: cleanItems(o.items),
+    sub: Number(o.sub) || 0, coupon: txt(o.coupon, 40), disc: Number(o.disc) || 0, ship: Number(o.ship) || 0, total: Number(o.total) || 0,
+  };
+}
+
 // Herkese açık ayarda kupon kodu düz yazı olarak durmaz; site bu özetle karşılaştırır (index.html: cpHash).
 export function cpHash(code: string): string {
   const str = "tuanas:" + String(code || "").trim().toUpperCase();
