@@ -39,4 +39,5 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | Dil | Arnavutça yanlış | anadili Arnavutça olan biri okur | **bekliyor** |
 | Dil | Arnavutça anlatımda Türkçe panel resmi kalır | ekranlar `cek.mjs UYGULAMA CIKTI sq` ile ayrı alınır; `-sq` görseli yoksa sayfa üretilmez | `sayfa.mjs`; son çalıştırma 23f458c, iki dilde de geçti |
 | Dil | Türkçe metin değişir, İngilizcesi eski kalır | anahtar Türkçe metnin kendisi, değişince karşılık bulunmaz ve üretim durur | `metin-en.mjs` |
-| Dil | İngilizce anlatımda Arnavutça ekran var | düğme adları `DUGME` tablosunda, ekranla birlikte değişir; slaytta "uygulama İngilizce" yazılmaz | **uygulamanın İngilizcesi bekleniyor** |
+| Dil | İngilizce anlatımda Arnavutça ekran var | düğme adları `DUGME` tablosunda, ekranla birlikte değişir; dil satırı üç dili sayar (Yigit istedi, 2026-12-30); İngilizcesi olan sürüm kurulmadan canlı gösterimde İngilizce seçilmez | **uygulamanın İngilizcesi bekleniyor** |
+| Veri | Logo bozulur ya da yanlış zeminde kullanılır | logo paketindeki dosya değiştirilmeden, koyu zeminde beyaz, açık zeminde yeşil; genişlik en az 96 px | `sunum.mjs` zemine göre seçer, elle bakılır |
