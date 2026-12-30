@@ -196,8 +196,8 @@ test('çalışan: numara, tarih ve zaten kayıtlı denetimi', async () => {
   const c = setup(), co = start(c), H = 'Ad;Soyad;Kişisel no;Doğum tarihi;İşe giriş tarihi;Brüt ücret\n'; assert.match((await look(c, co, 'employees', `${H}A;B;123;01.01.1980;01.01.2020;500,00`)).errors.join(), /10 rakam/); assert.match((await look(c, co, 'employees', `${H}A;B;1234567890;31.02.1980;01.01.2020;500,00`)).errors.join(), /doğum tarihi/);
   await load(c, co, 'employees', `${H}A;B;1234567890;01.01.1980;01.01.2020;500,00`); assert.match((await look(c, co, 'employees', `${H}A;B;1234567890;01.01.1980;01.01.2020;500,00`)).errors.join(), /hepsi zaten kayıtlı/);
 });
-test('boş örnek dosyaların başlıkları iki dilde de tanınır', async () => {
-  for (const k of KINDS) for (const l of ['tr', 'sq'] as const) { const h = templateCsv(k, l).replace('\uFEFF', '').trim().split(';'), a = autoMap(h, SPEC[k]); assert.deepEqual([a.missingRequired, a.ambiguous, Object.keys(a.mapping).length], [[], [], h.length], `${k}/${l}`); }
+test('boş örnek dosyaların başlıkları üç dilde de tanınır', async () => {
+  for (const k of KINDS) for (const l of ['tr', 'sq', 'en'] as const) { const h = templateCsv(k, l).replace('\uFEFF', '').trim().split(';'), a = autoMap(h, SPEC[k]); assert.deepEqual([a.missingRequired, a.ambiguous, Object.keys(a.mapping).length], [[], [], h.length], `${k}/${l}`); }
 });
 
 test('çift istek: aynı anahtarla gelen ikinci onay ikinci fiş yazmaz; girişsiz istek reddedilir', async () => {

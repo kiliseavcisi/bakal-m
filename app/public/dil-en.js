@@ -1809,6 +1809,7 @@ export const PANEL_EN = {
   "İlk {0} kayıt gösteriliyor.": "Showing the first {0} records.",
   "Eski programın dosyasını yükle": "Upload the old program's file",
   "{0} · Önce önizleme gösterilir, siz onaylamadan kaydedilmez.": "{0} · A preview is shown first; nothing is saved until you approve.",
+  "Gerekmiyor": "Not needed",
   "Geçiş": "Switch",
   "Tamamla": "Complete",
   "Boş örnek dosya": "Empty sample file",
