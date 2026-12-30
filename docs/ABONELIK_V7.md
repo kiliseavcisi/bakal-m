@@ -50,7 +50,7 @@ Telefonda abonelikten ve ödemeden **söz edilmez**: büronun borcu mükellefe a
 Erken yenilemede satıcı başlangıcı eski dönemin ertesi günü verir; süre kaybolmaz. Program bitişik ve çakışan dönemleri birleştirir. Bittikten sonra yenilenirse yeni dönem ödeme günü başlar.
 
 ## 3. Hata kataloğu
-Testler: `app/test/v7.test.ts`, telefon: `mobile/test/queue.test.ts`.
+Testler: `app/test/abonelik.test.ts`, telefon: `mobile/test/queue.test.ts`.
 
 | Tür | Hata | Önlem | Test |
 |---|---|---|---|
