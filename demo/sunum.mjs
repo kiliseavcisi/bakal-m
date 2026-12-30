@@ -1,0 +1,90 @@
+// İki sunumu üretir. Kullanım: node sunum.mjs CIKTI_KLASORU  (belge: DEMO_VE_SUNUM.md). Eksik çeviri ya da görselde hata verip durur.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { SLAYT } from './sunum-metin.mjs';
+const out = process.argv[2]; if (!out) throw new Error('Kullanım: node sunum.mjs CIKTI');
+const OLCU = { telefon:[366,792], durum:[366,792], bordrotel:[366,792], istek:[366,792], bugun:[1664,612], okuma:[1664,565], mukerrer:[1664,532], z:[1664,592], banka:[1664,592], bordro:[1664,432], kdv:[1664,563], onay:[669,760], atk:[960,676] };
+const BLOB = {
+ sq:{ telefon:'389e1845ebb6f9e22a31f6135d538c61', durum:'0cbbab0ae19b46e0eae87302c568178a', bordrotel:'3ffdb09a45bdc28e00acc27511f5d46b', istek:'c8cd288091e86c37ad14349d96331dbf', bugun:'60f339eae8e315015089248ab207ecc6', okuma:'13b2bc0f254e08f79aa04f9bce1c8d2f', mukerrer:'4f9c3ff596b60eb7c32fec5c961def3c', z:'ceea5b72e913d5dad17dc4a99d599c93', banka:'9e43773acc57680060a2b9892931af6d', bordro:'6dd5a247f63d8a3e813ac59ccab29995', kdv:'910f606c9e71e9c39d34840970e163b1', onay:'bb7e9f2c2d2b65d77a7f255ad001938c', atk:'2f3c8f99a57810831e644ec68658ffa3' },
+ tr:{ telefon:'1f7ec53e001c3d24216820694a09dd99', durum:'c974919fd180977e28f8359601ac85e9', bordrotel:'6f36cb023563cf972d586a6a0a69c1a5', istek:'b3019b5a67a09fee883f999b7c7c742c', bugun:'e9717d02a9aa84745a52488678925f3d', okuma:'80a9e75042010ed7600ac6247637bec1', mukerrer:'fb4c8302d0606e0232fe2a9910cadcc6', z:'2219d62d1f4baef5302cd3015b3e1365', banka:'027cf404780c3c434192423da2e8957c', bordro:'6d2badc1aeaa27f270d220a6e1b2e0fd', kdv:'564025b52d71a6475dfecef97ad8fa8d', onay:'31da132956316ca3bf2d5478648df352', atk:'159fd2aacf51a9f9521dcb90c5275a27' } };
+const PANEL = new Set(['bugun','okuma','mukerrer','z','banka','bordro','kdv','onay','atk']);
+const CSS = `.s{width:1920px;height:1080px;box-sizing:border-box;position:relative;padding:128px 128px 160px;background:#FAFCFA;color:#17241D;font-family:'Instrument Sans',sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.koyu{background:#0C5C3C;color:#FFFFFF}
+.s h1,.s h2,.s h3,.s p,.s ul,.s ol{margin:0;padding:0}
+.s h2{font-size:60px;line-height:1.1;font-weight:600;letter-spacing:-0.02em;text-wrap:balance}
+.s .alt{font-size:32px;line-height:1.4;color:#4A5B52;margin-top:16px}
+.s .ekran{display:block;object-fit:contain;border:1px solid #D3DDD6;border-radius:14px;background:#FFFFFF;box-sizing:border-box}
+.s .tel{display:block;object-fit:contain;border:1px solid #D3DDD6;border-radius:28px;background:#FFFFFF;box-sizing:border-box}
+.s.genis .ekran{margin-top:36px}
+.s .ayak{position:absolute;left:128px;right:128px;bottom:64px;height:32px;display:flex;justify-content:space-between;font-size:24px;line-height:32px;color:#5C6D64}
+.s.koyu .ayak{color:#CFE5DA}
+.s.kapak{flex-direction:row;align-items:center;justify-content:space-between}
+.s .kapakyazi{width:1080px}
+.s.kapak h1{font-size:168px;line-height:1;font-weight:600;letter-spacing:-0.04em}
+.s.kapak .alt{font-size:44px;line-height:1.3;color:#E4F2EB;margin-top:40px}
+.s .uc{display:flex;gap:64px;margin-top:180px}
+.s .uc div{flex:1;border-top:4px solid #0C5C3C;padding-top:32px}
+.s .uc h3{font-size:48px;line-height:1.2;font-weight:600}
+.s .uc p{font-size:38px;line-height:1.4;color:#4A5B52;margin-top:20px}
+.s .akis{display:flex;gap:0;margin-top:180px;list-style:none}
+.s .akis li{flex:1;padding-right:40px}
+.s .no{display:flex;align-items:center;height:72px;margin-bottom:36px}
+.s .no b{width:72px;height:72px;border-radius:36px;background:#0C5C3C;color:#FFFFFF;font-size:34px;line-height:72px;text-align:center;font-weight:600;flex:none}
+.s .no i{height:4px;background:#A9CDBC;flex:1;margin-right:-40px}
+.s .akis h3{font-size:38px;line-height:1.2;font-weight:600}
+.s .akis p{font-size:34px;line-height:1.4;color:#4A5B52;margin-top:16px}
+.s.yan{flex-direction:row;justify-content:space-between;align-items:flex-start}
+.s .yanyazi{width:920px}
+.s .madde{list-style:none;margin-top:64px}
+.s .madde li{font-size:40px;line-height:1.4;padding:28px 0;border-top:1px solid #CBD8D0}
+.s .atkgovde{display:flex;gap:64px;margin-top:44px;align-items:flex-start}
+.s .atkgovde .madde{margin-top:0;flex:1}
+.s .atkgovde .madde li{font-size:30px;line-height:1.35;padding:20px 0}
+.s .uyari{font-size:28px;line-height:1.4;background:#FFF0D6;color:#6B4300;border-radius:12px;padding:20px 24px;margin-top:16px}
+.s.uctel{flex-direction:row;justify-content:space-between;align-items:flex-start}
+.s .telyazi{width:440px}
+.s .telyazi h2{font-size:52px}
+.s .telyazi .madde li{font-size:30px;padding:24px 0}
+.s .liste{margin-top:120px}
+.s .liste div{display:flex;gap:48px;padding:40px 0;border-top:1px solid #CBD8D0}
+.s .liste h3{width:360px;flex:none;font-size:44px;line-height:1.3;font-weight:600;color:#0C5C3C}
+.s .liste p{font-size:40px;line-height:1.4}
+.s .iki{display:flex;gap:80px;margin-top:72px}
+.s .iki div{flex:1}
+.s .iki h3{font-size:42px;line-height:1.2;font-weight:600;padding-bottom:24px}
+.s .iki .var{color:#0C5C3C}
+.s .iki .yok{color:#8A5200}
+.s .iki ul{list-style:none}
+.s .iki li{font-size:38px;line-height:1.35;padding:28px 0;border-top:1px solid #CBD8D0}
+.s .sonra{list-style:none;margin-top:88px}
+.s .sonra li{display:flex;gap:40px;font-size:46px;line-height:1.35;padding:32px 0;border-top:1px solid #4E8A70}
+.s .sonra b{width:48px;flex:none;font-weight:600;color:#BFE0D0}
+.s.son h2{font-size:72px;max-width:1400px}
+`;
+const esc = (t) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+for (const [k, dil] of ['tr','sq'].entries()) {
+  const T = (p) => { if (!Array.isArray(p) || !p[k]?.trim()) throw new Error('Eksik çeviri: ' + JSON.stringify(p)); if (/[—–]/.test(p[k])) throw new Error('Uzun tire: ' + p[k]); return esc(p[k]); };
+  const I = (ad, sinif, alt) => { const o = OLCU[ad], b = BLOB[dil][ad]; if (!o || !b) throw new Error('Eksik görsel: ' + ad); return `<img class="${sinif}" src="/_blob/${b}" alt="${alt.replace(/"/g,'&quot;')}" width="${o[0]}" height="${o[1]}">`; };
+  const d = join(out, dil, 'project'); mkdirSync(join(d, 'slides'), { recursive: true });
+  SLAYT.forEach((s, n) => {
+    const h = T(s.baslik), img = (ad, c) => I(ad, c, h), M = (m) => `<ul class="madde">${m.map((x) => `<li>${T(x)}</li>`).join('')}</ul>`;
+    const G = {
+      kapak: () => `<div class="kapakyazi"><h1>${h}</h1><p class="alt">${T(s.alt)}</p></div>${img(s.img,'tel')}`,
+      uc: () => `<h2>${h}</h2><div class="uc">${s.uc.map(([a,b]) => `<div><h3>${T(a)}</h3><p>${T(b)}</p></div>`).join('')}</div>`,
+      akis: () => `<h2>${h}</h2><ol class="akis">${s.adim.map(([a,b],i) => `<li><div class="no"><b>${i+1}</b>${i<3?'<i></i>':''}</div><h3>${T(a)}</h3><p>${T(b)}</p></li>`).join('')}</ol>`,
+      yan: () => `<div class="yanyazi"><h2>${h}</h2>${M(s.madde)}</div>${img(s.img, s.img==='onay'?'ekran':'tel')}`,
+      genis: () => `<h2>${h}</h2><p class="alt">${T(s.alt)}</p>${img(s.img,'ekran')}`,
+      atk: () => `<h2>${h}</h2><div class="atkgovde">${img(s.img,'ekran')}<div>${M(s.madde)}<p class="uyari">${T(s.uyari)}</p></div></div>`,
+      uctel: () => `<div class="telyazi"><h2>${h}</h2>${M(s.madde)}</div>${s.img.map((x) => img(x,'tel')).join('')}`,
+      liste: () => `<h2>${h}</h2><div class="liste">${s.satir.map(([a,b]) => `<div><h3>${T(a)}</h3><p>${T(b)}</p></div>`).join('')}</div>`,
+      iki: () => `<h2>${h}</h2><div class="iki">${[['var',s.sol],['yok',s.sag]].map(([c,[a,l]]) => `<div><h3 class="${c}">${T(a)}</h3><ul>${l.map((x) => `<li>${T(x)}</li>`).join('')}</ul></div>`).join('')}</div>`,
+      son: () => `<h2>${h}</h2><ol class="sonra">${s.adim.map((x,i) => `<li><b>${i+1}</b><span>${T(x)}</span></li>`).join('')}</ol>` }[s.tur]();
+    const sag = s.dip ? T(s.dip) : PANEL.has(s.img) ? ['Örnek veriler','Ekrani në turqisht, të dhëna shembull'][k] : Array.isArray(s.img) || s.img ? ['Örnek veriler','Të dhëna shembull'][k] : '';
+    const kap = { kapak:'kapak koyu', son:'son koyu', yan:'yan', uctel:'uctel', genis:'genis' }[s.tur] ?? '';
+    const not = T(s.not) + (dil === 'sq' ? '\n\nTürkçesi: ' + esc(s.not[0]) : '');
+    writeFileSync(join(d, 'slides', s.id + '.html'), `<section id="${s.id}" lang="${dil}" class="s ${kap}">\n${G}\n<div class="ayak"><span>${s.tur==='kapak' ? sag : 'Defteri'}</span><span>${s.tur==='kapak' ? '' : sag ? sag + ' · ' + (n+1) : n+1}</span></div>\n<aside>${not}</aside>\n</section>\n`);
+  });
+  writeFileSync(join(d, 'deck.css'), CSS);
+  writeFileSync(join(d, 'deck.json'), JSON.stringify({ v:5, createdOnFiles:{ v:1, at:'2026-12-30T01:00:14Z' }, lists:'css', format:{ v:1, shared:['project/deck.css'] }, title:['Defteri sunumu (Türkçe)','Defteri prezantim (shqip)'][k], order:SLAYT.map((s) => s.id), cover:'cover', sections:{ s1:{ description:['Defteri tanıtımı','Prezantimi i Defterit'][k], start:'cover' } }, faces:{ 'instrument-sans':{ family:'Instrument Sans', href:'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap' } }, designSystems:[] }, null, 1));
+}
+console.log('TAMAM', SLAYT.length, 'slayt x 2');

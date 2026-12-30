@@ -1,0 +1,37 @@
+# Defteri demosu ve sunumu: algoritma ve hata kataloğu
+
+Kod (`cek.mjs` ekranlar, `sunum.mjs` slaytlar, `sayfa.mjs` gösterim sayfası; metinler `sunum-metin.mjs` ve `sayfa-metin.mjs`) bu belgeye göre yazılır; değişiklikte belge ve denetimler birlikte güncellenir.
+Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalıştırılır. İzleyici varsayımı: Kosova'daki muhasebe büroları ve mükellefleri.
+
+## Algoritma
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| 1 | Uygulamanın kopyasını sahte veriyle aç | uygulama klasörü, boş veri klasörü | çalışan sunucu | tohum uyarısı varsa dur |
+| 2 | Mükellef hesabı aç, telefondan fatura ve istek gönder | sahte fatura | telefon ekranları (sq, tr) | beklenen yazı gelmezse dur |
+| 3 | Büro: okuma, onay, mükerrer engeli | bekleyen belgeler | ekranlar | alan boşsa ya da engel çıkmazsa dur |
+| 4 | Kasa dosyası, Z raporu, banka, bordro, KDV, vergi dosyası onayı | örnek dosyalar | ekranlar | dur |
+| 5 | Mükellef telefonunda sonuç | adım 3-4 kayıtları | telefon ekranları (sq, tr) | dur |
+| 6 | Demo sayfasını üret | ekranlar + iki dilde metin | tek sayfa | eksik görsel ya da eksik çeviri varsa üretme |
+| 7 | Sunumu üret | aynı ekranlar | iki dilde sunum | görsel eksikse yayımlama |
+
+## Hata kataloğu
+| Tür | Hata | Önlem | Denetim |
+|---|---|---|---|
+| Veri | Gerçek kişi ya da firma görünür | yalnız sahte örnekler | ekranlar tek tek bakılır |
+| Veri | Yarım ya da hatalı ekran çekilir | her adımda beklenen yazı aranır | `cek.mjs` bulamazsa hata ile çıkar |
+| Veri | Slayttaki rakam ekrandakiyle tutmaz | rakam ekrandan alınır | elle karşılaştırma |
+| Ağ | Sunum yerinde internet yok | sayfa ve sunum önceden açılır ya da PDF indirilir | sunum notu |
+| Limit | Peş peşe giriş denemesi kilitler | tek giriş, oturum tekrar kullanılır | adım 2 |
+| Saat | Tarihler çekim gününe göre değişir | dönem Aralık 2026 sabit; canlı denemede tarih farklı olabilir | not |
+| Ayar | Eski veri klasörü akışı bozar | her çekimde yeni klasör | adım 1 |
+| Sır | Ekranda parola, kurtarma kodu | parola gösteren ekran çekilmez | elle bakılır |
+| Yeniden başlatma | Sunucu yarıda kalır | betik biterken sunucuyu kapatır | adım 5 sonrası |
+| Eşzamanlılık | Okuma bitmeden ekran çekilir | "alan dolduruldu" yazısı beklenir | adım 3 |
+| Test-canlı farkı | Denenmemiş şey denenmiş gibi anlatılır | "Henüz denenmedi" bölümü iki dilde de var; ATK ekranı "deneme sayfası" diye yazılır | metin denetimi |
+| Kullanıcı | Sunan kişi gerçek veri girer | ilk adımda uyarı | not |
+| Veri | Uygulama değişir, ekran eski kalır | ATK resmi uygulama testinin çıktısından alınır; sürüm değişince `cek.mjs` yeniden çalışır | son çalıştırma: 43b3e9e |
+| Veri | ATK resmindeki rakam KDV ekranıyla karışır | resim ayrı denemeden; konuşma notunda yazılır | metin denetimi |
+| Metin | Bir dilde metin ya da görsel eksik | betik hata verip durur, yayımlanmaz | `sunum.mjs`, `sayfa.mjs` |
+| Kullanıcı | Örnek veriyle gerçek ATK sitesine gönderim | gösterim sayfasında uyarı; ATK adımı yalnız resimden | metin denetimi |
+| Dil | Arnavutça yanlış | anadili Arnavutça olan biri okur | **bekliyor** |
+| Dil | Büro ekranı yalnız Türkçe | Arnavutça metinde açıkça yazılır | metin denetimi |
