@@ -1770,6 +1770,7 @@ export const PANEL = {
   "Ayın son günü olmalı. En kolayı yıl sonudur. Ertesi gün Defteri'de çalışmaya başlarsınız. Programın adını yazarsanız hesap kararları sonraki firmada hazır gelir.": "Duhet të jetë dita e fundit e muajit. Më e lehtë është fundi i vitit. Të nesërmen filloni punën në Defteri. Nëse shkruani emrin e programit, vendimet për llogaritë vijnë gati te firma tjetër.",
   "Yeniden yapılmalı": "Duhet përsëritur",
   "Bekliyor": "Në pritje",
+  "Gerekmiyor": "Nuk nevojitet",
   "Bakiye yok": "Nuk ka saldo",
   "İsteğe bağlı": "Opsionale",
   "Dosyalar": "Skedarët",
