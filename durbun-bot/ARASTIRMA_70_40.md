@@ -168,3 +168,12 @@ Ek hata: puan girişten sonra hesaplanmış olabilir. Önlem: puan anı ≤ giri
 **5. tur, 74 coin, 2022-23 (3 çıkış x 5 süzgeç = 15 deneme):** hiçbiri t ≥ 3 değil. En iyisi puan ≥ 0,8 ve 3 oynaklık / 0,35R: %73,2 isabet, ayda +3,6R, t +1,9, düşüş 29R (2022 +4,9R; 2023 +2,3R). Aynı çıkışta süzgeçsiz -0,4R, düşük puan -3,1R: puan formasyonu doğru yönde ayırıyor ama kazanç küçük.
 
 **Görülmemiş coin sınavı (ölçmeden önce yazıldı):** kural değişmez (puan ≥ 0,8; stop 3 oynaklık, hedef 0,35R, 10 gün; giriş +5 dk). Botun listesinde olmayan bütün vadeli coinlerde, 2022-23. Geçme şartı: t ≥ 2 ve iki yıl da artıda. Geçerse iki küme birlikte t ≥ 3 ise 2024-26 bir kez açılır.
+
+**Görülmemiş coin sonucu: GEÇTİ.** 171 coin, 2022-23: %73,7 isabet, ayda 340 işlem, +9,9R, t +3,2, düşüş 34R (2022 +7,1R; 2023 +12,6R). Düşük puan kontrolü -10,3R, t -3,2. İki küme birlikte %73,5, ayda +13,5R, t +3,3, düşüş 56R.
+
+**2. açılış, 2026-12-30. Sayılara bakılmadan önce yazılan kural (FP1):**
+- Giriş: vadeli mumlarda kutu → dönüş → ChoCh → BoS (bütün dilimler, bot kodunun aynısı), sinyalden 5 dakika sonra.
+- Süzgeç: coinin son 4 saatlik sıralama puanı işlem yönünde en üst %20'de. Coinde bir işlem.
+- Stop 3 günlük oynaklık, hedef 0,35R, en çok 10 gün. Maliyet %0,15 + gerçek fonlama. Hisse/emtia kontratı yok. Ocak 2024 - Kasım 2026.
+- Geçti demek için: isabet ≥ %70, üç yıl da artıda, t ≥ 3. **Hedefe ulaştı** demek için ayrıca ayda ≥ 40R ve düşüş ≤ 100R.
+- Bilinen zayıflık: puanın long tarafının 2025'te kaybettirdiği S1'den biliniyor; bu bilgi kurala sokulmadı.
