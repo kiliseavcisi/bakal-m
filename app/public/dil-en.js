@@ -1,6 +1,7 @@
 // Büro paneli, masaüstü ve ATK yan paneli için İngilizce sözlük (docs/PANEL_DILI_V6.md §5). Anahtar Türkçe metindir.
 export const PANEL_EN = {
   "Durum": "Status",
+  "Gerekmiyor": "Not needed",
   "{0} firma": "{0} companies",
   "Belgeler": "Documents",
   "Alış ve satış": "Purchases and sales",
