@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { SCHEMA } from './schema.ts';
 import { SCHEMA_VERGI } from './schema-vergi.ts';
 import { SCHEMA_FATURA } from './schema-fatura.ts';
+import { installKasa } from './schema-kasa.ts';
 
 export type DB = DatabaseSync;
 const active = new WeakSet<DB>();
@@ -16,6 +17,7 @@ export function openDb(path: string): DB {
   db.exec(SCHEMA);
   db.exec(SCHEMA_VERGI);
   db.exec(SCHEMA_FATURA);
+  installKasa(db);
   // Eski demo veritabanları için küçük geçiş: vat_treatment yoksa ekle (eski kayıtlar 'deductible' sayılırdı; güvenli taraf 'suspect' ama
   // eski fişler 1810'a yazılmıştı, tutarlılık için eskiler 'deductible' işaretlenir).
   const cols = db.prepare("SELECT name FROM pragma_table_info('invoices')").all() as Array<{ name: string }>;

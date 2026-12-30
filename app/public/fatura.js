@@ -1,5 +1,5 @@
 // Fatura kesme, iade belgesi ve teklif (docs/FATURA_TEKLIF_STOK_V8.md §3A-3C). Tutarı ve uyarıları sunucu hesaplar; ekran yalnız gösterir.
-import { h, clear, call, keyed, state, company, go, reload, day, today, monthName, num, euro, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, monthPicker, head, plain, lang } from '/ui.js';
+import { h, clear, call, keyed, state, company, go, reload, day, today, monthName, num, euro, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, monthPicker, head, plain, lang, only } from '/ui.js';
 import { ZERO } from '/satis.js';
 import { dec, paper } from '/fatura-kagit.js';
 
@@ -7,7 +7,7 @@ const TABS = [['', 'Faturalar'], ['teklifler', 'Teklifler'], ['bilgiler', 'Satı
 const at = (c, x) => `#/f/${c.id}/${x}`, api = (c, x) => `/api/companies/${c.id}/${x}`;
 export const tabs = (c, page, list, tab) => h('nav', { class: 'tabs', 'aria-label': 'Bölüm' }, list.map(([k, t]) => h('a', { href: at(c, page + (k ? '/' + k : '')), 'aria-current': tab === k ? 'page' : false }, t)));
 export async function invoicesView(body, tab = '') {
-  const c = company(); const acts = tab === 'teklifler' ? btn('Teklif hazırla', async () => go(at(c, 'teklif-yeni'))) : tab === '' ? btn('Fatura kes', async () => go(at(c, 'fatura-yeni'))) : null;
+  const c = company(); const acts = tab === 'teklifler' ? only('entry', btn('Teklif hazırla', async () => go(at(c, 'teklif-yeni')))) : tab === '' ? only('entry', btn('Fatura kes', async () => go(at(c, 'fatura-yeni')))) : null;
   body.append(head('Fatura ve teklif', c.name, tab === '' ? monthPicker(reload) : null, acts), tabs(c, 'fatura', TABS, tab));
   if (tab === 'bilgiler') return settingsForm(body, c);
   if (tab === 'teklifler') return quotes(body, c);
@@ -30,7 +30,7 @@ async function settingsForm(body, c) {
   if (own.length) body.append(msg('warn', `Firma kartında eksik: ${own.join(', ')}. Firma özetindeki "Firma bilgileri" düğmesinden ekleyin.`));
   body.append(h('div', { class: 'desk solo' }, h('div', {}, h('div', { class: 'g2' }, c.vat ? field('KDV numarası', f.vatNo) : null, field('Ödeme süresi (gün)', f.dueDays), field('Banka', f.bankName), field('IBAN', f.iban), field('Numaranın önüne gelecek harfler (isteğe bağlı)', f.prefix), field(`${s.year} yılının ilk fatura numarası`, f.firstNo), field('Her faturanın altına yazılacak not', f.note, 'full')),
     h('p', { class: 'small' }, s.canSetFirst ? `Sıradaki numara ${s.next}. Yıl içinde başka programda fatura kestiyseniz ilk numarayı oradan sürdürün.` : `Sıradaki numara ${s.next}. Bu yıl fatura kesildiği için ön ek ve ilk numara değişmez.`), out,
-    btn('Kaydet', async () => { await call('POST', api(c, 'invoice-settings'), { vatNo: f.vatNo.value, bankName: f.bankName.value, iban: f.iban.value, dueDays: Number(f.dueDays.value), prefix: f.prefix.value, firstNo: Number(f.firstNo.value), note: f.note.value }); toast('Kaydedildi.'); reload(); }, '', out))));
+    only('accounting', btn('Kaydet', async () => { await call('POST', api(c, 'invoice-settings'), { vatNo: f.vatNo.value, bankName: f.bankName.value, iban: f.iban.value, dueDays: Number(f.dueDays.value), prefix: f.prefix.value, firstNo: Number(f.firstNo.value), note: f.note.value }); toast('Kaydedildi.'); reload(); }, '', out)))));
 }
 
 // ---- Form ----
@@ -84,12 +84,12 @@ const langPick = (draw) => { second ??= lang() === 'sq' ? '' : lang(); return se
 const sheet = (body, d, kind) => { const box = h('div'); const draw = () => { clear(box); box.append(paper(d, kind, second)); }; body.append(h('div', { class: 'row noprint' }, h('div', { class: 'dilsec' }, langPick(draw)), btn('Yazdır ya da PDF kaydet', async () => print())), box); draw(); };
 export async function invoicePaper(body, id) {
   const c = company(), d = await call('GET', api(c, `issued/${Number(id)}`)); const inv = d.kind === 'invoice', open = inv && d.lines.some((l) => l.creditedNet < l.net);
-  body.append(h('div', { class: 'noprint' }, head(inv ? `Fatura ${d.number}` : `İade belgesi ${d.number}`, d.coupon ? 'Kasadan geçti; deftere Z raporuyla girer.' : 'Deftere yazıldı.', btn('‹ Geri', async () => go(at(c, 'fatura')), 'sec'), open ? btn('İade belgesi kes', async () => creditDialog(c, d), 'sec') : null),
+  body.append(h('div', { class: 'noprint' }, head(inv ? `Fatura ${d.number}` : `İade belgesi ${d.number}`, d.coupon ? 'Kasadan geçti; deftere Z raporuyla girer.' : 'Deftere yazıldı.', btn('‹ Geri', async () => go(at(c, 'fatura')), 'sec'), open ? only('accounting', btn('İade belgesi kes', async () => creditDialog(c, d), 'sec')) : null),
     d.credits.map((x) => msg('warn', h('a', { href: at(c, `fatura-kagit/${x.id}`) }, `${x.number}: ${euro(x.total)} iade edildi`))), d.original ? h('p', {}, h('a', { href: at(c, `fatura-kagit/${d.original.id}`) }, `Asıl fatura ${d.original.number}`)) : null)); sheet(body, d, d.kind);
 }
 export async function quotePaper(body, id) {
   const c = company(), q = await call('GET', api(c, `quotes/${Number(id)}`)); const set = (status) => async () => { await call('POST', api(c, `quotes/${q.id}/status`), { status }); reload(); };
-  body.append(h('div', { class: 'noprint' }, head(`Teklif ${q.number}`, null, btn('‹ Geri', async () => go(at(c, 'fatura/teklifler')), 'sec'), ...(q.status === 'open' ? [btn('Kabul edilmedi', set('rejected'), 'sec'), btn('Düzelt', async () => go(at(c, `teklif-yeni/${q.id}`)), 'sec'), btn('Faturaya çevir', async () => go(at(c, `fatura-yeni/teklif/${q.id}`)))] : q.status === 'rejected' ? [btn('Yeniden aç', set('open'), 'sec')] : [])),
+  body.append(h('div', { class: 'noprint' }, head(`Teklif ${q.number}`, null, btn('‹ Geri', async () => go(at(c, 'fatura/teklifler')), 'sec'), ...(q.status === 'open' ? [only('entry', btn('Kabul edilmedi', set('rejected'), 'sec')), only('entry', btn('Düzelt', async () => go(at(c, `teklif-yeni/${q.id}`)), 'sec')), only('entry', btn('Faturaya çevir', async () => go(at(c, `fatura-yeni/teklif/${q.id}`))))] : q.status === 'rejected' ? [only('entry', btn('Yeniden aç', set('open'), 'sec'))] : [])),
     q.invoice ? msg('ok', h('a', { href: at(c, `fatura-kagit/${q.invoice.id}`) }, `Faturalandı: ${q.invoice.number}`)) : null)); sheet(body, q, 'quote');
 }
 function creditDialog(c, d) {

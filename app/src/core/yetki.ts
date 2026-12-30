@@ -52,11 +52,24 @@ export const ROUTES: Readonly<Record<string, Perm | `${Perm}@${Exclude<Scope, 'p
   'POST /api/companies/:id/assets': 'accounting', 'POST /api/companies/:id/assets/:id2/cancel': 'accounting', 'POST /api/companies/:id/assets/:id2/dispose': 'accounting', 'POST /api/companies/:id/depreciation': 'accounting',
   'GET /api/transfer-template': 'accounting@none', 'GET /api/companies/:id/transfer': 'accounting', 'POST /api/companies/:id/transfer/setup': 'accounting', 'POST /api/companies/:id/transfer/preview': 'accounting', 'POST /api/companies/:id/transfer/import': 'accounting',
   'POST /api/companies/:id/transfer/batches/:id2/undo': 'accounting', 'GET /api/companies/:id/transfer/batches/:id2/file': 'accounting', 'POST /api/companies/:id/transfer/complete': 'accounting', 'POST /api/companies/:id/transfer/reopen': 'accounting',
+  // Satış faturası, teklif, stok (docs/FATURA_TEKLIF_STOK_V8.md)
+  'GET /api/companies/:id/invoice-settings': 'view', 'POST /api/companies/:id/invoice-settings': 'accounting', 'GET /api/companies/:id/invoice-customers': 'view', 'GET /api/companies/:id/issued': 'view', 'GET /api/companies/:id/issued/:id2': 'view',
+  'POST /api/companies/:id/issued/preview': 'entry', 'POST /api/companies/:id/issued': 'entry', 'POST /api/companies/:id/issued/:id2/credit/preview': 'accounting', 'POST /api/companies/:id/issued/:id2/credit': 'accounting',
+  'GET /api/companies/:id/quotes': 'view', 'GET /api/companies/:id/quotes/:id2': 'view', 'POST /api/companies/:id/quotes/preview': 'entry', 'POST /api/companies/:id/quotes': 'entry', 'POST /api/companies/:id/quotes/:id2': 'entry', 'POST /api/companies/:id/quotes/:id2/status': 'entry',
+  'GET /api/companies/:id/items': 'view', 'POST /api/companies/:id/items': 'entry', 'POST /api/companies/:id/items/:id2': 'entry', 'POST /api/companies/:id/items/:id2/archive': 'entry',
+  'GET /api/companies/:id/stock': 'view', 'GET /api/companies/:id/stock.csv': 'view', 'GET /api/companies/:id/stock/:id2': 'view', 'GET /api/companies/:id/stock/purchases': 'view', 'GET /api/companies/:id/stock/valuation': 'view',
+  'POST /api/companies/:id/stock/moves': 'entry', 'POST /api/companies/:id/stock/from-invoice/:id2': 'entry', 'POST /api/companies/:id/stock/moves/:id2/cancel': 'accounting', 'POST /api/companies/:id/stock/valuation': 'accounting', 'POST /api/companies/:id/stock/setup': 'accounting',
+  // Kasa klasörü (docs/KASA_KLASORU_V8.md)
+  'GET /api/companies/:id/kasa': 'view', 'POST /api/companies/:id/kasa/folder': 'accounting', 'POST /api/companies/:id/kasa/folder/remove': 'accounting', 'POST /api/companies/:id/kasa/scan': 'entry',
+  'POST /api/companies/:id/kasa/files/:id2/preview': 'entry', 'POST /api/companies/:id/kasa/files/:id2/import': 'entry', 'POST /api/companies/:id/kasa/files/:id2/dismiss': 'entry', 'POST /api/companies/:id/kasa/files/:id2/reopen': 'entry',
   // Bordro
   'GET /api/companies/:id/employees': 'payroll', 'POST /api/companies/:id/employees': 'payroll', 'POST /api/companies/:id/employees/:id2': 'payroll',
   'GET /api/companies/:id/payroll': 'payroll', 'POST /api/companies/:id/payroll/preview': 'payroll', 'POST /api/companies/:id/payroll': 'payroll', 'POST /api/companies/:id/payroll/:id2/pay': 'payroll',
   // Vergi dairesi
   'GET /api/companies/:id/filings': 'filing', 'POST /api/companies/:id/filings': 'filing', 'GET /api/companies/:id/filings/:id2/file': 'filing', 'POST /api/companies/:id/filings/:id2/receipt': 'filing', 'POST /api/atk-templates': 'filing@all',
+  // Diğer vergi beyanları (docs/DIGER_BEYANLAR.md)
+  'GET /api/companies/:id/tax/settings': 'filing', 'POST /api/companies/:id/tax/settings': 'filing', 'GET /api/companies/:id/tax/forms': 'filing', 'POST /api/companies/:id/tax/inputs': 'filing', 'POST /api/companies/:id/tax/filings': 'filing', 'GET /api/companies/:id/tax/filings/:id2/file': 'filing', 'POST /api/companies/:id/tax/filings/:id2/receipt': 'filing', 'POST /api/companies/:id/tax/payments': 'filing',
+  'GET /api/companies/:id/tax/wht': 'filing', 'POST /api/companies/:id/tax/wht': 'filing', 'POST /api/companies/:id/tax/leases': 'filing', 'POST /api/companies/:id/tax/leases/:id2/end': 'filing', 'GET /api/companies/:id/tax/certificates': 'filing', 'GET /api/companies/:id/tax/staff': 'filing', 'POST /api/companies/:id/tax/staff/approve': 'filing', 'POST /api/companies/:id/tax/staff/:id2': 'filing',
 };
 
 /** Ucun yetkisi ve kapsamı; tanımsızsa ya da kapsamı belirsizse null (kapalı). */

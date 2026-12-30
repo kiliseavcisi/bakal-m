@@ -1,6 +1,7 @@
 // Bugün ekranı, firma listesi, firma bilgileri, müşteri telefon hesabı, belge listesi, talepler, içe aktarma.
 import { customerCard, phoneAddressBox } from '/giris.js';
 import { h, clear, call, state, company, go, reload, day, today, monthName, num, euro, msg, pill, empty, field, inp, sel, table, td, n, btn, toast, dialog, monthPicker, head, missing, STATUS, when, t as tt, only, can } from '/ui.js';
+import { tillNote } from '/kasa.js';
 import { fileToBase64 } from '/dom.js';
 
 const bar = (p) => h('span', {}, h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${p}%` })), `%${p}`);
@@ -13,7 +14,7 @@ export async function todayView(body) {
     left < 0 && closed < cs.length ? msg('err', `${monthName(o.period)} için son gün geçti ve ${cs.length - closed} firma kapanmadı.`) : '',
     h('div', { class: 'strip' }, [['Bekleyen belge', w], ['Kapanan firma', `${closed} / ${cs.length}`], ['KDV kararı bekleyen', und], ['Süresi geçen talep', late], ['Müşteri isteği', cs.reduce((s, c) => s + c.asks, 0)]].map(([l, v]) => h('div', {}, h('span', {}, l), h('b', {}, v)))),
     h('h2', {}, `${monthName(o.period, false)} kapanışı`),
-    table(['Firma', '>Belge', 'Sıradaki iş', 'Kapanış', '>Ödenecek KDV'], cs.map((c) => { const [k, t] = missing(c); return h('tr', { class: 'go', onclick: () => go(`#/f/${c.id}/ozet`) }, h('td', {}, h('a', { href: `#/f/${c.id}/ozet` }, c.name), c.asks ? h('div', { class: 'small' }, h('a', { href: `#/f/${c.id}/istekler`, onclick: (e) => e.stopPropagation() }, `${c.asks} isteği yanıt bekliyor`)) : '', c.edi?.count ? h('div', { class: 'small' }, h('a', { href: `#/f/${c.id}/beyanlar/calisan`, onclick: (e) => e.stopPropagation() }, c.edi.late ? `${c.edi.late} çalışanın EDI kaydı gecikti` : `${c.edi.count} çalışan EDI'ye bildirilecek`)) : ''), td(c.waiting, 'num'), h('td', {}, pill(k, t)), h('td', {}, bar(c.percent)), c.vat ? n(c.payable) : td('mükellef değil', 'num mut')); })),
+    table(['Firma', '>Belge', 'Sıradaki iş', 'Kapanış', '>Ödenecek KDV'], cs.map((c) => { const [k, t] = missing(c); return h('tr', { class: 'go', onclick: () => go(`#/f/${c.id}/ozet`) }, h('td', {}, h('a', { href: `#/f/${c.id}/ozet` }, c.name), c.asks ? h('div', { class: 'small' }, h('a', { href: `#/f/${c.id}/istekler`, onclick: (e) => e.stopPropagation() }, `${c.asks} isteği yanıt bekliyor`)) : '', can('filing') && c.edi?.count ? h('div', { class: 'small' }, h('a', { href: `#/f/${c.id}/beyanlar/calisan`, onclick: (e) => e.stopPropagation() }, c.edi.late ? `${c.edi.late} çalışanın EDI kaydı gecikti` : `${c.edi.count} çalışan EDI'ye bildirilecek`)) : '', can('entry') && (c.kasa || c.kasaProblem) ? h('div', { class: 'small', onclick: (e) => e.stopPropagation() }, tillNote(c)) : ''), td(c.waiting, 'num'), h('td', {}, pill(k, t)), h('td', {}, bar(c.percent)), c.vat ? n(c.payable) : td('mükellef değil', 'num mut')); })),
     h('p', { class: 'small' }, 'Eksi tutar, devletten alacak olduğunu gösterir. Bütün alış ve satışlar girilmeden tutar kesin değildir.'),
     h('h2', {}, 'Bekleyen belgeler'), q.length ? docTable(q.slice(0, 12), true) : empty('Hepsi tamam', 'Müşteriler telefondan fatura gönderince burada görünür.'), q.length > 12 ? h('p', { class: 'small' }, `En eski 12 belge gösteriliyor, toplam ${w}.`) : '');
 }

@@ -230,6 +230,8 @@ async function main() {
 
   buildMenu();
   ipcMain.on('dil', (e, l) => { if (!win || e.sender !== win.webContents || !['tr', 'sq', 'en'].includes(l)) return; dil = l; buildMenu(); try { fs.writeFileSync(dilFile(), l); } catch { /* sonraki açılışta bilgisayarın dili */ } });
+  // Kasa klasörü seçimi: panele yalnız kullanıcının seçtiği yol döner (docs/KASA_KLASORU_V8.md)
+  ipcMain.handle('klasor:sec', async (e) => { if (!win || e.sender !== win.webContents) return ''; const r = await dialog.showOpenDialog(win, { title: t('Kasa klasörünü seçin'), properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? '' : r.filePaths[0] || ''; });
   atk.install(() => win, `http://127.0.0.1:${port}`, app.getPath('userData'));
   createWindow();
   if (firstRun && !process.env.MUHASEBE_NO_DIALOG) {
