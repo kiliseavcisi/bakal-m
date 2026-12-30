@@ -818,3 +818,54 @@ Yarısını kutuda alıp stopu girişe çekmek girişten önce paylaşılanlarda
 | 3+ dilim üst üste, 4s ve üstü | -0,151 (-0,096), %24 | -0,214 (-0,142), %25 | -0,173 (-0,133), %26 |
 
 Geçmedi, bota eklenmedi. Karşı kutu makul bir çıkış yeri, ama giriş rastgeleden iyi olmadıkça tek başına kazandırmıyor.
+
+# 28. tur: giriş fiyatı tam nereye oturuyor (2026-12-30)
+
+**Algoritma** (girdi → çıktı; olmazsa ne olur)
+1. Elle paylaşılan girişler + mesaj anına kadar kapanmış mumlar → kutu, boşluk (FVG), eski dip/tepe, kırılmış tepe, son ters mum, fib, ortalama, gün seviyesi, yuvarlak sayı. Veri yoksa kayıt dışı.
+2. Giriş ve stop ile seviyelerin uzaklığı → isabet. Aynı işlemde çevredeki rastgele fiyatlarla karşılaştırılır.
+3. En güçlü seviye → kural: bacağın dibi (15dk-2s, 3 mumluk pivot) → önceki tepe kapanışla kırılır → tepeden 0,618 geri çekilmeye limit → stop dibin %5 bacak boyu arkasında. Dip kırılırsa ya da 3 gün geçerse emir yok.
+4. Kural önce işlemleri yakalama oranıyla, sonra bütün coinlerde 2020-23'te kârla sınanır. Geçmezse bota girmez.
+5. ChoCh/BoS ve bacağın dibindeki formasyon aynı işlemlerde işaretlenir, aynı coinin rastgele anlarıyla karşılaştırılır, sonra süzgeç olarak sınanır.
+
+**Hatalar ve önlemler**
+
+| Hata | Önlem | Durum |
+|---|---|---|
+| Yoğun seviye her fiyata denk gelir | aynı işlemde 400-1500 rastgele fiyat | ölçüldü |
+| Çok seviye denemek şans eseri isabet verir | 0,3-0,96 arası 19 oran tarandı, tepe tek ve keskin mi bakıldı | ölçüldü |
+| Dolumdan sonra oluşan mumu bilmek | tepe, kırılım, yapı yalnız önceki mumdan; pivot 3 mum sonra onaylanır | kodda var, ayrı otomatik testi EKSİK |
+| Değen emri dolu saymak | %0,05 aşma şartı | kodda var, ayrı otomatik testi EKSİK |
+| Aynı mumda stop ve hedef | stop sayılır | kodda var, ayrı otomatik testi EKSİK |
+| Kurala uyan işlemi sonuca göre seçmek | kural yakalama oranıyla donduruldu, sonra kâra bakıldı | uyuldu |
+
+**Giriş yeri** (girişten önce paylaşılan 52 işlem)
+
+| Yer (fiyattan ≤ %0,05) | İşlemler | Rastgele fiyat | z |
+|---|---|---|---|
+| 15dk-2s bacağın 0,618'i | %50 | %24 | 4,5 |
+| Boşluğun uzak kenarı (30dk-2s) | %29 | %5 | 7,7 |
+| Taze kutunun üst kenarı | %58 | %46 | 1,9 |
+
+Oran taramasında tepe yalnız 0,618'de (15dk bacakta z 7,7; 0,58'de 2,0, 0,65'te 2,5). 0,618 girişi **ve** stopu aynı bacağın hemen arkasında olan işlem %38, rastgelede %7 (z 9,0); 0,5'te %15'e %4. Stop en sık son 24 saatin dibinin (%25'e %7) ve kutu alt kenarının hemen arkasında. 30 Aralık ETH örneği de böyle: 1533 → 1598,8 bacağının 0,618'i 1558,1.
+
+**ChoCh/BoS ve formasyon** (52 işlem; parantezde aynı coinin rastgele anları)
+
+- 15dk yapı işlem yönünde: %81 (%51). 15dk ChoCh 6 saatten taze: %48 (%24).
+- 5dk'da ChoCh'tan sonra son 3 saatte BoS: %52 (%22); 15dk'da %31 (%11).
+- Bacağın dibinde engulf: %81 (%56); en ayırıcı dilim 1s (%35'e %19) ve 2s (%23'e %11). Doji, at nalı, dip süpürme ayırmıyor. Dürbün hafif (%62'ye %48).
+- 4s yapı ve yön ayırmıyor.
+
+**Bütün coinler** (`arastirma/fib28.py`, `fib28b.py`, `fib28c.py`; hedef bacağın tepesi, işlem başına R, masraf dahil, parantezde rastgele an)
+
+| Kural | 2020-21 | 2022-23 | 2024-26 |
+|---|---|---|---|
+| 0,618, bacak ≥ %1,5 | -0,107 (-0,058) | -0,135 (-0,076) | -0,120 (-0,075) |
+| + 15dk ChoCh ≤ 6 saat + dipte 1-2s engulf | -0,144 (-0,096) | -0,169 (-0,112) | -0,143 (-0,099) |
+| + 5dk BoS | -0,159 (-0,088) | -0,191 (-0,118) | -0,143 (-0,104) |
+| 0,618 + 4s ve üstü kutu | -0,054 (-0,044) | -0,097 (-0,057) | -0,081 (-0,069) |
+| 0,618 + 12s kutu + boşluk | -0,099 (-0,047) | -0,068 (-0,076) | -0,062 (-0,064) |
+
+0,5R hedefle isabet %64-68, yine eksi (masrafsız başa baş %66,7). kutu_13 girişlerinin 0,618'e denk gelenleri iki eski dönemde tutarlı biçimde daha iyi değil: +0,357 / +0,112, 2024-26 -0,031. Geçmedi, bota eklenmedi.
+
+Kurala tam uyan ve dolan 16 paylaşılan işlemin %56'sı stoptan önce bacağın tepesine vardı (başa baş %41), öteki 26'sının %31'i. 16 işlem kanıt için az. Giriş yöntemi çözüldü; aynı kurala uyan binlerce kurulum arasından seçimin ölçütü bilinmiyor.
