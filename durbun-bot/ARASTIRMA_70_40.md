@@ -568,3 +568,25 @@ Neden: 0,5R hedefte %70 isabet işlem başına en çok +0,05R bırakır. İsabet
 | 0,5R'de %50 | %67,3, +7,3R | %69,4, +5,1R | 1,8 | 0,54R / 0,22R |
 
 Erken pay isabeti yükseltiyor ama kazancı azaltıyor: çıkış, aynı girişin kazancını yalnız yeniden dağıtıyor. "Kazanan" sayılan işlemlerin ortancası 0,06-0,22R, yani %70 burada çoğunlukla başa baş işlemlerden geliyor. 40R'ye çıkış değişikliğiyle ulaşılmaz; daha iyi giriş gerekir.
+
+# 18. tur: girişin geçmişi ve büyük-küçük dilim zinciri (2026-12-30, ölçmeden önce yazıldı)
+
+Daha önce denenenler (teyit, vazgeçme, piyasa payı, üç dilim onayı, bütün ölçülerle model) tekrar edilmez. Denenmemiş dört giriş, hepsi formasyon:
+
+| Kural | Tanım |
+|---|---|
+| E1 devam | coinde aynı yöndeki son **kapanmış** formasyon işlemi (7 gün içinde) kârlıydı |
+| E2 ikinci deneme | aynı yöndeki son kapanmış formasyon işlemi (7 gün içinde) zarardı; yeni formasyon oluştu |
+| E3 zincir | aynı yönde ≥ 4 saatlik bir formasyon son 48 saatte giriş verdi ve o işlem hâlâ açık; şimdi < 1 saatlik formasyon giriş veriyor (dar stop, aynı uzun hedef) |
+| E4 geniş zincir | E3 gibi, ama küçük formasyon < 4 saat ve büyük olan ≥ 12 saat, son 7 gün |
+
+1. **Girdi:** `f14.pkl` 2020-23, botun yer sınırı, çıkış kutu_13 ve 0,5R (4 x 2 = 8 deneme).
+2. **Geçme:** iki dönemde de artı, t ≥ 2,5, süzgeçsiz portföye işlem başı R farkı da artı. Hedef adayı olması için ayrıca isabet ≥ %70. Geçen en iyi tek kural 2024-26'da bir kez açılır (t ≥ 2, artı). Geçen yoksa açılmaz.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Kapanmamış işlemin sonucu bilinmiş sayılır | yalnız bitişi ≤ giriş anı olanlar | bitişi sonra olan örnek |
+| Aynı anda oluşan formasyon kendi geçmişi sayılır | yalnız girişi kesin önce olanlar | aynı anlı örnek |
+| Verisi yarım işlem (R boş) | geçmişe girmez | boş örnek |
+
+**2020-23 sonucu (kutu_13 çıkışı; süzgeçsiz +0,139R ve ayda +17,2R | +0,089R ve +8,9R, t 2,6):** E1 +7,5 | +6,2 (t 2,0); **E2 %51,6, +0,150R, +13,5R | %55,9, +0,185R, +12,6R (t 3,1)**; E3 -1,0 | -0,2; E4 +8,2 | +5,1 (t 2,2). 0,5R çıkışında dördü de ekside. **E2 + kutu_13 donduruldu**; 8 denemeden biri olduğu ve isabeti %70'in altında kaldığı biliniyor. Sınav bir kez: 2024-26'da artı ve t ≥ 2.
