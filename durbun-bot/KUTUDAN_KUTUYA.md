@@ -1,10 +1,10 @@
-# Karma model (`karma_1`): eski model + ETH kurgusu — algoritma ve hata kataloğu
+# Karma model (`karma_2`): eski model + ETH kurgusu — algoritma ve hata kataloğu
 
 Saf kurallar `kume.py`, akış `sade.py`, borsa `cuzdan.py`. Panel > Ayarlar > İşlem modeli (`.env` `MODEL`):
 
 | MODEL | Kural adı | Ne açar |
 |---|---|---|
-| `karma` (varsayılan) | `karma_1` | Eski model (`SADE_ALGORITMA.md`, 30 yer) ve ETH kurgusu (M1-M12 + M5b, 10 yer) birlikte |
+| `karma` (varsayılan) | `karma_2`; `TREND_FILTRE=1` iken `karma_1` | Eski model (`SADE_ALGORITMA.md`, 30 yer) ve ETH kurgusu (M1-M12 + M5b, 10 yer) birlikte. Yanında 0,618 yöntemi kendi 10 yeriyle çalışır (`FIB_YONTEMI.md`) |
 | `eth` | `kutudan_3` | Yalnız ETH kurgusu |
 | `kutudan` | `kutudan_2` | Kutudan kutuya, bütün ölçekler; M5b aranmaz. Geçmişte zarar etti (25. tur) |
 | `kutu_13` | `kutu_13` | Yalnız eski model |

@@ -234,10 +234,10 @@ ISLEM_AZ = {"kutu": 250}      # gerçek hesap şartı: tek yer, eski beş yerin 
 def model_kur() -> None:
     """KUTUDAN_KUTUYA.md M1: kartlar ve gerçek hesap şartı seçili modele göre."""
     import cuzdan
-    kural = cuzdan.kural_sec(env_oku().get("MODEL"))
+    kural = cuzdan.kural_sec(env_oku().get("MODEL"), env_oku().get("TREND_FILTRE"))
     if kural == cuzdan.KURALLAR["kutu_13"]:
         return
-    if kural != cuzdan.KURALLAR["karma"]:
+    if kural not in (cuzdan.KURALLAR["karma"], cuzdan.KARMA_FILTRELI):
         GIRIS.clear()
     GIRIS["kutu"] = "ETH kurgusu" if kural != cuzdan.KURALLAR["kutudan"] else "Kutudan kutuya"
 
@@ -246,11 +246,12 @@ ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_CHAT_ID", "Senin chat ID'n (birden fazlaysa virgülle)", "", None),
     ("ABONE_SIFRE", "Abone şifresi (boşsa herkes /start ile katılır)", "", None),
     ("MODEL", "İşlem modeli", "", {"Karma: eski model + ETH kurgusu": "karma", "Yalnız ETH kurgusu": "eth", "Kutudan kutuya, bütün dilimler (zarar etti)": "kutudan", "Eski model (kutu_13)": "kutu_13"}),
+    ("TREND_FILTRE", "Karma: coin trendi filtresi (4s EMA200)", "", {"Kapalı": "0", "Açık (geçmişte daha iyiydi)": "1"}),
     ("TOP_N", "Taranacak coin sayısı", "", None),
     ("KASA", "Kasa, USDT (risk hep bu sayıdan hesaplanır, cüzdan dahil)", "", None),
     ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,12-0,8'i)", "", None),
 ]
-VARSAYILAN = {"MODEL": "karma", "TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
+VARSAYILAN = {"MODEL": "karma", "TREND_FILTRE": "0", "TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
 SAYI = {"TOP_N": (50, 600), "KASA": (10, 1e9), "RISK_YUZDE": (0.01, 10)}
 
 

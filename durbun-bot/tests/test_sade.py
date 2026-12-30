@@ -1727,7 +1727,7 @@ def test_panel_ayar_kontrol():
     for k, v in (("TELEGRAM_BOT_TOKEN", "x"), ("TOP_N", "49"), ("KASA", "çok"), ("KASA", "5")):
         y, h = panel.ayar_kontrol({**iyi, k: v})
         assert y is None and h[0] == k
-    assert len(panel.ALANLAR) == 7
+    assert len(panel.ALANLAR) == 8
 
 
 def test_gercek_hesap_sarti():

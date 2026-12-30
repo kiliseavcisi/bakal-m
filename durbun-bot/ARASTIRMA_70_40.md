@@ -932,3 +932,46 @@ Neden: 28-29. turlarda kaybın çoğu masraf; stop büyüyünce masrafın R pay�
 Stop ortancası long ve short birlikte. Hacimsiz short bütün ölçeklerde iki dönemde de eksi. 48 ayardan şartı yalnız biri geçti: **12s, long, dip ≥ 2,5 kat, bacak tepesi**: 378 işlem, %54, +0,281R, t 3,0, ayda +2,2R. Aynı coinde rastgele long da +0,182R verdiği için üstünlük zayıf (fark t 1,3).
 
 **2024-26 denetimi (bir kez):** 692 işlem, %39, -0,080R (t -1,0), ayda -1,6R, düşüş 106R; rastgele long +0,109R. Yıllara göre 2024 -0,03, 2025 -0,31, 2026 +0,03R. **Kaldı**; kâğıt kol eklenmedi. Büyük harekette masraf engeli kalkıyor, ama 2020-23 kazancı giriş yerinden çok o yılların yükselişinden geliyor.
+
+# 31. tur: 0,618 girişinde hacim profili (2026-12-30)
+
+Girişin durduğu fiyatta ne kadar hacim birikmiş (bacağın ve son 7 günün profili, en yoğun fiyata uzaklık, dip ile giriş arasındaki pay). Yalnız emirden önceki 5m mumlar. **Sonuç:** 378 denemenin 2020-23'te hiçbiri şartı (iki dönem artı, t ≥ 2, ayda ≥ 5 işlem) geçmedi; canlıya kural eklenmedi.
+
+# 32. tur: elle paylaşılan işlemlerin izleri, çıkış karşı kutuda (2026-12-30)
+
+Elle paylaşılan işlemler aynı coinin rastgele anlarından şurada ayrılıyor: giriş en az 5-6 dilimin kutusunda, 4s kutu ve engulf, stop 2-6s kutunun arkasında, dönüşte karşı taraf baskın, dipte hacim. Aynı izler bütün coinlerde arandı (`arastirma/fib32.py`): 126 deneme, **geçen yok**.
+
+| 2020-23, long + short, karşı kutu ≥ 15dk | Ayda | İsabet | 2020-21 | 2022-23 | Masrafsız |
+|---|---|---|---|---|---|
+| Yalın 0,618 | 5445 | %44 | -0,077 | -0,156 | -0,011 |
+| En az 6 dilim üst üste | 2471 | %45 | -0,069 | -0,156 | -0,002 |
+| 4s engulf | 634 | %47 | -0,090 | -0,133 | -0,007 |
+| Stop 2-6s kutunun arkasında | 2531 | %49 | -0,061 | -0,133 | -0,006 |
+| Dip hacmi ≥ 2,5 kat (canlıdaki) | 455 | %50 | -0,045 | -0,068 | +0,016 |
+| Bütün izler + dip hacmi | 55 | %55 | -0,059 | -0,088 | -0,008 |
+
+Kullanıcının kararıyla `fib_1` yalnız Demo'da çalışır (`FIB_YONTEMI.md`); gerçek hesabın şartlarına sayılmaz. Canlı kod ile ölçüm kodu 4 coinde 12 gün karşılaştırıldı (`arastirma/fib_denk.py`): 213 dolumun 213'ü aynı an ve fiyatta.
+
+# Eski modelde trend filtresi (A6) açık ve kapalı (2026-12-30)
+
+30 yer, ayda R (en büyük düşüş):
+
+| | 2020-21 | 2022-23 | 2024-Kasım 2026 |
+|---|---|---|---|
+| Filtre açık | +21,4 (82R) | +13,1 (91R) | +11,8 (142R) |
+| Filtre kapalı | +10,8 (102R) | +9,5 (153R) | +2,4 (249R) |
+
+Kapalı hali her dönemde daha az kazandırdı; kullanıcı kapatmayı seçti, açık hali kâğıtta yan yana izlenir (`golge.py`).
+
+# Bütün işlemler +0,5R'de kapansaydı (2026-12-30)
+
+Aynı giriş ve ilk stop; aynı mumda önce stop, dolum mumunda yalnız stop, masraf %0,15 + long fonlama.
+
+| | İşlem | İsabet | İşlem başı R | Rastgele giriş |
+|---|---|---|---|---|
+| Elle paylaşılan, girişten önce | 48 | %73 | -0,038 (masrafsız +0,093) | %66, -0,146 |
+| Bunların 0,618 tarifine uyanları | 10 | %50 | -0,361 | %65, -0,137 |
+| Bütün coinler, dip hacmi ≥ 2,5 kat, 2020-21 / 2022-23 | 25.360 | %68,2 / %66,9 | -0,038 / -0,081 | %67,6 / %67,7, -0,049 / -0,070 |
+| Bütün coinler, yalın, 2020-21 / 2022-23 | 280.536 | %66,2 / %65,5 | -0,101 / -0,134 | aynı |
+
+0,5R hedefte masrafsız başa baş %66,7'dir; dar stoplarda masraf bunu %71-75'e çıkarır. Giriş isabeti rastgeleden ayrılmıyor. Canlıda her `fib_1` işleminin yanında `r_yarim` olarak izlenir (F15).

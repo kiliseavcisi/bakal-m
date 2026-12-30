@@ -603,10 +603,10 @@ def test_panel_bekleyen(s):
 
 # ---------------------------------------------------------------- M1, geçiş, gerçek hesap kilidi
 def test_model_ayari(monkeypatch):
-    for ad, kural in ((None, "karma_1"), ("karma", "karma_1"), ("eth", "kutudan_3"), ("kutudan", "kutudan_2"), (" Kutu_13 ", "kutu_13"), ("bozuk", "karma_1")):
+    for ad, kural in ((None, "karma_2"), ("karma", "karma_2"), ("eth", "kutudan_3"), ("kutudan", "kutudan_2"), (" Kutu_13 ", "kutu_13"), ("bozuk", "karma_2")):
         monkeypatch.delenv("MODEL", raising=False) if ad is None else monkeypatch.setenv("MODEL", ad)
         sade.model_kur()
-        assert min(sade.K_OLCEK) == (12 * H if kural in ("kutudan_3", "karma_1") else 2 * H)
+        assert min(sade.K_OLCEK) == (12 * H if kural in ("kutudan_3", "karma_2") else 2 * H)
         assert sade.KURGU == cuzdan.KURAL == kural and sum(sade.YER.values()) == int(cuzdan.YER)
 
 
@@ -666,7 +666,7 @@ def test_karma_iki_model(k):
     k.mp.setattr(sade.Bot, "_plan", lambda b, sym, an, _p=sade.Bot._plan: _p(b, sym, an) if sym == "AUSDT" else ([], _p(b, sym, an)[1]))
     k.tur()
     tip = {r["symbol"]: (r["tip"], r["setup"]["stage"], r["kurgu"]) for r in k.bot.st["setups"].values()}
-    assert tip == {"AUSDT": ("kutu", sade.EMIR, "karma_1"), "BUSDT": ("ana", sade.ACIK, "karma_1")}
+    assert tip == {"AUSDT": ("kutu", sade.EMIR, "karma_2"), "BUSDT": ("ana", sade.ACIK, "karma_2")}
     assert sum(sade.YER.values()) == int(cuzdan.YER) == 40 and sade.YER["kutu"] == 10 and sum(sade.ESKI_MODEL[2].values()) == 30
     assert "ETH kurgusu 1/10" in k.bot.sayim() and "8R 1/10" in k.bot.sayim() and "güçlü çıkış" in "".join(k.bot.tg.m)
 

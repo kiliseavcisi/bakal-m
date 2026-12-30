@@ -392,7 +392,9 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURALLAR = {"karma": "karma_1", "eth": "kutudan_3", "kutudan": "kutudan_2", "kutu_13": "kutu_13"}      # KUTUDAN_KUTUYA.md M1: .env MODEL → kural adı
+KURALLAR = {"karma": "karma_2", "eth": "kutudan_3", "kutudan": "kutudan_2", "kutu_13": "kutu_13"}      # KUTUDAN_KUTUYA.md M1: .env MODEL → kural adı
+KARMA_FILTRELI = "karma_1"      # FIB_YONTEMI.md T1: karma, TREND_FILTRE=1
+FIB, FIB_YER = "|fib|", 10      # FIB_YONTEMI.md F7: 0,618 emirlerinin anahtarı ve kendi yeri; yalnız Demo
 KURAL = "kutu_13"     # sade.KURGU ile aynı, kural_sec yazar; gerçek hesap onayı bu ada verilir (katalog 19)
 YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5; karmada 10 yer de kutudan kutuya (kural_sec yazar)
 
@@ -485,13 +487,23 @@ def dolumlar() -> list[dict]:
         return []
 
 
-def kural_sec(model: str | None) -> str:
+def trend_acik(deger: str | None) -> bool:
+    """T1: boş ya da tanınmayan değer kapalı sayılır."""
+    d = (deger or "0").strip()
+    if d not in ("0", "1"):
+        log.warning("TREND_FILTRE ayarı tanınmadı (%s), kapalı sayılıyor", d[:20])
+    return d == "1"
+
+
+def kural_sec(model: str | None, trend: str | None = None) -> str:
     global KURAL, YER
     m = (model or "karma").strip().lower()
     if m not in KURALLAR:
         log.warning("MODEL ayarı tanınmadı (%s), karma kullanılıyor", m[:20])
     KURAL = KURALLAR.get(m, KURALLAR["karma"])
     YER = "40" if KURAL == KURALLAR["karma"] else "30"
+    if KURAL == KURALLAR["karma"] and trend_acik(trend):
+        KURAL = KARMA_FILTRELI
     return KURAL
 
 
@@ -623,7 +635,7 @@ class Uygulayici:
 
     def niyet(self, key: str, rec: dict) -> None:
         """B1: emir gitmeden önce yazılır; motor bunu diske kaydettikten sonra emir_ver çağırır."""
-        if self.acik and self.yeni_emir:
+        if self.acik and self.yeni_emir and not (FIB in key and self.mod != "demo"):
             s = rec["setup"]
             self.belirsiz[key] = {"sym": rec["symbol"], "up": s["direction"] == "UP", "giris": s["H"], "stop": s["stop"],
                                   "tps": s["extra"]["tps"], **_kapanis(s["extra"]), "t": int(time.time()), "mod": self.mod}
@@ -789,6 +801,9 @@ class Uygulayici:
 
     def _emir_ver(self, key: str, rec: dict, s):
         sym, up = rec["symbol"], s.direction == "UP"
+        if FIB in key and self.mod != "demo":      # Z1: 0,618 yöntemi gerçek hesaba hiçbir ayarla gitmez
+            log.info("Cüzdan: %s 0,618 emri yalnız Demo'da gönderilir", sym)
+            return
         if not self.yeni_emir:
             self._gitmedi(sym, self.neden)
             return
@@ -811,8 +826,9 @@ class Uygulayici:
             if any(not str(o.get("clientOrderId", "")).startswith(("mh", "mt")) for o in self.b.acik_emirler(sym) or []):
                 self._gitmedi(sym, "bu coinde senin bekleyen emrin var")      # dolarsa botun pozisyonuyla birleşirdi (katalog 128)
                 return
-            if len(dolu) >= self.max_poz:
-                self._sahip(f"ℹ️ {sym} borsaya gönderilmedi: zaten {self.max_poz} emir/pozisyon var (panel > Cüzdan)")
+            en_cok = FIB_YER if FIB in key else self.max_poz      # Z9: iki sayaç ayrı
+            if sum((FIB in q) == (FIB in key) for q in dolu) >= en_cok:
+                self._sahip(f"ℹ️ {sym} borsaya gönderilmedi: zaten {en_cok} emir/pozisyon var (panel > Cüzdan)")
                 return
             bk = self.b.bakiye()
             if bk.get("acik", 0.0) is None:
@@ -996,7 +1012,7 @@ class Uygulayici:
         yaz = lambda x, n: "" if x is None else round(x, n)      # noqa: E731
         satir = [d["sym"], "UP" if d["up"] else "DOWN", d["mod"], datetime.fromtimestamp(d["t1"] / 1000).strftime("%d.%m.%Y %H:%M"),
                  d["giris"], yaz(h["borsa_giris"], 10), yaz(h["giris_farki_r"], 4), yaz(h["borsa_cikis"], 10), d["adet"], round(fon, 4),
-                 yaz(h["net_usdt"], 4), yaz(h["borsa_r"], 4), int(h["tam"]), d["key"], KURAL]
+                 yaz(h["net_usdt"], 4), yaz(h["borsa_r"], 4), int(h["tam"]), d["key"], "fib_1" if FIB in d["key"] else KURAL]
         try:
             if any(x.get("key") == d["key"] for x in dolumlar()):      # katalog 75
                 return True

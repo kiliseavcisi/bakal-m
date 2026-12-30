@@ -12,6 +12,7 @@ import argparse
 import json
 import logging
 import os
+import collections
 import queue
 import re
 import sys
@@ -77,6 +78,7 @@ class Telegram:
     def __init__(self, token: str, chat_ids: list[str]):
         self.base = f"https://api.telegram.org/bot{token}"
         self.chat_ids = chat_ids
+        self.secimler = collections.deque()      # FIB_YONTEMI.md F13: (kurulum no, al/gec, alındığı an ms); ana döngü işler
 
     def hedefler(self) -> list[str]:
         """.env'deki sohbetler + bota /start yazan aboneler (tekrarsız)."""
@@ -117,7 +119,7 @@ class Telegram:
         except (FileNotFoundError, json.JSONDecodeError):
             offset = 0
         try:
-            yanit = self._api("getUpdates", offset=offset, timeout=0, allowed_updates=["message"])
+            yanit = self._api("getUpdates", offset=offset, timeout=0, allowed_updates=["message", "callback_query"])
         except Exception as e:  # noqa: BLE001
             log.warning("Telegram dinlenemedi (ağ): %s", e)
             return
@@ -134,6 +136,9 @@ class Telegram:
             return
         for u in yanit.get("result", []):
             offset = max(offset, u["update_id"] + 1)
+            if u.get("callback_query"):
+                self._dugme(u["callback_query"])
+                continue
             msg = u.get("message") or {}
             chat, metin = msg.get("chat") or {}, (msg.get("text") or "").strip()
             if not chat or not metin:
@@ -176,12 +181,28 @@ class Telegram:
                 self._gonder_tek(cid, f"Mesajları almak için <code>/start{ek}</code> yaz ya da menüden /start seç.")
         OFFSET_FILE.write_text(json.dumps({"offset": offset}))
 
-    def send_sahip(self, text: str) -> None:
+    def _dugme(self, q: dict) -> None:
+        """Al/Geç düğmesi: yalnız sahibin sohbetinden, yalnız kendi düğmelerimiz."""
+        m = re.fullmatch(r"fib:(al|gec):(\d{1,9})", str(q.get("data") or ""))
+        sahip = str(((q.get("message") or {}).get("chat") or {}).get("id")) in self.chat_ids
+        if m and sahip:
+            import data
+            self.secimler.append((int(m[2]), m[1], data._now_ms()))
+        try:
+            self._api("answerCallbackQuery", callback_query_id=q.get("id"), text="Alındı, bir dakika içinde onaylanır" if m and sahip else "Bu düğme sana ait değil")
+        except Exception as e:  # noqa: BLE001  hata metninde token'lı adres olabilir
+            log.debug("Düğme yanıtlanamadı: %s", type(e).__name__)
+
+    def send_dugmeli(self, text: str, dugmeler: list) -> None:
+        """Sahibe düğmeli mesaj; dugmeler: satır satır (yazı, veri)."""
+        self.send_sahip(text, {"inline_keyboard": [[{"text": a, "callback_data": v} for a, v in s] for s in dugmeler]})
+
+    def send_sahip(self, text: str, dugme: dict | None = None) -> None:
         """Sadece .env'deki sahibin sohbetlerine (hesap/bakiye bilgisi abonelere gitmesin). Ulaşmayan mesaj
         kuyrukta bekler, sahip_kuyrugu() her turda yeniden dener (katalog 39)."""
         log.info("Sahibe: %s", re.sub(r"<[^>]+>", "", text))
         kuyruk = self.__dict__.setdefault("kuyruk", [])
-        kuyruk += [(cid, text) for cid in self.chat_ids]
+        kuyruk += [(cid, text, dugme) if dugme else (cid, text) for cid in self.chat_ids]
         del kuyruk[:-100]
         self.sahip_kuyrugu()
 
@@ -192,12 +213,12 @@ class Telegram:
                 return                    # sıra bozulmasın: sonraki turda buradan sürer
             kuyruk.pop(0)
 
-    def _gonder_tek(self, cid: str, text: str) -> bool:
+    def _gonder_tek(self, cid: str, text: str, dugme: dict | None = None) -> bool:
         """False: ulaşmadı, yeniden denenmeli. True: gitti ya da Telegram kalıcı olarak reddetti."""
         for ek in ({"parse_mode": "HTML"}, {}):
             govde = text if ek else re.sub(r"</?(b|i|code|a)\b[^>]*>", "", text)
             try:
-                r = self._api("sendMessage", chat_id=cid, text=govde[:4000], disable_web_page_preview=True, **ek)
+                r = self._api("sendMessage", chat_id=cid, text=govde[:4000], disable_web_page_preview=True, **ek, **({"reply_markup": dugme} if dugme else {}))
             except Exception as e:  # noqa: BLE001  hata metninde token'lı adres olabilir: yalnız türü
                 log.warning("Telegram'a ulaşılamadı (%s), mesaj sırada bekliyor", type(e).__name__)
                 return False
@@ -323,6 +344,9 @@ class Postaci:
 
     def send_sahip(self, text: str) -> None:
         self._koy(1, self.tg.send_sahip, text)
+
+    def send_dugmeli(self, text: str, dugmeler: list) -> None:
+        self._koy(1, self.tg.send_dugmeli, text, dugmeler)
 
     def sahip_kuyrugu(self) -> None:
         self._koy(1, self.tg.sahip_kuyrugu, tek="kuyruk")
