@@ -326,3 +326,69 @@ Senaryolar: GİRİŞ 0,25R ve 0,5R geri çekilmeyi bekle (24 saat geçerli), 1 s
 **9. tur otopsi, 2020-23 (3.116 stop):** %53 giriş yanlış (fiyat stopun 1R ötesine de gitti), %22 stop dar, %25 belirsiz. 1R sonrası girişte kapananların %38'i yolda 2R görmüştü. Senaryolar (fark, 2020-21 / 2022-23): stop 0,5x -25 / -30R; 1,5x +1,6 / +2,5; 2x -5,0 / -1,8; 3x -6,6 / -5,1; 1 saat geç giriş +4,1 / -3,9; TP1 yok +17,6 / +1,6 ama isabet %23; TP1 %50 -6,1 / -5,3; 4R'de çıkış +2,0 / -1,4. **9b:** 0,25R geri çekilme, limitin %0,05 aşılması istenince +9,2 / -3,6R (t 0,8): kazancı dolduğu şüpheli emirlerden geliyordu. 0,25R geri + TP1 yok +14,3R/ay ama t 2,7 < 3 ve isabet %19. **Geçen yok, sınav açılmadı.**
 
 **9. tur, Aralık 2026 (1-29 Aralık; o gün dosyası yayımlanmış 138 coin):** 140 işlem, girişten 1 / 3 / 5 dk sonraki fiyat ortalama 0,00 / -0,01 / -0,01R kaymış, 0,25R dışına çıkan %1-2: giriş yeri alınabiliyor. Emir defteri ve gerçek dolum bu ölçümde yok.
+
+# 10. tur: giriş tarafı (2026-12-30, ölçmeden önce yazıldı)
+
+Neden: stopların %53'ü yanlış giriş, %41'i hiç 0,25R kâr görmüyor. Giriş her zaman aynı formasyon; yalnız ne zaman ve hangisine girildiği değişir.
+
+| Kural | Tanım |
+|---|---|
+| G1 / G2 teyit | sinyalden sonra 24 saat içinde fiyat işlem yönünde 0,25R / 0,5R gidince gir (stop emri; mum onu aşarak açılırsa açılıştan). Stop aynı yerde, 1R yeni girişten ölçülür. Önce stop görülürse işlem yok |
+| G3 / G4 / G5 vazgeçme | 4 / 12 / 24 saatte 0,25R kâr görülmediyse sonraki mumun açılışında çık |
+| G6 piyasa | son 24 saatte bütün coinlerde kapanan formasyonların en az yarısı aynı yönde (30'dan az formasyon varsa işlem yok) |
+| G7 onay | son 24 saatte coinde aynı yönde en az 3 ayrı dilimde formasyon ve tersinden fazla |
+| G8 | G6 + G7 |
+| G9 | 2020-23'te tek başına artı kalanların birleşimi (tek deneme) |
+
+Her biri iki çıkışla: kutu_13 ve 0,5R. Geçme: 2020-23 toplamında haftalık fark t ≥ 3 (çok deneme var), iki dönemde de artı. Geçen olursa donar ve 2024-26 bir kez açılır; hedef adayı olması için ayrıca isabet ≥ %70.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Teyit emrinin dolduğu mumda kâr sayılır | o mumda yalnız stop bakılır, kâr sonraki mumdan | elle kurulmuş mumlar |
+| Vazgeçme geleceğe bakar | karar yalnız kapanmış mumlardan, çıkış sonraki açılıştan | elle kurulmuş mumlar |
+| Formasyon payı sinyalden sonrasını içerir | yalnız son tam saate kadar kapananlar | gelecekteki formasyonlar silinince değer değişmez |
+
+**Canlı izleme (`arastirma/canli_izle.py`):** bot kodu aynen çalışır; cüzdan, emir ve Telegram yok. Fiyat Binance'in herkese açık spot verisi (vadeli adres bu sunucudan kapalı). Her girişte emir defterinden 10 USDT riskli işlemin dolum fiyatı, makas ve kayma R olarak yazılır. Veri gelmezse işlem açılmaz; defter yetmezse dolum boş kalır.
+
+**10. tur sonucu, 2020-23: geçen yok, 2024-26 açılmadı.** Aylık fark 2020-21 / 2022-23, toplam t:
+
+| Kural | kutu_13 çıkışı | 0,5R çıkışı (isabet) |
+|---|---|---|
+| G1 teyit 0,25R | -2,6 / +0,6, t -0,3 | -1,4 / +3,2, t 0,4 (%66) |
+| G2 teyit 0,5R | -2,0 / -6,6, t -1,1 | +1,4 / +5,3, t 1,3 (%65-66) |
+| G3 vazgeç 4s | -0,9 / -9,9, t -1,7 | -12,2 / -27,0, t -7,7 (%50-53) |
+| G4 vazgeç 12s | +4,7 / -4,5, t 0,0 | -5,3 / -11,7, t -4,8 (%59-61) |
+| G5 vazgeç 24s | +1,5 / -0,8, t 0,2 | -5,1 / -8,0, t -4,9 (%63-64) |
+| G6 piyasa | -2,9 / -1,1, t -0,7 | +2,5 / +5,3, t 2,3 (%67-68) |
+| G7 onay | -4,3 / -2,9, t -1,2 | +0,9 / +6,2, t 2,0 (%67) |
+| G8 ikisi | -4,8 / -0,7, t -0,8 | +2,2 / +9,3, t 2,7 (%67) |
+
+0,5R çıkışında G6-G8 farkı artı ama toplam hâlâ eksi (-6,2 / -11,4R): yalnız daha az işlemle daha az kaybediyor. G9 ölçülmedi, çünkü iki çıkışta birden artı kalan parça yok.
+
+**Neden 0,5R'de %67'de takılıyor:** yönü hiç bilmeyen bir giriş de 1R stop ve 0,5R hedefle %66,7 tutar (1 / 1,5). Ölçülen %66,9-67,4: formasyon girişi yakın hedefte rastgele girişten ancak 0-1 puan iyi, masraf (işlem başına yaklaşık 0,04R) bunu eksiye çeviriyor. %70'e çıkmak için seçimde en az 3 puanlık gerçek üstünlük gerekir; bunu giriş zamanı değil, hangi coin ve hangi piyasa sorusu verebilir.
+
+# 11. tur: hangi formasyona girilsin, bütün bilgi birlikte (2026-12-30, ölçmeden önce yazıldı)
+
+1. **Girdi:** 5. turun formasyon girişleri (vadeli, 243 coin, 2022-23; giriş 5 dakika sonra, stop 3 oynaklık, hedef 0,35R, 10 gün). Her girişe o andan önceki son 4 saatlik satırın bütün ölçüleri eklenir: fiyat, hacim, alıcı payı, funding, açık pozisyon, long/short oranı, prim; ayrıca coin puanı, piyasa formasyon payı, dilim onayı, dilim, kutu hacmi, stop genişliği, saat, gün. Satır 4 saatten eskiyse giriş atlanır.
+2. **Model:** LightGBM, tek ayar (300 ağaç, 15 yaprak, yaprakta en az 1000 giriş, öğrenme 0,03; üç tohumun ortalaması), hedef işlemin R'si. Yarım yıllık ileri yürüyüş: deneme döneminden önce **kapanmış** işlemlerle eğitilir. Deneme: 2022-2, 2023-1, 2023-2.
+3. **Seçim:** girişin tahmini, önceki 30 gündeki tahminlerin ilk %20'sindeyse (ikinci bakış %10) girilir. 30 günde 500 tahmin yoksa girilmez.
+4. **Karşılaştırma:** aynı dönemde coin puanı ≥ 0,8.
+5. **Geçme:** üç yarıyıl da artı, t ≥ 3, isabet ≥ %70 ve aylık kazanç karşılaştırmadan yüksek (haftalık fark t ≥ 2). Geçerse 2024-26 (açık pozisyon verisi hiç açılmadı) bir kez ölçülür.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Kapanmamış işlemin sonucu eğitime girer | yalnız kapanışı deneme başından önce olanlar | maske denetimi |
+| Seçim eşiği geleceği bilir | eşik yalnız önceki tahminlerden | sonraki tahminler bozulunca seçim değişmez |
+| Alıcı payı ölçeği bozuk (4. turdaki hata) | 0-1 aralığı denetlenir, değilse durur | assert |
+
+**11. tur sonucu, 2022-07 - 2023-12: geçmedi, 2024-26 açılmadı.** (İlk koşuda eski bir ara dosyadan bozuk alıcı payı geldi; denetim sıkılaştırıldı, düzeltilmiş veriyle yeniden ölçüldü. Aşağıdakiler düzeltilmiş sayılar.)
+
+| Seçim | İşlem/ay | İsabet | R/ay | t | Düşüş | 2022-2 / 2023-1 / 2023-2 |
+|---|---|---|---|---|---|---|
+| hepsi | 1273 | %71,3 | -5,0 | -0,5 | 174R | -25,9 / +17,3 / -9,9 |
+| coin puanı ≥ 0,8 | 550 | %72,6 | +9,7 | 1,9 | 68R | +2,5 / +9,1 / +16,2 |
+| model ilk %20 | 579 | %72,1 | +4,8 | 0,3 | 349R | +22,8 / -9,2 / +3,8 |
+| model ilk %10 | 353 | %71,8 | +1,3 | 0,1 | 260R | +15,7 / -12,6 / +3,1 |
+| model %20 ve puan ≥ 0,8 | 175 | %72,5 | +4,1 | 1,0 | 78R | +7,3 / +1,4 / +4,0 |
+
+Modelin en çok kullandığı ölçü piyasadaki formasyon payı: girişleri coinler arasında değil, dönemler arasında ayırıyor ve aynı anda tek yöne yığılıyor (düşüş 349R). Açık pozisyon ve long/short oranı coin puanının üstüne bir şey eklemedi. 0,35R hedefte rastgele giriş zaten %74 tutar (1 / 1,35); %70'in üstündeki isabet bu yüzden tek başına başarı göstergesi değildir.
