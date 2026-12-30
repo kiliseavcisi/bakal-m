@@ -281,8 +281,17 @@ BEGIN
     OR EXISTS (SELECT 1 FROM invoices i WHERE i.document_id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id)));
 END;
 
+-- Yıllık abonelik (docs/ABONELIK_V7.md): kodlar yalnız eklenir; durum her okumada imzadan hesaplanır
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INTEGER PRIMARY KEY, licence_id TEXT NOT NULL UNIQUE, code TEXT NOT NULL, from_day TEXT NOT NULL, until_day TEXT NOT NULL,
+  created_by INTEGER NOT NULL REFERENCES users(id), created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS subscription_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1), office_no TEXT NOT NULL, seen_day TEXT NOT NULL, ended_days INTEGER NOT NULL, ended_day TEXT NOT NULL
+);
+
 -- Değişmezlik tetikleyicileri
-${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'sale_sources', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates']
+${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'sale_sources', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates', 'subscriptions']
   .map(
     (t) => `
 CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;

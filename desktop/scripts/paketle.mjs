@@ -71,6 +71,8 @@ if (natives.length) die(`Yerel modül bulundu (Windows'ta çalışmayabilir): ${
 sh('node', [join(repo, 'app', 'scripts', 'model-indir.mjs')]);
 cpSync(join(repo, 'app', 'modeller'), join(srv, 'modeller'), { recursive: true });
 
+if (/PUBLIC_KEYS: readonly string\[\] = \[\]/.test(readFileSync(join(srv, 'src', 'core', 'abonelik-ayar.ts'), 'utf8'))) console.warn('UYARI: abonelik açık anahtarı yok, bu paket abonelik denetimi OLMADAN çalışır (docs/ABONELIK_V7.md §5)');
+
 // 6. Adlandır
 renameSync(join(pkg, 'electron.exe'), join(pkg, EXE));
 rmSync(join(res, 'default_app.asar'), { force: true });

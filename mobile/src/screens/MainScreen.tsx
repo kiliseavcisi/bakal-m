@@ -30,6 +30,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [msg, setMsg] = useState<[Tone, string] | null>(null);
   const [busy, setBusy] = useState(false);
   const [fin, setFin] = useState(false);
+  const [closed, setClosed] = useState(false); // büro yeni belge alamıyor
   const [tab, setTab] = useState<Tab>('send');
   const [bell, setBell] = useState<'ask' | 'on' | 'off'>('on');
   const [tick, setTick] = useState(0); // artınca açık bölüm yeniden okunur
@@ -38,7 +39,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
     if (!api) return;
     try {
       const [me, r, d] = await Promise.all([api.me(), api.requests(), api.documents()]);
-      setFin(me.finance === true); if (me.finance !== true) setTab('send');
+      setClosed(me.readOnly === true); setFin(me.finance === true); if (me.finance !== true) setTab('send');
       setCompany(me.companyName); setReqs(r); setDocs(d); setOffline(false);
       await AsyncStorage.setItem(CACHE, JSON.stringify({ company: me.companyName, fin: me.finance === true, r, d })).catch(() => {});
     } catch (e) {
@@ -100,6 +101,7 @@ export function MainScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
       <Pressable style={({ pressed }) => [s.ghost, { marginTop: 10 }, (busy || pressed) && s.dis]} onPress={() => capture('gallery', null)} disabled={busy} accessibilityRole="button"><Text style={s.ghostT}>{t('Galeriden seç')}</Text></Pressable>
       <Text style={[s.small, { marginTop: 10 }]}>{t('Faturayı düz yere koyun, dört kenarı da görünsün.')}</Text>
       {msg ? <Msg tone={msg[0]} text={t(msg[1])} /> : null}
+      {closed ? <Msg tone="warn" text={`${t('Muhasebecin şu an yeni belge ve istek alamıyor. Eski kayıtların duruyor.')} ${t('Fotoğrafların telefonda bekler, muhasebecin hazır olunca gider.')}`} /> : null}
       {offline ? <Msg tone="warn" text={t('İnternet yok. Çektiğin fotoğraflar telefonda bekler, bağlantı gelince gider.')} /> : null}
 
       {waiting.length ? <Text style={s.h2}>{t('Gönderilmeyi bekleyenler')}</Text> : null}

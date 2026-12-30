@@ -1,8 +1,9 @@
 // Yedek, iki adımlı giriş, parola, oturumlar.
 import { h, clear, call, reload, msg, field, inp, table, td, btn, toast, when, head } from '/ui.js';
+import { subSection } from '/abonelik.js';
 export async function settingsView(body) {
   const s = await call('GET', '/api/security'); const pw = (ac = 'current-password') => inp({ type: 'password', autocomplete: ac }); const b = s.backup; const bo = h('div'), bp = pw();
-  body.classList.add('dar'); body.append(head('Ayarlar ve yedek'), h('h2', { style: 'margin-top:0' }, 'Yedek'));
+  body.classList.add('dar'); body.append(head('Ayarlar ve yedek'), await subSection(), h('h2', {}, 'Yedek'));
   if (!b || !b.enabled) body.append(msg('err', 'Yedek kapalı. Masaüstü programında kendiliğinden açıktır; sunucuda BACKUP_DIR ayarlanmalı.'));
   else body.append(msg(b.error || b.due ? 'err' : 'ok', b.error ? `Son yedek alınamadı: ${b.error}` : b.last ? `Son yedek ${when(b.last)}, toplam ${b.count} yedek.` + (b.due ? ' Son yedek 24 saatten eski.' : '') : 'Henüz yedek yok.'), h('p', { class: 'small' }, `Her gün şifreli olarak şu klasöre alınır: ${b.dir}. Klasörü ara sıra USB diske kopyalayın.`), btn('Şimdi yedekle', async () => { await call('POST', '/api/backup/run', {}); toast('Yedek alındı.'); reload(); }, '', bo),
     h('h3', {}, 'Kurtarma kodu'), h('p', { class: 'small' }, 'Bilgisayar bozulursa yedek yalnız bu kodla açılır. Kâğıda yazıp bilgisayardan ayrı yerde saklayın; kod kaybolursa yedek açılamaz.'), h('div', { class: 'row' }, field('Parolanız', bp), btn('Kodu göster', async () => { const r = await call('POST', '/api/backup/recovery-code', { password: bp.value }); bp.value = ''; bo.append(h('div', { class: 'code sm' }, r.code)); }, 'sec', bo)), bo);

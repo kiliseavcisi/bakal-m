@@ -9,6 +9,7 @@ import { bankPage, assetsPage } from '/banka.js';
 import { payrollView, filingView, asksView } from '/bordro.js';
 import { AD } from '/i18n.js';
 import { settingsView } from '/ayarlar.js';
+import { refreshSub, subBanner } from '/abonelik.js';
 
 const root = document.getElementById('app'); let seq = 0;
 const FIRM = [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['banka', 'Banka'], ['demirbas', 'Demirbaşlar'], ['bordro', 'Bordro'], ['kdv', 'KDV beyanı'], ['vergi', 'Vergi dairesi'], ['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv'], ['talepler', 'Belge talepleri'], ['istekler', 'Müşteri istekleri'], ['telefon', 'Müşteri telefonu']];
@@ -39,8 +40,8 @@ async function route() {
   if (!view) return go('#/bugun');
   const wait = setTimeout(() => { if (!body.firstChild) body.append(h('p', { class: 'mut', role: 'status' }, 'Yükleniyor…')); }, 250);
   const tmp = h('div', { style: 'display:contents' });
-  try { await view(tmp, ...(a === 'f' ? [d, e] : [b, c]).filter((x) => x !== undefined)); } catch (err) { if (my !== seq || !session.get()) return; if (!tmp.firstChild) tmp.append(head('Açılamadı')); tmp.append(msg('err', err.message), btn('Yeniden dene', async () => route(), 'sec')); }
-  clearTimeout(wait); if (my !== seq) return; clear(body); body.append(tmp); document.title = `${body.querySelector('h1')?.textContent ?? t('Belge')} · ${AD}`;
+  try { await Promise.all([refreshSub(), view(tmp, ...(a === 'f' ? [d, e] : [b, c]).filter((x) => x !== undefined))]); } catch (err) { if (my !== seq || !session.get()) return; if (!tmp.firstChild) tmp.append(head('Açılamadı')); tmp.append(msg('err', err.message), btn('Yeniden dene', async () => route(), 'sec')); }
+  clearTimeout(wait); if (my !== seq) return; clear(body); body.append((a === 'ayarlar' ? null : subBanner()) ?? '', tmp); document.title = `${body.querySelector('h1')?.textContent ?? t('Belge')} · ${AD}`;
   call('GET', '/api/overview').then((o) => { if (my !== seq) return; state.overview = o; const w = o.companies.reduce((s, x) => s + x.waiting, 0); const m = o.companies.find((x) => x.id === co?.id); for (const [i, k] of [[0, w], [2, m?.waiting], [2 + FIRM.findIndex((x) => x[0] === 'istekler'), m?.asks]]) { const l = side.querySelectorAll('a')[i]; if (!l) continue; l.querySelector('b')?.remove(); if (k) l.append(h('b', {}, k)); } }).catch(() => {});
 }
 document.documentElement.lang = lang(); document.querySelector('.skip').textContent = t('İçeriğe geç');

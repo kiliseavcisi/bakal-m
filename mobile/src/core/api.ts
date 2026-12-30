@@ -90,7 +90,7 @@ export function createApi(baseUrl: string, deps: ApiDeps) {
     },
     redeem: (code: string, label: string) => call<{ token: string }>('POST', '/api/device/redeem', { code, label }, false),
     login: (username: string, password: string, label: string) => call<{ token: string }>('POST', '/api/device/login', { username, password, label }, false),
-    me: () => call<{ companyName: string; finance?: boolean }>('GET', '/api/m/me'),
+    me: () => call<{ companyName: string; finance?: boolean; readOnly?: boolean }>('GET', '/api/m/me'),
     summary: (period: string) => call<Summary>('GET', `/api/m/summary?period=${period}`),
     payrolls: async (): Promise<Array<{ period: string; net: number; count: number }>> => (await call<{ payrolls: Array<{ period: string; net: number; count: number }> }>('GET', '/api/m/payrolls')).payrolls,
     payroll: (period: string) => call<Payroll>('GET', `/api/m/payroll?period=${period}`),
