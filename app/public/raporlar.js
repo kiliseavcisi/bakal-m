@@ -1,11 +1,9 @@
 // Defter, hesap planı, mizan, ekstre, kâr/zarar, bilanço, arşiv.
 import { h, clear, call, keyed, state, company, go, reload, day, today, monthName, lastDay, num, euro, money, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, head, save } from '/ui.js';
 import { viewer } from '/inceleme.js';
-import { mapping } from '/firmalar.js';
-import { fileToBase64 } from '/dom.js';
 
 const TYPES = { asset: 'Varlık', liability: 'Borç (yükümlülük)', equity: 'Özkaynak', income: 'Gelir', expense: 'Gider' };
-const SRC = { purchase_invoice: 'Alış', sale: 'Satış', payment: 'Ödeme', manual: 'Elle fiş', opening: 'Açılış', reversal: 'İptal', payroll: 'Bordro', payroll_payment: 'Bordro ödemesi', depreciation: 'Amortisman', asset_disposal: 'Demirbaş çıkışı', bank: 'Banka' };
+const SRC = { purchase_invoice: 'Alış', sale: 'Satış', payment: 'Ödeme', manual: 'Elle fiş', opening: 'Açılış', transfer: 'Eski program', reversal: 'İptal', payroll: 'Bordro', payroll_payment: 'Bordro ödemesi', depreciation: 'Amortisman', asset_disposal: 'Demirbaş çıkışı', bank: 'Banka' };
 const tabs = (c, base, cur, list) => h('nav', { class: 'tabs', 'aria-label': 'Bölüm' }, list.map(([k, t]) => h('a', { href: `#/f/${c.id}/${base}${k ? '/' + k : ''}`, 'aria-current': cur === k ? 'page' : false }, t)));
 
 export async function ledgerView(body, tab = '', arg) {
@@ -22,7 +20,7 @@ export async function ledgerView(body, tab = '', arg) {
     body.append(h('div', { class: 'row noprint' }, field('Başlangıç', from, 's'), field('Bitiş', to, 's'), btn('Göster', draw), btn('Yazdır', async () => print(), 'sec')), box); return draw();
   }
   if (tab === 'hesaplar') return accountsTab(body, c, await accs());
-  if (tab === 'acilis') return openingTab(body, c);
+  if (tab === 'acilis') { body.append(h('p', {}, 'Eski programdaki mizanı, fişleri, müşteri ve satıcı bakiyelerini, demirbaşları ve çalışanları tek yerden aktarın.'), btn('Eski programdan geçiş', async () => go(`#/f/${c.id}/gecis`))); return; }
   const box = h('div'); let off = 0; const more = btn('Daha eski fişler', async () => load(), 'sec');
   const load = async () => {
     const { entries } = await call('GET', `/api/companies/${c.id}/entries?offset=${off}`); if (!off && !entries.length) { box.append(empty('Henüz fiş yok', 'Onayladığınız her fatura burada fişe dönüşür.')); more.hidden = true; return; } off += entries.length; more.hidden = entries.length < 50;
@@ -46,17 +44,6 @@ function accountsTab(body, c, accounts) {
     table(['Kod', 'Ad', 'Tür'], accounts.map((a) => { if (a.type !== 'unclassified') return h('tr', {}, td(a.code), td(a.name), td(TYPES[a.type], 'mut')); const s = sel(Object.entries(TYPES), 'asset', { 'aria-label': `${a.code} türü`, style: 'width:150px' }); return h('tr', {}, td(a.code), td(a.name), h('td', {}, s, ' ', btn('Kaydet', async () => { await call('POST', `/api/companies/${c.id}/accounts/${a.id}/classify`, { type: s.value }); reload(); }, 'sec'))); })),
     h('h2', {}, 'Hesap ekle'), h('div', { class: 'row' }, field('Kod', code, 's'), field('Ad', name, 'w'), field('Tür', type), btn('Ekle', async () => { await call('POST', `/api/companies/${c.id}/accounts`, { code: code.value, name: name.value, type: type.value }); toast('Hesap eklendi.'); reload(); }, '', out)), out);
 }
-function openingTab(body, c) {
-  const out = h('div'); const file = h('input', { type: 'file', accept: '.csv,.xlsx,.txt' }), date = inp({ type: 'date', value: today().slice(0, 4) + '-01-01' }), ctl = amount({ placeholder: 'isteğe bağlı' }), f2 = sel([['eu', '1.234,56'], ['us', '1,234.56'], ['auto', 'Kendiliğinden anla']], 'eu');
-  const run = async (map, apply) => {
-    clear(out); const f = file.files[0]; if (!f) throw new Error('Dosya seçin'); const cur = { filename: f.name, contentBase64: await fileToBase64(f), cutoffDate: date.value, moneyFormat: f2.value, controlTotal: ctl.value || null };
-    if (apply) { const a = await call('POST', `/api/companies/${c.id}/opening/apply`, { ...cur, mapping: map }); toast(`Açılış fişi yazıldı. ${a.accountsCreated} yeni hesap açıldı.`); go(`#/f/${c.id}/defter/mizan`); return; }
-    const r = await call('POST', `/api/companies/${c.id}/opening/preview`, { ...cur, mapping: map }); if (!r.preview) { out.append(mapping(r, (m) => run(m, false))); return; }
-    const p = r.preview; const e2 = h('div'); out.append(msg(p.canApply ? 'ok' : 'err', `Borç ${fmt(p.totalDebit)}, alacak ${fmt(p.totalCredit)}, fark ${fmt(p.difference)}. Hatalı satır: ${p.errorCount}.` + (p.controlOk === false ? ' Kontrol toplamı tutmuyor.' : '')), ...p.warnings.map((w) => msg('warn', w)), table(['>Satır', 'Kod', 'Ad', '>Borç', '>Alacak', 'Hata'], p.rows.slice(0, 300).map((x) => h('tr', {}, td(x.rowNo, 'num'), td(x.code), td(x.name), n(x.debit), n(x.credit), td(x.errors.join('; '))))), p.canApply ? h('div', { class: 'row' }, btn('Açılış fişini yaz', async () => run(r.mapping, true), '', e2)) : '', e2);
-  };
-  body.append(h('p', {}, 'Firmanın eski programdaki mizanını bir kez aktarın. Borç ve alacak toplamı eşit değilse hiçbir şey yazılmaz.'), h('div', { class: 'row' }, field('Excel veya CSV (hesap kodu, ad, borç, alacak)', file, 'w'), field('Hangi tarih itibarıyla', date, 's'), field('Sayı yazımı', f2, 's'), field('Kontrol toplamı', ctl, 's'), btn('Önizle', async () => run(undefined, false), '', out)), out);
-}
-
 export async function reportsView(body, tab = '') {
   const c = company(); const y = today().slice(0, 4); const box = h('div'); const from = inp({ type: 'date', value: y + '-01-01' }), to = inp({ type: 'date', value: today() }); const title = tab === '' ? 'Kâr ve zarar' : 'Bilanço';
   const lines = (t, l, tl, tv) => [h('tr', {}, h('td', { colspan: 3 }, h('b', {}, t))), ...(l.length ? l.map((x) => h('tr', {}, td(x.code, 'mut'), td(x.name), n(x.amount))) : [h('tr', {}, td(''), td('Kayıt yok', 'mut'), td(''))]), h('tr', { class: 'total' }, td(''), td(tl), n(tv))];

@@ -59,6 +59,10 @@ import { findBankHeader } from './core/bank.ts';
 import type { BankField } from './core/bank.ts';
 import { addOpeningAsset, cancelOpeningAsset, disposeAsset, listAssets, listRuns, postDepreciation, previewDepreciation } from './services/assets.ts';
 import type { DisposalInput } from './services/assets.ts';
+import { completeTransfer, importTransfer, previewTransfer, reopenTransfer, saveSetup, templateCsv, transferFile, transferStatus, undoTransfer } from './services/aktarim.ts';
+import type { Options as TransferOptions } from './services/aktarim.ts';
+import { KINDS, SPEC, findHeader } from './core/aktarim.ts';
+import type { FileKind } from './core/aktarim.ts';
 import { lanAddresses, phoneAddress, setPhoneAddress } from './services/phone.ts';
 import { invoiceToEur, lastRate, useRate } from './services/fx.ts';
 import { CURRENCIES } from './core/fx.ts';
@@ -77,6 +81,7 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/durum.js': { file: 'durum.js', type: 'text/javascript; charset=utf-8' },
   '/bordro.js': { file: 'bordro.js', type: 'text/javascript; charset=utf-8' },
   '/banka.js': { file: 'banka.js', type: 'text/javascript; charset=utf-8' },
+  '/gecis.js': { file: 'gecis.js', type: 'text/javascript; charset=utf-8' },
   '/satis.js': { file: 'satis.js', type: 'text/javascript; charset=utf-8' },
   '/abonelik.js': { file: 'abonelik.js', type: 'text/javascript; charset=utf-8' },
   '/ayarlar.js': { file: 'ayarlar.js', type: 'text/javascript; charset=utf-8' },
@@ -614,6 +619,32 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
     send(res, 201, once(db, uid(actor), idem(req), () => disposeAsset(db, uid(actor), pathId(params[0]), pathId(params[1]), inp)));
   });
   add('POST', '/api/companies/:id/depreciation', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, once(db, uid(actor), idem(req), () => postDepreciation(db, uid(actor), pathId(params[0]), int(b.year, 'yıl'), int(b.expectedTotal, 'toplam')))); });
+
+  // ---- Eski programdan geçiş (docs/VERI_AKTARIMI_V7.md) ----
+  const transferKind = (v: unknown): FileKind => { if (!KINDS.includes(v as FileKind)) throw new AppError(400, 'BAD_INPUT', 'Dosya türü geçersiz'); return v as FileKind; };
+  const transferIn = async (b: Record<string, unknown>) => {
+    const kind = transferKind(b.kind); const { table: raw, buf, filename } = await tableFromBody(b, true); const h = findHeader(raw, kind), am = autoMap(h.table.headers, SPEC[kind]); let mapping: Mapping<string> = am.mapping;
+    if (b.mapping !== undefined) try { mapping = validateMapping(b.mapping, SPEC[kind], h.table.headers.length); } catch (e) { throw new AppError(400, 'BAD_MAPPING', (e as Error).message); }
+    const dec = typeof b.decisions === 'object' && b.decisions !== null && !Array.isArray(b.decisions) ? Object.fromEntries(Object.entries(b.decisions as Record<string, unknown>).filter((x): x is [string, string] => typeof x[1] === 'string').slice(0, 20_000)) : {};
+    const opt: TransferOptions = { openingDate: str(b, 'openingDate', 10), decisions: dec, assetCode: str(b, 'assetCode', 10), firstYear: b.firstYear === undefined || b.firstYear === null || b.firstYear === '' ? null : int(Number(b.firstYear), 'yıl') };
+    return { kind, buf, filename, am, found: h.found, headers: h.table.headers, file: { table: h.table, offset: h.offset, mapping, fmt: moneyFmt(b.moneyFormat ?? 'auto') }, opt };
+  };
+  add('GET', '/api/companies/:id/transfer', 'user', ({ res, params }) => send(res, 200, transferStatus(db, pathId(params[0]))));
+  add('POST', '/api/companies/:id/transfer/setup', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); saveSetup(db, uid(actor), pathId(params[0]), str(b, 'cutoff', 10, true), str(b, 'sourceName', 80)); send(res, 200, { ok: true }); });
+  add('POST', '/api/companies/:id/transfer/preview', 'user', async ({ req, res, params }) => {
+    const b = await readJson(req), t = await transferIn(b), out = { headers: t.headers, mapping: t.file.mapping, fields: SPEC[t.kind] };
+    if (b.mapping === undefined && (!t.found || t.am.missingRequired.length || t.am.ambiguous.length)) return send(res, 200, { ...out, preview: null });
+    send(res, 200, { ...out, preview: previewTransfer(db, pathId(params[0]), t.kind, t.file, t.opt) });
+  });
+  add('POST', '/api/companies/:id/transfer/import', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req), t = await transferIn(b);
+    send(res, 201, once(db, uid(actor), idem(req), () => importTransfer(db, uid(actor), pathId(params[0]), t.kind, t.file, t.opt, t.filename, t.buf, { count: int(b.expectedCount, 'kayıt sayısı'), total: Number(b.expectedTotal) })));
+  });
+  add('POST', '/api/companies/:id/transfer/batches/:id2/undo', 'user', ({ res, actor, params }) => send(res, 200, undoTransfer(db, uid(actor), pathId(params[0]), pathId(params[1]))));
+  add('GET', '/api/companies/:id/transfer/batches/:id2/file', 'user', ({ res, params }) => { const f = transferFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="eski-program-dosyasi"' }); });
+  add('POST', '/api/companies/:id/transfer/complete', 'user', ({ res, actor, params }) => send(res, 200, completeTransfer(db, uid(actor), pathId(params[0]))));
+  add('POST', '/api/companies/:id/transfer/reopen', 'user', ({ res, actor, params }) => { reopenTransfer(db, uid(actor), pathId(params[0])); send(res, 200, { ok: true }); });
+  add('GET', '/api/transfer-template', 'user', ({ res, url }) => sendBuffer(res, 200, Buffer.from(templateCsv(transferKind(url.searchParams.get('kind')), (['sq', 'en'] as const).find((l) => l === url.searchParams.get('lang')) ?? 'tr')), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ornek.csv"' }));
 
   // ---- Bordro (docs/BORDRO_MUKELLEF_ATK_V3.md) ----
   const emp = (b: Record<string, unknown>): EmployeeInput => ({ firstName: str(b, 'firstName', 80, true), lastName: str(b, 'lastName', 80, true), personalNo: str(b, 'personalNo', 20, true), birthDate: str(b, 'birthDate', 10, true), startDate: str(b, 'startDate', 10, true), endDate: str(b, 'endDate', 10) || null, grossCents: cents(b.gross, 'auto', 'brüt ücret'), weeklyHours: int(b.weeklyHours, 'haftalık saat'), primary: b.primary !== false, pension: b.pension !== false, taxable: b.taxable !== false });
