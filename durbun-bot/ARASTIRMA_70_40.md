@@ -195,3 +195,134 @@ Ek hata: puan girişten sonra hesaplanmış olabilir. Önlem: puan anı ≤ giri
 | Bütün vadeli coinler | 360 | %73,9 | +12,0R | 149R |
 | Botun 200 coini (kâğıtta denenen) | 162 | %74,2 | +5,4R | 99R |
 | kutu_13 + geniş stop + botun coinlerinde short | 427 | %64,8 | +23,4R | 175R |
+
+# 6. tur: ters formasyonda çıkış ve stop incelemesi (2026-12-30, ölçmeden önce yazıldı)
+
+**Fikir (kullanıcı):** büyük zaman diliminde açık işlem varken küçük zaman diliminde ters formasyon gelirse stopu beklemeden kapat. Çıkış da formasyonla açıklanır.
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| 1 | Botun şimdiki işlemleri (kutu_13: %25'i 1R'de, kalan stop girişte, hedef 8R/16R) | 200 coin, 5m mum | temel sonuç | Bilinen sonuçtan ayda 3R'den çok saparsa durulur |
+| 2 | Ters formasyonlar: aynı coinde ters yönde tamamlanmış kutu → dönüş → ChoCh → BoS | bütün dilimlerin listesi | an + dilim | Listede yoksa işlem eskisi gibi sürer |
+| 3 | Senaryoyu uygula; kapatma, ters BoS kapanışından sonraki 5m mumun **ertesinde** açılıştan | işlem + ters an | yeni R ve bitiş | Aynı mumda önce stop/hedef sayılır |
+| 4 | Yerler yeniden dağıtılır (erken kapanan yer boşalır) | bütün adaylar | aylık R, isabet, düşüş | |
+| 5 | Karar: 2020-23'te temele göre haftalık fark t ≥ 2 ve 2020-21 ile 2022-23'ün ikisinde de artı | | en iyi **bir** senaryo donar | Geçen yoksa sınav açılmaz |
+| 6 | 2024-26 bir kez açılır | donmuş senaryo | son sayı | Fark artı değilse bota eklenmez |
+
+| Senaryo | Ne zaman kapatır |
+|---|---|
+| Ç1 | İşlemin diliminden küçük herhangi bir dilimde ters formasyon |
+| Ç2 | Ç1, yalnız dilim en az işlemin 1/4'ü (çok küçükler gürültü) |
+| Ç3 | Aynı ya da daha büyük dilimde ters formasyon |
+| Ç4 | Ç1, yalnız işlem o anda kârdaysa |
+| Ç5 | Ç1, yalnız işlem o anda zarardaysa (stopu beklememek) |
+| Ç6 | Ç1 anında kapatma yok: kârdaysa stop girişe çekilir |
+| Ç7 | Ç2, yalnız en az 1R görülmüşse (kalan parçayı korumak) |
+| Ç8 | Üst üste iki ayrı ters formasyon |
+
+**Stop incelemesi (kural değil, bilgi):** stop olanlar dilime, yöne, süreye, stoptan önce görülen en iyi kâra göre ayrılır; stoptan sonra 3 gün içinde fiyatın girişe ve 1R'ye dönme oranı ölçülür.
+
+| Ek hata | Önlem | Test |
+|---|---|---|
+| Ters formasyon anı geleceğe bakar | Yalnız BoS mumunun kapanış anı kullanılır, çıkış ondan sonraki mumlarda | elle kurulmuş örnek: çıkış anı > BoS anı |
+| İşlemi açan kutunun kendisi ters sayılır | Yön ve an ayrılır: ters yön ve an > giriş | elle kurulmuş örnek |
+| Elenmiş (şartı tutmayan) ters formasyonlar da sayılır | Bilerek bütün tamamlanmış formasyonlar alınır; bot da taramada bunları görür | - |
+
+## Defter
+
+**6. tur sonucu, 2020-23: sekiz senaryonun sekizi de temelden kötü, sınav açılmadı.** Temel (5m mumla): 2020-21 +20,9R/ay, 2022-23 +10,7R/ay.
+
+| Senaryo | 2020-21 fark | 2022-23 fark |
+|---|---|---|
+| Ç1 küçük dilimde ters formasyon | -3,9R/ay | -11,8R/ay |
+| Ç2 çok küçükler hariç | -4,7 | -11,2 |
+| Ç3 aynı/büyük dilimde ters | -3,0 | -8,2 |
+| Ç4 yalnız kârdayken | -2,0 | -7,1 |
+| Ç5 yalnız zarardayken | -3,4 | -5,0 |
+| Ç6 kapatma yok, stop girişe | -0,2 | -2,1 |
+| Ç7 1R görüldükten sonra | -0,2 | -2,3 |
+| Ç8 iki ters formasyon üst üste | -3,2 | -6,4 |
+
+**Stop incelemesi (kutu_13, 6.552 işlem, 2020-23):** işlemlerin %47,5'i tam stop, %39,5'i 1R'den sonra girişte, %5'i son hedef, %8'i süre. Bütün kazanç hedefe ya da süreye giden %13'ten gelir. Stopların %64'ü ilk günde; %41'i hiç 0,25R kâr görmeden. Stoptan sonraki 3 günde fiyatın %58'i girişe, %34'ü 1R'ye döner, ama %58'i stopun en az 1R ötesine de gider. Stop oranı dilime, saate ve stop genişliğine göre az değişir (%39-50). Short toplam +19R, long +670R.
+
+# 7. tur: al-çık ve birlikte çalışan parçalar (2026-12-30, ölçmeden önce yazıldı)
+
+## A) Al-çık (kullanıcının fikri): kilitli R'yi döndürmek
+
+Aynı girişler, aynı stop; aynı anda en çok **50 işlem x 1R** (ikinci ölçüm 20). Coinde bir işlem; yer yoksa giriş kaçar ve sayılır.
+
+| Çıkış | Tanım |
+|---|---|
+| Temel | kutu_13: %25'i 1R'de, kalan stop girişte, 8R/16R |
+| A05, A1, A2 | tamamı 0,5R / 1R / 2R'de, en çok 14 gün |
+| A1k, A2k | A1, A2 + en çok 2 gün |
+| yeniden giriş yok | A1 ve A2'de coin, temel işlemin biteceği ana kadar kapalı tutulur: yeniden girişin katkısı aradaki farktır |
+
+Sayılar: isabet, R/işlem, R/ay, ortalama kilitli R, kilitli R başına günlük kazanç, kaçan giriş, düşüş. Geçme: temele göre haftalık fark t ≥ 2 ve 2020-21 ile 2022-23'te artı; hedef için ayrıca isabet ≥ %70. Geçerse 2024-26 bir kez.
+
+## B) Birlikte çalışan parçalar (sistem)
+
+Giriş her zaman formasyon (vadeli, bütün coinler, 2022-23). Parçalar sırayla ve teker teker çıkarılarak ölçülür:
+
+- **P1 zaman dilimi onayı:** son 24 saatte aynı coinde aynı yönde en az 2 başka dilimde formasyon, ters yöndekilerden fazla.
+- **P2 piyasa durumu:** son 24 saatte bütün coinlerdeki long formasyonların payı; işlem çoğunluğun yönünde.
+- **P3 coin puanı:** ≥ 0,8 (5. tur).
+- **P4 uyarlanan çıkış ve yön:** 12 kol (yön x dilim < 4s / ≥ 4s x üç çıkış). Bir kol yalnız son 60 günde kapanan kendi işlemleri ortalama en az +0,02R ise açıktır; giriş açık kollardan en iyisinin çıkışını kullanır. Yalnız kapanmış işlemlere bakar.
+
+Geçme: t ≥ 3, iki yıl da artı, isabet ≥ %70; parça, çıkarılınca sonuç kötüleşiyorsa kalır. Bilinen zayıflık: P4 fikri long'un 2025'te kaybettirdiği görüldükten sonra yazıldı, 2024-26 sınavı bunun için yarı temizdir.
+
+# 8. tur: coinin genel hacmi ve fitiller (2026-12-30, kullanıcının fikri; ölçmeden önce yazıldı)
+
+Fikir: genel hacmi düşük coinde iğne çoktur, formasyon gibi görünen şey aslında fitildir; hacimli coin seçilirse stoplar azalır.
+
+| Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|
+| 1. Genel hacim | girişten önceki 30 tam günün USDT hacmi | günlük ortalama | 10 günden az veri: işlem ölçüme girmez, sayısı yazılır |
+| 2. Fitil oranı | girişten önceki 30 günün 15m mumları | (tepe-dip-gövde)/(tepe-dip) ortalaması | aynı |
+| 3. İğneyle stop | stop mumu (5m) ve içinde bulunduğu saat | mum/saat kapanışı stopun içinde mi | - |
+| 4. Kapanış stopu (KS) | ilk stop yalnız 1h kapanışında stopun ötesindeyse, sonraki mumun açılışında çalışır; 2R ötede sert stop | R | veri biterse işlem yok sayılır |
+| 5. Karşılaştırma | kutu_13'ün gerçekten açtığı işlemler, süzgeç önce uygulanıp yer sınırı sonra | R/ay, isabet, haftalık fark t | - |
+
+Hacim dilimleri sabit: < 2, 2-10, 10-50, 50-200, ≥ 200 milyon $/gün. Süzgeçler: hacim ≥ 10M, ≥ 50M; o andaki hacim sırası ilk 30, ilk 60; fitil oranı o andaki coinlerin ortancasının altında. Geçme: temele göre fark t ≥ 2, 2020-21 ve 2022-23'te artı; sonra 2024-26 bir kez.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Hacim ortalaması giriş gününü de içerir (geleceğe bakma) | bir gün kaydırılır | gelecekteki hacmi bozunca değer değişmez |
+| Coin listesi Kasım 2026 hacmine göre seçilmiş: hacimsiz grupta yalnız sonradan büyüyenler var | sonuç yanında yazılır; vadeli bütün coinlerde ayrıca bakılır | - |
+| Kapanış stopunda zarar 1R'yi aşar | gerçek kapanış sonrası açılış fiyatı ve 2R sert stop | elle kurulmuş iki mum örneği |
+
+**8b. Formasyonun toplam hacmi (kullanıcının düzeltmesi; ölçmeden önce yazıldı):** kutunun başından girişe kadar dönen USDT. Üç hali: toplam tutar; saat başına tutar; coinin önceki 30 günlük saatlik ortalamasına oranı. Her yarının ortancası değil, **2020-21'in** çeyrek sınırları kullanılır ve 2022-23'e aynen uygulanır. Süzgeçler: üst yarı (üç hali için). Geçme aynı: fark t ≥ 2, iki dönemde de artı. Giriş anından sonraki mum toplama girmez (test: sonraki hacim bozulunca değer değişmez); 30 günlük ortalama yoksa işlem ölçüme girmez.
+
+# 9. tur: son işlemi açmış gibi izlemek ve "başka olsaydı" senaryoları (2026-12-30, kullanıcının fikri; ölçmeden önce yazıldı)
+
+| Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|
+| 1. Taze veri | Binance resmî arşivi, vadeli 5m, 2026-12-29 sonuna kadar | mumlar | günü yayımlanmamış coin listeden çıkar, adı yazılır |
+| 2. Bot kuralı | botun formasyonları ve bütün elemeleri | Aralık 2026 işlemleri (hiçbir ölçümde kullanılmamış ay) | - |
+| 3. Giriş | sinyalden 1, 3 ve 5 dakika sonraki gerçek fiyat (1m mum) | kaçan fiyat, R olarak; 0,25R'den fazlaysa bot girmez | 1m verisi yoksa sayılmaz |
+| 4. Otopsi | stop olan her işlem | giriş yanlış / stop dar / çıkış yanlış / belirsiz | süresi yetmeyen "belirsiz" |
+| 5. Senaryolar | aynı giriş, tek şey değişir | R farkı | - |
+
+Otopsi tanımı (stoptan sonraki 3 gün): **stop dar** = fiyat, stopun 1R ötesine gitmeden önce girişten +1R'ye ulaştı; **giriş yanlış** = önce stopun 1R ötesine gitti; **çıkış yanlış** = 1R'den sonra girişte kapandı ama yolda en az 2R görülmüştü.
+
+Senaryolar: GİRİŞ 0,25R ve 0,5R geri çekilmeyi bekle (24 saat geçerli), 1 saat geç gir; STOP 0,5x, 1,5x, 2x, 3x, 60 dk kapanış; ÇIKIŞ 0,5R, 1R, 2R, 4R, TP1 yok (stop girişe çekilmez), TP1'de %50. Bir işlemin sonradan "doğru" senaryosu kural olamaz: yalnız 2020-21 ve 2022-23'ün ikisinde de temelden iyi (haftalık fark t ≥ 2) olan aday sayılır, sonra 2024-26 bir kez.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Sonucu bilerek senaryo seçmek | senaryolar önceden sabit, karar yalnız eski yıllardan | - |
+| Limit emrin dolduğu mumda kârı saymak | o mumda yalnız stop kontrol edilir, kâr sonraki mumdan başlar | elle kurulmuş mumlar |
+| Dolmayan emir kazanç/kayıp sayılır | işlem yok (nan), yer boş kalır | elle kurulmuş mumlar |
+
+**9b (senaryo tablosu görüldükten sonra, 2024-26'ya bakmadan yazıldı):** iki dönemde de artı kalan tek giriş değişikliği 0,25R geri çekilmeyi beklemek (t 2,0 / 0,8; tek başına eşiği geçmedi). Şimdi ölçülecek: (a) limitin gerçekten dolduğundan emin olmak için fiyatın limiti %0,05 aşması şartı, (b) 0,25R geri + TP1 yok. Sınava yalnız 2020-23 toplamında haftalık fark t ≥ 3 ve iki dönem de artı ise girer (birden çok denendiği için eşik 3).
+
+## Defter
+
+**7A al-çık, en çok 50 işlem x 1R (2020-21 / 2022-23, ayda):** temel +27,5R / +7,5R; 0,5R'de çıkış -11,5 / -42,0 (%67); 1R -2,3 / -21,8 (%51); 2R +9,0 / -3,8 (%36); 2 gün sınırlı 1R -4,7 / -31,0, 2R +3,9 / -15,6; yeniden girişsiz 1R +1,6 / -16,6, 2R +6,8 / -3,7. Erken çıkış yeri boşaltıyor (kaçan giriş ayda 53'ten 0-30'a) ama masrafı karşılamıyor. **Geçen yok, sınav açılmadı.**
+
+**7B parçalar (vadeli 243 coin, 2022-23, ayda):** yalnız formasyon %72,1 +4,6R (t 0,5); P1 +6,4R; P2 +22,3R (t 1,7, düşüş 210R); P3 +11,2R (t 2,9); P1+P2+P3 %74,0 +8,3R (t 2,3, düşüş 62R). P4 (uyarlanan kol) girdiği her birleşimde sonucu bozdu (tek başına -16,7R). **t ≥ 3 veren yok, sınav açılmadı.** P2 ve P3 birer küçük katkı; ikisi birlikte 40R'ye uzak.
+
+**8. tur (kutu_13'ün açtığı 6.582 işlem):** stopların %51-66'sı saatlik kapanışta stopun içinde kalıyor, yani çoğu iğne; ama oran hacimle azalmıyor (günlük < 2M$ %58-59, ≥ 200M$ %60-66). Stop oranı da hacimle az değişiyor (%43-49). R/işlem: < 2M$ +0,15 / +0,03; ≥ 200M$ +0,40 / +0,11. Süzgeçler işlem sayısını düşürdüğü için aylık kazanç azaldı: ≥ 10M$ fark -3,4 / -2,5R; ≥ 50M$ -7,5 / -7,6R; ilk 30 +2,1 / -3,4R. Fitili az coinler daha kötü (-9,6 / -6,9R). 60 dk kapanış stopu +5,8 / +0,5R (t 1,6 / 0,1). Formasyonun toplam hacmi: üst yarı işlem başına daha iyi (2020-21 +0,225'e karşı +0,149R), ama 2022-23'te fark yok (+0,076'ya karşı +0,074R); aylık fark +0,5 / -3,2R. **Geçen yok, sınav açılmadı.** Küçük dilimde (< 4s) kutu hacmi arttıkça 0,5R / 1R / 2R'de çıkış düzelmedi.
+
+**9. tur otopsi, 2020-23 (3.116 stop):** %53 giriş yanlış (fiyat stopun 1R ötesine de gitti), %22 stop dar, %25 belirsiz. 1R sonrası girişte kapananların %38'i yolda 2R görmüştü. Senaryolar (fark, 2020-21 / 2022-23): stop 0,5x -25 / -30R; 1,5x +1,6 / +2,5; 2x -5,0 / -1,8; 3x -6,6 / -5,1; 1 saat geç giriş +4,1 / -3,9; TP1 yok +17,6 / +1,6 ama isabet %23; TP1 %50 -6,1 / -5,3; 4R'de çıkış +2,0 / -1,4. **9b:** 0,25R geri çekilme, limitin %0,05 aşılması istenince +9,2 / -3,6R (t 0,8): kazancı dolduğu şüpheli emirlerden geliyordu. 0,25R geri + TP1 yok +14,3R/ay ama t 2,7 < 3 ve isabet %19. **Geçen yok, sınav açılmadı.**
+
+**9. tur, Aralık 2026 (1-29 Aralık; o gün dosyası yayımlanmış 138 coin):** 140 işlem, girişten 1 / 3 / 5 dk sonraki fiyat ortalama 0,00 / -0,01 / -0,01R kaymış, 0,25R dışına çıkan %1-2: giriş yeri alınabiliyor. Emir defteri ve gerçek dolum bu ölçümde yok.
