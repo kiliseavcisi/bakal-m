@@ -1019,3 +1019,68 @@ Soru: 0,618 kurulumlarında stop olanlar, girişten önce bilinenlerle ayrılabi
 Hiçbiri 2022-23'te t ≥ 2 vermedi; 2024-26'ya bakılmadı, bota kural eklenmedi. Stop olanlar önceden ayrılmıyor: eleyen her kural kazananı da neredeyse aynı oranda eliyor. Üst üste kutu, engulf, trend, alıcı payı ve BTC yönü tek başına net R'yi hiçbir beşte birde artıya geçirmiyor. Fark eden tek ölçü stop genişliği, o da masraf payından: %3,25'ten dar stoplar elenince kayıp sıfıra iniyor, kâr çıkmıyor.
 
 Bilgi için (seçim yapılmadı), dip hacmi ≥ 2,5 kat ve stop ≥ %3,25: +0,5R çıkış +0,025 / -0,007R; karşı kutuda çıkış -0,018 / -0,023R (2020-21 / 2022-23). Stop ≥ %0,5 iken karşı kutu -0,045 / -0,068R idi.
+
+# 34. tur: dürbünü engulf ya da at nalı mı güçlü kılıyor (2026-12-31)
+
+Soru: girişte dürbünün yanında aynı yönde engulf ya da at nalı kutusu olması sonucu iyileştiriyor mu; hangi dilimde.
+
+**Algoritma (ölçümden önce yazıldı)**
+
+| # | Adım | Çıktı | Başarısız olursa |
+|---|---|---|---|
+| 1 | Girişler: (a) eski model, trend filtresi açık, sinyal kutusu dürbün; (b) 0,618 girişi, girişi içine alan 1s ve üstü dürbün kutusu; (c) elle paylaşılan, girişten önce bilinenler | girişler | Sonucu olmayan kayıt dışı |
+| 2 | Destek: 1s-2hf dilimde, girişten önce kapanmış, kırılmamış, 60 günden genç, aynı yönde kutu. (a)'da ChoCh dibi ile giriş arasına, (b, c)'de giriş fiyatına denk gelir. **Taze:** sinyal kutusu oluşmadan önce ((b, c)'de girişten önce) değilmemiş | dilim başına destek | Kutu yok → desteksiz |
+| 3 | At nalının son mumu tanım gereği engulf'tur; aynı mumdaki engulf at nalı sayılır, engulf desteği sayılmaz | çakışmasız destek | – |
+| 4 | Gruplar: tek başına; engulf, at nalı, ikisi birden, doji. Dilim: 1-3s, 4-8s, 12s+, herhangi. Taze ve kırılmamış ayrı | gruplar | 30'dan az işlem → "az" |
+| 5 | Ölçü: isabet, masraf dahil işlem başı R, destekli ile desteksiz farkı (haftalık kümeli t), botun yerleriyle aylık R | tablo | – |
+| 6 | Seçim 2020-23: iki dönemde de destekli > desteksiz ve destekli > 0, farkın t'si ≥ 2, ayda ≥ 5 işlem. Geçenlerden t'si en yüksek **tek** kural 2024-26'da bir kez denetlenir | geçti / kaldı | Geçen yoksa 2024-26'ya bakılmaz |
+
+**Hatalar ve önlemler**
+
+| Tür | Hata | Önlem | Test (`arastirma/destek34.py test`) |
+|---|---|---|---|
+| Veri | Girişten sonra oluşan ya da kırılan kutuyu bilmek | Kutu kapanışı ve kırılma anı ≤ giriş anı | geleceği değiştirince destek değişmez |
+| Kural | At nalını iki kez saymak | Adım 3 | aynı mumdaki engulf düşer |
+| Kural | Destek şartı işlemi azaltır, işlem başı R yanıltır | Aylık R, botun yerleriyle ayrıca | EKSİK (yöntemle) |
+| Sayısal | Çok grupta şansla geçen | İki dönem şartı, tek denetim | EKSİK (yöntemle) |
+
+**34b: girişin önündeki karşı formasyonlar (ölçümden önce yazıldı).** Karşı yönde, 1s ve üstü, girişten önce kapanmış, kırılmamış ve hiç değilmemiş (taze) kutunun yakın kenarı girişin 0-0,5R ya da 0,5-1R önündeyse yol **kapalı**, yoksa **açık**. Engulf, at nalı, dürbün, doji ve dilim kovaları ayrı. Girişler: eski model (trend filtresi açık, bütün sinyaller) ve 0,618 (bütün kurulumlar; karşı kutu ve 0,5R çıkış). Geniş stop daha çok kutuyu 1R'nin içine sokar ve masraf payını düşürür; bu yüzden fark, stop genişliğinin onda birlik dilimleri içinde de ölçülür ve şart bu düzeltilmiş farkta aranır. Seçim ve denetim 34a ile aynı: "açık" iki dönemde de > "kapalı" ve > 0, düzeltilmiş farkın t'si ≥ 2; geçenlerden tek kural 2024-26'da bir kez. Veri hatalarının önlemi ve testi 34a'daki gibi (`destek34.py test`).
+
+**Denetim (sonuca bakmadan yazıldı):** 34a'da t'si en yüksek kural "eski model, sinyal dürbün + kırılmamış, 4s ve üstü at nalı desteği" (fark t 2,6). 2024-Kasım 2026'da bir kez: destekli > desteksiz, destekli > 0 ve farkın t'si ≥ 1 ise geçer. 34b'de geçen kural yok, denetim yapılmaz.
+
+**Sonuç 34a: kaldı.** 156 karşılaştırma; eski modelde 6'sı 2020-23 şartını geçti, 0,618'de hiçbiri. İşlem başı R, eski model, bütün dürbün adayları (yer sınırı yok):
+
+| Dürbünün yanında (kırılmamış) | 2020-21 | 2022-23 | Olmayana göre fark, t |
+|---|---|---|---|
+| Hiçbiri (tek başına) | +0,138 | +0,210 | 0,3 |
+| Engulf, herhangi dilim | +0,116 | +0,185 | 0,2 |
+| Engulf 1-3s / 4-8s / 12s+ | +0,087 / +0,162 / +0,203 | +0,188 / +0,163 / +0,281 | -0,5 / 0,4 / 2,4 |
+| At nalı, herhangi dilim | +0,181 | +0,215 | 2,1 |
+| At nalı 1-3s / 4-8s / 12s+ | +0,050 / +0,349 / +0,301 | +0,212 / +0,181 / +0,264 | -0,2 / 2,1 / 1,8 |
+| At nalı 4s ve üstü (seçilen) | +0,330 | +0,202 | 2,6 |
+| Engulf + at nalı | +0,141 | +0,221 | 1,4 |
+| Yalnız doji | +0,078 | +0,139 | -1,5 |
+
+2024-Kasım 2026 denetimi (bir kez): 4s ve üstü at nalı destekli +0,065R, %52,7; desteksiz +0,034R, %52,5; farkın t'si 0,96 (şart 1). Botun yerleriyle:
+
+| Ayda R (işlem) | 2020-21 | 2022-23 | 2024-Kasım 2026 |
+|---|---|---|---|
+| Bugünkü model, bütün sinyaller (filtre açık) | +21,4 (136) | +13,1 (108) | +11,8 (173) |
+| Yalnız dürbün, engulf destekli | +15,7 (96) | +9,2 (86) | bakılmadı |
+| Yalnız dürbün, 4s+ at nalı destekli | +12,9 (53) | +6,6 (54) | +7,3 (97) |
+
+Yön üç dönemde de aynı ama küçük; destek şartı işlemi azalttığı için aylık kazancı düşürüyor. 0,618 girişinde destek farkı ya yok ya ters: engulf destekli -0,090 / -0,156R, desteksiz -0,037 / -0,146R.
+
+**Sonuç 34b: kaldı.** 81 karşılaştırma, geçen yok. Eski modelde 0-1R yolu açık +0,092 / +0,184R, kapalı +0,119 / +0,109R (düzeltilmiş farkın t'si 0,5). 0,618'de de stop genişliği düzeltilince fark kalmıyor (t ≤ 1,5). Yolu açık şartı botun yerleriyle ayda +15,9 / +9,6R (şartsız +21,4 / +13,1R).
+
+**Elle paylaşılan, girişten önce bilinen 48 işlem** (0,5R sütunu masraf dahil):
+
+| | İşlem | 1R gören | 0,5R'de çıksa |
+|---|---|---|---|
+| Engulf var / yok | 33 / 15 | %58 / %40 | -0,04 / -0,04R |
+| 4-8s engulf var / yok | 25 / 23 | %64 / %39 | +0,06 / -0,15R |
+| At nalı var / yok | 22 / 26 | %59 / %46 | -0,12 / +0,03R |
+| Dürbün + engulf + at nalı | 14 | %64 | +0,05R |
+| 1R içinde taze karşı kutu var / yok | 15 / 33 | %53 / %52 | 0,00 / -0,06R |
+
+4-8s engulf bu işlemlerde %52, aynı coinin rastgele anında %18. Fark bu kadar az işlemde şansla açıklanabilir (%64 ile %39, Fisher p = 0,15). Bota kural eklenmedi.
