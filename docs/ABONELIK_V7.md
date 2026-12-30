@@ -15,7 +15,7 @@ Okunan anlam: abonelik yıllıktır; yenilemeyen büro eski kayıtlarını okur,
 - Belirsizlikte (bozuk kayıt, okunamayan durum) güvenli taraf: **okuma açık, yeni veri kapalı**.
 - Açık anahtar tanımlı değilken denetim kapalıdır (deneme sürümü): bugünkü davranış değişmez. Anahtar satışa çıkarken tanımlanır (§5).
 - **Deneme:** yeni kurulum kod istemeden 7 gün tam çalışır (`TRIAL_DAYS`). Süre, anahtar tanımlı sürümde büroya ilk girişte başlar; o gün 1. gündür. Bitince büro salt okunur kalır, denemede girilen veriler silinmez ve abonelik alınınca aynen devam eder.
-- Denemeyi uzatmak için satıcı kısa süreli kod verir (`--son-gun`).
+- Denemeyi uzatmak için satıcı Defteri Yönetim'de ek deneme kodu verir.
 - Ücret ve iletişim bilgisi tek dosyadadır (`app/src/core/abonelik-ayar.ts`), boşken ekranda ücret yazmaz.
 
 ### Bittiğinde açık ve kapalı olanlar
@@ -32,13 +32,13 @@ Okunan anlam: abonelik yıllıktır; yenilemeyen büro eski kayıtlarını okur,
 ## 2. Algoritma
 | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|
-| A. Anahtar üret (satıcı, bir kez; `scripts/abonelik-anahtar.mjs`) | Depo dışında bir klasör, parola | Parolayla şifreli gizli anahtar dosyası, ekranda açık anahtar | Klasör deponun içindeyse, dosya varsa ya da parola kısaysa durur; üzerine yazmaz |
+| A. Anahtar üret (satıcı, bir kez; Defteri Yönetim, `ABONELIK_YONETIMI_V10.md`) | Parola | Şifreli kayıt dosyası, ekranda açık anahtar | Dosya varsa ya da parola kısaysa durur; üzerine yazmaz |
 | B. Müşteri numarası | Büronun veritabanı | `DFT-XXXX-XXXX-XXXX` (son harf sağlama) bir kez üretilir, saklanır | Yazılamazsa durum "bilinmiyor": salt okunur |
-| C. Kod üret (satıcı; `scripts/abonelik-uret.mjs`) | Gizli anahtar, müşteri numarası, başlangıç, yıl sayısı (1) | `DFT1.…` kodu; ekranda başlangıç ve son gün | Numaranın sağlaması tutmazsa, tarih geçersizse, anahtar açılmazsa kod üretilmez |
+| C. Kod üret (satıcı; Defteri Yönetim) | Gizli anahtar, müşteri numarası, başlangıç, yıl sayısı (1) | `DFT1.…` kodu; ekranda başlangıç ve son gün | Numaranın sağlaması tutmazsa, tarih geçersizse, anahtar açılmazsa kod üretilmez |
 | D. Kodu gir (panel, Ayarlar) | Kod metni | Doğrulanıp eklenen abonelik satırı (yalnız ekleme) | İmza, biçim, müşteri numarası, tarih ya da süre tutmazsa reddedilir; var olan abonelik aynen kalır. Aynı kod ikinci kez: değişiklik yok |
 | D2. Denemeyi başlat | İlk girişteki gün (E) | Deneme başlangıcı bir kez saklanır | Yazılamazsa `unknown`: salt okunur. Var olan başlangıç değişmez |
 | E. Bugünü bul | Bilgisayar saati, son görülen gün | `max(saat, son görülen gün)` | Saat geri alınmışsa son görülen gün geçerli |
-| F. Durumu hesapla | Abonelik satırları (her biri yeniden doğrulanır), deneme başlangıcı, E | `active`, `trial`, `ended`, `trial_ended`, `unknown`, `off`; abonelik denemeden önce gelir; bitişik dönemler birleştirilmiş son gün, kalan gün | Doğrulanamayan satır sayılmaz; hata → `unknown` = salt okunur |
+| F. Durumu hesapla | Abonelik satırları (her biri yeniden doğrulanır), deneme başlangıcı, E | `active`, `trial`, `ended`, `trial_ended`, `unknown`, `off`; abonelik denemeden önce gelir; denemeye bitişik abonelik alınmışsa hemen `active`; bitişik dönemler birleştirilmiş son gün, kalan gün | Doğrulanamayan satır sayılmaz; hata → `unknown` = salt okunur |
 | G. Kapı (`createApp`) | Yöntem, uç, F | GET ve izin listesi geçer; gerisi yalnız `active`/`trial`/`off` iken | `402 SUBSCRIPTION_ENDED`; gövde okunmaz, hiçbir şey yazılmaz |
 | H. Uyar (panel) | F | Denemede kalan gün, abonelikte 30 gün kala sarı, bitince kırmızı şerit; müşteri numarası ve kod kutusu | Durum okunamazsa şerit çıkmaz, kapı yine sunucudadır |
 | I. Telefon | `readOnly` ve 402 | "Muhasebecin şu an yeni belge ve istek alamıyor" yazısı. Uygulama fotoğrafı saklar, saatte bir yeniden dener; kuyruğu olmayan tarayıcı sayfasında (`/m`) çekim düğmeleri kapanır | Fotoğraf silinmez; abonelik yenilenince kendiliğinden gider |
@@ -75,12 +75,13 @@ Testler: `app/test/abonelik.test.ts`, telefon: `mobile/test/queue.test.ts`.
 | Saat | Deneme bitince saat geri alınır | Son görülen gün ve üç gün kuralı deneme için de geçerli | "deneme: saat" |
 | Saat | İlk açılışta saat yanlış, deneme hemen biter | Satıcı kısa süreli kod verir; son görülen gün kodun veriliş gününe döner | "deneme: saat" |
 | Veri | Deneme bitince girilen veri kaybolur | Silen kod yok; abonelikte aynı veritabanı sürer | "deneme: 7 gün" |
+| Kullanıcı hatası | Denemede ödeyen büro hâlâ "deneme bitiyor" uyarısı görür, ikinci kez ödemeye kalkar | Bitişik abonelik denemeyle birleşir | "deneme sürerken bitişik abonelik" |
 | Ayar | Eski sürümden geçen büroda deneme başlangıcı yok | Anahtarlı sürümün ilk girişinde başlar; tabloya sütun eklenir | "deneme: eski tablo" |
 | Yeniden başlatma | Program her açılışta denemeyi yeniden başlatır | Başlangıç bir kez yazılır | "deneme: 7 gün" |
 | Ayar | Açık anahtar bozuk yazılmış | `unknown`: salt okunur ve günlükte uyarı; biçimi test denetler | "bozuk anahtar", "ayar dosyası" |
 | Ayar | Anahtar unutulur, denetimsiz satılır | Ayarlar'da "abonelik denetimi kapalı" yazar; paketleme uyarır | "anahtar yok" |
-| Sırlar | Gizli anahtar depoya girer (depo herkese açık) | Betik depo içine yazmaz, dosya parolayla şifreli; depo taraması | "betikler", "gizli anahtar yok" |
-| Sırlar | Anahtar parolası komut satırında ya da günlükte görünür | Yalnız ortam değişkeni; çıktıya yazılmaz | "betikler" |
+| Sırlar | Gizli anahtar depoya girer (depo herkese açık) | Anahtar yalnız Defteri Yönetim'in şifreli dosyasında; depo taraması | "gizli anahtar yok" |
+| Sırlar | Anahtar parolası komut satırında ya da günlükte görünür | Komut satırı yok; ekrandan girilir, yazılmaz | `yonetim.test.mjs` |
 | Sırlar | Gizli anahtar kaybolur ya da sızar | Programda birden çok açık anahtar olabilir; yenisi eklenir, eskisi çıkarılır | "anahtar değişimi" |
 | Yeniden başlatma | Durum unutulur | Satırlar ve son gün veritabanında; yedekle taşınır | "yeniden açma" |
 | Yeniden başlatma | Eski yedek geri yüklenir, yeni kod kaybolur | Müşteri numarası aynı kalır, kod yeniden girilir | "yeniden açma" |
@@ -102,11 +103,10 @@ Testler: `app/test/abonelik.test.ts`, telefon: `mobile/test/queue.test.ts`.
 - "Yedekle ve yeni başlat" boş veriyle yeni bir deneme başlatır. Kayıtlar yeni denemeye taşınmadığı için kazancı azdır; kiralık sunucuda bu menü yoktur.
 
 ## 5. Satışa çıkarken
-1. `ANAHTAR_PAROLASI=… node app/scripts/abonelik-anahtar.mjs KLASOR` ile anahtar üretilir. Dosya ve parola iki ayrı güvenli yerde saklanır; kaybolursa yeni kod üretilemez.
+1. Defteri Yönetim kurulur; anahtarı kendisi üretir (`ABONELIK_YONETIMI_V10.md` §4).
 2. Ekrana gelen açık anahtar `app/src/core/abonelik-ayar.ts` içindeki `PUBLIC_KEYS` listesine yazılır, yeni sürüm çıkar.
 3. Ücret (`PRICE_CENTS`) ve iletişim (`CONTACT`) aynı dosyaya yazılır.
-4. Her ödemede `ANAHTAR_PAROLASI=… node app/scripts/abonelik-uret.mjs --anahtar DOSYA --musteri DFT-… --baslangic YYYY-AA-GG` ile kod üretilip büroya gönderilir.
-
+4. Her ödemede Defteri Yönetim'de "Kod ver" ile kod üretilip büroya gönderilir.
 5. Panelde ve girişte duran "Deneme sürümü, gerçek veri girmeyin" yazısı kaldırılır; 7 günlük denemeyle karışır.
 
 Ödeme şirketi seçilirse yalnız C adımı otomatikleşir: ödeme bildirimi aynı kodu üretir. Program tarafı değişmez.

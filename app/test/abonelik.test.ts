@@ -1,7 +1,6 @@
 // docs/ABONELIK_V7.md §3'teki hata kataloğunun denemeleri. İmza anahtarı her çalıştırmada yeniden üretilir.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -89,7 +88,11 @@ test('abonelik: deneme: 7 gün tam kullanım, 8. gün salt okunur, abonelikle s�
   assert.equal(x.at('2027-03-03').daysLeft, 0); assert.equal(new Subscription(x.c.db, x.cfg).status().until, '2027-03-03'); // yeniden açılış denemeyi uzatmaz
   const e = x.at('2027-03-04'); assert.deepEqual([e.state, e.writable, e.until], ['trial_ended', false, '2027-03-03']); assert.throws(() => x.s.assertWritable('POST', '/api/companies', false), code('SUBSCRIPTION_ENDED'));
   assert.equal(x.give('2027-03-04', '2028-03-03').state, 'active'); assert.equal(x.at('2028-03-04').state, 'ended');
-  const y = mk('2027-02-25'); const p = y.give('2027-03-04', '2028-03-03', '2027-02-26'); assert.deepEqual([p.state, p.startsOn], ['trial', '2027-03-04']); assert.deepEqual([y.at('2027-03-03').state, y.at('2027-03-04').state], ['trial', 'active']);
+  const y = mk('2027-02-25'); const p = y.give('2027-03-04', '2028-03-03', '2027-02-26'); assert.deepEqual([p.state, p.until], ['active', '2028-03-03']); assert.deepEqual([y.at('2027-03-03').state, y.at('2027-03-04').state], ['active', 'active']);
+});
+test('abonelik: deneme sürerken bitişik abonelik alınırsa etkin görünür; arada boşluk varsa deneme sürer', () => {
+  const x = mk('2027-01-10'); let s = x.give('2027-01-17', '2028-01-16', '2027-01-11'); assert.deepEqual([s.state, s.until, s.startsOn], ['active', '2028-01-16', null]); assert.equal(x.at('2027-01-17').until, '2028-01-16');
+  const y = mk('2027-01-10'); s = y.give('2027-01-20', '2028-01-19', '2027-01-11'); assert.deepEqual([s.state, s.until, s.startsOn], ['trial', '2027-01-16', '2027-01-20']); assert.equal(y.at('2027-01-18').writable, false);
 });
 test('abonelik: deneme: saat geri alınırsa uzamaz; yanlış saatle başlarsa kısa kod kurtarır', () => {
   const x = mk('2027-02-25'); x.at('2027-03-01'); assert.equal(x.at('2027-02-25').daysLeft, 2);
@@ -147,20 +150,9 @@ test('abonelik: bütün uçlar: bitince listede olmayan her yazma ucu 402, okuma
   assert.equal((await hit('POST', '/api/subscription', user, JSON.stringify({ code: signLicence(K.priv, lic(st.officeNo, '2028-01-10', '2029-01-09')) }))).s, 200); assert.equal((await hit('POST', '/api/companies', user, '{"name":"Üçüncü"}')).s, 201);
 });
 
-test('abonelik: betikler: anahtar ve kod üretimi; parola çıktıya yazılmaz, depoya ve var olanın üstüne yazılmaz', () => {
-  const run = (f: string, args: string[], pass = 'cok-gizli-parola') => { try { return { ok: true, out: execFileSync(process.execPath, [new URL(`../scripts/${f}`, import.meta.url).pathname, ...args], { env: { ...process.env, ANAHTAR_PAROLASI: pass }, encoding: 'utf8', stdio: 'pipe' }) }; } catch (e) { return { ok: false, out: String((e as { stderr: string }).stderr) }; } };
-  const dir = mkdtempSync(join(tmpdir(), 'anahtar-')); const file = join(dir, 'defteri-abonelik-gizli.pem');
-  assert.match(run('abonelik-anahtar.mjs', [new URL('../docs-yok', import.meta.url).pathname]).out, /Kullanım/); assert.match(run('abonelik-anahtar.mjs', [new URL('../src', import.meta.url).pathname]).out, /deposunun içinde/); assert.match(run('abonelik-anahtar.mjs', [dir], 'kisa').out, /12 karakter/);
-  const a = run('abonelik-anahtar.mjs', [dir]); assert.ok(a.ok, a.out); assert.doesNotMatch(a.out, /cok-gizli/); const pem = readFileSync(file, 'utf8'); assert.match(pem, /ENCRYPTED PRIVATE KEY/); assert.match(run('abonelik-anahtar.mjs', [dir]).out, /zaten var/); assert.equal(readFileSync(file, 'utf8'), pem);
-  const pub = /PUBLIC_KEYS\): (\S+)/.exec(a.out)?.[1] as string; const o = newOfficeNo(); const from = '2099-01-10';
-  const u = run('abonelik-uret.mjs', ['--anahtar', file, '--musteri', o, '--baslangic', from]); assert.ok(u.ok, u.out); assert.match(u.out, /Son gün \(dahil\): 2100-01-09/); assert.doesNotMatch(u.out, /cok-gizli/);
-  const l = readLicence([publicKey(pub)], u.out.trim().split('\n').at(-1) as string); assert.deepEqual([l?.office, l?.from, l?.until], [o, from, '2100-01-09']);
-  assert.match(run('abonelik-uret.mjs', ['--anahtar', file, '--musteri', o, '--baslangic', from], 'yanlis-parola-1').out, /açılamadı/);
-  for (const [args, re] of [[['--musteri', 'DFT-0000-0000-0001', '--baslangic', from], /Müşteri numarası/], [['--musteri', o, '--baslangic', '2027-02-30'], /Başlangıç/], [['--musteri', o, '--baslangic', '2020-01-01'], /geçmişte/], [['--musteri', o, '--baslangic', from, '--yil', '10'], /Yıl/]] as Array<[string[], RegExp]>) assert.match(run('abonelik-uret.mjs', ['--anahtar', file, ...args]).out, re);
-});
 test('abonelik: gizli anahtar yok, ayar dosyası geçerli', () => {
   for (const k of PUBLIC_KEYS) publicKey(k);
   const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (/^(node_modules|\.git|modeller|dist)$/.test(e.name) ? [] : e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
-  const root = new URL('../..', import.meta.url).pathname; for (const f of walk(root)) { assert.doesNotMatch(f, /\.pem$/); if (/\.(ts|mjs|cjs|js|json|md|ya?ml|toml)$/.test(f)) assert.doesNotMatch(readFileSync(f, 'utf8'), new RegExp('-----BEGIN [A-Z ]*PRIVATE ' + 'KEY'), f); }
+  const root = new URL('../..', import.meta.url).pathname; for (const f of walk(root)) { assert.doesNotMatch(f, /\.(pem|dfty)$/); if (/\.(ts|mjs|cjs|js|json|md|ya?ml|toml)$/.test(f)) assert.doesNotMatch(readFileSync(f, 'utf8'), new RegExp('-----BEGIN [A-Z ]*PRIVATE ' + 'KEY'), f); }
   assert.ok(existsSync(join(root, 'docs', 'ABONELIK_V7.md')));
 });

@@ -50,7 +50,9 @@ export class Subscription {
       const start = r.trial_start || day;
       if (!r.trial_start) this.db.prepare("UPDATE subscription_state SET trial_start = ? WHERE id = 1 AND trial_start = ''").run(start);
       const trial = { from: start, until: addDays(start, TRIAL_DAYS - 1) };
-      const paid = coveredUntil(ls, day), until = paid ?? coveredUntil([trial], day);
+      // Denemede alınan bitişik abonelik denemeyi uzatır: ödeyen büroya "deneme bitiyor" denmez
+      const joined = coveredUntil([...ls, trial], day);
+      const paid = coveredUntil(ls, day) ?? (joined !== null && joined > trial.until ? joined : null), until = paid ?? joined;
       const next = ls.map((l) => l.from).filter((d) => d > day).sort()[0] ?? null;
       if (until !== null) {
         if (day !== r.seen_day || r.ended_days) this.db.prepare("UPDATE subscription_state SET seen_day = ?, ended_days = 0, ended_day = '' WHERE id = 1").run(day);

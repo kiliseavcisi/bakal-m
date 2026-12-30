@@ -1,0 +1,45 @@
+# Satıcının abonelik yönetim programını üretir ve gerçek Windows'ta dener (docs/ABONELIK_YONETIMI_V10.md). Anahtar ve veriler denemede üretilir, saklanmaz.
+name: Defteri Yönetim
+on:
+  workflow_dispatch:
+  push:
+    paths: ["yonetim/**", ".github/workflows/defteri-yonetim.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: defteri-yonetim-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci --ignore-scripts --prefix desktop
+      - run: npm ci --omit=dev --ignore-scripts --prefix app
+      - run: node --test test/*.test.mjs
+        working-directory: yonetim
+      - run: node yonetim/scripts/paketle.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: Defteri-Yonetim-win-x64, path: yonetim/dist/Defteri-Yonetim-win-x64.zip, retention-days: 1, compression-level: 0 }
+  dene:
+    needs: paket
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/download-artifact@v4
+        with: { name: Defteri-Yonetim-win-x64, path: indir }
+      - name: Aç ve dene
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\Büro Şube" | Out-Null
+          Expand-Archive indir\Defteri-Yonetim-win-x64.zip "$env:RUNNER_TEMP\Büro Şube"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP\Büro Şube" -Recurse -Filter "Defteri*.exe" | Select-Object -First 1).FullName
+          (Get-Item $exe).VersionInfo | Format-List ProductName, ProductVersion
+          npm i --prefix yonetim --no-save --ignore-scripts playwright@1.63.0
+          node yonetim/test/ekran-dene.cjs "$exe" ekran

@@ -113,7 +113,8 @@ for (const f of must) if (!existsSync(join(pkg, f))) die(`Zorunlu dosya eksik: $
 const bad = walk(pkg).filter((f) => {
   const rel = f.slice(pkg.length).replace(/\\/g, '/');
   if (/^\/resources\/(server|app)\/(data|\.env[^/]*)(\/|$)/.test(rel)) return true; // kullanıcı verisi / gizli ayar
-  return !rel.includes('/node_modules/') && /\.(db|sqlite3?|pfx|p12|key|pem)$/.test(rel);
+  if (!rel.includes('/node_modules/') && /(yonetim|kasa\.mjs|abonelik-uret|abonelik-anahtar)/i.test(rel)) return true; // satıcının yönetim programı müşteriye gitmez (docs/ABONELIK_YONETIMI_V10.md)
+  return !rel.includes('/node_modules/') && /\.(db|sqlite3?|pfx|p12|key|pem|dfty)$/.test(rel);
 });
 if (bad.length) die(`Pakette olmaması gereken dosya: ${bad[0]}`);
 
