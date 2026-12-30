@@ -46,6 +46,7 @@ const SQ = {
 const PANEL = {
   // Panel
   "Durum": "Gjendja",
+  "Gerekmiyor": "Nuk nevojitet",
   "{0} firma": "{0} firma",
   "Belgeler": "Dokumentet",
   "Alış ve satış": "Blerjet dhe shitjet",
@@ -2117,6 +2118,7 @@ const EN = {
 };
 const PANEL_EN = {
   "Durum": "Status",
+  "Gerekmiyor": "Not needed",
   "{0} firma": "{0} companies",
   "Belgeler": "Documents",
   "Alış ve satış": "Purchases and sales",

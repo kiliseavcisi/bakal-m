@@ -84,6 +84,8 @@ Aynı algoritma (§2 A–G) üçüncü sözlükle çalışır; ayrı bir yol yok
 
 Terimler: `input/output VAT`, `reverse charge`, `purchase/sales book`, `trial balance`, `reversing entry`. ATK'nın kendi sözcükleri (Mostra, Korrigjim, UNIREF, EDI, NUI) çevrilmez, çünkü sitede öyle yazar.
 
+Düğmeler: üç dil düğmesi her ekranda tam görünür. Dar telefonda (320 piksel) ya da uzun firma adında düğmeler küçülmez, alt satıra geçer (`v8.test.ts`).
+
 ## 6. Açık konular
 - İngilizce metinleri anadili İngilizce olan bir muhasebeci **henüz kontrol etmedi**.
 - Arnavutça metinleri anadili Arnavutça olan bir muhasebeci **henüz kontrol etmedi**.

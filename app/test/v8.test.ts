@@ -27,3 +27,10 @@ test('logo: sayfalar simgeleri kendi sunucusundan alır; giriş, menü ve telefo
   } finally { srv.close(); }
   for (const f of ['app', 'giris', 'm']) assert.match(bytes(`../public/${f}.js`).toString('utf8'), /h\('img', \{ src: '\/logo\.svg', alt: AD,/);
 });
+test('ekran: sayfaya eklenen dizi açılır, yoksa "[object …]" yazısı görünür', () => {
+  const s = bytes('../public/ozet.js').toString('utf8'); assert.match(s, /\.\.\.\(v\.expenses\.length \? \[h\('h2', \{\}, 'En büyük giderler'\)/);
+});
+test('dil düğmeleri: uzun firma adı English düğmesini ekran dışına itmez', () => {
+  const css = bytes('../public/style.css').toString('utf8'); assert.match(css, /\.lang\{flex:none\}/); assert.match(css, /\.mobile \.top\{flex-wrap:wrap\}/);
+  const rn = bytes('../../mobile/src/screens/styles.ts').toString('utf8'); assert.match(rn, /lang: \{ flexShrink: 0/); assert.match(rn, /top: \{[^}]*flexWrap: 'wrap'/);
+});
