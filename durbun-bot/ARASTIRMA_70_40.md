@@ -89,6 +89,7 @@ Bu bölüm hiçbir sonuç ölçülmeden yazıldı. Kabul aynı: **%70 kârlı i�
 - **F3 Kalabalığın tersi:** bütün hesapların oranı coinin kendi 30 gününe göre uçtaysa tersine giriş; büyük hesaplar ters yöndeyse ayrı ölçülür.
 - **F4 Pozisyon birikmesi:** fiyat sakinken açık pozisyon hızla artmışsa ilk kırılma yönünde giriş.
 - **F5 Prim ucu:** vadeli fiyat endeksten aşırı uzaklaştıysa kapanma yönünde giriş.
+- **F6 Kutu girişini açık pozisyonla seçmek:** botun kutu_13 işlemlerinde giriş anındaki açık pozisyon değişimi ve oranlar kazananı kaybedenden ayırıyor mu? Kontrol: rastgele aynı sayıda işlem.
 
 Hepsinde giriş sinyalden 5 dakika sonra piyasadan. İki çıkış ölçülür: stop 3 oynaklık ve hedef 0,35 stop (isabet için), stop 2 oynaklık ve hedef 1 stop (kazanç için).
 
@@ -109,4 +110,33 @@ Hepsinde giriş sinyalden 5 dakika sonra piyasadan. İki çıkış ölçülür: 
 
 ## Defter
 
-(ölçümden sonra doldurulur)
+**2026-12-30, 2022-23, 254 coin. Sınav AÇILMADI: hiçbir fikir eşiği geçmedi.** Denenen ayar: F2-F5'te 21 kural x 2 çıkış, F6'da 38 özellik, F1'de 4 model x 2 özellik takımı x 2 çıkış.
+
+| Fikir | En iyi hali | 2022 | 2023 | Karar |
+|---|---|---|---|---|
+| F1 sıralama + yeni veri (Tem 2022 - Ara 2023) | %74,1 isabet, ayda +26,6R (eski özelliklerle +19,8R) | | | Elendi: aradaki fark t +1,9; tek tek tohumlarda t +0,1 ile +1,5; öteki çıkışta tohuma göre -6R ile +3R |
+| F2 tasfiye sonrası dönüş | 4s 0,7 oynaklık, pozisyon -%5 | -21R/ay | +5R/ay | Elendi. Kontrol de zararda |
+| F3 kalabalığın tersi | z 2, geniş stop: %73 isabet | +6,6R/ay, t 0,5 | +21,9R/ay, t 2,8 | Elendi: 2022 zayıf |
+| F4 birikme sonrası kırılma | | zarar | zarar | Elendi |
+| F5 prim ucu | z 5: %73 isabet | +1,8R/ay | +2,8R/ay | Elendi: t < 2, çok az kazanç |
+| F6 kutu girişini seçmek | 2022'de ayrılan grup %66, +0,41R | | %48, +0,05R | Elendi: 2023'te tutmadı |
+
+F3 ve F1 birbirini doğruluyor: kalabalığın tersinde küçük bir bilgi var, ama masraftan sonra kalan pay hedefe yetmiyor. 2024-26'nın açık pozisyon ve oran verisi hâlâ açılmadı.
+
+# 4. tur: spot akışı ve saat etkisi (2026-12-30, ölçmeden önce yazıldı)
+
+Adımlar, eşikler (t ≥ 3, tasarım yıllarının hepsi artıda) ve tek seferlik sınav kuralı 3. turla aynı. Tasarım dönemi 2021-23, çünkü spot verisi daha eski.
+
+**Yeni veri:** aynı coinlerin Binance spot saatlik mumları (hacim, alıcı payı). Spotta işlem görmeyen coin ve 1000'li sözleşme eşleşmezse boş kalır.
+
+- **F7 Sıralama + spot:** spot/vadeli hacim oranı, spot alıcı payı, spot ile vadeli alıcı payının farkı, spot-vadeli fiyat farkı eklenir. Üç tohumun ortalamasıyla eski özelliklere karşı ölçülür, karar farkın t'sine göre.
+- **F8 Spot öncülüğü:** 24 saatte fiyat artarken spot alıcı payı yüksek, vadeli düşükse yönünde; vadeli yüksek, spot düşükse tersine giriş.
+- **F9 Saat ve gün etkisi:** 4 saatlik altı dilim x haftanın yedi günü, bütün coinlerde aynı yön. 42 hücre denendiği için eşik t ≥ 4.
+
+| Ek hata | Önlem | Test |
+|---|---|---|
+| Spot mumu kapanmadan kullanılır | damga = mum kapanışı, sinyal yalnız kapanan saatten | gelecekteki satırlar bozulunca özellik değişmemeli |
+| 1000PEPE gibi sözleşmede ad ve fiyat ölçeği farklı | ad eşlenir, fiyat çarpanla düzeltilir | fark ±%10'u aşarsa boş |
+| 2025 sonrası arşivde zaman mikro saniye | ms'ye çevrilir | damga 3600000'in katı |
+
+## Defter
