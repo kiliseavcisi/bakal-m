@@ -541,3 +541,30 @@ Kural `eski/FORMUL.md`'deki gibi, hiçbir sayı değiştirilmez. O modelin 106 i
 - **Teşhis:** long kaybı formasyondan değil, coinlerin genel yönünden. Rastgele an da aynı yıllarda aynı işareti veriyor. Formasyonun belirgin katkısı 2022 short (+0,14R) ve 2023 long'da (+0,09R).
 - **Piyasa halleri (kutu_13, R/ay, 2020-21 | 2022-23; süzgeçsiz +18,7 | +9,7):** P1 +20,3 | +7,1; P2 +14,1 | +9,5; P3 +15,6 | +6,3. Süzgeçsize fark t -0,1 / -0,7 / -0,9. Kötü yılın long kaybı azalıyor, dönüşlerdeki kazanç da kaçıyor.
 - 0,5R çıkışında altı dönem ve halin hepsi ekside (isabet %66,5-69).
+
+# 17. tur: erken küçük pay + uzun hedef (2026-12-30, ölçmeden önce yazıldı)
+
+Neden: 0,5R hedefte %70 isabet işlem başına en çok +0,05R bırakır. İsabeti yükseltip büyük kazancı da korumanın yolu, erken küçük bir pay alıp kalanı girişte stopla uzun hedefe taşımaktır. kutu_13 bunu 1R'de %25 ile yapıyor.
+
+1. **Girdi:** 14. turun girişleri ve kutu_13'ün hedefi/süresi (8R ya da 16R). Seçim ve yer sınırı aynı.
+2. **Çıkış:** ilk pay `a` R'de `p` oranında, sonra stop girişe, kalan uzun hedefe. a ∈ {0,35; 0,5}, p ∈ {%25; %50} = 4 deneme. Karşılaştırma: kutu_13.
+3. **Kârlı işlem** = maliyetten sonra R > 0. Bu tanımda küçük kâr da "kazanan"dır; ortalama kazanç ayrıca yazılır.
+4. **Geçme (2020-23):** iki dönemde de isabet ≥ %70, R/ay kutu_13'ün en az %80'i, birleşik t ≥ 2,5. Geçen en iyi tek hal 2024-26'da bir kez açılır; sınav: isabet ≥ %70, ayda artı, t ≥ 2.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Aynı mumda ilk pay ve stop | stop önce | elle kurulmuş mum |
+| İlk payı alınan mumda girişe dönüş görülmez | stop girişe sonraki mumdan geçer; kutu_13'ün hesabıyla aynı | a=1, p=0,25 kutu_13 ile birebir |
+| Maliyet ilk payı yutar | R maliyetten sonra sayılır | dar stoplu örnek |
+
+**17. tur sonucu: geçen hal yok, 2024-26 açılmadı.**
+
+| İlk pay | 2020-21 | 2022-23 | t | Kazanan ort. / ortanca |
+|---|---|---|---|---|
+| kutu_13 (1R'de %25) | %52,4, +17,2R/ay | %53,0, +8,9R/ay | 2,6 | 1,15R / 0,22R |
+| 0,35R'de %25 | %70,4, +12,9R | %65,0, +5,0R | 2,0 | 0,45R / 0,06R |
+| 0,35R'de %50 | %75,2, +7,2R | %74,2, +2,0R | 1,4 | 0,37R / 0,14R |
+| 0,5R'de %25 | %65,6, +13,8R | %65,1, +7,9R | 2,3 | 0,62R / 0,09R |
+| 0,5R'de %50 | %67,3, +7,3R | %69,4, +5,1R | 1,8 | 0,54R / 0,22R |
+
+Erken pay isabeti yükseltiyor ama kazancı azaltıyor: çıkış, aynı girişin kazancını yalnız yeniden dağıtıyor. "Kazanan" sayılan işlemlerin ortancası 0,06-0,22R, yani %70 burada çoğunlukla başa baş işlemlerden geliyor. 40R'ye çıkış değişikliğiyle ulaşılmaz; daha iyi giriş gerekir.
