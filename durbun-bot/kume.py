@@ -7,7 +7,8 @@ DK5, DK15, SAAT, GUN = 300_000, 900_000, 3_600_000, 86_400_000
 DILIMLER = {"2s": 2 * SAAT, "4s": 4 * SAAT, "6s": 6 * SAAT, "8s": 8 * SAAT, "12s": 12 * SAAT, "1g": GUN}
 DILIM_AD = {v: k for k, v in DILIMLER.items()}
 AD = ("dürbün", "at nalı", "doji", "engulf", "doji+engulf")
-OMUR, EN_AZ, PAY = 60 * GUN, 3, 0.001              # B3, B4, B5
+OMUR, EN_AZ, PAY = 60 * GUN, 4, 0.001              # B3, B4, B5
+KUME_AD, ENGULF, DOJILER = (2, 3, 4), 3, (2, 4)      # B4: paylaşılan işlemdeki formasyonlar (AD sırası)
 RISK_AZ, RISK_COK, HEDEF_AZ, HEDEF_COK = 0.005, 0.12, 1.5, 8.0    # B5, B6
 ASMA, EMIR_OMUR = 0.0005, 4 * SAAT                 # B7
 
@@ -113,13 +114,18 @@ def tazeler(k: np.ndarray, x: np.ndarray, adim: np.ndarray) -> np.ndarray:
     return k[al]
 
 
+def dizilim(dl: np.ndarray, ad: np.ndarray) -> bool:
+    """B4: en az dört dilim, 8 saat ve üstünde engulf, 4 saat ve altında doji ya da doji+engulf."""
+    return bool(len(set(dl)) >= EN_AZ and ((dl >= 8 * SAAT) & (ad == ENGULF)).any() and ((dl <= 4 * SAAT) & np.isin(ad, DOJILER)).any())
+
+
 def kurulum(k: np.ndarray, j: int, T: int, acilis: float, dokunulmayan: np.ndarray) -> dict | None:
     """B4-B6: j kutusunun kenarındaki limit. k: T'de taze kutular; dokunulmayan: hedef olabilecek (şu ana kadar değilmemiş) kutular."""
     y, a, u = int(k[j, 1]), k[:, 2], k[:, 3]
     yas = (k[:, 0] <= T) & (T - k[:, 0] <= OMUR)
-    q = yas & (k[:, 1] == y) & (a <= u[j]) & (u >= a[j])
-    n = len(set(k[q, 4]))
-    if not yas[j] or n < EN_AZ:
+    q = yas & np.isin(k[:, 5], KUME_AD) & (k[:, 1] == y) & (a <= u[j]) & (u >= a[j])
+    n, dl, ad = len(set(k[q, 4])), k[q, 4], k[q, 5]
+    if not q[j] or not dizilim(dl, ad):
         return None
     e, s = (u[j], a[q].min() * (1 - PAY)) if y > 0 else (a[j], u[q].max() * (1 + PAY))
     r = y * (e - s)
@@ -135,7 +141,7 @@ def kurulum(k: np.ndarray, j: int, T: int, acilis: float, dokunulmayan: np.ndarr
             karsi = [AD[int(k[i, 5])], DILIM_AD[int(k[i, 4])], float(a[i]), float(u[i])]
     if hd < HEDEF_AZ:
         return None
-    dayanak = sorted({(int(ms), AD[int(ad)]) for ms, ad in k[q][:, 4:6]}, reverse=True)
+    dayanak = sorted({(int(ms), AD[int(ad)]) for ms, ad in zip(dl, ad)}, reverse=True)
     return {"y": y, "e": float(e), "stop": float(s), "u": float(r / e), "hd": float(min(hd, HEDEF_COK)), "n": n, "T": int(T),
             "alt": float(a[q].min()), "ust": float(u[q].max()), "dayanak": [f"{DILIM_AD[ms]} {ad}" for ms, ad in dayanak], "karsi": karsi}
 

@@ -27,14 +27,14 @@ Kod bu belgeye göre yazıldı (`kagit.py`, `kume.py`). Üç kol **yalnız kâğ
 | G3 | Coinde bir, toplamda en çok 20 açık; aynı anda önce hacimli kutu; fiyat kapanıştan en çok %1,2 uzakta | aday, anlık fiyat | kâğıt işlem | Yer yoksa giriş yok |
 | G4 | Stop %12, hedef 0,5R (%6), en çok 14 gün | giriş | fiyatlar | – |
 
-**Kutudan kutuya kolu (B)** (2026-12-30, koddan önce yazıldı; `kume.py` + `kagit.py`): üst üste taze büyük kutulara limitle gir, karşı kutuda çık. Kural `ARASTIRMA_70_40.md` 19. turdaki ile aynıdır ve **orada sınavı geçmedi** (2020-21 ayda +20,6R, 2022-23 ayda -6,3R). Kullanıcı istediği için kâğıtta izlenir; geçmişe göre beklenti sıfır dolayıdır.
+**Kutudan kutuya kolu (B)** (2026-12-30, koddan önce yazıldı; `kume.py` + `kagit.py`): üst üste taze büyük kutulara limitle gir, karşı kutuda çık. Long: alıcı kutusundan gir, satıcı kutusunda çık; short tam tersi. Kural `ARASTIRMA_70_40.md` 21. turdaki F2'dir (kümede paylaşılan işlemin formasyonları) ve **orada geçmedi** (2020-21 ayda +2,0R, 2022-23 -5,3R, 2024-26 +0,7R). Kullanıcı istediği için kâğıtta izlenir; geçmişe göre beklenti sıfır dolayıdır.
 
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
 | B1 | Taramanın zaten çektiği mumlar kullanılır, ek istek yok. 1h mumlardan 2s, 4s, 6s, 8s, 12s, 1g mumları toplanır | 1h (120 gün), 15m, 5m mum | kapanmış büyük mumlar | Son mum bayatsa ya da arada boşluk varsa coin bu taramada atlanır; bir saat içinde düzelirse aradaki dokunuşa yine bakılır, sonra bakılmaz |
 | B2 | Kutular: dürbün, at nalı, engulf, doji+engulf, doji (yönü kutuyu kıran ilk 15m kapanış; 10 günden eskide 1h kapanış) | büyük mumlar | yön, alt, üst, dilim, bilindiği an | – |
 | B3 | Taze: bilindiği andan beri fiyat yakın kenara hiç değmemiş, en çok 60 gün | B2, mumlar | taze kutular | – |
-| B4 | Fiyat bir long kutusunun üst kenarına ilk kez değince: o anda taze ve bu kutuyla kesişen long kutuları en az 3 ayrı dilimdeyse üst kenara limit. Short tersi | B3, 5m mum | emir adayı | Küme yoksa işlem yok |
+| B4 | Fiyat bir long kutusunun üst kenarına ilk kez değince: o anda taze ve bu kutuyla kesişen engulf, doji ve doji+engulf long kutuları en az 4 ayrı dilimdeyse, içlerinde 8s ya da üstü engulf ve 4s ya da altı doji (veya doji+engulf) varsa üst kenara limit. Short: aynısı satıcı kutularında, alt kenara. Hedef kutusu her formasyondan olabilir | B3, 5m mum | emir adayı | Küme yoksa işlem yok |
 | B5 | Stop: kümenin en uzak kenarının %0,1 ötesi; %0,5-12 dışındaysa ya da mum stopun ötesinde açıldıysa işlem yok | B4 | stop, R | işlem yok |
 | B6 | Hedef: önde duran en yakın taze karşı kutunun yakın kenarı; 1,5R'den yakınsa işlem yok, 8R'den uzak ya da yoksa 8R | B3 | hedef | işlem yok |
 | B7 | Dolum: fiyat limiti %0,05 aşarsa. 4 saat dolmazsa ya da dolmadan 1R kaçarsa emir düşer | 5m mum | açık işlem | Mum gelmezse beklenir; 5 saat sonra hâlâ yoksa emir düşer |
@@ -97,10 +97,12 @@ Kod bu belgeye göre yazıldı (`kagit.py`, `kume.py`). Üç kol **yalnız kâğ
 | K36 | Yeniden başlatma | Eski durum dosyasında bu kolun alanları yok | Eksik alan boş kabul edilir, sayım başlangıcı o an yazılır | test_kume_eski_durum |
 | K37 | Kullanıcı | Kol hata verip sessizce hiç işlem açmaz, "sinyal yok" sanılır | Hatalı coin bakılandan çoksa günde bir sahibine yazılır; sayılar her taramada loga | test_kume_sessizce_olmez |
 | K38 | Ayar | Kolun modülü exe'ye girmedi | CI, exe'nin logunda kolun en az bir coine baktığını arar | durbun-exe.yml |
+| K39 | Yeniden başlatma | Kural değişti, eski kuralın işlemleri yeni sayıma karışır | Kural adı durumda; değişince açıklar ve emirler silinir, sayım yeniden başlar, eski satırlar özete girmez | test_kume_kural_degisince |
+| K40 | Kullanıcı | İşlem paylaşılan örnekteki formasyonlara dayanmaz | Dizilim şartı ölçümdekiyle aynı fonksiyon sonucunu verir | test_kume_formasyonlari, test_kume_girisleri_olcumle_ayni |
 
 ## Bilinen farklar (ölçüm ↔ canlı)
 
-- Kutudan kutuya: 10 günden eski dojinin yönü 15m yerine 1h kapanışla bulunur (15m mumlar o kadar geri gitmez). Aralık 2026 denemesi: ETH, BTC, SOL ve DOGE'de ölçümün 19 işleminin 19'u aynı giriş, stop ve hedefle çıktı, canlı kod bir tane fazla buldu (`arastirma/kume_denk.py`). 10-24 Aralık'ta 142 coinde ölçümün 694 dolumunun 661'i (%95) giriş, stop ve hedefiyle birebir aynı; canlı kod 721 dolum buldu. Yer sınırından önceki sayılardır; tarama coin başına 1,8 ms uzar. Karşı kutuya aynı 15 dakikada değilip değilmediği canlıda ancak o ana kadar bilinir.
+- Kutudan kutuya: 10 günden eski dojinin yönü 15m yerine 1h kapanışla bulunur (15m mumlar o kadar geri gitmez). Aralık 2026 denemesi (formasyon şartından önceki kuralla): ETH, BTC, SOL ve DOGE'de ölçümün 19 işleminin 19'u aynı giriş, stop ve hedefle çıktı, canlı kod bir tane fazla buldu (`arastirma/kume_denk.py`). 10-24 Aralık'ta 142 coinde ölçümün 694 dolumunun 661'i (%95) giriş, stop ve hedefiyle birebir aynı; canlı kod 721 dolum buldu. Yer sınırından önceki sayılardır; tarama coin başına 1,8 ms uzar. Karşı kutuya aynı 15 dakikada değilip değilmediği canlıda ancak o ana kadar bilinir.
 - Ölçümde alıcı hacmi 5m mumlardan toplanır, canlıda Binance'in saatlik alıcı hacmi (USDT) kullanılır; fark küçüktür.
 - Fiyatı neredeyse donmuş coinde (ANTUSDT, ICPUSDT) pandas çarpıklığı boş bırakır, canlı kod hesaplar. Gerçek verinin dört anında karşılaştırıldı: üçünde short listesi aynı, birinde sınırdaki 18 coinden biri farklı (1000PEPE yerine MRVL).
 - Beklenti (sonuç görüldükten sonra seçildi, kanıt değildir): botun 200 coininde 2022 - Kasım 2026 ayda 162 short, %74,2 isabet, +5,4R, düşüş 99R; 2023 zararda. Üçü birlikte %64,8 ve ayda +23,4R, düşüş 175R.

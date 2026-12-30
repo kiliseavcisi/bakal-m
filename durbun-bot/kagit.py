@@ -34,6 +34,7 @@ DILIM, PUAN_OMUR = 4 * SAAT, 4 * SAAT + 30 * 60_000    # S3, S6
 S_STOP, S_HEDEF, S_GUN, S_PAY = 3.0, 0.35, 10, 0.2                 # S6, S7
 G_STOP, G_HEDEF, G_GUN, G_YER, G_KACTI = 0.12, 0.5, 14, 20, 0.012  # G3, G4, S6
 B_YER, B_GUN, B_YAKIN, B_ARA = 20, 14, 0.5, SAAT    # B8, B9, B10, K27
+B_KURAL = "kume2"                             # K39: kural değişince değişir; anahtarların başı
 KAYIP = 3 * GUN                              # K14
 SURUM = 2                                    # K21: 1 = yanlış veriyle eğitilmiş, formasyonsuz short
 ETIKET, BOY = ("oyn1g", "R3", "R5"), 3
@@ -264,12 +265,12 @@ class Kagit:
             self.mesaj.append("🧪 Kâğıt short kolu kapalı: spot veriyle çalışmaz. Geniş kol sürüyor.")
 
     def _oku(self) -> dict:
-        bos = {"acik": [], "gorulen": {}, "surum": SURUM, "bas": data._now_ms(), "gun": None, "emir": [], "kume_bas": data._now_ms()}
+        bos = {"acik": [], "gorulen": {}, "surum": SURUM, "bas": data._now_ms(), "gun": None, "emir": [], "kume_bas": data._now_ms(), "kume_kural": B_KURAL}
         try:
             st = json.loads(DURUM.read_text(encoding="utf-8"))
             if not isinstance(st.get("acik"), list) or not isinstance(st.get("emir", []), list):
                 raise ValueError("beklenmeyen içerik")
-            return self._gecis({**bos, "surum": 1, **st})
+            return self._kume_gecis(self._gecis({**bos, "surum": 1, "kume_kural": "kume", **st}))
         except FileNotFoundError:
             return bos
         except (OSError, ValueError, AttributeError) as e:
@@ -279,6 +280,13 @@ class Kagit:
                 pass
             self.mesaj.append(f"⚠️ Kâğıt kolların durum dosyası okunamadı ({type(e).__name__}), kenara alındı; açık kâğıt işlemler sıfırlandı.")
             return bos
+
+    @staticmethod
+    def _kume_gecis(st: dict) -> dict:
+        """K39: kutudan kutuyanın eski kuralla açılan işlemleri yeni sayıma karışmaz; kapanmış satırlar dosyada kalır."""
+        if st["kume_kural"] == B_KURAL:
+            return st
+        return {**st, "acik": [p for p in st["acik"] if p["kol"] != "kume"], "emir": [], "kume_bas": data._now_ms(), "kume_kural": B_KURAL}
 
     def _gecis(self, st: dict) -> dict:
         """K21: eski sürümün short işlemleri ayıklanır, dosyası saklanır."""
@@ -386,7 +394,7 @@ class Kagit:
             self.kume_taze[sym] = {simdi: bellek[simdi]}
             for T, k in bellek.items():
                 for z in kume.dokunus(k, m5[(m5[:, 0] >= T) & (m5[:, 0] < T + DK15)], once):
-                    anahtar = f"kume|{sym}|{z['y']}|{T}"
+                    anahtar = f"{B_KURAL}|{sym}|{z['y']}|{T}"
                     with self.kilit:
                         if anahtar not in self.st["gorulen"]:
                             self.st["gorulen"][anahtar] = an
@@ -597,7 +605,7 @@ class Kagit:
     def ozet(self, kutu: list[dict]) -> str:
         """kutu: kutu_13'ün aynı dönemdeki kâğıt sonuçları."""
         rows, out = self.islemler(), []
-        r = {k: [float(x["r"]) for x in rows if x["kol"] == k] for k in KOLLAR}
+        r = {k: [float(x["r"]) for x in rows if x["kol"] == k and (k != "kume" or x["anahtar"].startswith(B_KURAL + "|"))] for k in KOLLAR}
         with self.kilit:
             acik = {k: sum(p["kol"] == k for p in self.st["acik"]) for k in KOLLAR}
             gun = max((data._now_ms() - self.st["bas"]) / GUN, 0)

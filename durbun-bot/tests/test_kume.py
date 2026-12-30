@@ -46,7 +46,7 @@ def mumlar(a, an, bosluk=None):
 
 
 # K = (bilindiği an, yön, alt, üst, dilim, ad)
-UC = np.array([[0, 1, 95, 100, 2 * H, 3], [0, 1, 96, 101, 4 * H, 2], [0, 1, 97, 102, 12 * H, 0]], float)
+UC = np.array([[0, 1, 95, 100, 2 * H, 4], [0, 1, 96, 101, 4 * H, 2], [0, 1, 96.5, 101.5, 8 * H, 3], [0, 1, 97, 102, 12 * H, 3]], float)      # paylaşılan işlemin dizilimi
 KARSI = np.array([[0, -1, 120, 125, 24 * H, 1]], float)
 BES = lambda *lh, o=103.: np.array([[T0 % (50 * G) + i * M5, o, h, l, o] for i, (l, h) in enumerate(lh)], float)      # noqa: E731, E741
 
@@ -73,7 +73,13 @@ def test_kume_girisleri_olcumle_ayni(k, monkeypatch):  # noqa: F811
     pytest.importorskip("numba")
     pytest.importorskip("pandas")
     import gecmis_test as g
-    from kume_olcum import girisler, ilk
+    dizilim = kume.dizilim
+    from kume_olcum import benzer, girisler, ilk
+    monkeypatch.setattr(kume, "KUME_AD", (0, 1, 2, 3, 4))          # akış, bol girişli gevşek kuralla; dizilim şartı aşağıda ayrıca
+    monkeypatch.setattr(kume, "dizilim", lambda dl, ad: len(set(dl)) >= 3)
+    rg = np.random.default_rng(3)
+    x = [(rg.choice([*kume.DILIMLER.values()], n), rg.integers(2, 5, n)) for n in rg.integers(3, 9, 500)]
+    assert 50 < sum(dizilim(*q) for q in x) < 450 and all(dizilim(*q) == benzer(*q) for q in x)
     top, hepsi, gor, asil = 0, 0, [], kume.dokunus
     monkeypatch.setattr(kume, "dokunus", lambda *a: gor.extend(z := asil(*a)) or z)
     for tohum in range(6):
@@ -83,12 +89,12 @@ def test_kume_girisleri_olcumle_ayni(k, monkeypatch):  # noqa: F811
         for ms in kume.DILIMLER.values():
             A = g.topla(t, o, h, l, c, np.ones(len(t)), ms)
             f = np.vstack([g.formlar(*A[1:5]), g.yutan(*A[1:5])])
-            F.append(np.c_[A[0][f[:, 0].astype(int)] + ms, f[:, 2:5], np.full(len(f), ms)])
+            F.append(np.c_[A[0][f[:, 0].astype(int)] + ms, f[:, 2:5], np.full(len(f), ms), f[:, 1]])
         F = np.vstack(F)
         t = t.astype(np.int64)
         Y, B, D = ilk(t, h, l, c, F[:, 0].astype(np.int64), F[:, 1].astype(np.int64), F[:, 2], F[:, 3], 60 * G)
         bas = T0 - 5 * G
-        O = {(int(t[i]), y): (e, r, hd) for i, y, e, r, hd, _ in girisler(t, o, Y, B, D, F[:, 2], F[:, 3], F[:, 4]) if t[i] >= bas and hd >= 1.5}
+        O = {(int(t[i]), y): (e, r, hd) for i, y, e, r, hd, _ in girisler(t, o, Y, B, D, F[:, 2], F[:, 3], F[:, 4], F[:, 5], (0, 1, 2, 3, 4), lambda dl, ad: len(set(dl)) >= 3) if t[i] >= bas and hd >= 1.5}
         s, M = f"C{tohum}", Mumlar(a)
         gor.clear()
         for an in range(bas, T0 + 1, M5):
@@ -105,7 +111,7 @@ def test_kume_gelecegi_gormez():
     m = BES((99, 103))
     T = int(m[0, 0])
     z = kume.dokunus(np.vstack([UC, KARSI]), m, T)
-    assert len(z) == 1 and z[0]["e"] == 102 and z[0]["stop"] == pytest.approx(95 * .999) and z[0]["n"] == 3
+    assert len(z) == 1 and z[0]["e"] == 102 and z[0]["stop"] == pytest.approx(95 * .999) and z[0]["n"] == 4
     gec = UC.copy()
     gec[1, 0] = T + 1                                              # mum açıldıktan sonra bilinen kutu
     assert kume.dokunus(gec, m, T) == []
@@ -121,7 +127,7 @@ def test_kume_hedef_ve_stop():
     T = int(m[0, 0])
     z = kume.dokunus(np.vstack([UC, KARSI]), m, T)[0]
     assert z["e"] * (1 + z["u"] * z["hd"]) == pytest.approx(120) and z["karsi"] == ["at nalı", "1g", 120.0, 125.0]
-    assert z["dayanak"] == ["12s dürbün", "4s doji", "2s engulf"]
+    assert z["dayanak"] == ["12s engulf", "8s engulf", "4s doji", "2s doji+engulf"]
     yakin = KARSI.copy()
     yakin[0, 2] = 108                                              # 1,5R'den yakın karşı kutu
     assert kume.dokunus(np.vstack([UC, yakin]), BES((101.5, 103)), T) == []
@@ -159,7 +165,7 @@ def test_kume_acilista_gecmise_girmez(k, monkeypatch):  # noqa: F811
 
 def emir(T, **kw):
     z = kume.dokunus(np.vstack([UC, KARSI]), BES((99, 103)), int(BES((99, 103))[0, 0]))[0]
-    return {**z, "T": T, "son": T - 1, "sym": "AUSDT", "anahtar": f"kume|AUSDT|1|{T}", **kw}
+    return {**z, "T": T, "son": T - 1, "sym": "AUSDT", "anahtar": f"kume2|AUSDT|1|{T}", **kw}
 
 
 def test_kume_dolum():
@@ -184,7 +190,7 @@ def test_kume_yer(k):  # noqa: F811
     k.kume_yerles(T0)
     s = [p["sym"] for p in k.st["acik"]]
     assert len(s) == len(set(s)) == 20 and s[0] == "C24" and k.kume_dolan == []
-    assert all(p["limit"] and p["gun"] == 14 and p["formasyon"].startswith("12s dürbün + 4s doji + 2s engulf") for p in k.st["acik"])
+    assert all(p["limit"] and p["gun"] == 14 and p["formasyon"].startswith("12s engulf + 8s engulf + 4s doji + 2s doji+engulf") for p in k.st["acik"])
 
 
 def test_kume_emir_yeniden_baslatma(k):  # noqa: F811
@@ -192,7 +198,7 @@ def test_kume_emir_yeniden_baslatma(k):  # noqa: F811
     k.st["gorulen"]["kume|AUSDT|1|1"] = T0
     k.kume_yerles(T0)
     y = kagit.Kagit()
-    assert [p["anahtar"] for p in y.st["emir"]] == [f"kume|AUSDT|1|{T0}"] and "kume|AUSDT|1|1" in y.st["gorulen"]
+    assert [p["anahtar"] for p in y.st["emir"]] == [f"kume2|AUSDT|1|{T0}"] and "kume|AUSDT|1|1" in y.st["gorulen"]
     assert kume.dolum(y.st["emir"][0], np.array([[T0, 103, 103, 101, 102]], float))[0] == "doldu"
 
 
@@ -226,7 +232,7 @@ def test_kume_mesaj(k, monkeypatch):  # noqa: F811
     assert len(b.giden) == 1
     x = b.giden[0]
     assert x.count("Limit yeri") == 1 and x.count("Girildi") == 1 and "borsaya emir gitmedi" in x
-    assert all(q in x for q in ("AUSDT LONG", "12s dürbün, 4s doji, 2s engulf", "Giriş 102", "hedef 120", "1g at nalı kutusu 120-125"))
+    assert all(q in x for q in ("AUSDT LONG", "12s engulf, 8s engulf, 4s doji, 2s doji+engulf", "Giriş 102", "hedef 120", "1g at nalı kutusu 120-125"))
     k.st["gorulen"].clear()                                        # coin zaten açık: limit yeri yazılmaz
     k._kume_yakin("AUSDT", kt, m, T0, T0)
     assert k.kume_mesaj == []
@@ -265,3 +271,29 @@ def test_kume_eski_durum(k):  # noqa: F811
     kagit.DURUM.write_text(json.dumps({"acik": [], "gorulen": {}, "surum": kagit.SURUM, "bas": T0 - 5 * G, "gun": None}), encoding="utf-8")
     y = kagit.Kagit()
     assert y.st["emir"] == [] and y.st["kume_bas"] == k.an[0] and y.st["bas"] == T0 - 5 * G
+
+
+def test_kume_formasyonlari():
+    """B4: 8 saat ve üstü engulf, 4 saat ve altı doji ya da doji+engulf, en az dört dilim; dürbün ve at nalı kümeye girmez."""
+    m = BES((99, 103))
+    T = int(m[0, 0])
+    for satir, ad in ((3, 0), (2, 1), (0, 0), (1, 1)):                # bir dilim başka formasyon: üç dilim kalır
+        x = UC.copy()
+        x[satir, 5] = ad
+        assert kume.dokunus(x, m, T) == []
+    x = UC.copy()
+    x[[0, 1], 5] = 3                                                # küçük dilimde doji yok
+    assert kume.dokunus(x, m, T) == []
+    x = UC.copy()
+    x[[2, 3], 5] = 2                                                # büyük dilimde engulf yok
+    assert kume.dokunus(x, m, T) == []
+
+
+def test_kume_kural_degisince(k):  # noqa: F811
+    a = kagit.pozisyon("kume", "A", 1, 100, .05, 2, 14, T0, "kume|A|1|0")
+    b = kagit.pozisyon("genis", "B", 1, 100, .05, 2, 14, T0, "genis|B|1|0")
+    kagit.DURUM.write_text(json.dumps({"acik": [a, b], "emir": [a], "gorulen": {}, "surum": kagit.SURUM, "bas": 1, "gun": None, "kume_bas": 5}), encoding="utf-8")
+    k._yaz(a, "STOP", -1.0, T0)
+    y = kagit.Kagit()
+    assert [p["sym"] for p in y.st["acik"]] == ["B"] and y.st["emir"] == [] and y.st["kume_bas"] == k.an[0] and y.st["bas"] == 1
+    assert "Kutudan kutuya (ayrı sayılır): kapanan yok" in y.ozet([])

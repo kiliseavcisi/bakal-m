@@ -16,14 +16,17 @@ def ilk(t,h,l,c,T,y,a,u,son):
         while i<len(t) and not((l[i]<=u[k]) if q>0 else (h[i]>=a[k])): i+=1
         D[k]=i
     return Y,B,D
-def girisler(t,o,Y,B,D,a,u,dl):
-    """[(mum, yön, giriş, stop, hedefR, N)]; aynı mumda en yakın kutu"""
-    out={}; n=len(t)
-    for k in np.flatnonzero((Y!=0)&(D<n)):
+def benzer(dl,ad):
+    """21. tur F2: paylaşılan işlemdeki dizilim"""
+    SA=3_600_000; return len(set(dl))>=4 and ((dl>=8*SA)&(ad==3)).any() and ((dl<=4*SA)&((ad==2)|(ad==4))).any()
+def girisler(t,o,Y,B,D,a,u,dl,ad=None,izin=None,sart=None):
+    """[(mum, yön, giriş, stop, hedefR, N)]; aynı mumda en yakın kutu. ad: formasyon no; izin: kümeye girebilenler; sart: kümenin dilim ve formasyonlarına ek koşul"""
+    out={}; n=len(t); ok=np.ones(len(Y),bool) if izin is None else np.isin(ad,izin)
+    for k in np.flatnonzero((Y!=0)&(D<n)&ok):
         i=D[k]; y=Y[k]
         if t[i]-B[k]>60*G: continue
-        T=t[i]; taz=(B<=T)&(D>=i)&(T-B<=60*G); q=taz&(Y==y)&(a<=u[k])&(u>=a[k]); N=len(set(dl[q]))
-        if N<3: continue
+        T=t[i]; taz=(B<=T)&(D>=i)&(T-B<=60*G); q=taz&ok&(Y==y)&(a<=u[k])&(u>=a[k]); N=len(set(dl[q]))
+        if N<3 or (sart is not None and not sart(dl[q],ad[q])): continue
         e=u[k] if y>0 else a[k]; s=a[q].min()*.999 if y>0 else u[q].max()*1.001; r=y*(e-s)
         if not .005<=r/e<=.12 or y*(o[i]-s)<=0: continue
         p=taz&(Y==-y)&(D>i)&((a>e) if y>0 else (u<e)); hd=(a[p].min()-e)/r if y>0 and p.any() else (e-u[p].max())/r if p.any() else 8.

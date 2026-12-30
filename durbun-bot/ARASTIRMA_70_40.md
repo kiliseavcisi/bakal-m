@@ -620,3 +620,56 @@ Daha önce denenenler (teyit, vazgeçme, piyasa payı, üç dilim onayı, bütü
 | ≥ 4 dilim, 0,5R | %68,6, -0,4R/ay | %65,5, -19,9R/ay | -4,6 |
 
 Üst üste taze kutuya mekanik limit koymak, yükseliş yılları dışında kazandırmıyor. Elle seçilen işlemlerde fark varsa kümenin kendisinden değil, seçimden geliyor; bunu ancak işlem listesi gösterebilir.
+
+# 20. tur: bütün bot kutudan kutuya olsa (2026-12-30, ölçmeden önce yazıldı)
+
+Soru kullanıcının; kural 19. turdaki "≥ 3 dilim, karşı kutu" halidir, hiçbir ayarı değişmez. 2024-26 bu kural için ilk kez açılır, ama dönem başka kurallar için defalarca açıldığından temiz sınav sayılmaz. Sonuç yeni ayar seçmek için kullanılmaz.
+
+1. **Girdi:** aynı coin listesi, aynı mumlar (2020-21 spot, 2022'den sonra vadeli), aynı maliyet (%0,15 + long'a günlük 0,0003 fonlama). Yalnız iki tarafın da verisi olan coinler.
+2. **Üç hal:** (a) asıl model kutu_13, botun yerleriyle (30 yer); (b) yalnız kutudan kutuya, 30 yer; (c) ikisi birlikte, ortak 30 yer, coinde bir işlem, önce gelen girer; ayrıca (d) ayrı yerlerle toplam (30 + 20, botun bugünkü kâğıt düzeni).
+3. **Çıktı:** dönem başına ayda işlem, isabet, R/işlem, ayda R, haftalık t, en derin düşüş (kapanışlara göre, R). Her işlem eşit risk; botun gerçek riski işleme göre değişir.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Yer sınırı iki halde farklı uygulanır | (b) ve (c) aynı seçme fonksiyonu; (a) botunki | test_ortak_yer |
+| Aynı coinde iki işlem sayılır | coin açıkken girilmez | test_ortak_yer |
+| Dönem sonunda kapanmamış işlem kâr sayılır | sonucu boş olan atılır, sayısı yazılır | test_ortak_yer |
+| Hisse kontratı bir tarafa girer | ortak liste | koşuda yazılır |
+
+**20. tur sonucu** (ayda işlem, isabet, ayda R, en derin düşüş):
+
+| Hal | 2020-21 | 2022-23 | 2024-26 | hepsi |
+|---|---|---|---|---|
+| Asıl model | 136, %54,6, +21,4R, 82R | 108, %54,5, +13,1R, 91R | 173, %54,1, +11,8R, 142R | 143, %54,3, +15,0R, 142R (t 3,5) |
+| Yalnız kutudan kutuya | 212, %28,3, +21,2R, 214R | 263, %27,9, -4,6R, 430R | 338, %26,9, -24,8R, 973R | 280, %27,5, -5,7R, 1375R (t -0,9) |
+| Birlikte, ortak 30 yer | 257, %41,7, +21,9R, 258R | 223, %41,0, +10,2R, 191R | 268, %42,2, +1,2R, 281R | 252, %41,7, +9,8R, 283R |
+| Ayrı yerler, toplam | +39,2R, 238R | +6,5R, 336R | -3,7R, 530R | +11,7R, 641R |
+
+Kurgu yalnız 2020-21'in yükselişinde long'dan kazandırdı. Asıl modelin yerine geçerse ya da yer paylaşırsa sonuç kötüleşiyor.
+
+# 21. tur: kutudan kutuya, yalnız paylaşılan işlemdeki formasyonlarla, iki yön ayrı (2026-12-30, ölçmeden önce yazıldı)
+
+Kullanıcının açıklaması: long'da alıcı kutusundan gir, satıcı kutusunda çık; short tam tersi; kümede paylaşılan işlemdeki formasyonlar olmalı. O işlemin kümesi: 12s engulf, 8s engulf, 4s doji, 2s doji+engulf.
+
+1. **F1:** küme yalnız engulf, doji ve doji+engulf kutularından sayılır, en az 3 ayrı dilim.
+2. **F2 (paylaşılan işlemin aynısı):** F1'in kutuları, en az 4 ayrı dilim, içinde 8s ya da üstü bir engulf **ve** 4s ya da altı bir doji ya da doji+engulf.
+3. Giriş, stop, hedef (karşı kutu her formasyondan olabilir), 20 yer ve maliyet 19. turla aynı. Long ve short ayrı ayrı da yazılır (yer sınırı kendi içinde).
+4. **Deneme:** 2 kural x (iki yön, long, short) = 6. **Geçme:** 2020-21 ve 2022-23 ikisi de artı ve t ≥ 2,5. 2024-26 kullanıcı bütün dönemi sorduğu için gösterilir; temiz sınav değildir.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Süzgeç yalnız ilk kutuya bakar, kümeye değil | küme sayımı izinli kutularla yapılır | test_formasyon_suzgeci |
+| Süzgeç hedefi de değiştirir | karşı kutular bütün formasyonlardan | test_formasyon_suzgeci |
+
+**21. tur sonucu: geçen yok** (ayda R, isabet, parantezde t):
+
+| Kural | 2020-21 | 2022-23 | 2024-26 |
+|---|---|---|---|
+| F1 iki yön | +17,1R, %27,3 (1,8) | -10,6R, %25,7 (-1,0) | -11,7R, %26,7 (-1,5) |
+| F1 long | +31,7R, %29,8 (2,8) | -21,0R, %24,8 (-2,2) | -22,9R, %25,9 (-2,1) |
+| F1 short | -12,6R, %25,3 (-1,9) | +7,6R, %28,0 (0,7) | +3,3R, %28,5 (0,3) |
+| F2 iki yön | +2,0R, %28,2 (0,9) | -5,3R, %23,9 (-2,2) | +0,7R, %29,0 (0,2) |
+| F2 long | +3,4R, %29,4 (1,8) | -2,8R, %23,5 (-1,7) | -2,2R, %27,5 (-0,9) |
+| F2 short | -1,3R, %26,6 (-1,1) | -2,5R, %23,9 (-1,2) | +2,7R, %30,3 (0,7) |
+
+Aynı formasyon dizilimi 2024-26'da kaybı durduruyor ama kazanç da bırakmıyor (ayda 76 işlem). Bottaki kâğıt kol F2'ye çevrildi, çünkü kullanıcı kümede bu formasyonları istedi.
