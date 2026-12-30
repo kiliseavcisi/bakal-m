@@ -14,5 +14,6 @@ for d, e, serit, adim, son in ((tr, '', (225, 415), (630, 1206), 1206), (sq, '-s
     L = 'sq' if e else 'tr'
     a, b = (Image.open(f'{prova}/prova-{x}-{L}.png').convert('RGB') for x in ('yan', 'site'))
     if a.size != (2880, 1840) or b.size != (2120, 1840): raise SystemExit('Beklenmeyen prova boyutu')
+    a.crop((0, 228, 758, 1240)).save(f'{out}/s-atkyan{e}.webp', quality=90); print('s-atkyan'+e)
     m = Image.new('RGB', (2880, 1400), 'white'); m.paste(a.crop((0, 0, 760, 1400)), (0, 0)); m.paste(b.crop((0, 0, 2120, 1400)), (760, 0))
     m.resize((1920, 933), Image.LANCZOS).save(f'{out}/k-prova{e}.webp', quality=88); print('k-prova'+e)

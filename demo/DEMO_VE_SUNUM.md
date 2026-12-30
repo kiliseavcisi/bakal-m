@@ -28,10 +28,11 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | Sır | Ekranda parola, kurtarma kodu | parola gösteren ekran çekilmez | elle bakılır |
 | Yeniden başlatma | Sunucu yarıda kalır | betik biterken sunucuyu kapatır | adım 5 sonrası |
 | Eşzamanlılık | Okuma bitmeden ekran çekilir | "alan dolduruldu" yazısı beklenir | adım 3 |
-| Test-canlı farkı | Denenmemiş şey denenmiş gibi anlatılır | "Henüz denenmedi" bölümü iki dilde de var; ATK ekranı "deneme sayfası" diye yazılır | metin denetimi |
+| Test-canlı farkı | Denenmemiş şey denenmiş gibi anlatılır | slaytta yalnız programın yaptığı yazılır, denenmiş iddiası kurulmaz; ATK ekranı "prova modundan" diye yazılır; sınırlar gösterim planındaki "Sorulursa" bölümünde | metin denetimi |
+| Metin | Slaytta soğutan ifade (uydurma, henüz denenmedi) kalır | `sunum.mjs` bu sözleri bulunca durur | `sunum.mjs` |
 | Kullanıcı | Sunan kişi gerçek veri girer | ilk adımda uyarı | not |
 | Veri | Uygulama değişir, ekran eski kalır | ATK resmi uygulama testinin çıktısından alınır; sürüm değişince `cek.mjs` yeniden çalışır | son çalıştırma: d06f4be (0.9.0); menü dışındaki eski ekranlar piksel karşılaştırmasında aynı çıktı |
-| Veri | ATK resmindeki rakam KDV ekranıyla karışır | resim ayrı denemeden; konuşma notunda yazılır | metin denetimi |
+| Veri | ATK resmindeki rakam diğer ekranlarla karışır | resim aynı örneğin ücret listesinden, `prova.cjs` çıktısı | elle karşılaştırma |
 | Metin | Bir dilde metin ya da görsel eksik | betik hata verip durur, yayımlanmaz | `sunum.mjs`, `sayfa.mjs` |
 | Kullanıcı | Örnek veriyle gerçek ATK sitesine gönderim | gösterim sayfasında uyarı; canlı gösterim yalnız "Prova yap" ile | `prova.cjs`: PROVA yazısı yoksa durur |
 | Dil | Arnavutça yanlış | anadili Arnavutça olan biri okur | **bekliyor** |
