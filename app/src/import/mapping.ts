@@ -61,6 +61,61 @@ export const SALES_FIELDS = {
   currency: { label: 'Para birimi', required: false, synonyms: ['valuta', 'monedha', 'currency', 'parabirimi', 'ccy'] },
 } as const satisfies FieldSpec<string>;
 
+/** Eski programdan geçiş dökümleri (docs/VERI_AKTARIMI_V7.md). Gerçek döküm görülmedi; tutmazsa sütun elle seçilir. */
+const CODE = ['hesapkodu', 'hesapno', 'kodi', 'kodillogarise', 'nrllogarise', 'numriillogarise', 'llogaria', 'shifra', 'konto', 'account', 'accountcode', 'accountno', 'accountnumber', 'code', 'kod', 'hesap'];
+const ANAME = ['hesapadi', 'emertimi', 'emriillogarise', 'emrillogarise', 'pershkrimiillogarise', 'accountname', 'nazivkonta', 'nazivracuna'];
+const NUI = ['nui', 'nuis', 'nipt', 'nrfiskal', 'numrifiskal', 'nribiznesit', 'taxid', 'taxnumber', 'fiscalnumber', 'vatnumber', 'vergino', 'verginumarasi', 'vkn'];
+const CUR = ['valuta', 'monedha', 'currency', 'parabirimi', 'ccy', 'doviz', 'dovizcinsi'];
+const DAY = ['data', 'date', 'datum', 'tarih'];
+export const MIZAN_FIELDS = {
+  code: { label: 'Hesap kodu', required: true, synonyms: CODE },
+  name: { label: 'Hesap adı', required: false, synonyms: [...ANAME, 'emri', 'pershkrimi', 'name', 'ad', 'adi', 'aciklama', 'description', 'naziv'] },
+  debitBal: { label: 'Borç bakiye', required: false, synonyms: ['borcbakiye', 'borcbakiyesi', 'bakiyeborc', 'saldodebi', 'saldodebitore', 'debisaldo', 'gjendjadebi', 'balancadebi', 'debitbalance', 'closingdebit', 'saldoduguje'] },
+  creditBal: { label: 'Alacak bakiye', required: false, synonyms: ['alacakbakiye', 'alacakbakiyesi', 'bakiyealacak', 'saldokredi', 'saldokreditore', 'kredisaldo', 'gjendjakredi', 'balancakredi', 'creditbalance', 'closingcredit', 'saldopotrazuje'] },
+  net: { label: 'Net bakiye (+borç/−alacak)', required: false, synonyms: ['bakiye', 'netbakiye', 'saldo', 'saldoja', 'balance', 'bilanci', 'balanca', 'gjendja', 'net'] },
+  debit: { label: 'Borç toplamı', required: false, synonyms: ['borc', 'borctoplami', 'debi', 'debit', 'debiti', 'debia', 'dugovna', 'duguje'] },
+  credit: { label: 'Alacak toplamı', required: false, synonyms: ['alacak', 'alacaktoplami', 'kredi', 'kredit', 'krediti', 'kredia', 'credit', 'potrazna', 'potrazuje'] },
+} as const satisfies FieldSpec<string>;
+export const JOURNAL_FIELDS = {
+  date: { label: 'Tarih', required: true, synonyms: [...DAY, 'fistarihi', 'dataeregjistrimit', 'datakontabel', 'entrydate', 'postingdate', 'journaldate', 'datumknjizenja'] },
+  no: { label: 'Fiş no', required: false, synonyms: ['fisno', 'fisnumarasi', 'yevmiyeno', 'maddeno', 'nr', 'nrregjistrimit', 'numriiregjistrimit', 'nrditarit', 'nrrendor', 'nrdokumentit', 'entryno', 'entrynumber', 'journalno', 'voucherno', 'transactionno', 'brojnaloga', 'nalog'] },
+  code: { label: 'Hesap kodu', required: true, synonyms: CODE },
+  name: { label: 'Hesap adı', required: false, synonyms: ANAME },
+  debit: { label: 'Borç', required: true, synonyms: ['borc', 'debi', 'debit', 'debiti', 'debia', 'dugovna', 'duguje', 'borctutari'] },
+  credit: { label: 'Alacak', required: true, synonyms: ['alacak', 'kredi', 'kredit', 'krediti', 'kredia', 'credit', 'potrazna', 'potrazuje', 'alacaktutari'] },
+  desc: { label: 'Açıklama', required: false, synonyms: ['aciklama', 'pershkrimi', 'pershkrim', 'description', 'memo', 'opis', 'shenime', 'komenti', 'narration'] },
+  currency: { label: 'Para birimi', required: false, synonyms: CUR },
+} as const satisfies FieldSpec<string>;
+export const PARTY_FIELDS = {
+  name: { label: 'Ünvan', required: true, synonyms: ['unvan', 'emri', 'emertimi', 'cari', 'cariadi', 'cariunvan', 'musteri', 'musteriadi', 'satici', 'saticiadi', 'firma', 'bleresi', 'klienti', 'furnitori', 'subjekti', 'partneri', 'name', 'customer', 'customername', 'supplier', 'vendor', 'company', 'kupac', 'dobavljac'] },
+  taxId: { label: 'Vergi/NUI no', required: false, synonyms: NUI },
+  amount: { label: 'Kalan tutar', required: false, synonyms: ['bakiye', 'kalan', 'kalantutar', 'tutar', 'saldo', 'saldoja', 'borxhi', 'mbetja', 'shumaembetur', 'shuma', 'detyrimi', 'balance', 'amount', 'openbalance', 'amountdue', 'iznos'] },
+  debit: { label: 'Borç bakiye', required: false, synonyms: ['borc', 'borcbakiye', 'debi', 'debit', 'saldodebi', 'saldodebitore', 'dugovna', 'duguje'] },
+  credit: { label: 'Alacak bakiye', required: false, synonyms: ['alacak', 'alacakbakiye', 'kredi', 'kredit', 'credit', 'saldokredi', 'saldokreditore', 'potrazna', 'potrazuje'] },
+  docNo: { label: 'Fatura no', required: false, synonyms: ['faturano', 'belgeno', 'nrfatures', 'nrifatures', 'numriifatures', 'fatura', 'invoiceno', 'invoicenumber', 'invoice', 'documentno', 'brojfakture'] },
+  date: { label: 'Fatura tarihi', required: false, synonyms: [...DAY, 'faturatarihi', 'dataefatures', 'datafatures', 'invoicedate', 'datumfakture'] },
+  currency: { label: 'Para birimi', required: false, synonyms: CUR },
+} as const satisfies FieldSpec<string>;
+export const ASSET_FIELDS = {
+  name: { label: 'Demirbaşın adı', required: true, synonyms: ['demirbas', 'demirbasadi', 'varlik', 'varlikadi', 'emri', 'emertimi', 'asseti', 'pasuria', 'pershkrimi', 'ad', 'adi', 'aciklama', 'name', 'asset', 'assetname', 'description', 'naziv'] },
+  code: { label: 'Hesap kodu', required: false, synonyms: CODE },
+  inUse: { label: 'Kullanıma alma tarihi', required: true, synonyms: [...DAY, 'alistarihi', 'kullanimatarihi', 'aktiflestirmetarihi', 'databerjes', 'dataeblerjes', 'datablerjes', 'dataeperdorimit', 'purchasedate', 'acquisitiondate', 'inservicedate', 'datumnabavke'] },
+  cost: { label: 'Maliyet', required: true, synonyms: ['maliyet', 'alisbedeli', 'tutar', 'kosto', 'kostoja', 'vlerafillestare', 'vleraeblerjes', 'vlerablerese', 'cost', 'acquisitioncost', 'purchaseprice', 'nabavnavrednost'] },
+  accum: { label: 'Birikmiş amortisman', required: false, synonyms: ['birikmisamortisman', 'amortizimiakumuluar', 'amortizimiiakumuluar', 'zhvleresimiakumuluar', 'zhvleresimiiakumuluar', 'accumulateddepreciation', 'accumdepreciation', 'ispravkavrednosti'] },
+  years: { label: 'Süre (yıl, yalnız yazılım ve haklar)', required: false, synonyms: ['sure', 'omur', 'faydaliomur', 'jetegjatesia', 'vitet', 'usefullife', 'years'] },
+} as const satisfies FieldSpec<string>;
+export const EMPLOYEE_FIELDS = {
+  firstName: { label: 'Ad', required: false, synonyms: ['ad', 'adi', 'emri', 'firstname', 'name', 'ime'] },
+  lastName: { label: 'Soyad', required: false, synonyms: ['soyad', 'soyadi', 'mbiemri', 'lastname', 'surname', 'prezime'] },
+  fullName: { label: 'Ad ve soyad birlikte', required: false, synonyms: ['adsoyad', 'adisoyadi', 'emrimbiemri', 'emridhembiemri', 'emriembiemri', 'fullname', 'employee', 'employeename', 'punetori', 'punonjesi', 'calisan', 'personel'] },
+  personalNo: { label: 'Kişisel numara', required: true, synonyms: ['kisiselno', 'kisiselnumara', 'kimlikno', 'numripersonal', 'nrpersonal', 'nripersonal', 'personalno', 'personalnumber', 'idnumber', 'licnibroj'] },
+  birthDate: { label: 'Doğum tarihi', required: true, synonyms: ['dogumtarihi', 'datelindja', 'dataelindjes', 'datalindjes', 'birthdate', 'dateofbirth', 'datumrodjenja'] },
+  startDate: { label: 'İşe giriş tarihi', required: true, synonyms: ['isegiris', 'isegiristarihi', 'dataefillimit', 'datafillimit', 'dataepunesimit', 'datapunesimit', 'startdate', 'hiredate', 'datumzaposlenja'] },
+  endDate: { label: 'İşten çıkış tarihi', required: false, synonyms: ['istencikis', 'istencikistarihi', 'dataelargimit', 'datambarimit', 'enddate', 'terminationdate'] },
+  gross: { label: 'Brüt ücret', required: true, synonyms: ['brutucret', 'brut', 'brutmaas', 'maas', 'ucret', 'pagabruto', 'bruto', 'paga', 'gross', 'grosssalary', 'salary', 'brutoplata'] },
+  hours: { label: 'Haftalık saat', required: false, synonyms: ['haftaliksaat', 'saat', 'oretjavore', 'orejavore', 'oret', 'weeklyhours', 'hours'] },
+} as const satisfies FieldSpec<string>;
+
 export type Mapping<F extends string> = Partial<Record<F, number>>;
 
 export function autoMap<F extends string>(headers: string[], spec: FieldSpec<F>): { mapping: Mapping<F>; ambiguous: F[]; missingRequired: F[] } {

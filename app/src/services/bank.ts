@@ -68,7 +68,7 @@ interface Ledger { id: number; date: string; no: string; description: string; am
 /** Hesapta olup hiçbir harekete bağlanmamış, iptal edilmemiş fişler (açılış fişi hariç). */
 function freeEntries(db: DB, companyId: number, account: number): Ledger[] {
   return db.prepare(`SELECT e.id, e.entry_date AS date, e.fiscal_year || '/' || e.entry_no AS no, e.description, SUM(l.debit_cents - l.credit_cents) AS amount FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
-    WHERE e.company_id = ? AND l.account_id = ? AND e.source_type NOT IN ('opening','reversal') AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = e.id)
+    WHERE e.company_id = ? AND l.account_id = ? AND e.source_type NOT IN ('opening','transfer','reversal') AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = e.id)
       AND NOT EXISTS (SELECT 1 FROM bank_matches m JOIN bank_lines bl ON bl.id = m.line_id WHERE m.entry_id = e.id AND m.account_id = l.account_id AND m.closed_at IS NULL AND ${matched('bl')}) GROUP BY e.id HAVING amount <> 0 ORDER BY e.entry_date, e.id`).all(companyId, account) as unknown as Ledger[];
 }
 const gap = (a: string, b: string): number => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;

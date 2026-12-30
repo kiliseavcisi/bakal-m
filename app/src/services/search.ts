@@ -30,6 +30,6 @@ export function search(db: DB, query: string): { hits: Hit[] } {
   add('sale', db.prepare(`SELECT i.id, i.company_id AS companyId, c.name AS company, i.customer_name AS title, i.doc_no AS no, i.sale_date AS date, i.period, i.total_cents AS cents, NULL AS documentId, NOT (${live('i')}) AS void
     FROM sales i JOIN companies c ON c.id = i.company_id AND c.deleted_at IS NULL WHERE instr(norm(i.customer_name), ?) > 0 OR instr(replace(norm(i.doc_no), ' ', ''), ?) > 0 OR i.customer_tax_id = ? OR i.total_cents = ? ORDER BY i.id DESC LIMIT ${LIMIT}`).all(q, no, text, cents));
   add('employee', db.prepare(`SELECT e.id, e.company_id AS companyId, c.name AS company, e.first_name || ' ' || e.last_name AS title, '' AS no, '' AS date, '' AS period, NULL AS cents, NULL AS documentId, 0 AS void
-    FROM employees e JOIN companies c ON c.id = e.company_id AND c.deleted_at IS NULL WHERE instr(norm(e.first_name || ' ' || e.last_name), ?) > 0 ORDER BY e.id DESC LIMIT ${LIMIT}`).all(q));
+    FROM employees e JOIN companies c ON c.id = e.company_id AND c.deleted_at IS NULL WHERE e.cancelled_at IS NULL AND instr(norm(e.first_name || ' ' || e.last_name), ?) > 0 ORDER BY e.id DESC LIMIT ${LIMIT}`).all(q));
   return { hits };
 }
