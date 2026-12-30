@@ -39,6 +39,7 @@ export const DEMO_PLAN: ReadonlyArray<{ code: string; name: string; type: string
   { code: '1200', name: 'Müşteriler (alacaklar)', type: 'asset' },
   { code: '1310', name: 'Personel avansları', type: 'asset' },
   { code: '1320', name: 'Peşin ödenen gelir vergisi', type: 'asset' },
+  { code: '1400', name: 'Mal stoku', type: 'asset' },
   { code: '1500', name: 'Arsa ve arazi', type: 'asset' },
   { code: '1510', name: 'Binalar', type: 'asset' },
   { code: '1520', name: 'Taşıt, bilgisayar, mobilya, alet', type: 'asset' },
@@ -68,6 +69,6 @@ export const DEMO_PLAN: ReadonlyArray<{ code: string; name: string; type: string
   { code: '5230', name: 'Kur farkı gideri', type: 'expense' },
   { code: '5310', name: 'Gelir/kurumlar vergisi gideri', type: 'expense' },
 ];
-export const ACCOUNT_CODES = { vatInput: '1810', vatSuspect: '1820', payables: '2010', defaultExpense: '5020', vatOutput: '2210', receivables: '1200', sales: '4010', cash: '1010', bank: '1020', staffAdvance: '1310', wagesPayable: '2310', wageTax: '2320', pension: '2330', wages: '5110', employerPension: '5120', accumulated: '1590', fxGain: '4080', assetSale: '4090', bankFees: '5040', depreciation: '5210', assetBook: '5220', fxLoss: '5230', taxAdvance: '1320', whtPayable: '2340', incomeTax: '5310' } as const;
+export const ACCOUNT_CODES = { vatInput: '1810', vatSuspect: '1820', payables: '2010', defaultExpense: '5020', vatOutput: '2210', receivables: '1200', sales: '4010', cash: '1010', bank: '1020', staffAdvance: '1310', stock: '1400', goods: '5010', equity: '3010', wagesPayable: '2310', wageTax: '2320', pension: '2330', wages: '5110', employerPension: '5120', accumulated: '1590', fxGain: '4080', assetSale: '4090', bankFees: '5040', depreciation: '5210', assetBook: '5220', fxLoss: '5230', taxAdvance: '1320', whtPayable: '2340', incomeTax: '5310' } as const;
 /** Demirbaş hesapları ve yıllık oran (yüzde birin yüzde biri). 06/L-105 m. 16; 1540'ta süre karta yazılır (m. 20). */
 export const ASSET_ACCOUNTS: Readonly<Record<string, number>> = { '1500': 0, '1510': 500, '1520': 2000, '1530': 1000, '1540': 500 };

@@ -40,7 +40,7 @@ export function systemAccount(db: DB, companyId: number, code: string): number {
 export function moneyAccount(db: DB, companyId: number, code: string): number {
   if (code === '1010' || code === '1020') return systemAccount(db, companyId, code);
   const a = accountByCode(db, companyId, code);
-  if (!a || a.type !== 'asset' || ['1200', '1310', '1320', '1810', '1820'].includes(code) || /^15\d\d$/.test(code)) throw new AppError(422, 'BAD_ACCOUNT', 'Kasa/banka hesabı geçersiz');
+  if (!a || a.type !== 'asset' || ['1200', '1310', '1320', '1400', '1810', '1820'].includes(code) || /^15\d\d$/.test(code)) throw new AppError(422, 'BAD_ACCOUNT', 'Kasa/banka hesabı geçersiz');
   return a.id;
 }
 
