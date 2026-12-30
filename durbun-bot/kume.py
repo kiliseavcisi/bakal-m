@@ -1,0 +1,185 @@
+"""Kutudan kutuya kolunun saf kuralları (KAGIT_KOLLAR.md B1-B7). Ağ, dosya ve cüzdan yok; ölçümdeki karşılığı arastirma/kume19.py."""
+from __future__ import annotations
+
+import numpy as np
+
+DK5, DK15, SAAT, GUN = 300_000, 900_000, 3_600_000, 86_400_000
+DILIMLER = {"2s": 2 * SAAT, "4s": 4 * SAAT, "6s": 6 * SAAT, "8s": 8 * SAAT, "12s": 12 * SAAT, "1g": GUN}
+DILIM_AD = {v: k for k, v in DILIMLER.items()}
+AD = ("dürbün", "at nalı", "doji", "engulf", "doji+engulf")
+OMUR, EN_AZ, PAY = 60 * GUN, 3, 0.001              # B3, B4, B5
+RISK_AZ, RISK_COK, HEDEF_AZ, HEDEF_COK = 0.005, 0.12, 1.5, 8.0    # B5, B6
+ASMA, EMIR_OMUR = 0.0005, 4 * SAAT                 # B7
+
+
+def dizi(m) -> np.ndarray:
+    """Mum listesi → (n, 5): açılış anı, açılış, tepe, dip, kapanış."""
+    return np.array([(x.time, x.open, x.high, x.low, x.close) for x in m], float).reshape(-1, 5)
+
+
+def topla(a: np.ndarray, ms: int, an: int) -> np.ndarray:
+    """B1: ms'lik kapanmış mumlar. Baştaki yarım grup atılır."""
+    a = a[a[:, 0] >= -(-a[0, 0] // ms) * ms] if len(a) else a
+    if not len(a):
+        return a
+    k = a[:, 0] // ms
+    b = np.flatnonzero(np.r_[True, k[1:] != k[:-1]])
+    s = np.r_[b[1:], len(a)] - 1
+    x = np.c_[k[b] * ms, a[b, 1], np.maximum.reduceat(a[:, 2], b), np.minimum.reduceat(a[:, 3], b), a[s, 4]]
+    return x[x[:, 0] + ms <= an]
+
+
+def formlar(a: np.ndarray) -> np.ndarray:
+    """B2: her satır (son mum, ad no, yön, alt, üst); dojide yön 0."""
+    n = len(a)
+    if n < 5:
+        return np.zeros((0, 5))
+    o, h, l, c = a[:, 1:5].T
+    P = lambda x, k: np.r_[np.full(k, np.nan), x[:n - k]]                  # noqa: E731  k mum önceki
+    u, d, g, boy = np.maximum(o, c), np.minimum(o, c), np.sign(c - o), h - l
+    dolu = u - d >= .15 * np.maximum(boy, 1e-12)
+    doji = (boy > 0) & (u - d <= .1 * boy)
+    doji[:3] = False
+    renk = lambda *r: np.logical_and.reduce([P(g, 3 - i) == y for i, y in enumerate(r)])      # noqa: E731
+    lo, hi = np.fmin.reduce([P(l, k) for k in range(4)]), np.fmax.reduce([P(h, k) for k in range(4)])
+    with np.errstate(invalid="ignore"):
+        uc, ac = np.minimum(P(u, 3), u), np.maximum(P(d, 3), d)
+        db_l = renk(-1, -1, 1, 1) & (P(u, 2) <= uc) & (P(u, 1) <= uc)
+        db_s = renk(1, 1, -1, -1) & (P(d, 2) >= ac) & (P(d, 1) >= ac)
+        nal = np.logical_and.reduce([P(dolu, k) == 1 for k in range(4)]) & (u >= P(u, 1)) & (d <= P(d, 1))
+        nal_l, nal_s = nal & renk(-1, 1, -1, 1), nal & renk(1, -1, 1, -1)
+        eng = dolu & (P(dolu, 1) == 1) & (g * P(g, 1) < 0) & (u >= P(u, 1)) & (d <= P(d, 1))
+        deng = (P(doji, 1) == 1) & (g != 0) & (u - d >= .5 * boy) & np.where(g > 0, c > P(h, 1), c < P(l, 1))
+    alt2, ust2 = np.fmin(l, P(l, 1)), np.fmax(h, P(h, 1))
+    R = []
+    for m, ad, y, x, z in ((db_l, 0, 1, lo, uc), (db_s, 0, -1, ac, hi), (nal_l, 1, 1, lo, np.maximum(P(u, 2), P(u, 1))),
+                           (nal_s, 1, -1, np.minimum(P(d, 2), P(d, 1)), hi), (doji, 2, 0, l, h),
+                           (eng, 3, g, np.where(g > 0, alt2, P(d, 1)), np.where(g > 0, P(u, 1), ust2)),
+                           (deng, 4, g, np.where(g > 0, alt2, P(l, 1)), np.where(g > 0, P(h, 1), ust2))):
+        i = np.flatnonzero(m)
+        R.append(np.c_[i, np.full(len(i), ad), np.broadcast_to(y, n)[i], x[i], z[i]])
+    return np.vstack(R)
+
+
+def kutular(saatlik: np.ndarray, an: int) -> np.ndarray:
+    """B1-B2: `an`a kadar kapanan mumlardan her satır (bilindiği an, yön, alt, üst, dilim ms, ad no)."""
+    out = []
+    for ms in DILIMLER.values():
+        a = topla(saatlik, ms, an)
+        f = formlar(a)
+        if len(f):
+            out.append(np.c_[a[f[:, 0].astype(int), 0] + ms, f[:, 2:5], np.full(len(f), ms), f[:, 1]])
+    k = np.vstack(out) if out else np.zeros((0, 6))
+    return k[(k[:, 0] > an - OMUR - 10 * GUN) & (k[:, 3] > k[:, 2])]
+
+
+def seri(saatlik: np.ndarray, m15: np.ndarray, an: int) -> tuple | None:
+    """(mumlar, adım): 15 dakikalıkların yettiği yere kadar 15m, öncesi 1h; `an`da biter. Boşluk ya da bayat mum varsa None (K26)."""
+    m15 = m15[m15[:, 0] + DK15 <= an]
+    if not len(m15) or not len(saatlik):
+        return None
+    son = saatlik[saatlik[:, 0] > an - OMUR - 15 * GUN, 0]
+    if (np.diff(son) != SAAT).any() or not len(son) or son[son + SAAT <= an][-1:].sum() + SAAT != an // SAAT * SAAT:       # kutular da bu mumlardan toplanır
+        return None
+    kes = -(-m15[0, 0] // SAAT) * SAAT
+    a, b = saatlik[(saatlik[:, 0] + SAAT <= an) & (saatlik[:, 0] < kes)], m15[m15[:, 0] >= kes]
+    if not len(b) or b[-1, 0] + DK15 != an // DK15 * DK15 or (len(a) and a[-1, 0] + SAAT != kes):
+        return None
+    adim = np.r_[np.full(len(a), SAAT), np.full(len(b), DK15)]
+    x = np.vstack([a, b])
+    return (x, adim) if (np.diff(x[:, 0]) == adim[:-1]).all() and (x[:, 1:] > 0).all() else None
+
+
+def tazeler(k: np.ndarray, x: np.ndarray, adim: np.ndarray) -> np.ndarray:
+    """B3: x'in sonuna kadar hiç değilmemiş kutular; dojinin yönü ve bilindiği an kırılan mumun kapanışıdır."""
+    t, h, l, c = x[:, 0], x[:, 2], x[:, 3], x[:, 4]
+    dip, tepe = np.minimum.accumulate(l[::-1])[::-1], np.maximum.accumulate(h[::-1])[::-1]
+    dip, tepe = np.r_[dip, np.inf], np.r_[tepe, -np.inf]                   # i'den sona kadar en dip, en tepe
+    k = k.copy()
+    al = np.ones(len(k), bool)
+    for j, i in enumerate(np.searchsorted(t, k[:, 0])):
+        if k[j, 0] < t[0]:
+            al[j] = False                      # öncesi görülmüyor: taze olduğu bilinemez
+            continue
+        if not k[j, 1]:
+            q = np.flatnonzero((c[i:] > k[j, 3]) | (c[i:] < k[j, 2]))
+            if not len(q):
+                al[j] = False                  # yönü daha belli değil
+                continue
+            i += q[0]
+            k[j, 0], k[j, 1] = t[i] + adim[i], 1 if c[i] > k[j, 3] else -1
+            i += 1
+        al[j] = dip[i] > k[j, 3] if k[j, 1] > 0 else tepe[i] < k[j, 2]
+    return k[al]
+
+
+def kurulum(k: np.ndarray, j: int, T: int, acilis: float, dokunulmayan: np.ndarray) -> dict | None:
+    """B4-B6: j kutusunun kenarındaki limit. k: T'de taze kutular; dokunulmayan: hedef olabilecek (şu ana kadar değilmemiş) kutular."""
+    y, a, u = int(k[j, 1]), k[:, 2], k[:, 3]
+    yas = (k[:, 0] <= T) & (T - k[:, 0] <= OMUR)
+    q = yas & (k[:, 1] == y) & (a <= u[j]) & (u >= a[j])
+    n = len(set(k[q, 4]))
+    if not yas[j] or n < EN_AZ:
+        return None
+    e, s = (u[j], a[q].min() * (1 - PAY)) if y > 0 else (a[j], u[q].max() * (1 + PAY))
+    r = y * (e - s)
+    if not RISK_AZ <= r / e <= RISK_COK or y * (acilis - s) <= 0:
+        return None
+    p = np.flatnonzero(yas & (k[:, 1] == -y) & dokunulmayan & ((a > e) if y > 0 else (u < e)))
+    kenar, karsi = a if y > 0 else -u, None
+    hd = HEDEF_COK
+    if len(p):
+        i = p[kenar[p].argmin()]
+        hd = (kenar[i] - y * e) / r
+        if hd <= HEDEF_COK:
+            karsi = [AD[int(k[i, 5])], DILIM_AD[int(k[i, 4])], float(a[i]), float(u[i])]
+    if hd < HEDEF_AZ:
+        return None
+    dayanak = sorted({(int(ms), AD[int(ad)]) for ms, ad in k[q][:, 4:6]}, reverse=True)
+    return {"y": y, "e": float(e), "stop": float(s), "u": float(r / e), "hd": float(min(hd, HEDEF_COK)), "n": n, "T": int(T),
+            "alt": float(a[q].min()), "ust": float(u[q].max()), "dayanak": [f"{DILIM_AD[ms]} {ad}" for ms, ad in dayanak], "karsi": karsi}
+
+
+def dokunus(k: np.ndarray, m5: np.ndarray, bas: int) -> list[dict]:
+    """B4: k, T'de (15m mumun açılışı) taze kutular; m5: o 15m mumun şimdiye kadarki 5m mumları. İlk kez `bas`tan sonra değilen kenarlar.
+    Yön başına fiyata en yakın kurulum."""
+    if not len(k) or not len(m5):
+        return []
+    T, acilis = int(m5[0, 0]), m5[0, 1]
+    once = m5[m5[:, 0] < bas]
+    degdi = lambda m: np.where(k[:, 1] > 0, m[:, 3].min() <= k[:, 3], m[:, 2].max() >= k[:, 2]) if len(m) else np.zeros(len(k), bool)      # noqa: E731
+    simdi, eski = degdi(m5), degdi(once)
+    out = {}
+    for j in np.flatnonzero(simdi & ~eski):
+        z = kurulum(k, j, T, acilis, ~simdi)
+        if z and (z["y"] not in out or z["y"] * (z["e"] - out[z["y"]]["e"]) > 0):
+            out[z["y"]] = z
+    return [out[y] for y in sorted(out)]
+
+
+def yaklasan(k: np.ndarray, T: int, fiyat: float, pay: float) -> list[dict]:
+    """B10: fiyatın `pay` R yakınındaki limit yerleri; yön başına en yakını."""
+    out = {}
+    for j in range(len(k)):
+        y = int(k[j, 1])
+        e = k[j, 3] if y > 0 else k[j, 2]
+        if not 0 < y * (fiyat / e - 1) <= pay * RISK_COK or (y in out and y * (e - out[y]["e"]) <= 0):
+            continue
+        z = kurulum(k, j, T, fiyat, np.ones(len(k), bool))
+        if z and y * (fiyat - e) <= pay * y * (e - z["stop"]):
+            out[y] = z
+    return [out[y] for y in sorted(out)]
+
+
+def dolum(p: dict, m5: np.ndarray) -> tuple:
+    """B7: (durum, 5m mumun açılışı); durum "doldu", "düştü" ya da "bekliyor". `p["son"]` bakılan son mumdur."""
+    y, e, r = p["y"], p["e"], p["u"]
+    for t, _, h, l, _ in m5[m5[:, 0] > p["son"]]:
+        if t >= p["T"] + EMIR_OMUR:
+            return "düştü", int(t)
+        if y * ((l if y > 0 else h) - e * (1 - y * ASMA)) <= 0:
+            return "doldu", int(t)
+        if y * ((h if y > 0 else l) - e * (1 + y * r)) >= 0:
+            return "düştü", int(t)
+        p["son"] = int(t)
+    return "bekliyor", p["son"]

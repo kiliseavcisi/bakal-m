@@ -1,4 +1,4 @@
-"""Kâğıt kollar (KAGIT_KOLLAR.md): zayıf coinde short formasyonu ve bütün girişlerde geniş stop. Borsaya emir göndermez, cüzdanı tanımaz."""
+"""Kâğıt kollar (KAGIT_KOLLAR.md): zayıf coinde short formasyonu, bütün girişlerde geniş stop, kutudan kutuya. Borsaya emir göndermez, cüzdanı tanımaz."""
 from __future__ import annotations
 
 import csv
@@ -12,18 +12,20 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import requests
 
 import data
+import kume
 from guvenli_dosya import atomik_yaz
 
 log = logging.getLogger("kagit")
-DK5, SAAT, GUN = 300_000, 3_600_000, 86_400_000
+DK5, DK15, SAAT, GUN = 300_000, 900_000, 3_600_000, 86_400_000
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM, ISLEM = HERE / "canli_kagit.json", HERE / "canli_kagit_islemler.csv"
 MODEL = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "kagit_model.npz"
 ALANLAR = ["kol", "sembol", "yon", "giris_ms", "giris", "stop", "hedef", "sonuc", "r", "cikis_ms", "anahtar", "formasyon"]
-KOLLAR = {"short": "Zayıf coinde short formasyonu", "genis": "Geniş stop, bütün girişler"}
+KOLLAR = {"short": "Zayıf coinde short formasyonu", "genis": "Geniş stop, bütün girişler", "kume": "Kutudan kutuya"}
 MASRAF = 0.0015
 SAATLIK, PARCA = 2200, 25                    # S2
 HACIM_ON, HACIM_AZ, YAS_AZ, OYNAK_AZ = 4.5e6, 5e6, 168, 0.0005     # S1, S4
@@ -31,6 +33,7 @@ TAM, COIN_AZ = 0.9, 50                       # S3
 DILIM, PUAN_OMUR = 4 * SAAT, 4 * SAAT + 30 * 60_000    # S3, S6
 S_STOP, S_HEDEF, S_GUN, S_PAY = 3.0, 0.35, 10, 0.2                 # S6, S7
 G_STOP, G_HEDEF, G_GUN, G_YER, G_KACTI = 0.12, 0.5, 14, 20, 0.012  # G3, G4, S6
+B_YER, B_GUN, B_YAKIN, B_ARA = 20, 14, 0.5, SAAT    # B8, B9, B10, K27
 KAYIP = 3 * GUN                              # K14
 SURUM = 2                                    # K21: 1 = yanlış veriyle eğitilmiş, formasyonsuz short
 ETIKET, BOY = ("oyn1g", "R3", "R5"), 3
@@ -40,7 +43,6 @@ ORTANCA = ("r24", "r168", "f1", "sg24", "al24", "qa", "r4")
 # ---------------------------------------------------------------- S4: özellikler (eğitim: arastirma/f3.py)
 def izgara(m, T: int):
     """1h mum satırları (t, h, l, c, hacim USDT, alıcı hacmi USDT) → T'de biten SAATLIK uzunlukta diziler; boş saat nan."""
-    import numpy as np
     m = np.asarray(m, float).reshape(-1, 6)
     i = ((m[:, 0] - (T - SAATLIK * SAAT)) // SAAT).astype(np.int64)
     x = np.full((5, SAATLIK), np.nan)
@@ -51,7 +53,6 @@ def izgara(m, T: int):
 
 def ozellikler(x, btc, ft, fr, T: int, ilk: int) -> dict:
     """x: izgara(coin), btc: BTC'nin log kapanışı (aynı ızgara), ft/fr: fonlama anı ve oranı, ilk: coinin ilk işlem anı."""
-    import numpy as np
     h, l, c, q, b = x
     dolu = np.flatnonzero(~np.isnan(c))
     btc = btc.copy()
@@ -131,7 +132,6 @@ def ozellikler(x, btc, ft, fr, T: int, ilk: int) -> dict:
 
 def sira(a):
     """Küçükten büyüğe yüzde sıra, eşitler ortalama, nan sayılmaz (pandas rank(pct=True) ile aynı)."""
-    import numpy as np
     k = np.flatnonzero(~np.isnan(a))
     o = np.full(len(a), np.nan)
     _, i, n = np.unique(a[k], return_inverse=True, return_counts=True)
@@ -142,14 +142,12 @@ def sira(a):
 # ---------------------------------------------------------------- S5: model
 class Model:
     def __init__(self, yol: Path):
-        import numpy as np
         with np.load(yol, allow_pickle=False) as z:
             self.adlar = [str(a) for a in z["ozellik"]]
             self.son = int(z["son"])
             self.ag = {(j, k): {a: z[f"{j}|{k}|{a}"] for a in ("oz", "es", "sol", "sag", "vs", "nan", "dg", "kok")} for j in range(BOY) for k in ETIKET}
 
     def matris(self, satirlar: list[dict]):
-        import numpy as np
         X = np.array([[s[a] for a in self.adlar] for s in satirlar], float)
         Q = np.column_stack([sira(X[:, i]).astype(np.float32) for i, a in enumerate(self.adlar) if a != "yas"])
         with np.errstate(all="ignore"):
@@ -158,7 +156,6 @@ class Model:
 
     @staticmethod
     def agac(a: dict, F):
-        import numpy as np
         n, top = np.arange(len(F)), np.zeros(len(F))
         for kok in a["kok"]:
             i = np.full(len(F), kok)
@@ -190,7 +187,7 @@ def ilerlet(p: dict, mumlar) -> tuple | None:
         ilk = t == p["t0"]
         if y * ((l if y > 0 else h) - p["stop"]) <= 0:
             return "STOP", p["stop"] if ilk else (min if y > 0 else max)(p["stop"], o), t
-        if y * ((h if y > 0 else l) - p["hedef"]) >= 0:
+        if y * ((h if y > 0 else l) - p["hedef"]) >= 0 and not (ilk and p.get("limit")):      # B9: dolum mumunda yalnız stop
             return "HEDEF", p["hedef"], t
         if t + DK5 >= p["t0"] + p["gun"] * GUN:
             return "SÜRE", c, t
@@ -246,6 +243,14 @@ class Kagit:
         self.liste_t = 0
         self.puan: tuple = (0, {})             # (T, {coin: (sıra, stop oranı)})
         self.takip_t = 0
+        self.kume_kutu: dict = {}              # B2: coin → (2 saatlik dönem, kutular)
+        self.kume_taze: dict = {}              # B3: coin → {15m mumun açılışı: taze kutular}
+        self.kume_an: dict = {}                # coin → en son bakılan an
+        self.kume_dolan: list = []
+        self.kume_hata: dict = {}              # K37: coin → son hata
+        self.kume_uyari = 0
+        self.kume_mesaj: list = []
+        self.fiyat = lambda sym, x: f"{x:.6g}"
         self.st = self._oku()
         self.model = None
         try:
@@ -259,10 +264,10 @@ class Kagit:
             self.mesaj.append("🧪 Kâğıt short kolu kapalı: spot veriyle çalışmaz. Geniş kol sürüyor.")
 
     def _oku(self) -> dict:
-        bos = {"acik": [], "gorulen": {}, "surum": SURUM, "bas": data._now_ms(), "gun": None}
+        bos = {"acik": [], "gorulen": {}, "surum": SURUM, "bas": data._now_ms(), "gun": None, "emir": [], "kume_bas": data._now_ms()}
         try:
             st = json.loads(DURUM.read_text(encoding="utf-8"))
-            if not isinstance(st.get("acik"), list):
+            if not isinstance(st.get("acik"), list) or not isinstance(st.get("emir", []), list):
                 raise ValueError("beklenmeyen içerik")
             return self._gecis({**bos, "surum": 1, **st})
         except FileNotFoundError:
@@ -307,6 +312,9 @@ class Kagit:
     def tur(self, bot) -> None:
         with self.kilit:
             m, self.mesaj = self.mesaj, []
+            b, self.kume_mesaj = self.kume_mesaj, []
+        self.fiyat = getattr(bot, "f", self.fiyat)
+        m += ["🧪 <b>Kutudan kutuya</b> (kâğıt, borsaya emir gitmedi)\n\n" + "\n\n".join(b[i:i + 6]) for i in range(0, len(b), 6)]
         for x in m:
             bot.tg.send_sahip(x)
         if self.is_ is None or not self.is_.is_alive():
@@ -362,6 +370,107 @@ class Kagit:
         except Exception as e:  # noqa: BLE001
             log.warning("Kâğıt short kolu adaylara bakamadı: %s", e)
 
+    # --- kutudan kutuya (B1-B10); istek göndermez, taramanın mumlarını kullanır
+    def kume_bak(self, sym: str, mumlar: dict, an: int) -> None:
+        """Tarama her coinde çağırır; buradaki hiçbir hata taramaya geçmez (K35)."""
+        try:
+            m5 = kume.dizi(mumlar["5m"][-120:])
+            if not len(m5) or int(m5[-1, 0]) + DK5 != an or (np.diff(m5[:, 0]) != DK5).any():
+                raise ValueError("5m mumu bayat ya da boşluklu")
+            once = self.kume_an.get(sym, an)
+            once = an if an - once > B_ARA else once                  # K27: uzun aradaki dokunuşlara geçmişten girilmez
+            with self.kilit:
+                emirler = [p for p in self.st["emir"] if p["sym"] == sym]
+            simdi = an // DK15 * DK15
+            bellek = {T: self._kume_taze(sym, mumlar, T) for T in range(once // DK15 * DK15, simdi + 1, DK15)}
+            self.kume_taze[sym] = {simdi: bellek[simdi]}
+            for T, k in bellek.items():
+                for z in kume.dokunus(k, m5[(m5[:, 0] >= T) & (m5[:, 0] < T + DK15)], once):
+                    anahtar = f"kume|{sym}|{z['y']}|{T}"
+                    with self.kilit:
+                        if anahtar not in self.st["gorulen"]:
+                            self.st["gorulen"][anahtar] = an
+                            emirler.append({**z, "sym": sym, "anahtar": anahtar, "son": T - 1})
+                            self.st["emir"].append(emirler[-1])
+            for p in emirler:
+                durum, t = kume.dolum(p, m5)
+                if durum == "bekliyor":
+                    continue
+                with self.kilit:
+                    self.st["emir"] = [q for q in self.st["emir"] if q["anahtar"] != p["anahtar"]]
+                if durum == "doldu":
+                    self.kume_dolan.append((t, -p["n"], sym, p))
+            self.kume_an[sym] = an
+            self.kume_hata.pop(sym, None)
+            self._kume_yakin(sym, bellek[simdi], m5, simdi, an)
+        except Exception as e:  # noqa: BLE001
+            self.kume_hata[sym] = f"{type(e).__name__}: {e}"
+            log.debug("Kâğıt kutudan kutuya, %s: %s", sym, e)
+
+    def _kume_taze(self, sym: str, mumlar: dict, T: int):
+        k = self.kume_taze.get(sym, {}).get(T)
+        if k is not None:
+            return k
+        saatlik, donem = kume.dizi(mumlar["1h"]), T // (2 * SAAT) * 2 * SAAT
+        if self.kume_kutu.get(sym, (0,))[0] != donem:
+            self.kume_kutu[sym] = donem, kume.kutular(saatlik, donem)
+        x = kume.seri(saatlik, kume.dizi(mumlar["15m"]), T)
+        if x is None:
+            raise ValueError("mumlar eksik ya da boşluklu")
+        return kume.tazeler(self.kume_kutu[sym][1], *x)
+
+    def _kume_dolu(self, sym: str) -> bool:
+        with self.kilit:
+            acik = [p["sym"] for p in self.st["acik"] if p["kol"] == "kume"]
+        return sym in acik or len(acik) >= B_YER
+
+    def _kume_yakin(self, sym: str, k, m5, T: int, an: int) -> None:
+        """B10: fiyat girişe yaklaşınca limit yeri bir kez yazılır; o 15 dakikada zaten değilmiş kutu yazılmaz."""
+        bu = m5[m5[:, 0] >= T]
+        if len(bu):
+            k = k[np.where(k[:, 1] > 0, k[:, 3] < bu[:, 3].min(), k[:, 2] > bu[:, 2].max())]
+        for z in [] if self._kume_dolu(sym) else kume.yaklasan(k, T, m5[-1, 4], B_YAKIN):
+            anahtar = f"yakin|{sym}|{z['y']}|{z['e']:.6g}"
+            with self.kilit:
+                if anahtar not in self.st["gorulen"]:
+                    self.st["gorulen"][anahtar] = an
+                    self.kume_mesaj.append("⏳ Limit yeri: " + self._kume_yazi(sym, z))
+
+    def _kume_yazi(self, sym: str, z: dict) -> str:
+        f, y = lambda x: self.fiyat(sym, x), z["y"]
+        k = z["karsi"]
+        hedef = f"{k[1]} {k[0]} kutusu {f(k[2])}-{f(k[3])}" if k else "8R, daha yakında karşı kutu yok"
+        return (f"<b>{sym} {'LONG' if y > 0 else 'SHORT'}</b> · {z['hd']:.1f}R\n"
+                f"Giriş {f(z['e'])} · stop {f(z['stop'])} (%{100 * z['u']:.1f}) · hedef {f(z['e'] * (1 + y * z['u'] * z['hd']))}\n"
+                f"Dayanak: {', '.join(z['dayanak'])}; üst üste {f(z['alt'])}-{f(z['ust'])}\nHedefteki kutu: {hedef}")
+
+    def kume_yerles(self, an: int) -> None:
+        """B8: tarama bitince; dolanlar sırayla yer alır, verisi gelmeyen eski emir düşer."""
+        try:
+            dolan, self.kume_dolan = sorted(self.kume_dolan, key=lambda x: x[:3]), []
+            for t, _, sym, z in dolan:
+                with self.kilit:
+                    if self._kume_dolu(sym):
+                        log.info("KÂĞIT %s: yer yok", z["anahtar"])
+                        continue
+                    f = f"{' + '.join(z['dayanak'])}, {z['alt']:g}-{z['ust']:g}, hedef " + (f"{z['karsi'][1]} {z['karsi'][0]} {z['karsi'][2]:g}-{z['karsi'][3]:g}" if z["karsi"] else "8R")
+                    self.st["acik"].append({**pozisyon("kume", sym, z["y"], z["e"], z["u"], z["hd"], B_GUN, t, z["anahtar"], f), "limit": True})
+                    self.kume_mesaj.append("✅ Girildi: " + self._kume_yazi(sym, z))
+                log.info("KÂĞIT GİRİŞ %s", z["anahtar"])
+            with self.kilit:
+                self.st["emir"] = [p for p in self.st["emir"] if an < p["T"] + kume.EMIR_OMUR + SAAT]
+                emir, acik = len(self.st["emir"]), sum(p["kol"] == "kume" for p in self.st["acik"])
+            iyi, hata = sum(t == an for t in self.kume_an.values()), list(self.kume_hata.values())
+            log.info("Kâğıt kutudan kutuya: %d coin izleniyor, %d hata, %d emir bekliyor, %d açık", iyi, len(hata), emir, acik)
+            if len(hata) > iyi and an - self.kume_uyari > GUN:     # K37: kol sessizce ölmesin
+                self.kume_uyari = an
+                log.warning("Kâğıt kutudan kutuya çalışmıyor: %s", hata[-1])
+                with self.kilit:
+                    self.mesaj.append(f"⚠️ Kutudan kutuya kolu coinlerin çoğuna bakamıyor ({hata[-1][:120]}). Asıl model etkilenmez.")
+            self.kaydet()
+        except Exception as e:  # noqa: BLE001
+            log.warning("Kâğıt kutudan kutuya kolu yerleştiremedi: %s", e)
+
     # --- yan iş parçacığı
     def calis(self) -> None:
         for ad, f in (("takip", self.takip), ("puan", self.sinyal)):
@@ -404,6 +513,10 @@ class Kagit:
             fon = 0.0 if data.piyasa() != "futures" else sum(o for z, o in fonlama(p["sym"], p["t0"], t + DK5) if p["t0"] < z <= t)
             r = (p["y"] * (x / p["e"] - 1) - MASRAF - p["y"] * fon) / p["u"]
             self._yaz(p, sonuc, r, t + DK5)
+            if p["kol"] == "kume":
+                with self.kilit:
+                    self.kume_mesaj.append(f"{'🟢' if r > 0 else '🔴'} Kapandı: <b>{p['sym']} {'LONG' if p['y'] > 0 else 'SHORT'}</b> · {sonuc} · {r:+.2f}R\n"
+                                           f"Giriş {self.fiyat(p['sym'], p['e'])} · çıkış {self.fiyat(p['sym'], x)}")
             with self.kilit:
                 self.st["acik"] = [a for a in self.st["acik"] if a["anahtar"] != p["anahtar"]]
         except Exception as e:  # noqa: BLE001  işlem açık kalır, sonraki 5 dakikada yeniden denenir
@@ -462,7 +575,6 @@ class Kagit:
         log.info("Kâğıt short: %d coin puanlandı", len(self.puan[1]))
 
     def sec(self, T: int, fon: dict) -> dict:
-        import numpy as np
         btc, ad, satir = np.log(izgara(self.mum["BTCUSDT"], T)[2]), [], []
         for s in sorted(fon):
             if s == "BTCUSDT":
@@ -491,10 +603,13 @@ class Kagit:
             gun = max((data._now_ms() - self.st["bas"]) / GUN, 0)
         yaz = lambda v: f"{len(v)} işlem, kârda %{100 * sum(x > 0 for x in v) / len(v):.0f}, {sum(v):+.1f}R" if v else "kapanan yok"      # noqa: E731
         for k, ad in KOLLAR.items():
-            out.append(f"• {ad}: {yaz(r[k])}, {acik[k]} açık")
+            if k != "kume":
+                out.append(f"• {ad}: {yaz(r[k])}, {acik[k]} açık")
         hep = [float(x["r"]) for x in kutu] + r["short"] + r["genis"]
         out.append(f"• Şimdiki modelle birlikte: {yaz(hep)}" + (f" (ayda {sum(hep) / gun * 30.4:+.0f}R hızında)" if hep and gun >= 14 else ""))
         out.append(f"Karar için en az 3 ay ve 1000 kapanan işlem: {gun:.0f}. gün, {len(hep)} işlem")
+        g = max((data._now_ms() - self.st["kume_bas"]) / GUN, 0)
+        out.append(f"• {KOLLAR['kume']} (ayrı sayılır): {yaz(r['kume'])}, {acik['kume']} açık. Karar için en az 3 ay ve 200 işlem: {g:.0f}. gün")
         return "\n".join(out)
 
     def gunluk(self, bot) -> None:

@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-30d"
+SURUM = "2026-12-30e"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -799,6 +799,8 @@ class Bot:
                     try:
                         canli, mumlar = v
                         self._olc(sym, mumlar["1h"], an)
+                        if self.kagit:
+                            self.kagit.kume_bak(sym, mumlar, an)     # KAGIT_KOLLAR.md B: istek göndermez, hatası buraya geçmez
                         # kopukluk ya da uzun tarama yüzünden atlanan son bir saatin girişi de yenidir (katalog 61, 96)
                         giris, bekleyen = kurulumlar(canli, mumlar, an, max(self.tarandi.get(sym, an - DK15_MS), an - SAAT_MS))
                         self.tarandi[sym] = an
@@ -810,6 +812,8 @@ class Bot:
                 if self.cuzdan:      # uzun taramada dolan borsa emri korumasız beklemesin
                     self.cuzdan.tick(self.st["setups"], tarama=True)
             hata, acilan = len(tekrar), 0
+            if self.kagit:
+                self.kagit.kume_yerles(an)
             if self.kagit and aday:
                 self.kagit.short_adaylar(aday)
                 self.kagit.genis_adaylar(self, aday)         # KAGIT_KOLLAR.md: borsaya emir göndermez, hatası buraya geçmez
@@ -1312,7 +1316,7 @@ def main() -> None:
             f"4 saat ve üstü kutuda ikinci bir yol daha var: ChoCh kutunun içinde, fiyat kutuya geri döner, sonra BoS; stop geri dönüşün dibinin ötesinde.\n"
             f"Risk işleme göre değişir: büyük kutunun içinde mi, önü açık mı, BTC aynı yönde mi, coin sakin mi. En az üçü evetse büyük, değilse küçük. "
             f"Açık işlemlerin toplam riski en çok kasanın %{b._risk_siniri() * a.risk:.0f} kadarı.\n"
-            f"🧪 Ayrıca iki kol yalnız kâğıtta deneniyor, borsaya emir göndermez; özeti her gün bot sahibine gelir.\n"
+            f"🧪 Ayrıca üç kol yalnız kâğıtta deneniyor, borsaya emir göndermez; özeti her gün bot sahibine gelir.\n"
             f"Geçmişte günde ortalama 5-6 işlem çıktı.\n📊 {ozet(islemler(), a)}")
     while True:
         try:

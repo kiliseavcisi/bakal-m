@@ -1,6 +1,6 @@
 # Kâğıt kollar — algoritma ve hata kataloğu
 
-Kod bu belgeye göre yazıldı (`kagit.py`). İki kol **yalnız kâğıttır**: cüzdana hiç bağlanmaz, borsaya emir göndermez, kutu_13'ün yerlerini, sayacını ve risk sınırını etkilemez. Amaç: `ARASTIRMA_70_40.md`'de geçmişe bakarak seçilen üçlünün canlıda tutup tutmadığını görmek.
+Kod bu belgeye göre yazıldı (`kagit.py`, `kume.py`). Üç kol **yalnız kâğıttır**: cüzdana hiç bağlanmaz, borsaya emir göndermez, kutu_13'ün yerlerini, sayacını ve risk sınırını etkilemez. Amaç: `ARASTIRMA_70_40.md`'de geçmişe bakarak seçilen üçlünün canlıda tutup tutmadığını görmek.
 
 ## Algoritma
 
@@ -27,7 +27,22 @@ Kod bu belgeye göre yazıldı (`kagit.py`). İki kol **yalnız kâğıttır**: 
 | G3 | Coinde bir, toplamda en çok 20 açık; aynı anda önce hacimli kutu; fiyat kapanıştan en çok %1,2 uzakta | aday, anlık fiyat | kâğıt işlem | Yer yoksa giriş yok |
 | G4 | Stop %12, hedef 0,5R (%6), en çok 14 gün | giriş | fiyatlar | – |
 
-**Takip (iki kol)**
+**Kutudan kutuya kolu (B)** (2026-12-30, koddan önce yazıldı; `kume.py` + `kagit.py`): üst üste taze büyük kutulara limitle gir, karşı kutuda çık. Kural `ARASTIRMA_70_40.md` 19. turdaki ile aynıdır ve **orada sınavı geçmedi** (2020-21 ayda +20,6R, 2022-23 ayda -6,3R). Kullanıcı istediği için kâğıtta izlenir; geçmişe göre beklenti sıfır dolayıdır.
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| B1 | Taramanın zaten çektiği mumlar kullanılır, ek istek yok. 1h mumlardan 2s, 4s, 6s, 8s, 12s, 1g mumları toplanır | 1h (120 gün), 15m, 5m mum | kapanmış büyük mumlar | Son mum bayatsa ya da arada boşluk varsa coin bu taramada atlanır; bir saat içinde düzelirse aradaki dokunuşa yine bakılır, sonra bakılmaz |
+| B2 | Kutular: dürbün, at nalı, engulf, doji+engulf, doji (yönü kutuyu kıran ilk 15m kapanış; 10 günden eskide 1h kapanış) | büyük mumlar | yön, alt, üst, dilim, bilindiği an | – |
+| B3 | Taze: bilindiği andan beri fiyat yakın kenara hiç değmemiş, en çok 60 gün | B2, mumlar | taze kutular | – |
+| B4 | Fiyat bir long kutusunun üst kenarına ilk kez değince: o anda taze ve bu kutuyla kesişen long kutuları en az 3 ayrı dilimdeyse üst kenara limit. Short tersi | B3, 5m mum | emir adayı | Küme yoksa işlem yok |
+| B5 | Stop: kümenin en uzak kenarının %0,1 ötesi; %0,5-12 dışındaysa ya da mum stopun ötesinde açıldıysa işlem yok | B4 | stop, R | işlem yok |
+| B6 | Hedef: önde duran en yakın taze karşı kutunun yakın kenarı; 1,5R'den yakınsa işlem yok, 8R'den uzak ya da yoksa 8R | B3 | hedef | işlem yok |
+| B7 | Dolum: fiyat limiti %0,05 aşarsa. 4 saat dolmazsa ya da dolmadan 1R kaçarsa emir düşer | 5m mum | açık işlem | Mum gelmezse beklenir; 5 saat sonra hâlâ yoksa emir düşer |
+| B8 | Yer: coinde bir, toplamda en çok 20; aynı anda önce çok dilimli küme | dolanlar | açık işlem | Yer yoksa işlem yok |
+| B9 | Takip T1-T3 ile aynı; dolum mumunda yalnız stop sayılır; en çok 14 gün | 5m mum | R | T1-T3 |
+| B10 | Sahibine mesaj: fiyat girişe 0,5R kala "limit yeri", dolunca "girildi", bitince "kapandı". İçinde coin, yön, formasyonlar ve dilimleri, giriş, stop, hedef (hangi kutu) ve R | B4-B9 | Telegram | Mesaj kuyruğu yeniden dener; işlem kaydı mesaja bağlı değildir |
+
+**Takip (bütün kollar)**
 
 | # | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|---|
@@ -37,6 +52,8 @@ Kod bu belgeye göre yazıldı (`kagit.py`). İki kol **yalnız kâğıttır**: 
 | T4 | Günde bir özet: kollar ayrı ve üçü birlikte (kutu_13 kâğıt sonucu dahil) isabet, R, aylık hız | CSV | sahibine mesaj | – |
 
 **Karar ölçüsü (önceden yazıldı):** en az 3 ay ve 1000 kapanan üçlü işlem (sayım 2026-12-30 sürümünden başlar; önceki short işlemler yanlış modelle açıldığı için sayılmaz). Tuttu demek için üçlüde isabet ≥ %68, ayda ≥ 20R ve short kolu tek başına artıda. Tutmazsa kollar silinir, ayar değiştirilip aynı sonuçla yeniden savunulmaz.
+
+**Kutudan kutuya kolunun karar ölçüsü (önceden yazıldı):** üçlünün toplamına girmez, kendi başına sayılır. En az 3 ay ve 200 kapanan işlemden önce karar yok; tuttu demek için ayda artı ve haftalık t ≥ 2. Tutmazsa kol silinir.
 
 ## Hata kataloğu
 
@@ -64,9 +81,26 @@ Kod bu belgeye göre yazıldı (`kagit.py`). İki kol **yalnız kâğıttır**: 
 | K20 | Veri | Eğitimde alıcı payı fiyatla çarpılmıştı (2026-12-30'da bulundu), model canlıda başka sayı görüyordu | Pay 0-1 dışındaysa eğitim kodu durur; model dosyasındaki eşikler de denetlenir | test_alici_payi_oran |
 | K21 | Yeniden başlatma | Eski sürümün hatalı short işlemleri yeni sonuca karışır | İlk açılışta eski short'lar ayıklanır, eski dosya kenarda saklanır, geniş kolun sonuçları kalır | test_eski_surumden_gecis |
 | K22 | Kullanıcı | İşlemin hangi formasyondan açıldığı bilinmez | Formasyon her işlemle saklanır, yoksa işlem açılmaz | test_short_formasyon |
+| K23 | Test↔canlı | Kutular ölçümdekinden farklı bulunur | Aynı mumlarda ölçüm koduyla karşılaştırılır | test_kume_kutulari_olcumle_ayni |
+| K24 | Test↔canlı | Giriş, stop, hedef ölçümden farklı çıkar | Coin geçmişi 5 dakika 5 dakika canlı gibi oynatılır, `arastirma/kume19.py` ile karşılaştırılır | test_kume_girisleri_olcumle_ayni |
+| K25 | Saat | Kapanmamış büyük mumdan ya da sonradan oluşan kutudan girilir | Kutu ancak mumu kapandıktan sonra bilinir; mum açılışında bilinmeyen kutu sayılmaz | test_kume_gelecegi_gormez |
+| K26 | Veri | Mumlar arasında boşluk var, değilmiş kutu taze sanılır | Boşluk ya da bayat mum varsa coin atlanır | test_kume_bosluk |
+| K27 | Yeniden başlatma | Bot kapalıyken gelen dokunuşa geçmişten girilir | İlk görülen coinde yalnız sonraki mumlara bakılır; bir saatten uzun arada da öyle | test_kume_acilista_gecmise_girmez |
+| K28 | Yeniden başlatma | Bekleyen emir kaybolur ya da ikinci kez konur | Emirler ve anahtarlar durum dosyasında | test_kume_emir_yeniden_baslatma, test_kume_ayni_dokunus_bir_emir |
+| K29 | Eşzamanlılık | Aynı anda dolanlar 20 yeri ya da coinde bir şartını aşar | Yer dolum anında kilit altında sayılır | test_kume_yer |
+| K30 | Sayısal | Limit değince doldu sayılır, kâr şişer | %0,05 aşma şartı | test_kume_dolum |
+| K31 | Sayısal | Dolum mumunda hedef sayılır | O mumda yalnız stop | test_kume_dolum_mumunda_hedef_yok |
+| K32 | Limit | Kol fazladan istek gönderip hız sınırını yer | Hiç istek göndermez, taramanın mumlarını kullanır | test_kume_istek_gondermez |
+| K33 | Kullanıcı | Mesaj yağmuru | Aynı limit yeri bir kez yazılır, bir turdaki mesajlar birleşir, yer yoksa "limit yeri" yazılmaz | test_kume_mesaj |
+| K34 | Kullanıcı | Kâğıt işlem gerçek sanılır | Her mesajda "kâğıt, borsaya emir gitmedi" yazar | test_kume_mesaj |
+| K35 | Eşzamanlılık | Kolun hatası ya da yavaşlığı taramayı aksatır | Hata coin başına yakalanır; süre ölçüldü, kutular büyük mum kapanana kadar bellekte | test_kume_hata_taramayi_durdurmaz |
+| K36 | Yeniden başlatma | Eski durum dosyasında bu kolun alanları yok | Eksik alan boş kabul edilir, sayım başlangıcı o an yazılır | test_kume_eski_durum |
+| K37 | Kullanıcı | Kol hata verip sessizce hiç işlem açmaz, "sinyal yok" sanılır | Hatalı coin bakılandan çoksa günde bir sahibine yazılır; sayılar her taramada loga | test_kume_sessizce_olmez |
+| K38 | Ayar | Kolun modülü exe'ye girmedi | CI, exe'nin logunda kolun en az bir coine baktığını arar | durbun-exe.yml |
 
 ## Bilinen farklar (ölçüm ↔ canlı)
 
+- Kutudan kutuya: 10 günden eski dojinin yönü 15m yerine 1h kapanışla bulunur (15m mumlar o kadar geri gitmez). Aralık 2026 denemesi: ETH, BTC, SOL ve DOGE'de ölçümün 19 işleminin 19'u aynı giriş, stop ve hedefle çıktı, canlı kod bir tane fazla buldu (`arastirma/kume_denk.py`). Karşı kutuya aynı 15 dakikada değilip değilmediği canlıda ancak o ana kadar bilinir.
 - Ölçümde alıcı hacmi 5m mumlardan toplanır, canlıda Binance'in saatlik alıcı hacmi (USDT) kullanılır; fark küçüktür.
 - Fiyatı neredeyse donmuş coinde (ANTUSDT, ICPUSDT) pandas çarpıklığı boş bırakır, canlı kod hesaplar. Gerçek verinin dört anında karşılaştırıldı: üçünde short listesi aynı, birinde sınırdaki 18 coinden biri farklı (1000PEPE yerine MRVL).
 - Beklenti (sonuç görüldükten sonra seçildi, kanıt değildir): botun 200 coininde 2022 - Kasım 2026 ayda 162 short, %74,2 isabet, +5,4R, düşüş 99R; 2023 zararda. Üçü birlikte %64,8 ve ayda +23,4R, düşüş 175R.
