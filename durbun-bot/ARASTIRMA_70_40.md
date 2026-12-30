@@ -869,3 +869,39 @@ Oran taramasında tepe yalnız 0,618'de (15dk bacakta z 7,7; 0,58'de 2,0, 0,65't
 0,5R hedefle isabet %64-68, yine eksi (masrafsız başa baş %66,7). kutu_13 girişlerinin 0,618'e denk gelenleri iki eski dönemde tutarlı biçimde daha iyi değil: +0,357 / +0,112, 2024-26 -0,031. Geçmedi, bota eklenmedi.
 
 Kurala tam uyan ve dolan 16 paylaşılan işlemin %56'sı stoptan önce bacağın tepesine vardı (başa baş %41), öteki 26'sının %31'i. 16 işlem kanıt için az. Giriş yöntemi çözüldü; aynı kurala uyan binlerce kurulum arasından seçimin ölçütü bilinmiyor.
+
+# 29. tur: 0,618 tarifine hacim (2026-12-30)
+
+**Ölçüler (ölçümden önce yazıldı).** Normal hacim: dipten önceki 7 günün 5dk ortalaması. Yalnız dolumdan önce kapanan mumlar.
+
+| Ölçü | Tanım | Beklenen yön |
+|---|---|---|
+| H1 kırılım | önceki tepeyi kapanışla geçen mumla biten 15dk'nın hacmi / normal | yüksek |
+| H2 itiş | dipten tepeye ortalama hacim / normal | yüksek |
+| H3 dönüş | tepeden dolum anına ortalama hacim / itişin ortalaması | düşük |
+| H4 dip | dibin 1s mumu ve sonrakinden büyüğü / normal | yüksek |
+| H5 pay | itişte işlem yönündeki piyasa emirlerinin payı | yüksek |
+
+**Algoritma** (girdi → çıktı; olmazsa ne olur)
+1. 28. turun 0,618 dolumları (bacak ≥ %1,5) + 5dk hacim → H1-H5. 7 günlük geçmiş ya da ölçü yoksa kayıt dışı.
+2. Tarife uyan paylaşılan işlemler → aynı coinde ±30 gün, benzer boydaki kurulumlarla karşılaştırma. Benzeri yoksa atlanır.
+3. 2020-23: her ölçü için en uçtaki %50/30/20/10; H1+H2+H3 ve beşi birlikte %50/30; üç hedef (0,5R, bacak tepesi, uzantı); long, short, ikisi; yalın ve ChoCh+engulf'lü → aday. Şart: 2020-21 ve 2022-23 ayrı ayrı artı, birlikte haftalık kümeli t ≥ 2, ayda en az 5 işlem. Aday yoksa 2024-26 kural seçmek için kullanılmaz.
+4. En yüksek t'li tek aday 2024-26'da bir kez denetlenir; artı ve t ≥ 1 ise kâğıt kola gider.
+
+**Hatalar ve önlemler:** dolum mumunun hacmini bilmek (yalnız önceki mumlar), sıfır hacim (kayıt dışı), eşiği denetim döneminden seçmek (eşikler 2020-23 dağılımından), çok deneme (tek aday denetlenir, deneme sayısı yazılır). İlk ikisinin ayrı otomatik testi EKSİK.
+
+**Paylaşılan işlemler:** tarife uyan 20 işlemden 17-19'u ölçüldü. Hiçbir ölçü benzer kurulumlardan ayrılmıyor: ortalama sıra H1 0,50, H2 0,48, H3 0,51, H4 0,50, H5 0,46 (0,50 = fark yok; |z| ≤ 0,6). Yani seçim hacimle açıklanmıyor.
+
+**Bütün coinler, 2020-23** (long+short, hedef bacak tepesi, işlem başına R, masraf dahil; en uçtaki %10)
+
+| Kural | 2020-21 | 2022-23 | Ayda işlem |
+|---|---|---|---|
+| Hacimsiz | -0,109 | -0,135 | 8150 |
+| H1 kırılım | -0,079 | -0,101 | 815 |
+| H2 itiş | -0,048 | -0,097 | 815 |
+| H3 sakin dönüş | -0,131 | -0,154 | 815 |
+| H4 dip | -0,057 | -0,088 | 815 |
+| H5 pay | -0,124 | -0,140 | 815 |
+| H1+H2+H3 (%30) | -0,092 | -0,149 | 719 |
+
+450 denemenin hiçbiri şartı geçmedi, bu yüzden kurala bağlı denetim yapılmadı ve kâğıt kol eklenmedi. En iyi ortalama: long, dip hacmi en yüksek %10 (≥ 2,5 kat), hedef uzantı: 2020-21 +0,067R, 2022-23 -0,050R, birlikte +0,006R (t 0,2). Aynı ayarın 2024-26 sonucu yalnız bilgi için aşağıda; seçim yapılmadı. Long -0,057R (t -2,0, rastgele -0,029), ayda 1162 işlem, masrafsız +0,008R; short -0,047R. Hacim masrafsız sonucu başa başa getiriyor, masrafı karşılamıyor.
