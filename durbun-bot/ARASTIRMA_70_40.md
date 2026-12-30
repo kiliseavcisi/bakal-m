@@ -419,3 +419,38 @@ Girişler: 5. turun formasyon + coin puanı ≥ 0,8 girişleri (vadeli, 2022-23,
 Denge zarar veriyor. Limit, sınırsız hali eşikleri sınırda geçti. **Donduruldu (LP1), 2024-26 henüz açılmadı.** Sınavda geçme: isabet ≥ %70, üç yıl da artı, t ≥ 2. Sonuç ne olursa olsun yazılır, kural değiştirilip yeniden denenmez.
 
 **LP1 sınavı (2024 - Kasım 2026, 664 coin, bir kez açıldı): KALDI.** İsabet %70,8, ayda +2,1R, t 0,4, düşüş 245R; yıllar +13,5 / -17,1 / +10,0R. Piyasa emriyle aynı girişler %71,1 ve ayda +0,1R. Limit emrin katkısı iki dönemde de küçük ama tutarlı (ayda yaklaşık +2R, fark t 2,0 ve 2,1): modeli kurtarmaz, uygulama ayrıntısı olarak değerlidir. 2025 kaybı yine duruyor.
+
+# 13. tur: spot ve vadeli farkı (2026-12-30, kullanıcının isteği; ölçmeden önce yazıldı)
+
+Neden: kutu_13 spot mumlarla ölçüldü, bot vadelide işlem açar, canlı izleme spot okuyor.
+
+| Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|
+| 1. Ortak küme | iki piyasada da verisi olan coinler, 2022-01 - 2026-11, coin başına iki verinin de olduğu günler | aynı coin, aynı zaman | biri eksikse o coin/gün iki taraftan da çıkar |
+| 2. Formasyon | botun kuralı iki veride ayrı ayrı, elemeler dahil | iki işlem listesi | - |
+| 3. Eşleştirme | aynı coin ve yön, 1 saat içinde giriş | ortak / yalnız spot / yalnız vadeli | - |
+| 4. Sonuç | dört hal: spot sinyal + spot fiyat, vadeli + vadeli, **spot sinyal + vadeli fiyat**, iki piyasada birden çıkan sinyal + vadeli fiyat | isabet, R/ay, t | vadeli mumu yoksa işlem yok |
+| 5. İğne | 5m mumlarda spot ile vadelinin en uç fiyat farkı; yalnız bir piyasada vuran stop payı | % | - |
+
+Karar: canlıda işlem vadeli olduğu için yalnız vadeli fiyatla ölçülen haller aday olur. Geçme: vadeli + vadeliye göre haftalık fark t ≥ 2 ve 2022-23 ile 2024-26'nın ikisinde de artı (2024-26 bu coinlerde önceden görüldüğü için temiz sınav değildir, sonuç kâğıtta doğrulanır).
+
+| Hata | Önlem | Test |
+|---|---|---|
+| 1000 katlı vadeli adlar (1000PEPE) ve farklı fiyat ölçeği | stop yüzde olarak taşınır, ölçek adından alınır | ortanca fiyat oranı 0,98-1,02 değilse coin çıkar |
+| Vadelide sinyal anında mum yok | işlem yok | - |
+| Eşleştirme bir sinyali iki kez sayar | birebir, en yakın an | elle kurulmuş örnek |
+
+**13. tur sonucu (186 ortak coin, 2022 - Kasım 2026):**
+
+- Vadelide alt/üst iğne belirgin: 5m mumda alt fitil ortalaması fiyatın %0,119'u, spotta %0,099'u (yaklaşık %20 uzun). Ama aynı sinyalde ilk stop vadelide %47,7, spotta %48,0 vuruyor; yalnız vadelide vuran %0,8, yalnız spotta vuran %1,1. İğne farkı stopları açıklamıyor.
+- Sinyaller büyük ölçüde farklı: elemeden geçen girişlerde vadelinin yalnız %37'si spotta da var (spotun %28'i). Bot yer sınırıyla seçince ortak işlem 8.645'te 1.052.
+
+| Hal | 2022-23 | 2024-26 | Vadeliye fark t |
+|---|---|---|---|
+| vadeli sinyal + vadeli fiyat (bot) | %54,4, +11,6R/ay | %53,7, +10,4R/ay | |
+| spot sinyal + spot fiyat | %51,2, +7,3R | %53,2, +16,8R | 0,6 |
+| spot sinyal + vadeli fiyat | %51,6, +9,0R | %53,8, +19,0R | 1,1 |
+| ikisinde birden çıkan + vadeli fiyat | %54,0, +8,8R | %55,5, +11,1R | -0,2 |
+| yalnız vadelide çıkan + vadeli fiyat | %53,6, +10,1R | %53,5, +11,6R | 0,0 |
+
+**Geçen yok:** hiçbiri iki dönemde de vadeliden iyi ve t ≥ 2 değil. Spot sinyalin 2024-26 üstünlüğü 2022-23'te ters. Canlı izleme spot okuduğu için oradaki işlemler vadeli botun açacaklarıyla aynı sayılmaz. Yan bulgu: vadelide 2022'den beri kazancın hemen hepsi short'tan (+10,9 / +11,7R/ay), long sıfır civarı (+0,8 / -1,3R/ay).
