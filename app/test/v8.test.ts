@@ -27,3 +27,6 @@ test('logo: sayfalar simgeleri kendi sunucusundan alır; giriş, menü ve telefo
   } finally { srv.close(); }
   for (const f of ['app', 'giris', 'm']) assert.match(bytes(`../public/${f}.js`).toString('utf8'), /h\('img', \{ src: '\/logo\.svg', alt: AD,/);
 });
+test('ekran: sayfaya eklenen dizi açılır, yoksa "[object …]" yazısı görünür', () => {
+  const s = bytes('../public/ozet.js').toString('utf8'); assert.match(s, /\.\.\.\(v\.expenses\.length \? \[h\('h2', \{\}, 'En büyük giderler'\)/);
+});
