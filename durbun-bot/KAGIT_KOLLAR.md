@@ -73,3 +73,31 @@ Kod bu belgeye göre yazıldı (`kagit.py`). İki kol **yalnız kâğıttır**: 
 - Bu kuralın long tarafı 2024-26 sınavında kaldı (`ARASTIRMA_70_40.md`, FP1), o yüzden yalnız short denenir.
 - Geniş kolun ölçümü spot fiyat ve sabit fonlama kullanır, canlı kol vadeli fiyat ve gerçek fonlama kullanır.
 - Model her yıl başında yeniden eğitilir. Bu dosyadaki model 24 Aralık 2026'ya kadarki veriyi görmüştür, 2027 boyunca değişmez.
+
+# Aday kural kaydı (2026-12-30, koddan önce yazıldı)
+
+`arastirma/kagit_aday.py`. Geçmiş veri yıprandığı için aday kurallar yalnız ileriye dönük kâğıtta sınanır. Bota, cüzdana ve borsaya dokunmaz. Fiyat Binance'in resmî vadeli arşivinden gelir; bot da vadelide çalışır. Sayım **2026-12-31 00:00 UTC**'de başlar.
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| A1 | Arşivi yeni günlerle uzat | günlük 5m dosyalar | coin başına mum, 2026-01-01'den beri | ağ hatası 6 denemeden sonra: tur durur, eski kayıt kalır |
+| A2 | Son günü seç: bütün coinlerin dosyası yayımlanmış en yeni gün | dosya listesi | gün D | hazır değilse bir gün geri; art arda 3 gün dosyası olmayan coin kapatılmış sayılır |
+| A3 | Botun girişlerini ve elemelerini aynen hesapla | mumlar | girişler | eksik günü olan coin o turda alınmaz, adı yazılır |
+| A4 | Kolları seç, her kol kendi yer sınırıyla | girişler | temel; ikinci deneme (E2); yalnız short; at nalı ilk 4-24s short 0,5R | - |
+| A5 | İşaretle | canlı izlemenin `defter.jsonl` kaydı | **canlı**: aynı coin, yön ve 30 dk içinde canlıda da görüldü; **sonradan**: yalnız mumdan tamamlandı | defter yoksa hepsi "sonradan" |
+| A6 | Yaz | sonuç | `kagit_aday.csv` ve özet; canlı ve sonradan ayrı satır | geçici dosyaya yazıp taşınır |
+
+**Karar (önceden yazıldı):** bir kol en az 3 ay ve 200 kapanan işlemden önce değerlendirilmez. Bota önerilmesi için ayda artı, haftalık t ≥ 2 ve temelden yüksek R/işlem; dört koldan şansla birinin iyi görünebileceği yazılır. Bota ekleme kararı kullanıcınındır.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Açık işlem yer tutmaz, fazladan işlem sayılır | açık işlemin bitişi sonsuz alınır, R'si toplama girmez | test_acik_islem_yer_tutar |
+| Canlı ve sonradan karışır | işaret yalnız defterden, birebir eşleme | test_isaret |
+| Spot canlı girişi vadelide hiç yok | ayrıca "vadelide çıkmadı" diye sayılır | test_isaret |
+| 1000 katlı vadeli adı | ad eşlemede 1000 öneki atılır | test_isaret |
+| Yarım yayımlanmış gün | A2 | test_gun_secimi |
+| Kapanmış sonuç sonradan değişir | önceki dosyayla karşılaştırılır, sayısı yazılır | test_degisen |
+| Bir gün iki kez eklenir | zaman tekil, sıralı; 5 dk boşluk denetlenir | canli.bir ve boşluk denetimi |
+| Sonradan tamamlanan işlemde dolum ve kayma bilinmez | maliyet %0,15 varsayılır, canlıda ölçülen kayma ayrı yazılır | - |
+
+**Deneme koşusu (1-29 Aralık 2026, sayıma girmez):** 29 günde kapanan işlemler: temel 113, %61, +7,6R; ikinci deneme 100, %51, -30,1R; yalnız short 123, %55, -2,7R; at nalı short 25, %60, -3,3R. Kollar kendi yer sınırıyla ayrı çalışır, toplamları birbirine eklenmez.
