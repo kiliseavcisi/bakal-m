@@ -15,13 +15,15 @@ export function partyBalances(db: DB, companyId: number, direction: 'in' | 'out'
   const src = direction === 'out'
     ? `SELECT supplier_key AS k, supplier_name AS n, supplier_tax_id AS t, invoice_date AS d, total_cents AS c, currency <> 'EUR' AS fx FROM invoices i WHERE company_id = ? AND settlement_account_id IS NULL AND ${live('i')}`
     : `SELECT customer_key AS k, customer_name AS n, customer_tax_id AS t, sale_date AS d, total_cents AS c, currency <> 'EUR' AS fx FROM sales i WHERE company_id = ? AND settlement_account_id IS NULL AND ${live('i')}`;
+  // Eski programdan devreden bakiye (docs/VERI_AKTARIMI_V7.md §2E)
+  const old = `SELECT p.party_key, p.party_name, p.tax_id, p.doc_date, p.amount_cents, 0 FROM opening_parties p JOIN transfer_batches b ON b.id = p.batch_id WHERE p.company_id = ? AND p.direction = '${direction}' AND b.undone_at IS NULL`;
   const m = new Map<string, PartyBalance & { items: Array<{ d: string; c: number }> }>();
   const get = (k: string, n: string, t: string) => {
     let p = m.get(k);
     if (!p) { p = { key: k, name: n || 'Günlük satışlar', taxId: t, invoiced: 0, paid: 0, balance: 0, aging: [0, 0, 0, 0], fx: false, items: [] }; m.set(k, p); }
     return p;
   };
-  for (const r of db.prepare(`${src} ORDER BY d`).all(companyId) as Array<{ k: string; n: string; t: string; d: string; c: number; fx: number }>) {
+  for (const r of db.prepare(`${src} UNION ALL ${old} ORDER BY d`).all(companyId, companyId) as Array<{ k: string; n: string; t: string; d: string; c: number; fx: number }>) {
     if (onlyKey !== undefined && r.k !== onlyKey) continue;
     const p = get(r.k, r.n, r.t); if (r.n) p.name = r.n; if (r.fx) p.fx = true; p.invoiced += r.c; p.items.push({ d: r.d, c: r.c });
   }

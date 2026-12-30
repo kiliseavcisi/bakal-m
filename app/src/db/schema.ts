@@ -162,7 +162,7 @@ CREATE TABLE IF NOT EXISTS employees (
   first_name TEXT NOT NULL, last_name TEXT NOT NULL, personal_no TEXT NOT NULL, birth_date TEXT NOT NULL,
   start_date TEXT NOT NULL, end_date TEXT, gross_cents INTEGER NOT NULL CHECK (gross_cents > 0), weekly_hours INTEGER NOT NULL CHECK (weekly_hours BETWEEN 1 AND 48),
   primary_job INTEGER NOT NULL CHECK (primary_job IN (0,1)), pension INTEGER NOT NULL CHECK (pension IN (0,1)), taxable INTEGER NOT NULL CHECK (taxable IN (0,1)),
-  created_by INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE (company_id, personal_no)
+  created_by INTEGER NOT NULL, created_at TEXT NOT NULL, cancelled_at TEXT, UNIQUE (company_id, personal_no)
 );
 CREATE TABLE IF NOT EXISTS payrolls (
   id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), entry_id INTEGER NOT NULL REFERENCES journal_entries(id), period TEXT NOT NULL,
@@ -281,8 +281,29 @@ BEGIN
     OR EXISTS (SELECT 1 FROM invoices i WHERE i.document_id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id)));
 END;
 
+-- V7: eski programdan geçiş (docs/VERI_AKTARIMI_V7.md)
+CREATE TABLE IF NOT EXISTS transfer_setup (
+  company_id INTEGER PRIMARY KEY REFERENCES companies(id), cutoff TEXT NOT NULL, source_name TEXT NOT NULL DEFAULT '', completed_at TEXT, locked_periods TEXT NOT NULL DEFAULT '[]', updated_by INTEGER NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS transfer_batches (
+  id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), kind TEXT NOT NULL CHECK (kind IN ('opening','journal','customers','suppliers','assets','employees','check')),
+  filename TEXT NOT NULL, sha256 TEXT NOT NULL, file BLOB NOT NULL, from_date TEXT NOT NULL, to_date TEXT NOT NULL, item_count INTEGER NOT NULL, total_cents INTEGER NOT NULL,
+  created_by INTEGER NOT NULL, created_at TEXT NOT NULL, undone_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_transfer_batch ON transfer_batches(company_id, kind);
+-- ref_id: fiş, demirbaş ya da çalışan (türü batch.kind söyler)
+CREATE TABLE IF NOT EXISTS transfer_items (batch_id INTEGER NOT NULL REFERENCES transfer_batches(id), ref_id INTEGER NOT NULL, PRIMARY KEY (batch_id, ref_id));
+CREATE TABLE IF NOT EXISTS opening_parties (
+  id INTEGER PRIMARY KEY, batch_id INTEGER NOT NULL REFERENCES transfer_batches(id), company_id INTEGER NOT NULL REFERENCES companies(id), direction TEXT NOT NULL CHECK (direction IN ('in','out')),
+  party_key TEXT NOT NULL, party_name TEXT NOT NULL, tax_id TEXT NOT NULL DEFAULT '', doc_no TEXT NOT NULL DEFAULT '', doc_date TEXT NOT NULL, amount_cents INTEGER NOT NULL CHECK (amount_cents <> 0)
+);
+CREATE INDEX IF NOT EXISTS ix_opening_party ON opening_parties(company_id, direction, party_key);
+CREATE TABLE IF NOT EXISTS transfer_accounts (company_id INTEGER NOT NULL REFERENCES companies(id), old_code TEXT NOT NULL, account_id INTEGER NOT NULL REFERENCES accounts(id), active INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (company_id, old_code));
+-- Aynı eski programdan geçen sonraki firmaya öneri: ana kod → karar
+CREATE TABLE IF NOT EXISTS transfer_memory (source_key TEXT NOT NULL, old_group TEXT NOT NULL, target TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (source_key, old_group));
+
 -- Değişmezlik tetikleyicileri
-${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'sale_sources', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates']
+${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'sale_sources', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates', 'transfer_items', 'opening_parties']
   .map(
     (t) => `
 CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;

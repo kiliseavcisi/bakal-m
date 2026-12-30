@@ -39,6 +39,8 @@ export function openDb(path: string): DB {
   const scol = db.prepare("SELECT name FROM pragma_table_info('sales')").all() as Array<{ name: string }>;
   for (const [t, c] of [['invoices', cols], ['sales', scol]] as const) if (!c.some((x) => x.name === 'currency')) db.exec(`ALTER TABLE ${t} ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR'; ALTER TABLE ${t} ADD COLUMN fx_rate_micro INTEGER; ALTER TABLE ${t} ADD COLUMN fx_total_cents INTEGER; ALTER TABLE ${t} ADD COLUMN fx_json TEXT;`);
   // V5: telefondan "Z raporu" diye gönderilen belge işareti
+  // V7: geçişte alınan çalışan listesi geri alınabilir; satır silinmez
+  if (!(db.prepare("SELECT name FROM pragma_table_info('employees')").all() as Array<{ name: string }>).some((c) => c.name === 'cancelled_at')) db.exec('ALTER TABLE employees ADD COLUMN cancelled_at TEXT');
   if (!(db.prepare("SELECT name FROM pragma_table_info('documents')").all() as Array<{ name: string }>).some((c) => c.name === 'hint')) db.exec("ALTER TABLE documents ADD COLUMN hint TEXT NOT NULL DEFAULT '' CHECK (hint IN ('','z'))");
   return db;
 }

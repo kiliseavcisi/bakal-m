@@ -1,0 +1,166 @@
+﻿Data;Nr.;Konto;Emri i llogarisë;Përshkrimi;Debi;Kredi
+05.01.2026;1;120.01;Dritan Market;Shitje Dritan Market 01/2026;1.268,50;
+;;600;Të hyrat nga shitja;;;1.075,00
+;;391;TVSH e llogaritur;;;193,50
+08.01.2026;2;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.01.2026;3;770.02;Shpenzimet e energjisë;Energjia elektrike;121,00;
+;;191;TVSH e zbritshme;;9,68;
+;;320.02;KEK;;;130,68
+20.01.2026;4;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.01.2026;5;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.02.2026;6;120.01;Dritan Market;Shitje Dritan Market 02/2026;1.357,00;
+;;600;Të hyrat nga shitja;;;1.150,00
+;;391;TVSH e llogaritur;;;207,00
+08.02.2026;7;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.02.2026;8;770.02;Shpenzimet e energjisë;Energjia elektrike;122,00;
+;;191;TVSH e zbritshme;;9,76;
+;;320.02;KEK;;;131,76
+20.02.2026;9;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.02.2026;10;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.03.2026;11;120.01;Dritan Market;Shitje Dritan Market 03/2026;1.445,50;
+;;600;Të hyrat nga shitja;;;1.225,00
+;;391;TVSH e llogaritur;;;220,50
+08.03.2026;12;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.03.2026;13;770.02;Shpenzimet e energjisë;Energjia elektrike;123,00;
+;;191;TVSH e zbritshme;;9,84;
+;;320.02;KEK;;;132,84
+20.03.2026;14;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.03.2026;15;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.04.2026;16;120.01;Dritan Market;Shitje Dritan Market 04/2026;1.534,00;
+;;600;Të hyrat nga shitja;;;1.300,00
+;;391;TVSH e llogaritur;;;234,00
+08.04.2026;17;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.04.2026;18;770.02;Shpenzimet e energjisë;Energjia elektrike;124,00;
+;;191;TVSH e zbritshme;;9,92;
+;;320.02;KEK;;;133,92
+20.04.2026;19;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.04.2026;20;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.05.2026;21;120.01;Dritan Market;Shitje Dritan Market 05/2026;1.622,50;
+;;600;Të hyrat nga shitja;;;1.375,00
+;;391;TVSH e llogaritur;;;247,50
+08.05.2026;22;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.05.2026;23;770.02;Shpenzimet e energjisë;Energjia elektrike;125,00;
+;;191;TVSH e zbritshme;;10,00;
+;;320.02;KEK;;;135,00
+20.05.2026;24;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.05.2026;25;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.06.2026;26;120.01;Dritan Market;Shitje Dritan Market 06/2026;1.711,00;
+;;600;Të hyrat nga shitja;;;1.450,00
+;;391;TVSH e llogaritur;;;261,00
+08.06.2026;27;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.06.2026;28;770.02;Shpenzimet e energjisë;Energjia elektrike;126,00;
+;;191;TVSH e zbritshme;;10,08;
+;;320.02;KEK;;;136,08
+20.06.2026;29;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.06.2026;30;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.07.2026;31;120.01;Dritan Market;Shitje Dritan Market 07/2026;1.799,50;
+;;600;Të hyrat nga shitja;;;1.525,00
+;;391;TVSH e llogaritur;;;274,50
+08.07.2026;32;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.07.2026;33;770.02;Shpenzimet e energjisë;Energjia elektrike;127,00;
+;;191;TVSH e zbritshme;;10,16;
+;;320.02;KEK;;;137,16
+20.07.2026;34;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.07.2026;35;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.08.2026;36;120.01;Dritan Market;Shitje Dritan Market 08/2026;1.888,00;
+;;600;Të hyrat nga shitja;;;1.600,00
+;;391;TVSH e llogaritur;;;288,00
+08.08.2026;37;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.08.2026;38;770.02;Shpenzimet e energjisë;Energjia elektrike;128,00;
+;;191;TVSH e zbritshme;;10,24;
+;;320.02;KEK;;;138,24
+20.08.2026;39;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.08.2026;40;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.09.2026;41;120.01;Dritan Market;Shitje Dritan Market 09/2026;1.976,50;
+;;600;Të hyrat nga shitja;;;1.675,00
+;;391;TVSH e llogaritur;;;301,50
+08.09.2026;42;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.09.2026;43;770.02;Shpenzimet e energjisë;Energjia elektrike;129,00;
+;;191;TVSH e zbritshme;;10,32;
+;;320.02;KEK;;;139,32
+20.09.2026;44;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.09.2026;45;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.10.2026;46;120.01;Dritan Market;Shitje Dritan Market 10/2026;2.065,00;
+;;600;Të hyrat nga shitja;;;1.750,00
+;;391;TVSH e llogaritur;;;315,00
+08.10.2026;47;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.10.2026;48;770.02;Shpenzimet e energjisë;Energjia elektrike;130,00;
+;;191;TVSH e zbritshme;;10,40;
+;;320.02;KEK;;;140,40
+20.10.2026;49;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.10.2026;50;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00
+05.11.2026;51;120.01;Dritan Market;Shitje Dritan Market 11/2026;2.153,50;
+;;600;Të hyrat nga shitja;;;1.825,00
+;;391;TVSH e llogaritur;;;328,50
+08.11.2026;52;770.01;Shpenzimet e qirasë;Qiraja;400,00;
+;;191;TVSH e zbritshme;;72,00;
+;;320.01;Prishtina Tedarik;;;472,00
+12.11.2026;53;770.02;Shpenzimet e energjisë;Energjia elektrike;131,00;
+;;191;TVSH e zbritshme;;10,48;
+;;320.02;KEK;;;141,48
+20.11.2026;54;102.01;ProCredit Bank;Arkëtim Dritan Market;1.000,00;
+;;120.01;Dritan Market;;;1.000,00
+25.11.2026;55;320.01;Prishtina Tedarik;Pagesë Prishtina Tedarik;450,00;
+;;102.02;Raiffeisen Bank;;;200,00
+;;100.01;Arka kryesore;;;50,00
+;;102.01;ProCredit Bank;;;200,00

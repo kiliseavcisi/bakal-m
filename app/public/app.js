@@ -6,13 +6,14 @@ import { tradeView, newPurchaseView, vatView } from '/isler.js';
 import { ledgerView, reportsView, archiveView } from '/raporlar.js';
 import { dailyView, salesFileView } from '/satis.js';
 import { bankPage, assetsPage } from '/banka.js';
+import { transferView } from '/gecis.js';
 import { payrollView, filingView, asksView } from '/bordro.js';
 import { AD } from '/i18n.js';
 import { settingsView } from '/ayarlar.js';
 
 const root = document.getElementById('app'); let seq = 0;
-const FIRM = [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['banka', 'Banka'], ['demirbas', 'Demirbaşlar'], ['bordro', 'Bordro'], ['kdv', 'KDV beyanı'], ['vergi', 'Vergi dairesi'], ['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv'], ['talepler', 'Belge talepleri'], ['istekler', 'Müşteri istekleri'], ['telefon', 'Müşteri telefonu']];
-const VIEWS = { belgeler: docsView, belge: (b, id) => deskView(b, Number(id)), ticaret: tradeView, 'alis-yeni': newPurchaseView, 'gunluk-satis': dailyView, 'satis-dosya': salesFileView, banka: bankPage, demirbas: assetsPage, bordro: payrollView, vergi: filingView, istekler: asksView, kdv: vatView, defter: ledgerView, raporlar: reportsView, arsiv: archiveView, talepler: requestsView, telefon: phoneView };
+const FIRM = [['belgeler', 'Belgeler'], ['ticaret', 'Alış ve satış'], ['banka', 'Banka'], ['demirbas', 'Demirbaşlar'], ['bordro', 'Bordro'], ['kdv', 'KDV beyanı'], ['vergi', 'Vergi dairesi'], ['defter', 'Defter'], ['raporlar', 'Raporlar'], ['arsiv', 'Arşiv'], ['talepler', 'Belge talepleri'], ['istekler', 'Müşteri istekleri'], ['telefon', 'Müşteri telefonu'], ['gecis', 'Eski programdan geçiş']];
+const VIEWS = { belgeler: docsView, belge: (b, id) => deskView(b, Number(id)), ticaret: tradeView, 'alis-yeni': newPurchaseView, 'gunluk-satis': dailyView, 'satis-dosya': salesFileView, banka: bankPage, demirbas: assetsPage, bordro: payrollView, vergi: filingView, istekler: asksView, kdv: vatView, defter: ledgerView, raporlar: reportsView, arsiv: archiveView, talepler: requestsView, telefon: phoneView, gecis: transferView };
 
 function loginView(note = null) {
   seq++; clear(root); document.querySelectorAll('dialog').forEach((d) => d.close()); const out = h('div'); if (note) out.append(msg('warn', note));

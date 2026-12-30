@@ -15,10 +15,11 @@ const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 export interface EmployeeInput { firstName: string; lastName: string; personalNo: string; birthDate: string; startDate: string; endDate: string | null; grossCents: number; weeklyHours: number; primary: boolean; pension: boolean; taxable: boolean }
 export interface Employee extends EmployeeInput { id: number }
 const SEL = `SELECT id, first_name AS firstName, last_name AS lastName, personal_no AS personalNo, birth_date AS birthDate, start_date AS startDate, end_date AS endDate, gross_cents AS grossCents, weekly_hours AS weeklyHours, primary_job AS "primary", pension, taxable FROM employees`;
+const UPD = 'UPDATE employees SET first_name=?, last_name=?, personal_no=?, birth_date=?, start_date=?, end_date=?, gross_cents=?, weekly_hours=?, primary_job=?, pension=?, taxable=?';
 const fix = (r: Record<string, unknown>): Employee => ({ ...r, primary: r.primary === 1, pension: r.pension === 1, taxable: r.taxable === 1 }) as unknown as Employee;
 
 export function listEmployees(db: DB, companyId: number): Employee[] {
-  return (db.prepare(`${SEL} WHERE company_id = ? ORDER BY end_date IS NOT NULL, first_name, last_name LIMIT 2000`).all(companyId) as Array<Record<string, unknown>>).map(fix);
+  return (db.prepare(`${SEL} WHERE company_id = ? AND cancelled_at IS NULL ORDER BY end_date IS NOT NULL, first_name, last_name LIMIT 2000`).all(companyId) as Array<Record<string, unknown>>).map(fix);
 }
 export function saveEmployee(db: DB, userId: number, companyId: number, id: number | null, i: EmployeeInput, today = todayLocalDate()): { id: number } {
   const e = { ...i, firstName: i.firstName.trim(), lastName: i.lastName.trim(), personalNo: i.personalNo.replace(/\s/g, '') };
@@ -33,18 +34,24 @@ export function saveEmployee(db: DB, userId: number, companyId: number, id: numb
   const vals = [e.firstName, e.lastName, e.personalNo, e.birthDate, e.startDate, e.endDate, e.grossCents, e.weeklyHours, Number(e.primary), Number(e.pension), Number(e.taxable)];
   return tx(db, () => {
     if (!db.prepare('SELECT 1 FROM companies WHERE id = ? AND deleted_at IS NULL').get(companyId)) throw new AppError(404, 'NOT_FOUND', 'Firma bulunamadı');
-    const dup = db.prepare('SELECT id FROM employees WHERE company_id = ? AND personal_no = ?').get(companyId, e.personalNo) as { id: number } | undefined;
-    if (dup && dup.id !== id) throw new AppError(409, 'EMPLOYEE_EXISTS', 'Bu kişisel numarayla kayıtlı çalışan var');
+    const dup = db.prepare('SELECT id, cancelled_at AS c FROM employees WHERE company_id = ? AND personal_no = ?').get(companyId, e.personalNo) as { id: number; c: string | null } | undefined;
+    if (dup && dup.id !== id && !(id === null && dup.c)) throw new AppError(409, 'EMPLOYEE_EXISTS', 'Bu kişisel numarayla kayıtlı çalışan var');
+    // Geri alınmış listeden kalan kayıt: aynı numara yeniden eklenince o satır canlanır
+    if (id === null && dup) {
+      db.prepare(`${UPD}, cancelled_at = NULL WHERE id = ?`).run(...vals, dup.id);
+      appendAudit(db, companyId, 'EMPLOYEE_ADDED', { by: userId, employeeId: dup.id });
+      return { id: dup.id };
+    }
     if (id === null) {
       const n = Number(db.prepare('INSERT INTO employees (first_name, last_name, personal_no, birth_date, start_date, end_date, gross_cents, weekly_hours, primary_job, pension, taxable, company_id, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...vals, companyId, userId, nowIso()).lastInsertRowid);
       appendAudit(db, companyId, 'EMPLOYEE_ADDED', { by: userId, employeeId: n });
       return { id: n };
     }
-    const row = db.prepare(`${SEL} WHERE id = ? AND company_id = ?`).get(id, companyId) as Record<string, unknown> | undefined;
+    const row = db.prepare(`${SEL} WHERE id = ? AND company_id = ? AND cancelled_at IS NULL`).get(id, companyId) as Record<string, unknown> | undefined;
     if (!row) throw new AppError(404, 'NOT_FOUND', 'Çalışan bulunamadı');
     const old = fix(row);
     const fields = (Object.keys(e) as Array<keyof EmployeeInput>).filter((k) => old[k] !== e[k]);
-    db.prepare('UPDATE employees SET first_name=?, last_name=?, personal_no=?, birth_date=?, start_date=?, end_date=?, gross_cents=?, weekly_hours=?, primary_job=?, pension=?, taxable=? WHERE id = ?').run(...vals, id);
+    db.prepare(`${UPD} WHERE id = ?`).run(...vals, id);
     if (fields.length) appendAudit(db, companyId, 'EMPLOYEE_CHANGED', { by: userId, employeeId: id, fields }); // değerler kişisel: yazılmaz
     return { id };
   });

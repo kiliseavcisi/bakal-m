@@ -44,6 +44,7 @@ export function zipUncompressedSize(buf: Buffer): number {
 }
 
 function decodeText(buf: Buffer, warnings: string[]): string {
+  if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf); // Excel "Unicode metin"
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buf);
   } catch {
