@@ -18,6 +18,10 @@ Amaç: programın dosya yerleştirme ve rakam doldurma adımlarını gerçek say
 | 5 | Bordro ve emeklilik (Deklarimi i Pagave dhe Pensioneve) | 3 ile aynı, ayrıca "Arsyeja" (Deklarim/Korrigjim) |
 | 6 | Verilmiş beyanlar listesi | Durum adları, onay ya da UNIREF numarasının yeri |
 | 7 | Eski bir beyanın sonuç sayfası | Başarı iletisinin tam yazısı, numara biçimi, makbuz indirme |
+| 8 | Stopaj (Tatimi në burim, WR) | Liste yükleme: boş örnek dosya, sütun adları ve sırası, dosya türü; liste sonrası çıkan toplam |
+| 9 | Üç aylık beyan (QS, QL; gerçek kişide IS, IL, kira IR) | Kutu numaraları ve adları, sitenin kendi hesapladıkları, 37,50 € tabanını sitenin nasıl uyguladığı |
+| 10 | Yıllık beyan (CD, PD) | Kutu numaraları ve adları, düzeltme kalemlerinin yeri, zarar ve fazla ödeme kutuları |
+| 11 | Çalışan kaydı (Shërbimet, Regjistro punëtorin e ri) | Alan adları, öğrenim ve meslek listelerindeki seçenekler, toplu yükleme olup olmadığı |
 
 Her sayfada: sayfa çerçeve (iframe) içinde mi, alanlar tıklanınca yeni pencere açıyor mu, ne kadar sonra oturum düşüyor.
 

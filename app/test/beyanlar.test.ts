@@ -59,7 +59,7 @@ test('küçük mükellef: ayar yok, sınıfsız hesap, boş ay ve sınır aşım
   assert.ok(p().errors.some((e) => /Satışı girilmemiş ay var: 2026-11, 2026-12/.test(e))); setNoSales(c.db, c.userId, co, '2026-11', true); income(c, co, '2026-12-20', 500_00);
   const ok = p(); assert.deepEqual(ok.errors, []); assert.equal(ok.form, 'QS'); assert.equal(ok.due, '2027-01-15'); assert.equal(ok.payable, 75_00); assert.ok(ok.warnings.some((w) => /Kilitlenmemiş/.test(w)));
   income(c, co, '2026-03-05', 28_000_00); assert.ok(p().errors.some((e) => /gerçek usule geçin/.test(e)));
-  uploadDocument(c.db, c.dir, co, mkSession(c, co), jpeg(1), null); c.db.prepare("INSERT INTO document_events (document_id, status, actor, detail, created_at) SELECT MAX(id), 'INCELEMEDE', 't', '', '2026-12-30' FROM documents").run(); assert.ok(p().errors.some((e) => /belge onay bekliyor/.test(e)));
+  uploadDocument(c.db, c.dir, co, mkSession(c, co), jpeg(1), null); c.db.prepare("INSERT INTO document_events (document_id, status, actor, detail, created_at) SELECT MAX(id), 'INCELEMEDE', 't', '', '2026-12-30' FROM documents").run(); assert.ok(p().warnings.some((e) => /belge onay bekliyor/.test(e)));
   assert.throws(() => settings(c, co, { classes: { 5020: 'trade' } }), E('BAD_SETTINGS', 422)); assert.throws(() => settings(c, co, { startYear: 2030 }), E('BAD_SETTINGS'));
 });
 test('küçük mükellef: kira tüzel kişide aynı formda, gerçek kişide ayrı IR; kesilen vergi sorulur', () => {

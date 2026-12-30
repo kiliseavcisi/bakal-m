@@ -26,7 +26,7 @@ export function prepareQuarter(db: DB, companyId: number, q: string, kind: 'quar
   else {
     if (s.inherited) c.warnings.push(`${year} için ayrı vergi ayarı yok, ${s.year} yılının ayarı kullanıldı`);
     if (year < s.startYear) c.errors.push('Firma bu yıl henüz işe başlamamış görünüyor');
-    bookChecks(db, companyId, from, to, today, c);
+    bookChecks(db, companyId, from, to, today, c, 'warn');
     const { sums, missing } = incomeByClass(db, companyId, from, to, s.classes); const inp = taxInput<QuarterInput>(db, companyId, 'quarter', q);
     if (missing.length) c.errors.push(`Vergi sınıfı seçilmemiş gelir hesabı: ${missing.join(', ')}`);
     if (kind === 'rent') {

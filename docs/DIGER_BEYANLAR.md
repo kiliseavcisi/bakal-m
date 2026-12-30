@@ -33,7 +33,7 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 ### 2B. Üç aylık vergi (QS/IS küçük, QL/IL gerçek usul)
 | # | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|
-| 1 | Çeyrek, defterdeki gelir hesapları | sınıf başına gelir | çeyrek bitmediyse, bekleyen belge ya da satışı girilmemiş ay varsa onay kapalı |
+| 1 | Çeyrek, defterdeki gelir hesapları | sınıf başına gelir | çeyrek bitmediyse ya da satışı girilmemiş ay varsa onay kapalı; bekleyen belge ve kilitlenmemiş ay yalnız uyarı (üç aylık vergi alış belgesine bağlı değil) |
 | 2 | Küçük: gelir | %3 + %9, en az 37,50; kira ayrı satır | eksi gelir ya da eşik aşımı → onay kapalı |
 | 3 | Gerçek: muhasebecinin yazdığı beklenen yıllık kâr ya da önceki yılın vergisi | verginin 1/4'ü, eksi kesilen vergi; eksiyse 0 | bilgi kaydedilmediyse, ilk yıl/zarar ile %110 seçildiyse onay kapalı |
 | 4 | Yılbaşından beri defterdeki kâr | tahmin, gidişatın %80'inin altındaysa uyarı | — |
@@ -41,17 +41,17 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 1. Girdi: yılın kâr/zararı (defterden), muhasebecinin düzeltmeleri. Küçük usulde yıllık beyan gerekmez, bu yazılır.
 2. Kâr + defterdeki vergi gideri + gelir düzeltmeleri + indirilemeyen giderler + temsil fazlası + bağış fazlası − geçmiş zarar = matrah. Vergi = oran × matrah.
 3. Vergi − yurt dışı vergi (o gelire düşen Kosova vergisini aşamaz) − kesilen vergi − ödenen avans − önceki fazla = ödenecek ya da fazla ödeme. Avanslar programdaki ödemelerden gelir; program öncesi ödeme elle yazılır.
-4. *Onay kapalı:* yıl bitmedi, düzeltmeler kaydedilmedi, belge bekliyor, KDV kararı eksik, amortisman yazılmadı, türü belirsiz hesap var, süresi dolmuş zarar yazıldı. *Uyarı:* kilitlenmemiş ay, yıl ortasında başlayan defter.
+4. *Onay kapalı:* yıl bitmedi, düzeltmeler kaydedilmedi, belge bekliyor, KDV kararı eksik, amortisman yazılmadı, türü belirsiz hesap var, süresi dolmuş zarar yazıldı. *Uyarı:* kilitlenmemiş ay, yıl ortasında başlayan defter. Stopajı 31 Mart'a kadar ödenmeyen gideri program kendiliğinden bulmaz; muhasebeci "İndirilemeyen giderler" alanına yazar.
 ### 2D. Stopaj
 1. Kira sözleşmesi: kiraya veren, vergi no, m², aylık brüt kira, başlangıç, bitiş. Silinmez, bitiş tarihi verilir.
 2. Ödeme: tür, alıcı, tarih, KDV'siz brüt. Vergi = brüt × oran. Anlaşmalı ülkede düşük oran yalnız faiz, hak bedeli ve yerleşik olmayanda, dayanağı yazılarak.
 3. Fiş (tek işlem): faturası girilmişse Borç 2010, girilmemişse Borç gider hesabı; Alacak kasa/banka net, Alacak 2340 vergi. Faturalıda satıcı bakiyesi de düşer. *Bakiyeyi aşarsa, dönem kilitliyse, aynı ay aynı alıcıya aynı tutar varsa:* kayıt yok (sonuncusu bilinçli onayla geçer).
-4. Aylık WR listesi: alıcı başına satır. *Onay kapalı:* ay bitmedi, vergi no eksik. Kayıt yoksa beyan hazırlanmaz. Sözleşmesi olup ödemesi girilmeyen kira uyarılır.
+4. Aylık WR listesi: alıcı başına satır. *Onay kapalı:* ay bitmedi. Vergi no'su geçersiz alıcıya ödeme baştan kaydedilmez. Kayıt yoksa beyan hazırlanmaz. Sözleşmesi olup ödemesi girilmeyen kira uyarılır.
 5. Yıllık stopaj belgesi: alıcı başına brüt ve kesilen vergi, yazdırılır.
 ### 2E. EDI'ye çalışan kaydı
 1. Çalışan kartına öğrenim, meslek, görev eklenir; tam/yarı zamanlı haftalık saatten gelir (40 saat ve üstü tam).
 2. Durum: *eksik bilgi* → *bildirilecek* (giriş / değişiklik / çıkış) → *onaylandı* → *EDI'de kayıtlı*. Bildirilen bilginin özeti saklanır; kart değişirse yeniden "bildirilecek" olur.
-3. Son gün: girişte işe başlamadan önceki gün (31.10.2026'dan önce başlayanlarda 31.10.2026). Geçtiyse kırmızı.
+3. Son gün: girişte işe başlamadan önceki gün (31.10.2026'dan önce başlayanlarda 31.10.2026). Geçtiyse kırmızı; "Bugün" sayfasında firmanın satırında da yazar.
 4. 20.08.2026'dan önce ayrılan ve hiç bildirilmemiş çalışan için kayıt istenmez.
 5. EDI'de toplu yükleme bulunamadı; muhasebeci "Shërbimet, Regjistro punëtorin e ri" sayfasına girer. Program çalışanın bilgi fişini gösterir.
 ### 2F. Onay, gönderim, ödeme (hepsi ortak)
@@ -70,7 +70,7 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 | Veri | Satışı girilmemiş ay sıfır sanılır | onay kapalı | beyan: küçük mükellef |
 | Veri | Onaydan sonra defter değişir | özet karşılaştırma | beyan: onay |
 | Veri | Aynı kira iki kez | 409, bilinçli onay | beyan: stopaj |
-| Veri | Alıcının vergi no'su yok | WR onayı kapalı | beyan: stopaj |
+| Veri | Alıcının vergi no'su yok ya da geçersiz | ödeme kaydedilmez | beyan: stopaj |
 | Veri | Amortisman unutulur, kâr yüksek çıkar | onay kapalı | beyan: yıllık engeller |
 | Sayısal | Dilim, yuvarlama, 37,50 tabanı, %110 | tamsayı cent, bilinen örnekler | beyan: oranlar |
 | Sayısal | Eksi matrah, eksi ödeme | 0'da durur; zarar ve fazla ödeme ayrı yazılır | beyan: yıllık |
@@ -89,7 +89,7 @@ Kod bu belgeye göre yazılır; davranış değişirse belge ve test birlikte g�
 | Limit/ban | Siteyi robotla zorlamak | program girişi, doğrulamayı ve göndermeyi yapmaz; istek göndermez | atk: gönderme yok |
 | Yeniden başlatma | Yarım kayıt | fiş ve kayıt tek işlemde | beyan: stopaj |
 | Eşzamanlılık | Çift tıklama, iki kişi aynı anda onaylar | istek anahtarı; onayda özet yeniden hesaplanır | beyan: onay |
-| Test-canlı | Gerçek EDI sayfaları görülmedi | prova sayfası; ilk gerçek beyanda sitedeki toplam onaylananla karşılaştırılır | **gerçek EDI'de denenmedi** |
+| Test-canlı | Gerçek EDI sayfaları görülmedi | prova sayfası; ilk gerçek beyanda sitedeki toplam onaylananla karşılaştırılır | `desktop/test/beyan-e2e.cjs` (programın kendi prova sayfası); **gerçek EDI'de denenmedi** |
 | Kullanıcı | Ödenmiş stopajın kaynağı iptal edilir | önce ödeme iptal edilir | beyan: stopaj |
 | Kullanıcı | Onaysız ya da fazla ödeme yazılır | red | beyan: ödeme |
 | Kullanıcı | Yanlış form sayfasına yazılır | her form ayrı öğretilir, sayfa yolu denetlenir | atk: form haritası |

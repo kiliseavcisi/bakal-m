@@ -2021,6 +2021,7 @@ export const PANEL = {
   "Kira, faiz ya da hak bedeli ödediğinizde vergiyi program hesaplar ve ay sonunda beyanı hazırlar.": "Kur paguani qira, interes ose të drejtë pronësore, programi llogarit tatimin dhe në fund të muajit përgatit deklaratën.",
   "Bu ayın ödemeleri": "Pagesat e këtij muaji",
   "Ödenen": "Paguar",
+  "Ödeme alan": "Pranuesi",
   "Stopajlı ödeme": "Pagesë me tatim në burim",
   "Kira sözleşmeleri": "Kontratat e qirasë",
   "Kiraya veren": "Qiradhënësi",

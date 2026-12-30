@@ -87,10 +87,11 @@ export function yearChecks(year: number, c: Checks): void {
   if (year > RULES_CHECKED_YEAR) c.warnings.push(`Vergi kuralları en son Aralık ${RULES_CHECKED_YEAR}'da kontrol edildi. ${year} için değişip değişmediğini doğrulayın.`);
 }
 /** Defter o aralık için tam mı? Emin olunamayan her şey hata ya da uyarı olur. */
-export function bookChecks(db: DB, companyId: number, from: string, to: string, today: string, c: Checks): void {
+export function bookChecks(db: DB, companyId: number, from: string, to: string, today: string, c: Checks, docs: 'block' | 'warn' = 'block'): void {
   if (to >= today) c.errors.push('Dönem henüz bitmedi');
   const waiting = (db.prepare(`SELECT COUNT(*) AS n FROM documents d WHERE d.company_id = ? AND (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) = 'INCELEMEDE'`).get(companyId) as { n: number }).n;
-  if (waiting) c.errors.push(`${waiting} belge onay bekliyor`);
+  // Üç aylık vergi yalnız gelirden ya da tahminden doğar; bekleyen alış belgesi onu durdurmaz, eksik satış ayrıca engellenir.
+  if (waiting) c[docs === 'warn' ? 'warnings' : 'errors'].push(`${waiting} belge onay bekliyor`);
   const first = (db.prepare("SELECT MIN(period) AS p FROM journal_entries WHERE company_id = ? AND source_type <> 'opening'").get(companyId) as { p: string | null }).p;
   if (first && first > from.slice(0, 7) && first <= to.slice(0, 7)) c.warnings.push(`Defter ${first} ayında başlıyor; önceki ayların geliri bu hesapta yok`);
   const income = db.prepare("SELECT 1 FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.id = l.account_id WHERE e.company_id = ? AND e.period = ? AND a.type = 'income' LIMIT 1");

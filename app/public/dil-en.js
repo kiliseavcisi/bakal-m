@@ -2005,6 +2005,7 @@ export const PANEL_EN = {
   "Kira, faiz ya da hak bedeli ödediğinizde vergiyi program hesaplar ve ay sonunda beyanı hazırlar.": "When you pay rent, interest or royalties, the program works out the tax and prepares the return at month end.",
   "Bu ayın ödemeleri": "This month's payments",
   "Ödenen": "Paid",
+  "Ödeme alan": "Payee",
   "Stopajlı ödeme": "Payment with withholding",
   "Kira sözleşmeleri": "Leases",
   "Kiraya veren": "Landlord",
