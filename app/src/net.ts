@@ -2,7 +2,7 @@
 import type { IncomingMessage } from 'node:http';
 import { AppError } from './db/db.ts';
 
-export interface NetPolicy { trustProxy?: boolean; lanPhoneOnly?: boolean; ratePerMinute?: number; tunnel?: boolean }
+export interface NetPolicy { trustProxy?: boolean; lanPhoneOnly?: boolean; ratePerMinute?: number; tunnel?: boolean; lanPanel?: () => boolean }
 
 export function isLoopback(ip: string): boolean {
   return ip === '::1' || /^(::ffff:)?127\.\d+\.\d+\.\d+$/.test(ip);
@@ -21,10 +21,16 @@ export function clientIp(req: IncomingMessage, trustProxy: boolean, cloudflare =
   const last = String(Array.isArray(xf) ? xf.at(-1) : (xf ?? '')).split(',').at(-1)?.trim();
   return last || direct;
 }
+/** Büronun kendi ağı: özel IPv4 ile IPv6 yerel adresleri. */
+export const isPrivate = (ip: string): boolean => /^(::ffff:)?(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d/i.test(ip) || /^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/i.test(ip);
+/** Yönetici işlemleri: masaüstünde yalnız kurulu bilgisayardan; HTTPS sunucuda (lanPhoneOnly yok) her yerden. */
+export const isLocalOffice = (req: IncomingMessage, p: NetPolicy): boolean => !p.tunnel && (!p.lanPhoneOnly || (isLoopback(req.socket.remoteAddress ?? '') && !relayed(req)));
+/** Yönetici izin verdiyse bürodaki diğer bilgisayarlar; araya vekil girmişse asla (docs/KULLANICILAR_V8.md §2L). */
+const lanAllowed = (req: IncomingMessage, p: NetPolicy): boolean => !p.tunnel && !relayed(req) && isPrivate(req.socket.remoteAddress ?? '') && p.lanPanel?.() === true;
 const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|i18n\.js|durum\.js|style\.css|fonts\/[a-z0-9-]+\.woff2|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
 
 export function assertNetwork(req: IncomingMessage, path: string, p: NetPolicy): void {
-  if ((p.tunnel || (p.lanPhoneOnly && (!isLoopback(req.socket.remoteAddress ?? '') || relayed(req)))) && !PHONE_PATHS.test(path)) {
+  if ((p.tunnel || (p.lanPhoneOnly && (!isLoopback(req.socket.remoteAddress ?? '') || relayed(req)))) && !PHONE_PATHS.test(path) && !lanAllowed(req, p)) {
     throw new AppError(403, 'OFFICE_LOCAL_ONLY', 'Büro paneli yalnız programın kurulu olduğu bilgisayardan açılır');
   }
   if (p.trustProxy && (p.tunnel || path.startsWith('/api/')) && path !== '/api/health' && req.headers['x-forwarded-proto'] !== 'https') {

@@ -44,7 +44,7 @@ import { addAccount, classifyAccount, listAccounts } from './services/accounts.t
 import { search } from './services/search.ts';
 import { changeEmail, userEmail, changePassword, confirmMfa, consumeCode, disableMfa, listUserSessions, mfaEnabled, revokeOtherSessions, startMfa } from './services/mfa.ts';
 import { BackupService, loadBackupKey, recoveryCode } from './services/backup.ts';
-import { RateLimiter, assertNetwork, clientIp, startupProblem } from './net.ts';
+import { RateLimiter, assertNetwork, clientIp, isLocalOffice, startupProblem } from './net.ts';
 import type { NetPolicy } from './net.ts';
 import { checkUserPassword } from './services/auth.ts';
 
@@ -68,6 +68,8 @@ import { invoiceToEur, lastRate, useRate } from './services/fx.ts';
 import { CURRENCIES } from './core/fx.ts';
 import { Subscription } from './services/abonelik.ts';
 import type { SubConfig } from './services/abonelik.ts';
+import { addUser, assertCompany, authorize, canSee, lanPanel, listUsers, resetUserPassword, setLanPanel, setUserDisabled, updateUser } from './services/users.ts';
+import type { Access, UserInput } from './services/users.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(here, '..', 'public');
@@ -84,6 +86,7 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/gecis.js': { file: 'gecis.js', type: 'text/javascript; charset=utf-8' },
   '/satis.js': { file: 'satis.js', type: 'text/javascript; charset=utf-8' },
   '/abonelik.js': { file: 'abonelik.js', type: 'text/javascript; charset=utf-8' },
+  '/kullanicilar.js': { file: 'kullanicilar.js', type: 'text/javascript; charset=utf-8' },
   '/ayarlar.js': { file: 'ayarlar.js', type: 'text/javascript; charset=utf-8' },
   '/pdf.mjs': { file: `${PDFJS}pdf.min.mjs`, type: 'text/javascript; charset=utf-8' },
   '/pdf.worker.mjs': { file: `${PDFJS}pdf.worker.min.mjs`, type: 'text/javascript; charset=utf-8' },
@@ -179,7 +182,8 @@ async function tableFromBody(b: Record<string, unknown>, loose = false): Promise
   return { table, buf, filename };
 }
 
-type Handler = (ctx: { req: IncomingMessage; res: ServerResponse; actor: Actor; params: string[]; url: URL; ip: string }) => Promise<void> | void;
+/** access: büro kullanıcısının yetkisi; kapsamı 'filter' olan uç sonucunu bununla süzer (core/yetki.ts). Telefon ve kimliksiz uçlarda yetkisizdir. */
+type Handler = (ctx: { req: IncomingMessage; res: ServerResponse; actor: Actor; access: Access; params: string[]; url: URL; ip: string }) => Promise<void> | void;
 interface Route {
   method: string;
   path: string;
@@ -230,15 +234,23 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
     setCustomerLoginDisabled(db, uid(actor), pathId(params[0]), b.disabled !== false);
     send(res, 200, { ok: true });
   });
-  add('GET', '/api/me', 'user', ({ res }) => send(res, 200, { kind: 'user', rulesVersion: RULES_VERSION }));
+  add('GET', '/api/me', 'user', ({ res, access: a }) => send(res, 200, { kind: 'user', rulesVersion: RULES_VERSION, id: a.userId, name: a.name, role: a.role, perms: a.mustChange ? ['self'] : [...a.perms], allCompanies: a.companies === null, mustChangePassword: a.mustChange }));
   // ---- Abonelik (docs/ABONELIK_V7.md) ----
   add('GET', '/api/subscription', 'user', ({ res }) => send(res, 200, sub.status()));
   add('POST', '/api/subscription', 'user', async ({ req, res, actor }) => { const b = await readJson(req, 8192); send(res, 200, sub.install(uid(actor), str(b, 'code', 4000, true))); });
   // ---- Büro hesabı güvenliği ve yedek ----
   const sid = (a: Actor): number => a.sessionId;
-  add('GET', '/api/security', 'user', ({ res, actor }) => {
+  // ---- Kullanıcılar (docs/KULLANICILAR_V8.md) ----
+  const userIn = (b: Record<string, unknown>): UserInput => ({ name: str(b, 'name', 200, true), role: str(b, 'role', 20, true), all: b.all === true, companyIds: b.companyIds ?? [] });
+  add('GET', '/api/users', 'user', ({ req, res, actor }) => { const id = uid(actor); send(res, 200, { users: listUsers(db).map((u) => ({ ...u, you: u.id === id })), lan: cfg.net?.lanPhoneOnly ? { on: lanPanel(db), addresses: lanAddresses(req.socket.localPort ?? 0) } : null }); });
+  add('POST', '/api/users', 'user', async ({ req, res, actor }) => { const b = await readJson(req, 128 * 1024); send(res, 201, addUser(db, uid(actor), str(b, 'password', 200, true), str(b, 'email', 200, true), userIn(b))); });
+  add('POST', '/api/users/:id', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 256 * 1024); updateUser(db, uid(actor), str(b, 'password', 200, true), pathId(params[0]), userIn(b), str(b, 'rev', 100_000, true)); send(res, 200, { ok: true }); });
+  add('POST', '/api/users/:id/disable', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); if (typeof b.disabled !== 'boolean') throw new AppError(400, 'BAD_INPUT', 'Durum gerekli'); setUserDisabled(db, uid(actor), pathId(params[0]), b.disabled, str(b, 'password', 200)); send(res, 200, { ok: true }); });
+  add('POST', '/api/users/:id/reset', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 200, resetUserPassword(db, uid(actor), str(b, 'password', 200, true), pathId(params[0]))); });
+  add('POST', '/api/lan-panel', 'user', async ({ req, res, actor }) => { const b = await readJson(req, 4096); if (!cfg.net?.lanPhoneOnly) throw new AppError(409, 'NOT_DESKTOP', 'Bu ayar yalnız masaüstü programında vardır'); setLanPanel(db, uid(actor), b.on === true, str(b, 'password', 200)); send(res, 200, { ok: true }); });
+  add('GET', '/api/security', 'user', ({ res, actor, access }) => {
     const id = uid(actor);
-    send(res, 200, { email: userEmail(db, id), mfa: mfaEnabled(db, id), sessions: listUserSessions(db, id, sid(actor)), backup: cfg.backup?.status() ?? null });
+    send(res, 200, { email: userEmail(db, id), mfa: mfaEnabled(db, id), sessions: listUserSessions(db, id, sid(actor)), backup: access.perms.has('office') ? cfg.backup?.status() ?? null : null });
   });
   add('POST', '/api/security/mfa/start', 'user', async ({ req, res, actor }) => {
     const b = await readJson(req, 4096);
@@ -292,7 +304,7 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
   });
 
   // ---- Firmalar ----
-  add('GET', '/api/companies', 'user', ({ res }) => send(res, 200, { companies: listCompanies(db) }));
+  add('GET', '/api/companies', 'user', ({ res, access }) => send(res, 200, { companies: listCompanies(db).filter((c) => canSee(access, Number(c.id))) }));
   add('POST', '/api/companies', 'user', async ({ req, res, actor }) => {
     const b = await readJson(req, 16 * 1024);
     const id = createCompany(db, uid(actor), { name: str(b, 'name', 200, true), taxId: str(b, 'taxId', 40), vat: b.vat !== false, address: str(b, 'address', 300), email: str(b, 'email', 120), phone: str(b, 'phone', 40) });
@@ -508,8 +520,8 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
   });
 
   // ---- Kapanış, beyan, raporlar ----
-  add('GET', '/api/overview', 'user', ({ res, url }) => send(res, 200, overview(db, url.searchParams.has('period') ? periodParam(url) : undefined)));
-  add('GET', '/api/search', 'user', ({ res, actor, url }) => { uid(actor); send(res, 200, search(db, url.searchParams.get('q') ?? '')); });
+  add('GET', '/api/overview', 'user', ({ res, access, url }) => send(res, 200, overview(db, url.searchParams.has('period') ? periodParam(url) : undefined, undefined, access)));
+  add('GET', '/api/search', 'user', ({ res, access, url }) => send(res, 200, search(db, url.searchParams.get('q') ?? '', access)));
   add('GET', '/api/companies/:id/summary', 'user', ({ res, actor, params, url }) => { uid(actor); const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), summary: clientSummary(db, co, p) }); });
   add('GET', '/api/companies/:id/status', 'user', ({ res, params, url }) => { const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), vat: vatReturn(db, co, p) }); });
   add('POST', '/api/companies/:id/no-sales', 'user', async ({ req, res, actor, params }) => {
@@ -572,11 +584,11 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
     const due = str(b, 'dueDate', 10);
     send(res, 201, { id: createRequest(db, uid(actor), pathId(params[0]), str(b, 'title', 120, true), str(b, 'detail', 1000), due === '' ? null : due) });
   });
-  add('POST', '/api/requests/bulk', 'user', async ({ req, res, actor }) => {
+  add('POST', '/api/requests/bulk', 'user', async ({ req, res, actor, access }) => {
     const b = await readJson(req, 32 * 1024);
     if (!Array.isArray(b.companyIds)) throw new AppError(400, 'BAD_INPUT', 'firma listesi gerekli');
     const due = str(b, 'dueDate', 10);
-    const ids = b.companyIds.map((x) => int(x, 'firma'));
+    const ids = b.companyIds.map((x) => int(x, 'firma')); for (const id of ids) assertCompany(access, id); // biri izinsizse hiçbiri yazılmaz
     send(res, 201, { created: createRequests(db, uid(actor), ids, str(b, 'title', 120, true), str(b, 'detail', 1000), due === '' ? null : due) });
   });
   add('POST', '/api/companies/:id/requests/:id2/close', 'user', ({ res, actor, params }) => {
@@ -720,7 +732,8 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
 export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: ServerResponse, net?: NetPolicy) => Promise<void> {
   const sub = new Subscription(db, cfg.subscription);
   const routes = buildRoutes(db, cfg, sub);
-  const base = cfg.net ?? {};
+  const base: NetPolicy = { ...cfg.net, lanPanel: () => lanPanel(db) };
+  const nobody: Access = { userId: 0, name: '', role: null, perms: new Set(), companies: new Set(), mustChange: false };
   const limiter = new RateLimiter(base.ratePerMinute ?? 300);
   return async (req, res, net = base) => {
     try {
@@ -741,10 +754,10 @@ export function createApp(db: DB, cfg: AppConfig): (req: IncomingMessage, res: S
         const m = r.re.exec(url.pathname);
         if (!m) continue;
         const actor = r.auth === 'none' ? ({ kind: 'user', userId: 0, sessionId: 0 } as Actor) : authenticate(db, bearer(req));
-        if (r.auth === 'user') requireUser(actor);
+        const access = r.auth === 'user' ? authorize(db, requireUser(actor).userId, method, r.path, m.slice(1), isLocalOffice(req, net)) : nobody;
         if (r.auth === 'device') requireDevice(actor);
         sub.assertWritable(method, r.path, r.auth === 'device');
-        await r.h({ req, res, actor, params: m.slice(1), url, ip });
+        await r.h({ req, res, actor, access, params: m.slice(1), url, ip });
         return;
       }
       throw new AppError(404, 'NOT_FOUND', 'Uç nokta bulunamadı');

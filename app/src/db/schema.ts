@@ -282,6 +282,12 @@ BEGIN
     OR EXISTS (SELECT 1 FROM invoices i WHERE i.document_id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = i.entry_id)));
 END;
 
+-- V8: büro kullanıcısının görebildiği firmalar (docs/KULLANICILAR_V8.md); users sütunları db.ts'te eklenir
+CREATE TABLE IF NOT EXISTS user_companies (
+  user_id INTEGER NOT NULL REFERENCES users(id), company_id INTEGER NOT NULL REFERENCES companies(id),
+  active INTEGER NOT NULL DEFAULT 1, updated_by INTEGER NOT NULL REFERENCES users(id), updated_at TEXT NOT NULL, PRIMARY KEY (user_id, company_id)
+);
+
 -- Yıllık abonelik (docs/ABONELIK_V7.md): kodlar yalnız eklenir; durum her okumada imzadan hesaplanır
 CREATE TABLE IF NOT EXISTS subscriptions (
   id INTEGER PRIMARY KEY, licence_id TEXT NOT NULL UNIQUE, code TEXT NOT NULL, from_day TEXT NOT NULL, until_day TEXT NOT NULL,

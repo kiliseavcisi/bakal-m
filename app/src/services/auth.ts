@@ -31,7 +31,9 @@ export function createUser(db: DB, email: string, name: string, password: string
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new AppError(400, 'BAD_EMAIL', 'Geçersiz e-posta');
   if (password.length < 10) throw new AppError(400, 'WEAK_PASSWORD', 'Parola en az 10 karakter olmalı');
   const { salt, hash } = hashPassword(password);
-  const r = db.prepare('INSERT INTO users (email, name, pw_salt, pw_hash, created_at) VALUES (?,?,?,?,?)').run(email.toLowerCase(), name, salt, hash, nowIso());
+  // İlk hesap yöneticidir; sonrakiler en dar yetkiyle açılır (panelden ekleme: services/users.ts)
+  const first = db.prepare('SELECT 1 FROM users LIMIT 1').get() === undefined;
+  const r = db.prepare('INSERT INTO users (email, name, pw_salt, pw_hash, created_at, role, all_companies) VALUES (?,?,?,?,?,?,?)').run(email.toLowerCase(), name, salt, hash, nowIso(), first ? 'owner' : 'viewer', first ? 1 : 0);
   return Number(r.lastInsertRowid);
 }
 
@@ -85,7 +87,7 @@ function newToken(): string {
 /** verifyCode: iki adım açıksa kodu doğrular (services/mfa.ts); iki adım açık olup verilmemişse giriş reddedilir. */
 export function login(db: DB, email: string, password: string, ip: string, code = '', verifyCode?: (userId: number, code: string) => boolean): { token: string; expiresAt: string } {
   const who = email.trim().toLowerCase(); const from = ipKey(ip); const own = `login:u:${who}|${from}`; const buckets = [own, `login:ip:${from}`, `login:acct:${who}`];
-  const u = db.prepare('SELECT id, pw_salt, pw_hash, mfa_enabled FROM users WHERE email = ?').get(who) as { id: number; pw_salt: string; pw_hash: string; mfa_enabled: number } | undefined;
+  const u = db.prepare('SELECT id, pw_salt, pw_hash, mfa_enabled, disabled_at FROM users WHERE email = ?').get(who) as { id: number; pw_salt: string; pw_hash: string; mfa_enabled: number; disabled_at: string | null } | undefined;
   assertFree(db, [[own, MAX_FAILS], [`login:ip:${from}`, IP_MAX_FAILS], ...(u?.mfa_enabled ? [] : [[`login:acct:${who}`, ACCOUNT_MAX_FAILS] as [string, number]])]);
   // Kullanıcı yoksa da aynı maliyetle hash hesapla (zamanlama farkı azaltma)
   const calc = hashPassword(password, u?.pw_salt ?? '00'.repeat(16)).hash;
@@ -94,6 +96,7 @@ export function login(db: DB, email: string, password: string, ip: string, code 
     for (const b of buckets) recordFail(db, b);
     throw new AppError(401, 'BAD_CREDENTIALS', 'E-posta veya parola hatalı');
   }
+  if (u.disabled_at !== null) throw new AppError(403, 'ACCOUNT_DISABLED', 'Hesabınız kapatılmış. Büro yöneticinize başvurun.'); // yalnız parolayı bilen görür
   if (u.mfa_enabled) {
     if (code.trim() === '') throw new AppError(401, 'MFA_REQUIRED', 'Doğrulama uygulamasındaki 6 haneli kodu girin');
     assertFree(db, [[`mfa:${u.id}`, CODE_MAX_FAILS]]);

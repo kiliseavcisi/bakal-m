@@ -1816,6 +1816,7 @@ const PANEL = {
   "Gerekmiyor": "Nuk nevojitet",
   "Bakiye yok": "Nuk ka saldo",
   "İsteğe bağlı": "Opsionale",
+  "Gerekmiyor": "Nuk nevojitet",
   "Dosyalar": "Skedarët",
   "Alınan": "Të marra",
   "Yeni dosya": "Skedar i ri",
