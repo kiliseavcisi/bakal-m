@@ -11,6 +11,7 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | 3 | Büro: okuma, onay, mükerrer engeli | bekleyen belgeler | ekranlar | alan boşsa ya da engel çıkmazsa dur |
 | 4 | Kasa dosyası, Z raporu, banka, bordro, KDV, vergi dosyası onayı | örnek dosyalar | ekranlar | dur |
 | 5 | Mükellef telefonunda sonuç | adım 3-4 kayıtları | telefon ekranları (sq, tr) | dur |
+| 5b | Firma özeti ve arama (`cek.mjs`), masaüstü programında "Prova yap" (`prova.cjs`), kırpma (`kirp.py`) | adım 4 kayıtları, Electron | ekranlar (sq, tr) | pencerede PROVA yazmıyorsa dur; boyut farklıysa kırpma |
 | 6 | Demo sayfasını üret | ekranlar + iki dilde metin | tek sayfa | eksik görsel ya da eksik çeviri varsa üretme |
 | 7 | Sunumu üret | aynı ekranlar | iki dilde sunum | görsel eksikse yayımlama |
 
@@ -29,9 +30,9 @@ Uygulama koduna dokunulmaz: uygulama bir kopyada, yalnız sahte veriyle çalış
 | Eşzamanlılık | Okuma bitmeden ekran çekilir | "alan dolduruldu" yazısı beklenir | adım 3 |
 | Test-canlı farkı | Denenmemiş şey denenmiş gibi anlatılır | "Henüz denenmedi" bölümü iki dilde de var; ATK ekranı "deneme sayfası" diye yazılır | metin denetimi |
 | Kullanıcı | Sunan kişi gerçek veri girer | ilk adımda uyarı | not |
-| Veri | Uygulama değişir, ekran eski kalır | ATK resmi uygulama testinin çıktısından alınır; sürüm değişince `cek.mjs` yeniden çalışır | son çalıştırma: 00d7f04 |
+| Veri | Uygulama değişir, ekran eski kalır | ATK resmi uygulama testinin çıktısından alınır; sürüm değişince `cek.mjs` yeniden çalışır | son çalıştırma: d06f4be (0.9.0); menü dışındaki eski ekranlar piksel karşılaştırmasında aynı çıktı |
 | Veri | ATK resmindeki rakam KDV ekranıyla karışır | resim ayrı denemeden; konuşma notunda yazılır | metin denetimi |
 | Metin | Bir dilde metin ya da görsel eksik | betik hata verip durur, yayımlanmaz | `sunum.mjs`, `sayfa.mjs` |
-| Kullanıcı | Örnek veriyle gerçek ATK sitesine gönderim | gösterim sayfasında uyarı; ATK adımı yalnız resimden | metin denetimi |
+| Kullanıcı | Örnek veriyle gerçek ATK sitesine gönderim | gösterim sayfasında uyarı; canlı gösterim yalnız "Prova yap" ile | `prova.cjs`: PROVA yazısı yoksa durur |
 | Dil | Arnavutça yanlış | anadili Arnavutça olan biri okur | **bekliyor** |
-| Dil | Arnavutça anlatımda Türkçe panel resmi kalır | ekranlar `cek.mjs UYGULAMA CIKTI sq` ile ayrı alınır; `-sq` görseli yoksa sayfa üretilmez | `sayfa.mjs`; son çalıştırma 00d7f04, iki dilde de geçti |
+| Dil | Arnavutça anlatımda Türkçe panel resmi kalır | ekranlar `cek.mjs UYGULAMA CIKTI sq` ile ayrı alınır; `-sq` görseli yoksa sayfa üretilmez | `sayfa.mjs`; son çalıştırma d06f4be, iki dilde de geçti |

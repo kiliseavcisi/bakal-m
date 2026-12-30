@@ -51,6 +51,7 @@ try {
   await go(F + '/kdv'); await see(desk, P('KDV')); await shot(desk, '10-kdv'); await shot(desk, '10-kdv-tam', { fullPage: true });
   await go(F + '/vergi'); await see(desk, P('Ücret listesi')); await desk.getByRole('button', { name: P('Son kontrol ve onay') }).first().click(); await desk.locator('dialog').waitFor(); await shot(desk, '11-onay'); await desk.locator('dialog input[type=password]').fill(PW); await desk.locator('dialog').getByRole('button', { name: P('Onayla') }).click(); await see(desk, P('Onaylandı, yüklenmesi')); await desk.waitForTimeout(6000); await shot(desk, '12-onaylandi');
   await go(F + '/arsiv'); await shot(desk, '13-arsiv');
+  await go(F + '/ozet'); await see(desk, P('Son altı ay')); await shot(desk, '14-ozet'); await desk.keyboard.press('Control+k'); await desk.locator('dialog.ara input').fill('dardania'); await see(desk, 'DM-3381'); await desk.waitForTimeout(500); await shot(desk, '15-ara'); await desk.keyboard.press('Escape');
   // 3 telefonda sonuç
   await phone.reload(); await phone.waitForTimeout(500); await phone.locator('.mtabs button').nth(1).click(); await phone.waitForTimeout(700); await both('20-telefon-durum', 'Të ardhurat', 'Gelir');
   await phone.locator('.mtabs button').nth(2).click(); await see(phone, 'çalışan'); await phone.locator('.rowbtn').first().click(); await see(phone, 'Temel ücret');
