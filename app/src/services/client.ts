@@ -50,7 +50,7 @@ export function clientSummary(db: DB, companyId: number, period: string, today =
     period, asOf: nowIso(), final: isPeriodLocked(db, companyId, period), income: cur.totalIncome, expense: cur.totalExpense, result: cur.result,
     months: months.map(({ period: p, income, expense }) => ({ period: p, income, expense })),
     expenses: [...cur.expense].sort((a, b) => b.amount - a.amount).slice(0, 6).map((x) => ({ code: x.code, name: x.name, amount: x.amount })),
-    vat: v ? { output: v.outputVat, input: v.inputVat, payable: v.carry ? (v.carry.pay || -v.carry.left) : v.payable, carriedIn: v.carry?.in ?? 0, undecided: v.undecided } : null,
+    vat: v ? { output: v.outputVat, input: v.inputVat, payable: v.carry ? (v.carry.pay || 0 - v.carry.left) : v.payable, carriedIn: v.carry?.in ?? 0, undecided: v.undecided } : null,
     receivable: pos('in'), payable: pos('out'), wages: pr ? pr.gross + pr.employerPension : null, due: due.filter((x) => x.date >= today).sort((a, b) => a.date.localeCompare(b.date)), waiting,
   };
 }

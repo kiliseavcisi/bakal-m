@@ -4,27 +4,31 @@ const { app, BrowserWindow, WebContentsView, ipcMain, session, shell } = require
 const crypto = require('node:crypto'); const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
 const R = require('./atk-kural.cjs'); const { ceviri } = require('./dil-kopya.js');
 const SIDE = 380; const PREFIX = 'defteri-atk-'; const WORLD = 971;
-const TEST = app.isPackaged ? '' : (process.env.MUHASEBE_ATK_TEST_ORIGIN || ''); const START = TEST ? `${TEST}/` : R.START;
-let cur = null; let mapFile = '';
+const DEV = app.isPackaged ? '' : (process.env.MUHASEBE_ATK_TEST_ORIGIN || ''); const prova = require('./atk-prova.cjs');
+let cur = null; let dataDir = '';
 /** Öğretilmiş yerler: rakam, parola, firma bilgisi içermez. */
+const mapOf = (trial) => { const mapFile = path.join(dataDir, trial ? 'atk-prova-alanlar.json' : 'atk-alanlar.json');
 const loadMap = () => { try { return R.cleanMap(JSON.parse(fs.readFileSync(mapFile, 'utf8'))); } catch { return R.cleanMap(null); } };
-const saveMap = (m) => { const t = `${mapFile}.yeni`; fs.writeFileSync(t, JSON.stringify(m, null, 1), { mode: 0o600 }); fs.renameSync(t, mapFile); };
+const saveMap = (m) => { const t = `${mapFile}.yeni`; fs.writeFileSync(t, JSON.stringify(m, null, 1), { mode: 0o600 }); fs.renameSync(t, mapFile); }; return { loadMap, saveMap }; };
 
 /** Önceki açılıştan kalan geçici dosyalar (program ortada kapanmışsa) silinir. */
 function sweep() { try { for (const n of fs.readdirSync(os.tmpdir())) if (n.startsWith(PREFIX)) fs.rmSync(path.join(os.tmpdir(), n), { recursive: true, force: true }); } catch { /* sonraki açılışta */ } }
 
-function open(parent, rawJob, bytes) {
+/** fake: prova sunucusu. Verilmişse pencere yalnız ona gider, gerçek site bu pencerede hiç açılamaz (§2D, GIRIS_VE_PROVA_V7). */
+function open(parent, rawJob, bytes, fake = null) {
+  const TEST = fake ? fake.origin : DEV; const START = TEST ? `${TEST}/` : R.START; const { loadMap, saveMap } = mapOf(!!fake);
   if (cur) { cur.win.focus(); throw new Error('ATK penceresi zaten açık. Firma değişecekse önce onu kapatın.'); }
   const { job, data, fileName } = R.cleanJob(rawJob, bytes);
   let dir = '', file = ''; if (data) { dir = fs.mkdtempSync(path.join(os.tmpdir(), PREFIX)); file = path.join(dir, fileName); fs.writeFileSync(file, data, { mode: 0o600 }); }
   const ses = session.fromPartition(`atk-${crypto.randomUUID()}`); // "persist:" yok: çerez ve oturum yalnız bellekte
   ses.setPermissionRequestHandler((_w, _p, cb) => cb(false));
-  const win = new BrowserWindow({ width: 1440, height: 920, minWidth: 1040, minHeight: 640, title: ceviri(rawJob?.lang, 'ATK gönderimi'), backgroundColor: '#ffffff', webPreferences: { preload: path.join(__dirname, 'atk-panel-preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  if (fake) { ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !d.url.startsWith(`${fake.origin}/`) })); ses.webRequest.onBeforeSendHeaders((d, cb) => cb({ requestHeaders: { ...d.requestHeaders, [fake.header]: fake.key } })); }
+  const win = new BrowserWindow({ width: 1440, height: 920, minWidth: 1040, minHeight: 640, title: ceviri(rawJob?.lang, fake ? 'ATK provası' : 'ATK gönderimi'), backgroundColor: '#ffffff', webPreferences: { preload: path.join(__dirname, 'atk-panel-preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.setMenuBarVisibility(false);
   const view = new WebContentsView({ webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false } }); const wc = view.webContents;
   win.contentView.addChildView(view); const fit = () => { const b = win.getContentBounds(); view.setBounds({ x: SIDE, y: 0, width: Math.max(0, b.width - SIDE), height: b.height }); }; fit(); win.on('resize', fit);
-  const S = { job, hasFile: !!file, address: '', state: 'Sayfa açılıyor.', tone: '', placed: false, ref: '', busy: false, vat: job.kind === 'vat', taught: !!loadMap().vat, teach: null, askDec: false, site: {}, canRemember: false, nav: 0 }; const say = (p) => { Object.assign(S, p); if (!win.isDestroyed()) win.webContents.send('atk:durum', S); };
-  const me = cur = { win, parent, job };
+  const S = { prova: !!fake, job, hasFile: !!file, address: '', state: 'Sayfa açılıyor.', tone: '', placed: false, ref: '', busy: false, vat: job.kind === 'vat', taught: !!loadMap().vat, teach: null, askDec: false, site: {}, canRemember: false, nav: 0 }; const say = (p) => { Object.assign(S, p); if (!win.isDestroyed()) win.webContents.send('atk:durum', S); };
+  const me = cur = { win, parent, job, fake };
   const guard = (e, url) => { if (!R.allowed(url, TEST)) { e.preventDefault(); say({ tone: 'warn', state: 'ATK dışındaki bir adrese geçiş engellendi.' }); } };
   wc.on('will-navigate', guard); wc.on('will-redirect', (e, url, _i, main) => { if (main) guard(e, url); });
   wc.setWindowOpenHandler(({ url }) => { if (R.allowed(url, TEST)) setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(url).catch(() => {}); }); return { action: 'deny' }; });
@@ -33,7 +37,7 @@ function open(parent, rawJob, bytes) {
   let teachNo = 0, guardOn = false, T = null; const run = (code) => wc.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]);
   wc.on('did-navigate', () => { guardOn = false; const was = S.teach || S.askDec; teachNo++; T = null; say({ nav: S.nav + 1, address: safeHost(wc.getURL()), placed: false, site: {}, teach: null, askDec: false, canRemember: false, ...(was ? { tone: 'warn', state: 'Sayfa değişti, öğretme yarıda kaldı ve kaydedilmedi.' } : {}) }); });
   wc.on('did-fail-load', (_e, code, _d, _u, main) => { if (main && code !== -3) say({ tone: 'err', state: 'ATK sitesi açılamadı. İnternetinizi denetleyin ya da siteyi tarayıcınızda açıp dosyayı elle yükleyin.' }); });
-  const watch = async () => { if (S.busy || S.teach || S.askDec) return; try { const f = await look(); if (f.done) say({ tone: 'ok', ref: f.ref.join(' / '), state: f.ref.length ? 'ATK başarı iletisi gösterdi. Numarayı sayfadakiyle karşılaştırıp kaydedin.' : 'ATK başarı iletisi gösterdi. Numarayı sayfadan alıp kaydedin.' });
+  const watch = async () => { if (S.busy || S.teach || S.askDec) return; try { const f = await look(); if (f.done && fake) say({ tone: 'ok', ref: '', state: 'Prova tamam, hiçbir yere bir şey gönderilmedi. Gerçek gönderimde bu anda onay numarası çıkar ve kaydedilir.' }); else if (f.done) say({ tone: 'ok', ref: f.ref.join(' / '), state: f.ref.length ? 'ATK başarı iletisi gösterdi. Numarayı sayfadakiyle karşılaştırıp kaydedin.' : 'ATK başarı iletisi gösterdi. Numarayı sayfadan alıp kaydedin.' });
     else if (f.ref.length) say({ tone: '', ref: f.ref.join(' / '), state: 'Sayfada bir UNIREF numarası var. Gönderim şimdi tamamlandıysa kaydedin.' }); else if (f.password) say({ tone: '', state: 'Giriş yapın. Parolanızı program görmez ve saklamaz.' }); else if (!S.placed && S.tone !== 'warn') say({ tone: '', state: S.hasFile ? `"${job.page}" yükleme sayfasını açın, sonra "Dosyayı yerleştir" deyin.` : S.taught ? `"${job.page}" sayfasını açın, sonra "Rakamları doldur" deyin.` : `"${job.page}" sayfasını açın ve "Kutuları öğret" deyin. Bir kez gösterirsiniz, sonraki aylarda program doldurur.` }); } catch { /* sayfa değişti */ } };
   wc.on('did-finish-load', watch); wc.on('did-navigate-in-page', () => { setTimeout(() => { if (!wc.isDestroyed()) void watch(); }, 800); });
 
@@ -101,11 +105,11 @@ function open(parent, rawJob, bytes) {
     } catch { stop('Sayfa okunamadı.'); }
   }
   const on = (ch, fn) => ipcMain.on(ch, (e, a) => { if (e.sender === win.webContents) fn(a); });
-  const CH = { 'atk:hazir': () => say({}), 'atk:yerlestir': () => { void place(); }, 'atk:ogret': () => { void teach(false); }, 'atk:yeniden': () => { void teach(true); }, 'atk:adim': (a) => { void step(a); }, 'atk:kurus': (a) => { if (S.askDec && [',', '.'].includes(a)) finish(a); }, 'atk:doldur': (a) => { void fill(a === true); }, 'atk:hatirla': () => { void remember(); }, 'atk:klasor': () => { if (file) shell.showItemInFolder(file); }, 'atk:tarayici': () => shell.openExternal(R.START), 'atk:bas': () => { wc.loadURL(START).catch(() => {}); },
-    'atk:kaydet': async () => { try { const f = await look(); if (f.ref.length) S.ref = f.ref.join(' / '); } catch { /* numara elle yazılır */ } if (!parent.isDestroyed()) { parent.webContents.send('atk:numara', { companyId: job.companyId, filingId: job.filingId, title: job.title, ref: S.ref }); parent.focus(); } } };
+  const CH = { 'atk:hazir': () => say({}), 'atk:yerlestir': () => { void place(); }, 'atk:ogret': () => { void teach(false); }, 'atk:yeniden': () => { void teach(true); }, 'atk:adim': (a) => { void step(a); }, 'atk:kurus': (a) => { if (S.askDec && [',', '.'].includes(a)) finish(a); }, 'atk:doldur': (a) => { void fill(a === true); }, 'atk:hatirla': () => { void remember(); }, 'atk:klasor': () => { if (file) shell.showItemInFolder(file); }, 'atk:tarayici': () => fake || shell.openExternal(R.START), 'atk:bas': () => { wc.loadURL(START).catch(() => {}); },
+    'atk:kaydet': async () => { if (fake) return; try { const f = await look(); if (f.ref.length) S.ref = f.ref.join(' / '); } catch { /* numara elle yazılır */ } if (!parent.isDestroyed()) { parent.webContents.send('atk:numara', { companyId: job.companyId, filingId: job.filingId, title: job.title, ref: S.ref }); parent.focus(); } } };
   for (const [ch, fn] of Object.entries(CH)) on(ch, fn);
   win.on('closed', () => {
-    guardOn = false; teachNo++;
+    guardOn = false; teachNo++; fake?.close();
     for (const ch of Object.keys(CH)) ipcMain.removeAllListeners(ch); if (cur === me) cur = null;
     try { if (!wc.isDestroyed()) wc.close(); } catch { /* kapandı */ } void ses.clearStorageData().catch(() => {}); void ses.clearCache().catch(() => {});
     if (dir) try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* açılışta silinir */ }
@@ -118,8 +122,8 @@ async function settle(wc) { await new Promise((r) => setTimeout(r, 700)); for (l
 
 /** Yalnız büro panelinin kendi sayfasından gelen çağrı kabul edilir. */
 function install(getWin, origin, dir) {
-  sweep(); mapFile = path.join(dir, 'atk-alanlar.json');
-  ipcMain.handle('atk:ac', (e, job, bytes) => { const w = getWin(); if (!w || e.sender !== w.webContents || new URL(e.senderFrame.url).origin !== origin) throw new Error('İzin yok'); try { open(w, job, bytes); return { ok: true }; } catch (x) { return { ok: false, message: x.message }; } });
+  sweep(); dataDir = dir;
+  ipcMain.handle('atk:ac', async (e, job, bytes) => { const w = getWin(); if (!w || e.sender !== w.webContents || new URL(e.senderFrame.url).origin !== origin) throw new Error('İzin yok'); let fake = null; try { if (job?.prova === true) { if (cur) throw new Error('ATK penceresi zaten açık. Firma değişecekse önce onu kapatın.'); fake = await prova.start(R.cleanJob(job, bytes).job).catch((x) => { throw x.code ? new Error('Prova sayfası açılamadı. Gerçek siteye geçilmedi.') : x; }); } open(w, job, bytes, fake); return { ok: true }; } catch (x) { if (fake && cur?.fake !== fake) fake.close(); return { ok: false, message: x.message }; } });
 }
 const close = () => { if (cur && !cur.win.isDestroyed()) cur.win.close(); };
 module.exports = { install, close };

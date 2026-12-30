@@ -285,7 +285,8 @@ test('giriş: yanlış parola, kilit, süre', () => {
   const ok = login(c.db, 'a@test.example', 'parola-123456', '6.6.6.6');
   assert.equal(authenticate(c.db, ok.token).kind, 'user');
   for (let k = 0; k < MAX_FAILS; k++) assert.throws(() => login(c.db, 'a@test.example', 'yanlis', '7.7.7.7'));
-  assert.throws(() => login(c.db, 'a@test.example', 'parola-123456', '8.8.8.8'), (e: unknown) => e instanceof AppError && e.status === 429); // e-posta başına kilit
+  assert.throws(() => login(c.db, 'a@test.example', 'parola-123456', '7.7.7.7'), (e: unknown) => e instanceof AppError && e.status === 429);
+  assert.ok(login(c.db, 'a@test.example', 'parola-123456', '8.8.8.8').token); // kilit adres başına (V7 §2B); hesap geneli sınır v7.test.ts'te
   assert.throws(() => authenticate(c.db, 'kısa'), /Oturum/);
   assert.throws(() => authenticate(c.db, undefined), /Oturum/);
 });

@@ -43,11 +43,27 @@ export const SQ: Record<string, string> = {
   'Programa ulaşılamadı. Açık olduğundan emin olup tekrar deneyin.': 'Nuk u lidh me programin e kontabilistit. Provoni përsëri më vonë.', 'Sunucuya ulaşılamadı': 'Nuk u lidh me programin e kontabilistit', 'Sunucu yanıt vermedi (zaman aşımı)': 'Programi i kontabilistit nuk u përgjigj', 'Yükleme sırasında bağlantı koptu': 'Lidhja u ndërpre gjatë dërgimit', 'Sunucudan beklenmeyen yanıt': 'Përgjigje e papritur nga programi', 'Sunucu hatası': 'Gabim në programin e kontabilistit',
   'Dosya 10 MB sınırını aşıyor': 'Skedari është mbi 10 MB', 'İstek çok büyük': 'Skedari është mbi 10 MB', 'Dosya 10 MB üstünde; daha düşük çözünürlükte çekin': 'Skedari është mbi 10 MB; përdorni cilësi më të ulët', 'Dosya boş': 'Skedari është bosh', 'Dosya boyutu okunamadı': 'Madhësia e skedarit nuk u lexua',
   'Yalnız JPEG, PNG veya PDF kabul edilir': 'Pranohen vetëm JPEG, PNG ose PDF', 'Yalnız JPEG veya PNG fotoğraf yüklenebilir': 'Pranohen vetëm fotografi JPEG ose PNG', 'Talep kapalı': 'Kërkesa është mbyllur', 'Talep bulunamadı': 'Kërkesa nuk u gjet',
+  'Çok fazla yanlış deneme. {0} dakika sonra yeniden deneyin.': 'Shumë përpjekje të gabuara. Provoni përsëri pas {0} minutash.', 'Parolayı göster': 'Shfaq fjalëkalimin', 'Oturumunuz kapandı, yeniden giriş yapın.': 'Seanca juaj u mbyll, hyni përsëri.', 'Giremiyor musunuz?': 'Nuk po hyni dot?',
+  'Parolanızı unuttuysanız muhasebecinizden yeni parola isteyin. Gönderdikleriniz silinmez.': 'Nëse e keni harruar fjalëkalimin, kërkojini kontabilistit një të ri. Dërgesat tuaja nuk fshihen.', 'Muhasebecinizin gönderdiği adresi yazın ya da mesajın tamamını buraya yapıştırın.': 'Shkruani adresën që ju dërgoi kontabilisti ose ngjitni këtu gjithë mesazhin.',
   'Çok fazla başarısız deneme; sonra tekrar deneyin': 'Shumë përpjekje të gabuara; provoni më vonë', 'Sistem geçici olarak kilitli': 'Hyrja është bllokuar përkohësisht', 'Çok fazla istek; bir dakika sonra tekrar deneyin': 'Shumë kërkesa; provoni pas një minute', 'Kuyruk dolu; önce bekleyen yüklemeleri tamamlayın': 'Lista është plot; prisni të dërgohen fotografitë e tjera', 'Kuyruk kaydedilemedi (depolama dolu olabilir)': 'Fotografia nuk u ruajt; memoria mund të jetë plot', 'Oturum geçersiz veya süresi dolmuş': 'Duhet të hyni përsëri',
 };
 const MONTHS: Record<Lang, string[]> = { tr: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], sq: ['janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nëntor', 'dhjetor'] };
 export function pickLang(saved: string | null, locale: string | undefined): Lang { return saved === 'tr' || saved === 'sq' ? saved : String(locale || '').toLowerCase().startsWith('tr') ? 'tr' : 'sq'; }
-export function tr(lang: Lang, text: string): string { return lang === 'sq' ? (SQ[text] ?? text) : text; }
+export function tr(lang: Lang, text: string): string {
+  if (lang !== 'sq') return text; if (Object.hasOwn(SQ, text)) return SQ[text] as string;
+  const n = /^(\D*)(\d+)(\D*)$/.exec(text); const k = n ? `${n[1]}{0}${n[3]}` : ''; // "… 7 dakika sonra …"
+  return n && Object.hasOwn(SQ, k) ? (SQ[k] as string).replace('{0}', n[2] as string) : text;
+}
+/** Müşteriye verilecek mesaj; telefon uygulaması aynı metni okur (parseMessage). */
+export function message(lang: Lang, address: string, username: string, password: string): string {
+  const sq = lang === 'sq'; const L = sq ? ['hyrja juaj', 'Adresa', 'Përdoruesi', 'Fjalëkalimi', 'Në aplikacion: ngjiteni këtë mesazh te fusha e adresës.', 'Pa aplikacion, hapeni në telefon'] : ['giriş bilgileriniz', 'Adres', 'Kullanıcı adı', 'Parola', 'Uygulamada: bu mesajı adres alanına yapıştırın.', 'Uygulama yoksa telefonda açın'];
+  return [`${AD}, ${L[0]}`, address ? `${L[1]}: ${address}` : null, `${L[2]}: ${username}`, `${L[3]}: ${password}`, address ? '' : null, address ? L[4] : null, address ? `${L[5]}: ${address}/m` : null].filter((x) => x !== null).join('\n');
+}
+/** Yapıştırılan mesajdan adres, ad ve parola. Mesaj değilse null. */
+export function parseMessage(text: string): { address: string; username: string; password: string } | null {
+  const s = String(text).slice(0, 2000); const g = (re: RegExp): string => re.exec(s)?.[1] ?? ''; const address = g(/(?:Adresa|Adres):\s*(\S+)/); const username = g(/(?:Përdoruesi|Kullanıcı adı):\s*([A-Za-z0-9._-]{3,30})/); const password = g(/(?:Fjalëkalimi|Parola):\s*([0-9A-Za-z]{4}-?[0-9A-Za-z]{4}-?[0-9A-Za-z]{4})\b/);
+  return address && username ? { address, username, password } : null;
+}
 /** '2027-01-10' veya tam zaman → '10 Ocak' / 'Bugün 18.55' (telefonun saatine göre). */
 export function when(lang: Lang, iso: string | null, now = new Date()): string {
   if (!iso) return '';

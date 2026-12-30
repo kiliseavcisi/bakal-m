@@ -15,7 +15,7 @@ const { SOURCES, extract } = (await load('../scripts/metin-cikar.mjs')) as unkno
 const ALL = { ...SQ, ...PANEL }; const sq = dil.translator(ALL);
 
 /** Ekrana çıkmayanlar: günlük, komut satırı, tohum verisi, arşiv paketi (zaten iki dilli), sayfaya gönderilen betik, OCR alfabesi, API sözleşmesi iletileri, iki dilli bordro kâğıdı. */
-const FILES_OUT = /\/(seed|zip|ocr\/goruntu)\.ts$/;
+const FILES_OUT = /\/(seed|zip|ocr\/goruntu)\.ts$|\/atk-prova\.cjs$/; // prova sayfası iki dili birden yazar
 const OUT: RegExp[] = [/^[A-Z][A-Z_]+$|^KS-BORDRO/, / \/ [A-ZÇËa-zë ]/, /^\{0\} \{1\}, \{2\} geldi$/, /^(use strict|num mut|sr mut)$/, /bekleniyor$|^Geçersiz JSON$|contentBase64|^period=|TRUST_PROXY/, /^\[/, /^\(\(\) => |^const norm/, /^!"#|^karakter listesi/, /^Demo(:| Muhasebeci)|^muhasebeci@|^Defteri$|^Europe\//, / \/ (Bordro|İşveren|Çalışan)$/, /ortam değişkeni|^(Fiş no|Satıcı no|Alıcı NUI|İndirilen KDV|şüpheli$)|^Türkçe$|^ve$|\/ (Furnitori|e dyshimtë)$|^TAMAM|^BELGE YOK|^BOZUK|^EKSİK|^Bu paket EKSİK|^Fatura #\{0\} \(\{1\} \{2\}\)|^(Fatura#|Belge#)/, /oran harften/, /default-src|Bearer|\.exe$|^https?:|^\//];
 const words = (s: string): string[] => s.toLocaleLowerCase('tr').match(/\p{L}{3,}/gu) ?? []; const SAID = new Set(Object.values(ALL).flatMap(words)); const ONLY = new Set(Object.keys(ALL).flatMap(words).filter((w) => !SAID.has(w)));
 /** Türkçe harf ya da yalnız Türkçe tarafta geçen sözcük ("tutar", "kasa"). Küçük harfli tek sözcük kod adıdır (yol, sınıf). */
@@ -34,6 +34,7 @@ test('dil: yer tutucular iki dilde aynı, boş karşılık ve Türkçe harf kalm
 });
 test('dil: rakam ve ad aynen geçer; birleşik iletiler çevrilir', () => {
   assert.equal(sq('Pagat e paprekura 12'), 'Pagat e paprekura 12');
+  assert.equal(sq('Vergi no 810123457, son gün 20 janar 2027, 21 gün kaldı'), 'Nr. fiskal 810123457, afati 20 janar 2027, edhe 21 ditë'); assert.equal(sq('son gün 20 janar, 3 gün geçti'), 'afati 20 janar, kanë kaluar 3 ditë');
   assert.equal(sq('Satış kaydedildi. Fiş no 2026/14.'), 'Shitja u ruajt. Regjistrimi nr. 2026/14.');
   assert.equal(sq('Borç 1.234,56, alacak 1.234,56, fark 0,00. Hatalı satır: 0.'), 'Debi 1.234,56, kredi 1.234,56, diferenca 0,00. Rreshta me gabim: 0.');
   assert.equal(sq('Önce şunları düzeltin: Ay henüz bitmedi; sonradan girilecek kayıtlar dosyada olmaz'), 'Korrigjoni së pari këto: Muaji nuk ka mbaruar; regjistrimet e mëvonshme nuk do të jenë në skedar');

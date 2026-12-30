@@ -128,10 +128,10 @@ async function backupAndReset() {
 function runScript(name, args, env) {
   return new Promise((resolve) => {
     const p = spawn(process.execPath, [path.join(path.dirname(SERVER_ENTRY), '..', 'scripts', name), ...args], { env: { ...process.env, ...env, ELECTRON_RUN_AS_NODE: '1' }, windowsHide: true });
-    let err = '';
+    let err = '', out = ''; p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });
     p.on('error', (e) => resolve({ ok: false, message: e.message }));
-    p.on('exit', (code) => resolve({ ok: code === 0, message: (err.match(/HATA: (.*)/) || [])[1] || `Çıkış kodu ${code}` }));
+    p.on('exit', (code) => resolve({ ok: code === 0, message: (err.match(/HATA: (.*)/) || [])[1] || `Çıkış kodu ${code}`, out }));
   });
 }
 
@@ -144,7 +144,7 @@ async function resetPassword() {
   const pw = genPassword();
   const x = await runScript('parola-sifirla.mjs', [dataDir], { YENI_PAROLA: pw });
   if (!x.ok) { dialog.showErrorBox(t('Parola sıfırlanamadı'), t(x.message)); return; }
-  dialog.showMessageBoxSync(win, box({ type: 'info', buttons: ['Kopyala ve devam et'], message: 'Yeni parola', detail: `Parola: ${pw}\n\nBu parola yalnız şimdi gösterilir. Girişten sonra "Güvenlik ve yedek" bölümünden değiştirebilirsiniz.` }));
+  dialog.showMessageBoxSync(win, box({ type: 'info', buttons: ['Kopyala ve devam et'], message: 'Yeni parola', detail: `E-posta: ${(x.out.match(/TAMAM: (\S+@\S+)/) || [])[1] || 'giriş sayfasında yazar'}\nParola: ${pw}\n\nBu parola yalnız şimdi gösterilir. Girişten sonra "Ayarlar ve yedek" bölümünden değiştirebilirsiniz.` }));
   clipboard.writeText(pw);
   if (win) win.reload();
 }

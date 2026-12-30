@@ -10,3 +10,4 @@ dl{margin:0 0 18px}dl div{display:flex;justify-content:space-between;gap:12px;pa
 .opt{display:flex;gap:9px;align-items:flex-start;margin:0 0 12px}.opt input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--brand);flex:none}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sira{margin-bottom:8px}#ogretme .link{display:block}
 dd{text-align:right}dd small{display:block;font-weight:400;text-align:right;color:var(--mut)}dd.var small{color:#a02418;font-weight:600}dd.tam small{color:var(--brand)}div.simdi{background:#e0f1e8;margin:0 -8px;padding:7px 8px}
+.prova{margin:0 0 12px;padding:9px 12px;border-radius:7px;background:#7d4a00;color:#fff;font-weight:600}

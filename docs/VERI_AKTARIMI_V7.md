@@ -1,6 +1,6 @@
 # V7: eski muhasebe programından Defteri'ye geçiş
 
-Kod bu belgeye göre yazılır. Değişiklikte belge ile `app/test/v7.test.ts` birlikte güncellenir.
+Kod bu belgeye göre yazılır. Değişiklikte belge ile `app/test/aktarim.test.ts` birlikte güncellenir.
 Ortak kurallar V4-V6 ile aynı: tutar tamsayı cent, silme yok ters fiş var, bir dosya ya tam alınır ya hiç, kilitli aya yazılmaz, muhasebeci onaylamadan hiçbir şey yazılmaz, dosya bilgisayardan çıkmaz. Şüphede sistem durur ve nedenini yazar.
 
 ## 1. Kapsam
@@ -41,7 +41,7 @@ Alınmayanlar: eski faturaların tek tek kaydı ve görüntüsü, eski bordrolar
 5. Yeni hesabın kodu Defteri'de başka bir hesapsa kod "E-" ile açılır (eski 1200 "Stok" ise E-1200). Eski kod sessizce Defteri'nin hesabına yazılmaz.
 
 ### 2C. Açılış mizanı
-Tutar sırası: borç/alacak bakiye sütunları → net bakiye → borç/alacak toplamı (farkı alınır). Ana hesap satırları (tutarı alt hesaplarının toplamına eşit) atlanır, yoksa her şey iki kez sayılır. Borç = alacak değilse ret. Firmada geçişten gelmeyen canlı fiş varsa ret. Sonuç: geçişin açılış fişi; her eski hesap ayrı satır, eski kodu açıklamada.
+Tutar sırası: borç/alacak bakiye sütunları → net bakiye → borç/alacak toplamı (farkı alınır). Ana hesap satırları (tutarı alt hesaplarının toplamına eşit) atlanır, yoksa her şey iki kez sayılır. 120'nin altı 120.01'dir, 1200 değildir. Borç = alacak değilse ret. Firmada geçişten gelmeyen canlı fiş varsa ret. Sonuç: geçişin açılış fişi; her eski hesap ayrı satır, eski kodu açıklamada.
 
 ### 2D. Eski fişler
 Satırlar tarih + fiş no ile fişe toplanır; numara sütunu yoksa gün başına bir fiş. Devam satırında tarih ve numara boşsa üsttekinden gelir. Eksi tutar (kırmızı kayıt) karşı tarafa geçer. Her fiş ayrı ayrı dengeli olmalı. Tarih açılıştan sonra ve geçiş gününe kadar olmalı. Açılış fişine benzeyen fiş, açılış mizanı da varsa reddedilir. Büyük dökümler ay ay, tarih sırasıyla alınabilir; tarihleri önceki dosyayla çakışan dosya reddedilir.
@@ -64,10 +64,10 @@ Ad, soyad, 10 haneli kişisel numara, doğum, işe giriş, brüt ücret. Saat s�
 | 4 | Yeniden aç: yalnız bu adımın kilitlediği aylar açılır | – |
 
 ### 2I. Geri alma
-Sıra terstir: önce cari ve demirbaş, sonra fişler (son dosyadan başlayarak), sonra açılış. Fişler ters kayıtla iptal edilir; numaralar silinmez. Tamamlanmış geçiş, tahsilatı girilmiş cari, amortismanı yazılmış demirbaş ve bordrosu yapılmış çalışan geri alınmaz. Aktarılan tek fiş defterden iptal edilemez; elle fişle düzeltilir ya da dosya geri alınır.
+Sıra terstir: önce cari ve demirbaş, sonra fişler (son dosyadan başlayarak), sonra açılış. Fişler ters kayıtla iptal edilir; numaralar silinmez. Çalışan ve hesap kararı silinmez, iptal işareti alır; aynı kişi yeniden alınınca kayıt canlanır. Tamamlanmış geçiş, tahsilatı girilmiş cari, amortismanı yazılmış demirbaş ve bordrosu yapılmış çalışan geri alınmaz. Aktarılan tek fiş defterden iptal edilemez; elle fişle düzeltilir ya da dosya geri alınır.
 
 ## 3. Hata kataloğu
-| Tür | Hata | Önlem | Test (`v7.test.ts`) |
+| Tür | Hata | Önlem | Test (`aktarim.test.ts`) |
 |---|---|---|---|
 | Veri | Eski kod Defteri'de başka hesap (1200 = Stok) | 2B/5 "E-" kodu | eşleme: kod çakışması |
 | Veri | Ana hesap satırları iki kez sayılır | 2C atlama + denge | mizan: ana hesaplar |
@@ -105,3 +105,5 @@ Sıra terstir: önce cari ve demirbaş, sonra fişler (son dosyadan başlayarak)
 - Hesap önerileri ve Arnavutça metinler bir muhasebecinin kontrolünü bekliyor.
 - Yıl ortası açılış mizanında gelir ve gider, geçiş ayının kâr/zararında tek tutar görünür; ay ay görmek için eski fişler alınmalıdır.
 - Eski .xls desteklenmez; Excel'de .xlsx olarak kaydedilir.
+- Ölçüm (yapay 19.980 satır, 9.990 fiş): önizleme 0,2 sn, kayıt 2 sn, geri alma 3 sn.
+- Örnek dosyalar: `app/samples/eski-program/` (uydurma firma).
