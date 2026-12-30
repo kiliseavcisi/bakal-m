@@ -392,3 +392,28 @@ Her biri iki çıkışla: kutu_13 ve 0,5R. Geçme: 2020-23 toplamında haftalık
 | model %20 ve puan ≥ 0,8 | 175 | %72,5 | +4,1 | 1,0 | 78R | +7,3 / +1,4 / +4,0 |
 
 Modelin en çok kullandığı ölçü piyasadaki formasyon payı: girişleri coinler arasında değil, dönemler arasında ayırıyor ve aynı anda tek yöne yığılıyor (düşüş 349R). Açık pozisyon ve long/short oranı coin puanının üstüne bir şey eklemedi. 0,35R hedefte rastgele giriş zaten %74 tutar (1 / 1,35); %70'in üstündeki isabet bu yüzden tek başına başarı göstergesi değildir.
+
+# 12. tur: masrafı düşüren limit emir ve long/short dengesi (2026-12-30, ölçmeden önce yazıldı)
+
+Girişler: 5. turun formasyon + coin puanı ≥ 0,8 girişleri (vadeli, 2022-23, stop 3 oynaklık, hedef 0,35R, 10 gün).
+
+- **Limit:** sinyal kapanış fiyatına limit, 1 saat geçerli; dolmuş sayılması için fiyat limiti %0,05 aşmalı; dolduğu mumda kâr sayılmaz. Masraf: giriş ve hedef çıkışı maker %0,02; stop ve süre çıkışı taker %0,05 + %0,025 kayma. Piyasa emri eskisi gibi gidiş-dönüş %0,15.
+- **Denge:** açık long ile açık short sayısının farkı 20 / 10 / 5'i aşacaksa o yöne girilmez.
+- **Geçme:** t ≥ 3, iki yıl da artı, isabet ≥ %70, temele göre haftalık fark t ≥ 2. Geçerse 2024-26 bir kez; 5. turun kuralı o sınavda kaldığı için sınav yarı temizdir, geçse de önce kâğıtta denenir.
+
+| Hata | Önlem | Test |
+|---|---|---|
+| Limit yalnız ters gidince dolar (iyi işlemler kaçar) | kaçan işlem işlem sayılmaz, dolma oranı yazılır | - |
+| Maker ücreti her çıkışa uygulanır | yalnız hedefte | elle hesap |
+| Denge kararı ileriye bakar | yalnız o anda açık işlemler | elle kurulmuş dört işlem |
+
+**12. tur sonucu, 2022-23 (aylık):**
+
+| Emir / denge | İşlem | İsabet | R/ay | t | Düşüş | Temele fark t |
+|---|---|---|---|---|---|---|
+| piyasa, sınırsız (temel) | 517 | %73,1 | +11,2 | 2,9 | 68R | |
+| piyasa, fark ≤ 20 / 10 / 5 | 515 / 496 / 463 | %73 | +10,9 / +8,8 / +6,4 | 2,9 / 2,4 / 2,0 | 68 / 81 / 70R | -0,8 / -2,1 / -2,9 |
+| **limit, sınırsız** | 486 | %72,9 | **+12,9** | **3,3** | 60R | **2,02** |
+| limit, fark ≤ 20 / 10 / 5 | 484 / 467 / 435 | %73 | +12,8 / +11,8 / +8,6 | 3,4 / 3,3 / 2,7 | 58 / 64 / 67R | 1,8 / 0,5 / -1,4 |
+
+Denge zarar veriyor. Limit, sınırsız hali eşikleri sınırda geçti. **Donduruldu (LP1), 2024-26 henüz açılmadı.** Sınavda geçme: isabet ≥ %70, üç yıl da artı, t ≥ 2. Sonuç ne olursa olsun yazılır, kural değiştirilip yeniden denenmez.
