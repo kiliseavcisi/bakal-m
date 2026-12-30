@@ -392,7 +392,7 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURALLAR = {"kutudan": "kutudan_1", "kutu_13": "kutu_13"}      # KUTUDAN_KUTUYA.md M1: .env MODEL → kural adı
+KURALLAR = {"kutudan": "kutudan_2", "kutu_13": "kutu_13"}      # KUTUDAN_KUTUYA.md M1: .env MODEL → kural adı
 KURAL = "kutu_13"     # sade.KURGU ile aynı, kural_sec yazar; gerçek hesap onayı bu ada verilir (katalog 19)
 YER = "30"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5
 

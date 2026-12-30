@@ -11,7 +11,7 @@ OMUR, EN_AZ, PAY = 60 * GUN, 4, 0.001              # B3, B4, B5
 KUME_AD, ENGULF, DOJILER = (2, 3, 4), 3, (2, 4)      # B4: paylaşılan işlemdeki formasyonlar (AD sırası)
 RISK_AZ, RISK_COK, HEDEF_AZ, HEDEF_COK = 0.005, 0.12, 1.5, 8.0    # B5, B6
 ASMA, EMIR_OMUR = 0.0005, 4 * SAAT                 # B7, M9
-PIVOT, HEDEF_YAKIN, EN_COK_KUTU = 9, 0.0045, 12     # M4, M6
+PIVOT, HEDEF_YAKIN, EN_COK_KUTU, UZAK_COK = 9, 0.0045, 12, 0.35     # M4, M6; fiyattan %35 öteye bakılmaz
 
 
 def dizi(m) -> np.ndarray:
@@ -97,21 +97,18 @@ def tazeler(k: np.ndarray, x: np.ndarray, adim: np.ndarray) -> np.ndarray:
     t, h, l, c = x[:, 0], x[:, 2], x[:, 3], x[:, 4]
     dip, tepe = np.minimum.accumulate(l[::-1])[::-1], np.maximum.accumulate(h[::-1])[::-1]
     dip, tepe = np.r_[dip, np.inf], np.r_[tepe, -np.inf]                   # i'den sona kadar en dip, en tepe
-    k = k.copy()
-    al = np.ones(len(k), bool)
-    for j, i in enumerate(np.searchsorted(t, k[:, 0])):
-        if k[j, 0] < t[0]:
-            al[j] = False                      # öncesi görülmüyor: taze olduğu bilinemez
+    k, I = k.copy(), np.searchsorted(t, k[:, 0])
+    al = k[:, 0] >= t[0]                       # öncesi görülmüyor: taze olduğu bilinemez
+    for j in np.flatnonzero(al & (k[:, 1] == 0)):
+        i = I[j]
+        q = (c[i:] > k[j, 3]) | (c[i:] < k[j, 2])
+        n = q.argmax() if len(q) else 0
+        if not len(q) or not q[n]:
+            al[j] = False                      # yönü daha belli değil
             continue
-        if not k[j, 1]:
-            q = np.flatnonzero((c[i:] > k[j, 3]) | (c[i:] < k[j, 2]))
-            if not len(q):
-                al[j] = False                  # yönü daha belli değil
-                continue
-            i += q[0]
-            k[j, 0], k[j, 1] = t[i] + adim[i], 1 if c[i] > k[j, 3] else -1
-            i += 1
-        al[j] = dip[i] > k[j, 3] if k[j, 1] > 0 else tepe[i] < k[j, 2]
+        i += n
+        k[j, 0], k[j, 1], I[j] = t[i] + adim[i], 1 if c[i] > k[j, 3] else -1, i + 1
+    al &= np.where(k[:, 1] > 0, dip[I] > k[:, 3], tepe[I] < k[:, 2])
     return k[al]
 
 
@@ -215,37 +212,81 @@ def choch(m15: np.ndarray, pv: int = PIVOT) -> tuple:
     return yon, an
 
 
-def plan(k: np.ndarray, T: int, fiyat: float, kirilim: tuple, degdi: np.ndarray | None = None) -> dict | None:
-    """M5-M6: fiyata en yakın limit yeri. k: T'de taze kutular; degdi: T'den sonra değilenler (giriş ve hedef olamaz)."""
+def oku(a: np.ndarray, ms: int, an: int, kay: int = 0) -> np.ndarray:
+    """M3: bir dilimin `an`a kadar kapanan mumlarından kutular (kutular() satırları gibi). kay: haftalık mum pazartesi başlar."""
+    a = a.copy()
+    a[:, 0] -= kay
+    a = topla(a, ms, an - kay)
+    f = formlar(a)
+    k = np.c_[a[f[:, 0].astype(int), 0] + ms + kay, f[:, 2:5], np.full(len(f), ms), f[:, 1]] if len(f) else np.zeros((0, 6))
+    return k[(k[:, 0] > an - OMUR - 10 * GUN) & (k[:, 3] > k[:, 2])]
+
+
+def olcekler(dilimler) -> list[int]:
+    """M5: örnekteki 2s-12s bandının büyüğü S; bandın küçüğü S/6, o da en az 15 dakika."""
+    return sorted((ms for ms in dilimler if ms >= 6 * DK15), reverse=True)
+
+
+def bant(dl: np.ndarray, ad: np.ndarray, S: int) -> bool:
+    """M5: S ölçeğinde örneğin dizilimi. En az dört farklı boyda dilim (biri ötekinin en az 1,3 katı), S'nin üçte ikisi ve üstünde engulf, üçte biri ve altında doji ya da doji+engulf."""
+    if not ((3 * dl >= 2 * S) & (ad == ENGULF)).any() or not ((3 * dl <= S) & np.isin(ad, DOJILER)).any():
+        return False
+    n = son = 0
+    for ms in sorted(set(dl)):
+        if ms >= 1.3 * son:
+            n, son = n + 1, ms
+    return n >= EN_AZ
+
+
+def planlar(k: np.ndarray, T: int, fiyat: float, kirilim: tuple, S_ler, degdi: np.ndarray | None = None) -> list[dict]:
+    """M5-M6: her ölçekte fiyata en yakın limit yeri, büyük ölçek önce. k: T'de taze kutular; degdi: T'den sonra değilenler (giriş ve hedef olamaz)."""
     y, ta = kirilim
     if not y or not len(k):
-        return None
-    a, u, serbest = k[:, 2], k[:, 3], np.ones(len(k), bool) if degdi is None else ~degdi
+        return []
+    serbest = np.ones(len(k), bool) if degdi is None else ~degdi
     yas = (k[:, 0] <= T) & (T - k[:, 0] <= OMUR)
-    aday = yas & np.isin(k[:, 5], KUME_AD) & (k[:, 1] == y)
+    karsi, k_serbest = k[yas & serbest & (k[:, 1] == -y)], serbest[yas & np.isin(k[:, 5], KUME_AD) & (k[:, 1] == y)]
+    aday, out, gor = k[yas & np.isin(k[:, 5], KUME_AD) & (k[:, 1] == y)], [], set()
+    if not len(karsi):
+        return []
+    for S in S_ler:
+        b = (aday[:, 4] <= S) & (6 * aday[:, 4] >= S)
+        z = _plan(aday[b], k_serbest[b], karsi, T, fiyat, y, ta, S)
+        if z and (z["e"], z["stop"]) not in gor:
+            gor.add((z["e"], z["stop"]))
+            out.append(z)
+    return out
+
+
+def _plan(k, serbest, karsi, T: int, fiyat: float, y: int, ta: int, S: int) -> dict | None:
+    if not bant(k[:, 4], k[:, 5], S):
+        return None
+    a, u = k[:, 2], k[:, 3]
     kenar = u if y > 0 else a
-    for j in sorted(np.flatnonzero(aday & serbest & (y * (fiyat - kenar) > 0)), key=lambda i: -y * kenar[i]):
-        q = np.flatnonzero(aday & (a <= u[j]) & (u >= a[j]))
-        if not dizilim(k[q, 4], k[q, 5]) or ta < (k[q, 0] - k[q, 4]).min():
+    for j in sorted(np.flatnonzero(serbest & (y * (fiyat - kenar) > 0)), key=lambda i: -y * kenar[i]):
+        if y * (fiyat - kenar[j]) > UZAK_COK * fiyat:
+            return None
+        q = np.flatnonzero((a <= u[j]) & (u >= a[j]))
+        if len(q) < EN_AZ or ta < (k[q, 0] - k[q, 4]).min() or not bant(k[q, 4], k[q, 5], S):
             continue
         q = q[np.argsort(k[q, 0], kind="stable")]
-        tamam = next(k[q[m - 1], 0] for m in range(EN_AZ, len(q) + 1) if dizilim(k[q[:m], 4], k[q[:m], 5]))
+        tamam = next(k[q[m - 1], 0] for m in range(EN_AZ, len(q) + 1) if bant(k[q[:m], 4], k[q[:m], 5], S))
         P = max(ta, tamam, k[j, 0])                                       # emir anı
         e = float(kenar[j])
         s = float(a[q].min() * (1 - PAY) if y > 0 else u[q].max() * (1 + PAY))
         r = y * (e - s)
         if not RISK_AZ <= r / e <= RISK_COK:
             continue
-        uzak = a - e if y > 0 else e - u
-        p = np.flatnonzero(yas & serbest & (k[:, 1] == -y) & (k[:, 0] <= P) & (uzak >= HEDEF_YAKIN * e))
+        uzak = karsi[:, 2] - e if y > 0 else e - karsi[:, 3]
+        p = np.flatnonzero((karsi[:, 0] <= P) & (6 * karsi[:, 4] >= S) & (uzak >= HEDEF_YAKIN * e))
         if not len(p):
             continue
         p = p[np.argsort(uzak[p], kind="stable")][:EN_COK_KUTU]
         dayanak = sorted({(int(k[i, 4]), AD[int(k[i, 5])]) for i in q}, reverse=True)
-        return {"y": int(y), "e": e, "stop": s, "u": r / e, "hd": float(uzak[p[0]] / r), "T": int(T), "P": int(P), "choch": int(ta), "n": len({ms for ms, _ in dayanak}),
+        return {"y": int(y), "e": e, "stop": s, "u": r / e, "hd": float(uzak[p[0]] / r), "T": int(T), "P": int(P), "choch": int(ta), "n": len({ms for ms, _ in dayanak}), "S": int(S),
                 "alt": float(a[q].min()), "ust": float(u[q].max()), "ms": int(k[j, 4]), "ad": AD[int(k[j, 5])], "bilindi": int(k[j, 0]),
-                "dayanak": [f"{DILIM_AD[ms]} {ad}" for ms, ad in dayanak],
-                "karsi": [[float(a[i]), float(u[i]), f"{DILIM_AD[int(k[i, 4])]} {AD[int(k[i, 5])]}"] for i in p]}
+                "dayanak": [[ms, ad] for ms, ad in dayanak],
+                "karsi": [[float(karsi[i, 2]), float(karsi[i, 3]), int(karsi[i, 4]), AD[int(karsi[i, 5])]] for i in p]}
     return None
 
 

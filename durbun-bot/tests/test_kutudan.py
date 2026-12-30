@@ -30,6 +30,11 @@ UP = 1, T - 5 * H
 STOP = 95 * .999
 
 
+def tek(k, T, fiyat, kirilim, degdi=None):
+    """12 saat ölçeğinin kurulumu (paylaşılan işlemin ölçeği)."""
+    return next(iter(kume.planlar(k, T, fiyat, kirilim, [12 * H], degdi)), None)
+
+
 def ters(k):
     return np.c_[k[:, 0], -k[:, 1], 200 - k[:, 3], 200 - k[:, 2], k[:, 4:]]
 
@@ -40,38 +45,81 @@ def m1(*f, bas=T, adim=DK):
 
 # ---------------------------------------------------------------- M4-M6
 def test_kurulum_ve_ayna():
-    z = kume.plan(KUTU, T, 105, UP)
+    z = tek(KUTU, T, 105, UP)
     assert (z["y"], z["e"], z["n"]) == (1, 102, 4) and z["stop"] == pytest.approx(STOP) and z["karsi"][0][:2] == [120, 125] and [b[0] for b in z["karsi"]] == [120, 140, 160]
     assert z["e"] * (1 + z["u"] * z["hd"]) == pytest.approx(120)
-    s = kume.plan(ters(KUTU), T, 95, (-1, UP[1]))
+    s = tek(ters(KUTU), T, 95, (-1, UP[1]))
     assert (s["y"], s["e"], s["karsi"][0][:2]) == (-1, 98, [75, 80]) and s["stop"] == pytest.approx(105 * 1.001)
-    assert kume.plan(UC, T, 105, UP) is None                             # karşı kutu yok
-    assert kume.plan(KUTU[1:], T, 105, UP) is None                       # üç dilim
+    assert tek(UC, T, 105, UP) is None                             # karşı kutu yok
+    assert tek(KUTU[1:], T, 105, UP) is None                       # üç dilim
+
+
+def olcekli(k, kat):
+    """Aynı dizilim, bütün dilimler `kat` kadar küçük."""
+    k = k.copy()
+    k[:, 4] *= kat
+    return k
+
+
+def test_butun_dilimler():
+    """M3, M5: 15 dakikadan 2 haftaya; ETH dizilimi her ölçekte aranır, büyük ölçek önce."""
+    d = sorted(sade.K_DILIM)
+    assert d[0] == 15 * DK and d[-1] == 14 * G and len(d) == 15 and [sade.dilim_ad(x) for x in d][:5] == ["15dk", "30dk", "45dk", "1s", "2s"]
+    assert min(sade.K_OLCEK) == 2 * H and max(sade.K_OLCEK) == 14 * G and sade.K_OLCEK == sorted(sade.K_OLCEK, reverse=True)
+    assert [z["S"] for z in kume.planlar(olcekli(KUTU, 1 / 4), T, 105, UP, sade.K_OLCEK)] == [3 * H]      # 30dk, 1s, 2s, 3s
+    kucuk = olcekli(KUTU, 1 / 8)
+    ust = kucuk.copy()
+    ust[:4, 2:4] += 2                                                                     # küçük ölçek fiyata daha yakın
+    z = kume.planlar(np.vstack([KUTU, ust[:4]]), T, 105, UP, [12 * H, 1.5 * H])
+    assert [(q["S"], q["e"]) for q in z] == [(12 * H, 102), (1.5 * H, 104)]
+    assert not kume.planlar(olcekli(KUTU, 7), T, 105, (1, T), [12 * H])                   # dizilim ölçeğin dışında
+
+
+def test_bant():
+    E, D, DE = 3, 2, 4
+    b = lambda S, *x: kume.bant(np.array([q[0] for q in x], float) * H, np.array([q[1] for q in x]), S * H)      # noqa: E731
+    assert b(12, (12, E), (8, E), (4, D), (2, DE)) and b(12, (8, E), (6, D), (4, D), (3, D))
+    assert not b(12, (12, E), (8, E), (6, D), (6, DE))                                    # küçükte doji yok
+    assert not b(12, (12, D), (8, D), (6, E), (4, D))                                     # büyükte engulf yok
+    assert not b(12, (12, E), (11, E), (10, E), (4, D))                                   # neredeyse aynı dilimler ayrı sayılmaz
+
+
+def test_oku_dilimler_olcumle_ayni():
+    """Yeni dilimlerin kutuları eski okuyucuyla aynı; haftalık mum pazartesi başlar."""
+    rg = np.random.default_rng(2)
+    c = 100 * np.exp(np.cumsum(rg.normal(0, .01, 2900)))
+    a = np.c_[T - (2900 - np.arange(2900)) * H, np.r_[100, c[:-1]], np.maximum(np.r_[100, c[:-1]], c) * 1.002, np.minimum(np.r_[100, c[:-1]], c) * .998, c]
+    eski, yeni = kume.kutular(a, T), np.vstack([kume.oku(a, ms, T) for ms in kume.DILIMLER.values()])
+    assert np.array_equal(eski, yeni) and len(yeni) > 50
+    hf = kume.oku(a, 7 * G, T, 4 * G)
+    assert len(hf) and all((t - 4 * G) % (7 * G) == 0 for t in hf[:, 0])
+    h = np.array([[(x.time, x.open, x.high, x.low, x.close)][0] for x in sade.birlestir([Candle(int(r[0]), *map(float, r[1:])) for r in a], "3d", T)], float)
+    assert set(kume.oku(a, 3 * G, T, sade.KAYMA["3d"])[:, 0]) <= set(h[:, 0] + 3 * G)
 
 
 def test_choch_sarti():
-    assert kume.plan(KUTU, T, 105, (0, 0)) is None and kume.plan(KUTU, T, 105, (-1, T)) is None
-    assert kume.plan(KUTU, T, 105, (1, T - 60 * H)) is None              # kırılım kutulardan eski
+    assert tek(KUTU, T, 105, (0, 0)) is None and tek(KUTU, T, 105, (-1, T)) is None
+    assert tek(KUTU, T, 105, (1, T - 60 * H)) is None              # kırılım kutulardan eski
 
 
 def test_hedef_emir_aninda():
     """Emir anından sonra oluşan karşı kutu hedefi değiştirmez; öncesinde bilinen değiştirir."""
     yeni = np.array([[UP[1] + H, -1, 108, 110, 2 * H, 3]], float)
-    assert kume.plan(np.vstack([KUTU, yeni]), T, 105, UP)["karsi"][0][0] == 120
+    assert tek(np.vstack([KUTU, yeni]), T, 105, UP)["karsi"][0][0] == 120
     yeni[0, 0] = UP[1] - H
-    assert kume.plan(np.vstack([KUTU, yeni]), T, 105, UP)["karsi"][0][0] == 108
+    assert tek(np.vstack([KUTU, yeni]), T, 105, UP)["karsi"][0][0] == 108
     degdi = np.r_[np.zeros(len(KUTU), bool), True]
-    assert kume.plan(np.vstack([KUTU, yeni]), T, 105, UP, degdi)["karsi"][0][0] == 120
+    assert tek(np.vstack([KUTU, yeni]), T, 105, UP, degdi)["karsi"][0][0] == 120
     gec = KUTU.copy()
     gec[3, 0] = T + 1
-    assert kume.plan(gec, T, 105, UP) is None                            # daha bilinmeyen kutu
+    assert tek(gec, T, 105, UP) is None                            # daha bilinmeyen kutu
 
 
 def test_yakin_hedef_atlanir():
     yakin = np.array([[T - 20 * H, -1, 102.3, 103, 2 * H, 3]], float)
-    assert kume.plan(np.vstack([KUTU, yakin]), T, 105, UP)["karsi"][0][0] == 120
+    assert tek(np.vstack([KUTU, yakin]), T, 105, UP)["karsi"][0][0] == 120
     yakin[0, 2:4] = 102.5, 103
-    assert kume.plan(np.vstack([KUTU, yakin]), T, 105, UP)["karsi"][0][0] == 102.5
+    assert tek(np.vstack([KUTU, yakin]), T, 105, UP)["karsi"][0][0] == 102.5
 
 
 def yuru(tohum, n=1000):
@@ -113,7 +161,7 @@ def test_choch_gelecegi_gormez():
 
 # ---------------------------------------------------------------- M9-M12
 def kayit(stage=sade.EMIR, y=1):
-    z = kume.plan(KUTU if y > 0 else ters(KUTU), T, 105 if y > 0 else 95, (y, UP[1]))
+    z = tek(KUTU if y > 0 else ters(KUTU), T, 105 if y > 0 else 95, (y, UP[1]))
     ex = {"gun": 30, "paylar": [.5, .5], "girise": True, "surer": True, "tp_n": 0, "iz_n": 0, "kondu": T}
     sade.Bot._hedef_yaz(ex, z)
     s = {"direction": "UP" if y > 0 else "DOWN", "stage": sade.EMIR, "H": z["e"], "stop": z["stop"], "entry": z["e"], "entry_time": 0, "exit_time": 0, "r": 0., "son": T, "extra": ex}
@@ -242,7 +290,7 @@ def s(tmp_path, monkeypatch):
     monkeypatch.setattr(cuzdan, "_simdi_ms", lambda: x.an + 3000)
     monkeypatch.setattr(sade, "temel_mumlar", x.mum)
     monkeypatch.setattr(kume, "seri", lambda *a: (None, None))
-    monkeypatch.setattr(kume, "kutular", lambda *a: None)
+    monkeypatch.setattr(kume, "oku", lambda *a: np.zeros((0, 6)))
     monkeypatch.setattr(kume, "tazeler", lambda *a: x.k)
     monkeypatch.setattr(kume, "choch", lambda *a: x.kirilim)
     monkeypatch.setattr(data, "son_fiyat", lambda sym: x.fiyat)
@@ -255,7 +303,7 @@ def test_limit_emir_konur(s):
     (e,) = s.giris()
     assert (e["side"], e["fiyat"], e["status"]) == ("BUY", 102, "NEW") and s.stoplar() == [pytest.approx(STOP, abs=.01)]
     assert float(e["adet"]) == pytest.approx(1000 * .01 * .25 / (102 - STOP), rel=.01)          # risk: kasanın %0,25'i
-    assert s.rec["setup"]["stage"] == sade.EMIR and s.rec["kurgu"] == "kutudan_1"
+    assert s.rec["setup"]["stage"] == sade.EMIR and s.rec["kurgu"] == "kutudan_2"
     s.tur()
     assert len(s.giris()) == 1                                                              # ikinci emir yok
 
@@ -286,6 +334,16 @@ def test_kurulum_bozulunca_silinir(s, bozan):
         s.k = KUTU[1:]
     s.tur(15)
     assert not s.bot.st["setups"] and s.giris()[0]["status"] == "CANCELED" and any("silindi" in m for m in s.bot.tg.m)
+
+
+def test_buyuk_olcek_yerine_gecer(s):
+    """Küçük dilimin bekleyen emri, aynı coinde büyük dilimin kurulumu gelince ona bırakır."""
+    s.k = np.vstack([olcekli(UC, 1 / 4), KARSI])
+    s.tur()
+    assert s.rec["htf"] == "3h" and s.giris()[0]["status"] == "NEW"
+    s.k = np.vstack([s.k, UC - [0, 0, .5, .5, 0, 0]])
+    s.tur(15)
+    assert [(e["status"], e["fiyat"]) for e in s.giris()] == [("CANCELED", 102), ("NEW", 102)] and s.rec["setup"]["stop"] == pytest.approx(94.5 * .999)
 
 
 def test_hedef_guncellenir(s):
@@ -492,7 +550,7 @@ def test_panel_bekleyen(s):
 
 # ---------------------------------------------------------------- M1, geçiş, gerçek hesap kilidi
 def test_model_ayari(monkeypatch):
-    for ad, kural in ((None, "kutudan_1"), ("kutudan", "kutudan_1"), (" Kutu_13 ", "kutu_13"), ("bozuk", "kutudan_1")):
+    for ad, kural in ((None, "kutudan_2"), ("kutudan", "kutudan_2"), (" Kutu_13 ", "kutu_13"), ("bozuk", "kutudan_2")):
         monkeypatch.delenv("MODEL", raising=False) if ad is None else monkeypatch.setenv("MODEL", ad)
         sade.model_kur()
         assert sade.KURGU == cuzdan.KURAL == kural and sum(sade.YER.values()) == int(cuzdan.YER)

@@ -738,4 +738,4 @@ Kullanıcının tarifi: önce ChoCh oluşur, sonra limit geride kalan kutuya kon
 
 ChoCh ve ETH dizilimi şartları kaybı azaltıyor, bu yüzden ikisi de modelde kaldı; ama kural kazandırmıyor (F2 15m/9, 2020-23 t -2,55; 2024-26'da ayda 86 işlem). Asıl modelde (kutu_13) trend şartını kaldırmak sonucu düşürüyor: +10,8 / +9,5 / +2,4, şartla +21,4 / +13,1 / +11,8.
 
-Kullanıcı kararıyla (30 Aralık 2026) F2 + ChoCh 15m/9, Demo'da asıl model oldu (`KUTUDAN_KUTUYA.md`). Karşı kutuda yarım satış ve kırılan kutuya stop taşıma **ölçülmedi**.
+Kullanıcı kararıyla (30 Aralık 2026) F2 + ChoCh 15m/9, Demo'da asıl model oldu (`KUTUDAN_KUTUYA.md`); aynı gün kutu dilimleri 15 dakikadan 2 haftaya genişletildi (`kutudan_2`), bu hali ölçülmedi. Karşı kutuda yarım satış ve kırılan kutuya stop taşıma **ölçülmedi**.
