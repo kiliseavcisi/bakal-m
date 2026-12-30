@@ -101,3 +101,20 @@ Kod bu belgeye göre yazıldı (`kagit.py`). İki kol **yalnız kâğıttır**: 
 | Sonradan tamamlanan işlemde dolum ve kayma bilinmez | maliyet %0,15 varsayılır, canlıda ölçülen kayma ayrı yazılır | - |
 
 **Deneme koşusu (1-29 Aralık 2026, sayıma girmez):** 29 günde kapanan işlemler: temel 113, %61, +7,6R; ikinci deneme 100, %51, -30,1R; yalnız short 123, %55, -2,7R; at nalı short 25, %60, -3,3R. Kollar kendi yer sınırıyla ayrı çalışır, toplamları birbirine eklenmez.
+
+# Paylaşılan işlemler kaydı (2026-12-30, koddan önce yazıldı)
+
+`arastirma/paylasilan.py <klasör>`. Elle paylaşılan işlemler yalnız kâğıtta izlenir; aday kuralların sayımına girmez, borsaya emir gitmez. Liste depoda tutulmaz (depo herkese açık).
+
+1. **Girdi:** `islemler.json`: coin, yön, giriş (limit), stop, hedef, paylaşım anı. Eksik ya da ters sıralı fiyat: işlem alınmaz, nedeni yazılır.
+2. **Fiyat:** OKX vadeli 1 dakikalık mum, paylaşım anından sonra **açılan** ilk mumdan itibaren. Gelmezse ya da arada boşluk varsa durum değişmez.
+3. **Dolum:** fiyat girişe değince, giriş fiyatından. Paylaşım anında fiyat zaten girişin iyi tarafındaysa hemen doldu sayılır; R yine paylaşılan girişle ölçülür, o anki fiyat ayrıca yazılır.
+4. **Sonuç:** aynı mumda stop önce; dolum mumunda hedef sayılmaz; girişe değmeden hedefe giderse "dolmadan kaçtı". R'den %0,15 masraf düşülür.
+5. **Çıktı:** `sonuc.json`, geçici dosyaya yazıp taşınır; aynı mumlarla yeniden çalışınca aynı sonuç.
+
+| Hata | Test |
+|---|---|
+| Paylaşımdan önceki dokunuş dolum sayılır | test_onceki_mum_sayilmaz |
+| Aynı mumda stop ve hedef | test_stop_once |
+| Fiyat boşluğu ya da kapanmamış mum | test_bosluk |
+| Ters yazılmış stop / hedef | test_gecersiz |
