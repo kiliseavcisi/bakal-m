@@ -10,7 +10,8 @@ import type { Own, Part } from './alanlar.ts';
 
 function run(cmd: string, args: string[], timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, killSignal: 'SIGKILL' }, (err, stdout) => {
+    // Tek iş parçacığı: işlemci doluyken Tesseract'ın iş parçacıkları birbirini bekleyip zaman aşımına düşüyordu
+    execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, killSignal: 'SIGKILL', env: { ...process.env, OMP_THREAD_LIMIT: '1' } }, (err, stdout) => {
       if (err) {
         const code = (err as NodeJS.ErrnoException).code;
         if (code === 'ENOENT') return reject(new AppError(503, 'OCR_UNAVAILABLE', `OCR aracı bulunamadı (${cmd}); elle giriş yapın`));

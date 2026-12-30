@@ -89,7 +89,12 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/style.css': { file: 'style.css', type: 'text/css; charset=utf-8' },
   '/dom.js': { file: 'dom.js', type: 'text/javascript; charset=utf-8' },
   '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
+  '/logo.svg': { file: 'logo/logo.svg', type: 'image/svg+xml' },
+  '/favicon.svg': { file: 'logo/favicon.svg', type: 'image/svg+xml' },
+  '/favicon.ico': { file: 'logo/favicon.ico', type: 'image/x-icon' },
+  '/apple-touch-icon.png': { file: 'logo/apple-touch-icon.png', type: 'image/png' },
   '/dil.js': { file: 'dil.js', type: 'text/javascript; charset=utf-8' },
+  '/dil-en.js': { file: 'dil-en.js', type: 'text/javascript; charset=utf-8' },
   '/dil-sq.js': { file: 'dil-sq.js', type: 'text/javascript; charset=utf-8' },
   '/ozet.js': { file: 'ozet.js', type: 'text/javascript; charset=utf-8' },
   '/giris.js': { file: 'giris.js', type: 'text/javascript; charset=utf-8' },
@@ -631,7 +636,7 @@ export function buildRoutes(db: DB, cfg: AppConfig): Route[] {
   add('GET', '/api/companies/:id/transfer/batches/:id2/file', 'user', ({ res, params }) => { const f = transferFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="eski-program-dosyasi"' }); });
   add('POST', '/api/companies/:id/transfer/complete', 'user', ({ res, actor, params }) => send(res, 200, completeTransfer(db, uid(actor), pathId(params[0]))));
   add('POST', '/api/companies/:id/transfer/reopen', 'user', ({ res, actor, params }) => { reopenTransfer(db, uid(actor), pathId(params[0])); send(res, 200, { ok: true }); });
-  add('GET', '/api/transfer-template', 'user', ({ res, url }) => sendBuffer(res, 200, Buffer.from(templateCsv(transferKind(url.searchParams.get('kind')), url.searchParams.get('lang') === 'sq' ? 'sq' : 'tr')), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ornek.csv"' }));
+  add('GET', '/api/transfer-template', 'user', ({ res, url }) => sendBuffer(res, 200, Buffer.from(templateCsv(transferKind(url.searchParams.get('kind')), (['sq', 'en'] as const).find((l) => l === url.searchParams.get('lang')) ?? 'tr')), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ornek.csv"' }));
 
   // ---- Bordro (docs/BORDRO_MUKELLEF_ATK_V3.md) ----
   const emp = (b: Record<string, unknown>): EmployeeInput => ({ firstName: str(b, 'firstName', 80, true), lastName: str(b, 'lastName', 80, true), personalNo: str(b, 'personalNo', 20, true), birthDate: str(b, 'birthDate', 10, true), startDate: str(b, 'startDate', 10, true), endDate: str(b, 'endDate', 10) || null, grossCents: cents(b.gross, 'auto', 'brüt ücret'), weeklyHours: int(b.weeklyHours, 'haftalık saat'), primary: b.primary !== false, pension: b.pension !== false, taxable: b.taxable !== false });

@@ -1,9 +1,9 @@
-import { AD, parseMessage } from '../core/i18n.ts';
+import { parseMessage } from '../core/i18n.ts';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, ScrollView, TextInput, View } from 'react-native';
 import { normalizeServerUrl } from '../core/url.ts';
 import { makeApi, saveServer } from '../session.ts';
-import { LangSwitch, Msg, useT } from './parts.tsx';
+import { LangSwitch, Logo, Msg, useT } from './parts.tsx';
 import { s } from './styles.ts';
 
 export function SetupScreen({ onDone }: { onDone: (given: { username: string; password: string } | null) => void }) {
@@ -23,7 +23,7 @@ export function SetupScreen({ onDone }: { onDone: (given: { username: string; pa
   }
   return (
     <ScrollView contentContainerStyle={[s.screen, { flex: 0, flexGrow: 1, paddingBottom: 40 }]} keyboardShouldPersistTaps="handled">
-      <View style={s.top}><Text style={s.small}>{AD}</Text><LangSwitch /></View>
+      <View style={s.top}><Logo /><LangSwitch /></View>
       <Text style={s.h1}>{t('Muhasebecinin adresi')}</Text>
       <Text style={s.p}>{t('Muhasebecinizin gönderdiği adresi yazın ya da mesajın tamamını buraya yapıştırın.')}</Text>
       <TextInput style={[s.input, { minHeight: 84 }]} value={text} onChangeText={setText} placeholder="192.168.1.20:3000" autoCapitalize="none" autoCorrect={false} multiline textAlignVertical="top" accessibilityLabel={t('Muhasebecinin adresi')} />

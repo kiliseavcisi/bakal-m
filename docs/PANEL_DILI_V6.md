@@ -1,4 +1,4 @@
-# Büro paneli dili (V6): Türkçe / Arnavutça
+# Program dili (V6, V8): Türkçe / Arnavutça / İngilizce
 
 Kod bu belgeye göre yazıldı. Değişiklikte belge ve testler birlikte güncellenir.
 Kapsam: tarayıcıdaki büro paneli, masaüstü menüsü ve kutuları, ATK yan paneli, indirilen CSV raporlar. Telefon ve bordro kâğıdı zaten iki dillidir (`app/public/i18n.js`).
@@ -7,14 +7,14 @@ Kapsam: tarayıcıdaki büro paneli, masaüstü menüsü ve kutuları, ATK yan p
 - Türkçe metin anahtardır. Karşılığı yoksa **Türkçe görünür**; boş ya da bozuk yazı çıkmaz.
 - Çeviri yalnız **ekrana yazarken** yapılır. Veritabanına, sunucuya giden değere, ATK dosyasına ve ATK'ya yazılan rakama dokunmaz.
 - Tutar, tarih ve numara aynen geçer (1.234,56 €). Yalnız yüzde işaretinin yeri değişir: "%18" → "18%".
-- Tek sözlük vardır: `app/public/dil-sq.js`. Masaüstü kopyasını `node app/scripts/dil-kopyala.mjs` üretir.
+- Dil başına bir sözlük vardır: `app/public/dil-sq.js`, `app/public/dil-en.js` (telefon: `i18n.js` içinde `SQ`, `EN`). Masaüstü kopyasını `node app/scripts/dil-kopyala.mjs` üretir.
 
 ## 2. Algoritma
 | Adım | Girdi | Çıktı | Başarısız olursa |
 |---|---|---|---|
 | A. Metinleri topla (`app/scripts/metin-cikar.mjs`) | Panel, sunucu ve masaüstü kaynak kodu | Görünen Türkçe metin listesi, değişken yerleri `{0}` | Kod okunamazsa betik ve test durur |
 | B. Sözlükle karşılaştır (test) | A'nın listesi, sözlük, "çevrilmez" listesi | Eksik metin listesi | Tek eksik varsa test kırılır, sürüm çıkmaz |
-| C. Dili seç | Oturumdaki seçim, masaüstünün sakladığı dil, tarayıcıda saklı dil, bilgisayarın dili | `tr` ya da `sq` | Bilinmeyen değer ya da okunamayan depo → sıradaki kaynağa geçilir; bilgisayar dili Arnavutça değilse Türkçe |
+| C. Dili seç | Oturumdaki seçim, masaüstünün sakladığı dil, tarayıcıda saklı dil, bilgisayarın dili | `tr`, `sq` ya da `en` | Bilinmeyen değer ya da okunamayan depo → sıradaki kaynağa geçilir; bilgisayar dili Arnavutça ya da İngilizce değilse Türkçe |
 | D. Ekrana yaz (`h()` → `t()`) | Türkçe metin | Arnavutça metin: önce tam eşleşme, sonra kalıp (uzun olan önce), sonra cümle/virgül parçaları | Eşleşme yoksa metin olduğu gibi kalır |
 | E. Dili değiştir | Menünün başındaki ya da giriş sayfasındaki düğme | Seçim saklanır, sayfa yeniden çizilir | Saklanamazsa seçim bu oturumda geçerlidir. Yarım form varsa kutu sorar, onaysız çizilmez |
 | F. Masaüstü | Panelin bildirdiği dil | Menü, kutular ve ATK yan paneli aynı dilde; `dil.txt` | Dosya yazılamazsa sonraki açılışta bilgisayarın dili |
@@ -45,7 +45,7 @@ Kısa kalıp kuralı: içinde 10 harften az sabit yazı olan kalıp ("{0} için 
 | Sayısal | Çeviri rakamı düşürür ya da yerini karıştırır | Her çeviride aynı `{n}` yerleri zorunlu | "yer tutucular" |
 | Sayısal | "GÖNDERMEYİN" uyarısı yanlış çevrilir | Uyarı kuralları metne değil değere bakar; metin ayrıca sınanır | "tehlike uyarıları" |
 | Test-canlı farkı | Paketten dosya eksik çıkar | `paketle.mjs` zorunlu dosya listesi | paketleme |
-| Kullanıcı hatası | Yanlış dil seçilir, geri dönülemez | Düğmede dillerin kendi adı yazar: "Shqip" / "Türkçe" | ekran turu |
+| Kullanıcı hatası | Yanlış dil seçilir, geri dönülemez | Düğmede dillerin kendi adı yazar: "Türkçe" / "Shqip" / "English" | ekran turu |
 
 ## 4. ATK terimleri ve kaynakları
 | Türkçe | Arnavutça | Kaynak |
@@ -61,7 +61,31 @@ Kısa kalıp kuralı: içinde 10 harften az sabit yazı olan kalıp ("{0} için 
 
 Beyan formunun bulunan metni eski kutu numaralarını taşır; yalnız **adlar** oradan alındı, numaralar değişmedi.
 
-## 5. Açık konular
+## 5. İngilizce (V8)
+Aynı algoritma (§2 A–G) üçüncü sözlükle çalışır; ayrı bir yol yoktur.
+
+| Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|
+| Panel, masaüstü, ATK yan paneli | Türkçe metin + `dil-en.js` | İngilizce metin | Karşılığı yoksa Türkçe görünür, test kırılır |
+| Telefon sayfası ve uygulaması | Türkçe metin + `EN` | İngilizce metin, "10 January" tarih | Aynı |
+| İlk dil | Kayıtlı seçim yoksa cihazın dili | İngilizce cihazda İngilizce | Panelde Türkçe, telefonda Arnavutça |
+| Bordro kâğıdı | Panelin dili | Hep Arnavutça; yanında Türkçe, panel İngilizceyse İngilizce | – |
+| Giriş mesajı | Seçilen dil | İngilizce mesaj; telefon uygulaması üç dildeki mesajı da okur | Mesaj tanınmazsa adres sayılır, geçersizse söylenir |
+
+| Tür | Hata | Önlem | Test |
+|---|---|---|---|
+| Veri | ATK'ya giden dosya İngilizceye döner | Dosyayı sunucu yazar, sunucuda dil yoktur | "ATK dosyası dilden bağımsız" |
+| Veri | Metin yalnız bir dilde çevrilir | İki sözlüğün anahtarları karşılaştırılır | "eksik çeviri yok", "sözlükler aynı anahtarları taşır" |
+| Veri | CSV başlığı çevrilmez | CSV listesi dil başına | "CSV" |
+| Sayısal | 1.234,56 İngilizcede başka okunur | Tutar biçimi üç dilde de aynı: Kosova'daki belgelerle karşılaştırılır; örnekler de öyle yazar | "rakam aynen geçer" |
+| Sayısal | "GÖNDERMEYİN" uyarısı yumuşar | "DO NOT SUBMIT" | "tehlike uyarıları" |
+| Kullanıcı hatası | Yanlış dilden dönülemez | Üç düğme, her dil kendi adıyla | ekran turu |
+| Eski sürüm | Eski telefon uygulaması İngilizce mesajı okuyamaz | Yeni APK gerekir; adres, ad ve parola elle de yazılabilir | mobil "mesaj" testi |
+
+Terimler: `input/output VAT`, `reverse charge`, `purchase/sales book`, `trial balance`, `reversing entry`. ATK'nın kendi sözcükleri (Mostra, Korrigjim, UNIREF, EDI, NUI) çevrilmez, çünkü sitede öyle yazar.
+
+## 6. Açık konular
+- İngilizce metinleri anadili İngilizce olan bir muhasebeci **henüz kontrol etmedi**.
 - Arnavutça metinleri anadili Arnavutça olan bir muhasebeci **henüz kontrol etmedi**.
 - "Storno", "Debi/Kredi", "Bilanci vërtetues" gibi muhasebe sözcükleri ATK belgesinden değil, yaygın kullanımdan seçildi.
 - Sunucu günlüğü, komut satırı iletileri ve kurulum belgeleri Türkçe kalır.

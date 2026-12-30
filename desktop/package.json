@@ -1,6 +1,6 @@
 {
   "name": "muhasebe-masaustu",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Masaüstü uygulaması (muhasebeci). name alanı veri klasörünü belirler, değiştirmeyin.",
   "main": "src/main.cjs",
@@ -9,6 +9,7 @@
     "test": "node --test test/*.test.cjs"
   },
   "devDependencies": {
-    "electron": "45.7.0"
+    "electron": "45.7.0",
+    "resedit": "3.1.1"
   }
 }
