@@ -39,3 +39,8 @@ Amaç: paketin yalnız Linux'ta değil, gerçek Windows'ta ve Android'de açıld
 | Sayısal | Okunan tutar yanlış | örnek faturanın bilinen tutarı | adım 4 |
 | Test-canlı farkı | Sanal telefon gerçek telefon değildir; kamera, bildirim ve üretici kısıtları görülmez | açık konu olarak yazılır | elle |
 | Kullanıcı | SmartScreen uyarısı burada çıkmaz | açık konu; imza gerekir | elle |
+
+## 4. Sonuçlar (30.12.2026)
+- **Windows** (`windows-latest`, sürüm 0.10.1): bütün adımlar geçti. Bulunan hata: "Yedekten geri yükle" doğru kodu reddediyordu; düzeltildi, testi var.
+- **Android** (sanal telefon, sürüm 0.7.0): açılış, giriş, üç dil, sekmeler, yeniden açılış, internetsiz açılış geçti.
+- Denenmedi: gerçek büro bilgisayarı, gerçek telefon, kamera, arka plan bildirimi, SmartScreen.
