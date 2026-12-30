@@ -37,6 +37,17 @@ Karma'nın sayımına, yerlerine ve gerçek hesap şartına hiçbiri girmez. Kar
 
 Ölçüm (eski modelin 30 yeri, ayda R): filtreli +21,4 / +13,1 / +11,8; filtresiz +10,8 / +9,5 / +2,4 (2020-21 / 2022-23 / 2024-Kasım 2026). En büyük düşüş 82 / 91 / 142R yerine 102 / 153 / 249R. Kapatma kullanıcının kararıdır.
 
+## C) Destek etiketi (yalnız bilgi, işlem kuralı değil)
+
+| Adım | Girdi | Yapılan | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| D1 | Açılan işlem ya da konan limit emri; emir borsaya gittikten **sonra** | 4 saat - 2 hafta dilimde, işlem yönünde, 60 günden genç, kırılmamış (uzak kenarın ötesinde kapanış yok) engulf ve at nalı kutuları aranır. Yer: eski modelde ChoCh dibi ile giriş arası, limit emirlerinde giriş fiyatı. İşlemin kendi kutusu ve at nalının son mumundaki engulf sayılmaz | `engulf`, `at nalı`, `engulf + at nalı`, `yok` | Veri yok ya da hata → `` (bilinmiyor); işlem ve emir etkilenmez |
+| D2 | Etiket | Bildirime bir satır, üç sonuç dosyasında son sütun `destek` | mesaj, satır | Bilinmiyorsa satır yazılmaz |
+| D3 | Eski sütunlu sonuç dosyası | Açılışta sona boş `destek` sütunu eklenir; kural adı aynı, sayaç ve gerçek hesap şartı değişmez | aynı satırlar | Dosya kilitli → Karma'nınkinde açılış uyarıyla durur; ötekilerde satır bekler, sonraki tur denenir |
+| D4 | Kapanan işlemler | Günlük özette etikete göre ayrı sayım; eski ve etiketsiz satırlar girmez | satırlar | - |
+
+Geçmiş ölçüm: `ARASTIRMA_70_40.md` 34. tur (şart olarak kaldı). Bot kodu ile ölçüm 300 girişte karşılaştırıldı, 287 etiket aynı; fark, botun 10 günden eski kırılmayı 15 dakikalık yerine 1 saatlik kapanışla görmesinden beklenir.
+
 ## Hata kataloğu
 
 | No | Tür | Belirti | Önlem | Test |
@@ -72,3 +83,7 @@ Karma'nın sayımına, yerlerine ve gerçek hesap şartına hiçbiri girmez. Kar
 | Z29 | Kural | Filtreli karşılaştırma, ters işlemlerin tuttuğu yer yüzünden eksik kalır | Kendi yeri ve riski | test_filtreli_karsilastirma |
 | Z30 | Para | Demo günlük zarar sınırı iki model için ortak | Aynı hesap: sınır dolunca ikisi de durur (bilinçli) | mevcut cüzdan testleri |
 | Z31 | Kural | Stop girişe çekilip işlem kapanınca 0,5R sonucu yarım kalır ya da yer dolu görünür | Kayıt kâğıtta sürer, yer ve borsa takibinden çıkar | test_yarim_r |
+| Z32 | Kural | Etiket işlemi eler, geciktirir ya da hatası emri durdurur | Emirden sonra hesaplanır; her hata yutulur, etiket boş kalır | test_destek_islemi_etkilemez |
+| Z33 | Yeniden başlatma | Yeni sütun yüzünden sonuçlar arşivlenir, sayaç sıfırlanır | Eski başlık yeninin başıysa sütun eklenir, satırlar kalır | test_yeni_sutun_sayaci_sifirlamaz |
+| Z34 | Kural | At nalı aynı zamanda engulf diye, ya da işlemin kendi kutusu destek diye sayılır | İkisi de ayıklanır | test_destek_kurali |
+| Z35 | Veri | Kırılmış, ters yönlü, küçük dilimli ya da daha kapanmamış kutu etiket olur | Yalnız kapanmış mum, 4 saat ve üstü, kırılmamış, aynı yön | test_destek_kurali |

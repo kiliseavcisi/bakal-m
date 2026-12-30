@@ -217,6 +217,22 @@ def choch(m15: np.ndarray, pv: int = PIVOT) -> tuple:
     return yon, an, kok
 
 
+def destek(k: np.ndarray, x: np.ndarray, y: int, lo: float, hi: float, kendi: tuple | None = None) -> str:
+    """FIB_YONTEMI.md D1: [lo, hi] aralığına denk gelen, y yönünde kırılmamış engulf ve at nalı kutuları. x: tazeler()'deki mumlar; kendi: (dilim, alt, üst)."""
+    nal = {(b[0], b[4]) for b in k if b[5] == 1}
+    var = set()
+    for b in k:
+        t, yon, alt, ust, ms, ad = b
+        if ad not in (1, 3) or yon != y or alt > hi or ust < lo or t < x[0, 0] or x[-1, 0] - t > OMUR or (ad == 3 and (t, ms) in nal):
+            continue
+        if kendi and ms == kendi[0] and np.isclose([alt, ust], kendi[1:], rtol=1e-9).all():
+            continue
+        c = x[x[:, 0] >= t, 4]
+        if not ((c < alt) if y > 0 else (c > ust)).any():
+            var.add("engulf" if ad == 3 else "at nalı")
+    return "engulf + at nalı" if len(var) == 2 else var.pop() if var else "yok"
+
+
 def oku(a: np.ndarray, ms: int, an: int, kay: int = 0) -> np.ndarray:
     """M3: bir dilimin `an`a kadar kapanan mumlarından kutular (kutular() satırları gibi). kay: haftalık mum pazartesi başlar."""
     a = a.copy()

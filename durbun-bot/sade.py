@@ -23,7 +23,7 @@ import kume
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-30k"
+SURUM = "2026-12-31a"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -100,7 +100,8 @@ def dilim_ad(ms: int) -> str:
     tf = K_DILIM[ms]
     return tf[:-1] + {"m": "dk", "h": "s", "d": "g", "w": "hf"}[tf[-1]]
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
-           "periyot", "formasyon", "tip", "key", "kurgu", "pay", "trend"]
+           "periyot", "formasyon", "tip", "key", "kurgu", "pay", "trend", "destek"]      # yeni sütun hep sona: sutun_ekle
+DESTEK_AZ = 4 * 3_600_000      # FIB_YONTEMI.md D1
 
 
 def now_ms() -> int:
@@ -699,9 +700,37 @@ def islemler() -> list[dict]:
         return []
 
 
+def sutun_ekle(yol, alanlar: list) -> None:
+    """D3, Z33: başlığı `alanlar`ın başı olan eski dosyaya eksik sütunları boş ekler; başka dosyaya dokunmaz. OSError çağırana kalır."""
+    try:
+        with open(yol, encoding="utf-8", newline="") as f:
+            satir = list(csvmod.reader(f))
+    except FileNotFoundError:
+        return
+    if not satir or not satir[0] or len(satir[0]) >= len(alanlar) or satir[0] != alanlar[:len(satir[0])]:
+        return
+    gecici = yol.with_name(yol.name + ".tmp")
+    with open(gecici, "w", newline="", encoding="utf-8") as f:
+        csvmod.writer(f).writerows([alanlar] + [r + [""] * (len(alanlar) - len(r)) for r in satir[1:] if r])
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(gecici, yol)
+
+
+def destek_ozet(rows: list[dict], pay: bool = True) -> str:
+    """D4: etiketi bilinen işlemler etikete göre. pay: R risk payıyla çarpılır (kurguların 1R'si farklı)."""
+    out = []
+    for d in ("engulf", "at nalı", "engulf + at nalı", "yok"):
+        r = [float(x["r"]) * (float(x["pay"]) if pay else 1) for x in rows if x.get("destek") == d]
+        if r:
+            out.append(f"{'desteksiz' if d == 'yok' else d}: {len(r)} işlem, kârda %{100 * sum(v > 0 for v in r) / len(r):.0f}, {sum(r):+.2f}{'' if pay else 'R'}")
+    return " · ".join(out)
+
+
 def sonuc_arsivle() -> str:
     """Katalog 24: önceki kuralın sonuçlarını kenara al, sayaç sıfırdan başlasın."""
     try:
+        sutun_ekle(ISLEM, ALANLAR)
         with open(ISLEM, encoding="utf-8", newline="") as f:
             oku = csvmod.DictReader(f)
             satir, basliklar = list(oku), oku.fieldnames
@@ -1062,6 +1091,7 @@ class Bot:
         if self.cuzdan:
             self.cuzdan.emir_ver(key, rec, _S(s))
             self.kaydet()
+        rec["destek"] = self.destek(sym, y, e * .999, e * 1.001, (z["ms"], z["alt"], z["ust"]))
         self._mesaj_emir(rec)
         return True
 
@@ -1086,7 +1116,7 @@ class Bot:
                 f"Giriş: <code>{f(s['H'])}</code>\nStop: <code>{f(s['stop'])}</code> (%{100 * r:.1f})\n"
                 f"Hedef: <code>{f(ex['tps'][0])}</code> ({ex['tps_r'][0]:.1f}R), {'satıcı' if y > 0 else 'alıcı'} kutusu {f(b[0])}-{f(b[1])} ({self._kutu_ad(b)}): yarısı kapanır, stop girişe gelir\n"
                 + (f"Bu kutu kırılırsa stop onun {'altına' if y > 0 else 'üstüne'} geçer, işlem sürer. Sıradaki: {', '.join(f'{f(k[0])}-{f(k[1])}' for k in sonra)}\n" if sonra else "Bu kutu kırılırsa stop onun arkasına geçer, işlem sürer.\n")
-                + f"<i>Neden: {' · '.join(rec['olcu'])}</i>")
+                + f"<i>Neden: {' · '.join(rec['olcu'])}</i>" + self.destek_satiri(rec))
         if not (self.cuzdan and self.cuzdan.acik):
             risk = self.a.kasa * self.a.risk / 100 * rec["pay"]
             yazi += f"\nKasa {self.a.kasa:g} USDT ile risk {risk:,.2f} USDT: {risk / r:,.0f} USDT pozisyon"
@@ -1275,6 +1305,25 @@ class Bot:
             k["stop"] = f * (1 - k["yon"] * GENIS_STOP)          # G5 (katalog 93)
         return ""
 
+    def destek(self, sym: str, y: int, lo: float, hi: float, kendi: tuple | None = None) -> str:
+        """D1: yalnız bilgi. Emir gittikten sonra çağrılır, hata vermez; bilinmiyorsa ""."""
+        try:
+            an = now_ms() // DK5_MS * DK5_MS
+            T = an // DK15_MS * DK15_MS
+            m1, m15 = (kume.dizi([x for x in temel_mumlar(sym, t, an) if x.time + data.INTERVAL_MS[t] <= an]) for t in ("1h", "15m"))
+            x = kume.seri(m1, m15, T)
+            if x is None:
+                return ""
+            k = np.vstack([kume.oku(m1, ms, T, KAYMA.get(tf, 0)) for ms, tf in K_DILIM.items() if ms >= DESTEK_AZ])
+            return kume.destek(k, x[0], y, min(lo, hi), max(lo, hi), kendi)
+        except Exception as e:  # noqa: BLE001  Z32
+            log.warning("%s destek etiketi hesaplanamadı: %s", sym, e)
+            return ""
+
+    @staticmethod
+    def destek_satiri(rec: dict) -> str:
+        return f"\nDestek (4 saat ve üstü): <b>{rec['destek']}</b>" if rec.get("destek") else ""
+
     def _kayit(self, k: dict, sym: str) -> dict:
         e, y, hedef = k["giris"], k["yon"], k["hedef"]
         risk, h = abs(e - k["stop"]), hedefler(k["kurgu"], hedef)
@@ -1298,6 +1347,7 @@ class Bot:
         if self.cuzdan:
             self.cuzdan.emir_ver(key, rec, _S(s))
             self.kaydet()
+        rec["destek"] = self.destek(sym, k["yon"], k.get("dip", k["giris"]), k["giris"], (data.INTERVAL_MS[k["tf"]], k["alt"], k["ust"]))
         self._mesaj_giris(rec)
 
     def eski_emirleri_sil(self) -> int:
@@ -1401,7 +1451,7 @@ class Bot:
         s = rec["setup"]
         return [rec["symbol"], s["direction"], self.a.saat(s["entry_time"]), s["H"], s["stop"], s["extra"]["tps"][-1],
                  round(100 * abs(s["H"] - s["stop"]) / s["H"], 2), s["sonuc"], s["r"], self.a.saat(s["exit_time"]),
-                 rec["htf"], rec["formasyon"], rec["tip"], key, rec["kurgu"], rec["pay"], rec.get("trend", "")]
+                 rec["htf"], rec["formasyon"], rec["tip"], key, rec["kurgu"], rec["pay"], rec.get("trend", ""), rec.get("destek", "")]
 
     def _hedef_satiri(self, sym: str, ex: dict, i: int) -> str:
         son = i == len(ex["tps"]) - 1
@@ -1425,7 +1475,7 @@ class Bot:
                 f"Stop ({stop}): <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 + "".join(self._hedef_satiri(sym, s["extra"], i) for i in range(len(s["extra"]["tps"]))) +
                 f"En geç {self.a.saat(s['entry_time'] + s['extra']['gun'] * GUN_MS)} kapanır, {'TP1 gelince stop girişe çekilir' if s['extra'].get('girise') else 'stop taşınmaz'}"
-                + (f"\n<i>Neden (yüzdeler işlem yönünde): {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))
+                + (f"\n<i>Neden (yüzdeler işlem yönünde): {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else "") + self.destek_satiri(rec))
         if not (self.cuzdan and self.cuzdan.acik):   # borsadaki adedi cüzdan yazar
             risk = self.a.kasa * self.a.risk / 100 * rec["pay"]
             yazi += f"\nKasa {self.a.kasa:g} USDT ile risk {risk:,.2f} USDT: {risk / r:,.0f} USDT pozisyon"
@@ -1467,6 +1517,8 @@ class Bot:
                      f"elenen {self._elenen(once)}\n📊 {ozet(rows, self.a)}"
                      + (f"\n⛔ Durma sınırı aşıldı: {dur}. Plan, bu durumda botu durdurup sonuca bakmaktı." if dur else ""))
         ek = [x for x in (self.fib and self.fib.satir(), KURGU == KARMA[0] and self.golge and self.golge.satir(rows)) if x]
+        if d := destek_ozet([r for r in rows if r["tip"] != "kutu"]):
+            ek.append(f"🧱 Eski model, desteğe göre (kasanın %'si, risk %1 iken): {d}")
         if ek:
             self.tg.send_sahip("\n".join(ek))
 

@@ -22,7 +22,7 @@ YER, RISK_PAY, GUN_COK, YARIM, CIK = 10, 0.25, 30, 0.5, 0.5          # F7, F11, 
 KOY, BAYAT, BILDIRIM = 1.0, SAAT, 15                                  # F7, Z5, F12
 DOSYA = "canli_fib_islemler.csv"
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani", "periyot", "hacim",
-           "grup", "yer", "secim", "key", "kurgu", "r_yarim"]
+           "grup", "yer", "secim", "key", "kurgu", "r_yarim", "destek"]
 SECIM = {"al": "Al", "gec": "Geç", "yok": "yanıtsız", "bildirilmedi": "bildirilmedi"}
 
 
@@ -277,6 +277,7 @@ class Fib:
             c.emir_ver(key, rec, S._S(s))
             if c.acik and c.mod == "demo" and key not in c.k and key not in c.belirsiz:
                 self._kagida(rec)                             # borsa almadı: yalnız kâğıt, nedeni cüzdan yazdı
+        rec["destek"] = b.destek(sym, y, z["e"] * .999, z["e"] * 1.001)      # D1
         if yer:
             self._bildir(rec)
         b.kaydet()
@@ -306,7 +307,7 @@ class Fib:
                 f"Giriş (limit, 0,618): <code>{f(s['H'])}</code>\n"
                 f"Stop ({'dibin altı' if y > 0 else 'tepenin üstü'}): <code>{f(s['stop'])}</code> (%{100 * u:.1f})\n"
                 f"Hedef: <code>{f(ex['tps'][0])}</code> ({ex['tps_r'][0]:.1f}R), {'satıcı' if y > 0 else 'alıcı'} kutusu {f(k[0])}-{f(k[1])} ({b._kutu_ad(k)}): yarısı kapanır, stop girişe gelir\n"
-                f"<i>{' · '.join(rec['olcu'])}</i>\n"
+                f"<i>{' · '.join(rec['olcu'])}</i>{b.destek_satiri(rec)}\n"
                 f"{'Emir Demo hesabında' if demo else 'Yalnız kâğıtta'}; düğme emri değiştirmez, yalnız seçimini kaydeder.")
 
     def secimler(self) -> None:
@@ -459,13 +460,14 @@ class Fib:
         secim = (r["secim"] or "yok") if r["bildirildi"] else "bildirilmedi"
         try:
             if r.get("kurgu") == KURGU and not any(x["key"] == key for x in self.islemler()):
+                self.S.sutun_ekle(self.dosya, ALANLAR)
                 yeni = not self.dosya.exists()
                 with open(self.dosya, "a", newline="", encoding="utf-8") as f:
                     w = csv.writer(f)
                     if yeni:
                         w.writerow(ALANLAR)
                     w.writerow([r["symbol"], s["direction"], a.saat(s["entry_time"]), s["H"], s["stop"], s["extra"]["tps"][-1], round(100 * abs(s["H"] - s["stop"]) / s["H"], 2),
-                                s["sonuc"], s["r"], a.saat(s["exit_time"]), r["htf"], r["hacim"], "guclu" if r["guclu"] else "zayif", int(r["yer"]), secim, key, KURGU, r["r_yarim"]])
+                                s["sonuc"], s["r"], a.saat(s["exit_time"]), r["htf"], r["hacim"], "guclu" if r["guclu"] else "zayif", int(r["yer"]), secim, key, KURGU, r["r_yarim"], r.get("destek", "")])
         except OSError as e:                                  # Z21: Excel açık; sonraki tur
             log.warning("0,618 sonucu yazılamadı (%s), yeniden denenecek", type(e).__name__)
             return
@@ -473,6 +475,7 @@ class Fib:
 
     def satir(self) -> str:
         """Günlük özetteki yer."""
-        d = self.yerdekiler().values()
+        d, rows = self.yerdekiler().values(), self.islemler()
         n = sum(r["setup"]["stage"] == self.S.ACIK for r in d)
-        return f"📐 <b>{AD}</b>: {n} açık, {len(d) - n} emir bekliyor (en çok {YER}), kâğıtta {len(self.acik) - len(d)} kayıt daha\n{ozet(self.islemler())}"
+        return f"📐 <b>{AD}</b>: {n} açık, {len(d) - n} emir bekliyor (en çok {YER}), kâğıtta {len(self.acik) - len(d)} kayıt daha\n{ozet(rows)}" + "".join(
+            f"\nDesteğe göre, hacmi {ad}: {o}" for g, ad in (("guclu", "güçlü"), ("zayif", "zayıf")) if (o := self.S.destek_ozet([x for x in rows if x["grup"] == g], False)))

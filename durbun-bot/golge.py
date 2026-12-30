@@ -79,6 +79,7 @@ class Golge:
         yol = self.S.HERE / DOSYA
         try:
             if r["kurgu"] == self.S.KURGU and not any(x["key"] == key for x in self.islemler()):
+                self.S.sutun_ekle(yol, self.S.ALANLAR)
                 yeni = not yol.exists()
                 with open(yol, "a", newline="", encoding="utf-8") as f:
                     w = csv.writer(f)

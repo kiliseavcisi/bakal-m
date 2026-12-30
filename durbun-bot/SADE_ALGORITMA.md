@@ -42,7 +42,7 @@ Beş yerin açık işlemleri birlikte kasanın en çok %10'unu riske atar (A8).
 | A9 | Giriş: giriş mumu kapanınca o anki fiyattan. Son hedef stop mesafesinin 8 katı (A5b'de 16, geniş stopta 0,5 katı) | anlık fiyat | kayıt | Fiyat kapanıştan 0,25R'den (geniş stopta 0,1R) çok uzaksa → işlem yok |
 | A9b | **TP1** (geniş stop dışındaki dört yerde): fiyat 1R'ye değince pozisyonun dörtte biri kapanır, kalan dörtte üçün stopu giriş fiyatına çekilir. Yeni stop bir sonraki mumdan başlar. TP1 ve son hedefin fiyatı giriş mesajında yazar | A9 | iki hedef, paylar (%25, %75) | Geniş stopta ve önceki kuraldan kalan işlemde TP1 yok, kendi kaydındaki kural sürer |
 | A10 | Takip (dakikada bir, 1m mumla): aynı mumda önce stop, sonra TP1, sonra son hedef. 14 günde (16R hedefte 30 günde) bitmezse kalan o anki fiyattan kapanır. R = kapanan payların R toplamı − masraf; 1R hep ilk stop mesafesidir | 1m mumlar | sonuç R; TP1'den sonra girişe dönen işlem `TP1+GİRİŞ`, yaklaşık +0,25R eksi masraf | Veri yok → tur atlanır, kaldığı mumdan sürer |
-| A11 | Kayıt, mesaj ve (cüzdan açıksa) borsa emri | A9, A10 | CSV, Telegram | Yazılamazsa sahibine uyarı |
+| A11 | Kayıt, mesaj ve (cüzdan açıksa) borsa emri; mesajda 4 saat ve üstü engulf / at nalı desteği (yalnız bilgi, `FIB_YONTEMI.md` D1-D4) | A9, A10 | CSV, Telegram | Yazılamazsa sahibine uyarı |
 
 Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlara bakılmaz, o dilimde yeni giriş çıkmaz. Sonuçtan işlem başı (giriş + çıkış) %0,15 masraf ve long'da günde %0,03 fonlama düşülür.
 

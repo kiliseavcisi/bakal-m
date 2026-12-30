@@ -611,3 +611,93 @@ def test_exe_modulleri():
         assert all(f"--hidden-import {m} " in f.read_text(encoding="utf-8", errors="replace") for m in ("fib", "golge", "kume"))
 
 
+
+
+# ---------------------------------------------------------------- destek etiketi (D1-D4)
+def test_destek_kurali():
+    """Z34, Z35: kırılmamış, aynı yönde kutu sayılır; at nalının kendi engulf'u ve işlemin kendi kutusu sayılmaz."""
+    x = np.array([[T + i * H, 100, 101, 99, 100] for i in range(50)], float)
+    b = lambda ad, y=1, alt=99., ust=100., t=T + 5 * H, ms=4 * H: [t, y, alt, ust, ms, ad]      # noqa: E731
+    d = lambda *k, y=1, kendi=None, x=x: kume.destek(np.array(k, float).reshape(-1, 6), x, y, 99.5, 101, kendi)      # noqa: E731
+    assert d(b(3)) == "engulf" and d(b(1)) == "at nalı" and d(b(3), b(1, t=T + 9 * H)) == "engulf + at nalı"
+    assert d(b(3), b(1)) == "at nalı"                                          # aynı mum
+    assert d(b(3), b(1, ms=8 * H)) == "engulf + at nalı"                       # başka dilim
+    assert d() == d(b(0)) == d(b(4)) == d(b(3, -1)) == d(b(3, alt=90., ust=99.)) == d(b(3), kendi=(4 * H, 99., 100.)) == "yok"
+    kir = x.copy()
+    kir[20, 4] = 98.9
+    assert d(b(3), x=kir) == "yok" and d(b(3, t=T + 21 * H), x=kir) == "engulf"      # kırılma oluşumdan önceyse sayılmaz
+    assert d(b(3, -1, 100., 102.), y=-1) == "engulf" and d(b(3, t=T - H)) == "yok"
+
+
+def test_destek_gelecege_bakmaz(s, monkeypatch):
+    """Z35: kapanmamış mum ve bayat veri; etiket gerçek mumlardan çıkar, bilinmiyorsa boştur."""
+    r = np.random.default_rng(2)
+    c = 100 + r.normal(0, .4, 2000 * 4).cumsum() * .3
+    son = T // H * H
+    m = {"15m": [Candle(son - (8000 - i) * 3 * M5, c[max(0, i - 1)], max(c[max(0, i - 1)], c[i]) + .05, min(c[max(0, i - 1)], c[i]) - .05, c[i], 1) for i in range(8000)]}
+    m["1h"] = [Candle(q[0].time, q[0].open, max(z.high for z in q), min(z.low for z in q), q[-1].close, 4) for q in (m["15m"][i:i + 4] for i in range(0, 8000, 4))]
+    monkeypatch.setattr(sade, "temel_mumlar", lambda sym, t, an: m[t])
+    s.an = son
+    e = c[-1]
+    ilk = {(y, w): s.bot.destek("AUSDT", y, e - w, e + w) for y in (1, -1) for w in (.1, 5)}
+    assert set(ilk.values()) <= {"engulf", "at nalı", "engulf + at nalı", "yok"} and "engulf" in ilk[1, 5] + ilk[-1, 5]
+    for t, adim in (("15m", 3 * M5), ("1h", H)):
+        m[t] = m[t] + [Candle(son, e, 1e6, 1, 1, 1)]           # henüz kapanmadı
+    assert ilk == {(y, w): s.bot.destek("AUSDT", y, e - w, e + w) for y in (1, -1) for w in (.1, 5)}
+    m["15m"] = m["15m"][:-9]
+    assert s.bot.destek("AUSDT", 1, e - 5, e + 5) == ""
+
+
+def test_destek_islemi_etkilemez(s, monkeypatch):
+    """D2, Z32: etiket mesajda ve dosyada; hesaplanamazsa emir yine borsada, satır etiketsiz."""
+    sira = []
+    asil = s.bot.cuzdan.emir_ver
+    monkeypatch.setattr(s.bot.cuzdan, "emir_ver", lambda *a: (sira.append("emir"), asil(*a))[1])
+    monkeypatch.setattr(kume, "seri", lambda *a: (np.ones((1, 5)), None))
+    monkeypatch.setattr(kume, "destek", lambda *a: (sira.append("etiket"), "engulf")[1])
+    s.tara()
+    assert sira == ["emir", "etiket"] and s.rec["destek"] == "engulf" and any("Destek (4 saat ve üstü): <b>engulf</b>" in m for m in s.bot.tg.s)
+    s.dakika((101, 101, 99, 99.5), (99.5, 99.5 + .55 * (GIRIS - STOP), 99.2, 100), (100, 100, 95, 95.2))
+    (x,) = s.f.islemler()
+    assert x["destek"] == "engulf" and "Desteğe göre, hacmi güçlü: engulf: 1 işlem" in s.f.satir()
+
+
+def test_destek_hesaplanamazsa(s, monkeypatch):
+    monkeypatch.setattr(kume, "seri", lambda *a: 1 / 0)
+    s.tara()
+    assert len(s.giris()) == 1 and s.rec["destek"] == "" and not any("Destek (" in m for m in s.bot.tg.s) and not s.f.hatali
+
+
+def test_eski_model_destegi(s, monkeypatch):
+    """D1-D2: aralık ChoCh dibi ile giriş; işlemin kendi kutusu verilir; günlük özette ayrı sayılır."""
+    al = []
+    monkeypatch.setattr(sade.Bot, "ele", lambda *a: "")
+    monkeypatch.setattr(sade.Bot, "destek", lambda b, *a: (al.append(a), "at nalı")[1])
+    k = {"yon": 1, "t": T, "giris": 101., "stop": 97., "hedef": 8., "gun": 14, "dip": 98., "ad": "durbun", "hacim": 2., "ic": "", "kurgu": "ana", "pay": .25, "trend": "uygun",
+         "giris_t": s.an, "tf": "4h", "kir": "1h", "alt": 100., "ust": 101., "ta": T}
+    assert s.bot._aday("AUSDT", k) == "acildi" and al == [("AUSDT", 1, 98., 101., (4 * H, 100., 101.))]
+    (key, rec), = s.bot.st["setups"].items()
+    rec["setup"]["sonuc"] = "STOP"
+    assert any("Destek (4 saat ve üstü): <b>at nalı</b>" in m for m in s.bot.tg.m) and dict(zip(sade.ALANLAR, s.bot._satir(key, rec)))["destek"] == "at nalı"
+    x = lambda d, r: {"destek": d, "r": r, "pay": "0.5", "tip": "ana"}      # noqa: E731
+    assert sade.destek_ozet([x("engulf", "2"), x("yok", "-1"), x("", "9"), {"r": "9", "pay": "1"}]) == "engulf: 1 işlem, kârda %100, +1.00 · desteksiz: 1 işlem, kârda %0, -0.50"
+
+
+def test_yeni_sutun_sayaci_sifirlamaz(s):
+    """D3, Z33: önceki sürümün dosyası yerinde kalır; başka başlığa dokunulmaz; 0,618 dosyası da taşınır."""
+    satir = "A,UP,,1,1,1,1,STOP,-1,01.01.2027 10:00,1d,durbun,ana,k," + sade.KURGU + ",0.5,uygun"
+    sade.ISLEM.write_text(",".join(sade.ALANLAR[:-1]) + "\n" + satir + "\n", encoding="utf-8")
+    assert sade.sonuc_arsivle() == "" and not list(s.yol.glob("*_eski_*")) and not list(s.yol.glob("*.tmp"))
+    (x,) = sade.islemler()
+    assert (x["key"], x["trend"], x["destek"]) == ("k", "uygun", "") and sade.ISLEM.read_text(encoding="utf-8").splitlines()[0] == ",".join(sade.ALANLAR)
+    once = sade.ISLEM.read_bytes()
+    assert sade.sonuc_arsivle() == "" and sade.ISLEM.read_bytes() == once
+    baska = s.yol / "x.csv"
+    baska.write_text("a,b\n1,2\n", encoding="utf-8")
+    sade.sutun_ekle(baska, sade.ALANLAR)
+    assert baska.read_text(encoding="utf-8") == "a,b\n1,2\n"
+    s.f.dosya.write_text(",".join(fib.ALANLAR[:-1]) + "\n" + ",".join(["A"] + ["1"] * 15 + [fib.KURGU, "0.4"]) + "\n", encoding="utf-8")
+    s.tara()
+    s.dakika((101, 101, 99, 99.5), (99.5, 99.5, 95, 95.2))
+    a, b = s.f.islemler()
+    assert a["r_yarim"] == "0.4" and a["destek"] == "" and b["sonuc"] == "STOP" and b["destek"] in ("", "yok")
