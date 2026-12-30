@@ -61,4 +61,6 @@ Bu dönem artık sıralama fikri için mühürlü değildir. Aşağıdakiler **s
 | Geniş stop, bütün girişler, en çok 20 açık | 90 | %70,4 | +5,1R | 66R |
 | Üçü birlikte | 869 | %69,5 | +34,3R | 185R |
 
+Sonradan düzeltme (2026-12-30): veride 170 kadar hisse/emtia kontratı varmış. Çıkarılınca short tarafı ayda +15,6R, %74,1 isabet, 169R düşüş; üçlü de yaklaşık 0,8R azalarak ayda 33,5R olur. Ayrıntı `KAGIT_KOLLAR.md`.
+
 Elenenler: aşırı fiyat iğnesini limit emirle almak ve yeni listelenen coinde short. İkisi de 2023'te t < 2 kaldı.

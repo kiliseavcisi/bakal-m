@@ -73,3 +73,7 @@ Varsayılan kapalı, bot sadece kâğıt üstünde çalışır. Önce **Demo** i
 Testler: `python -m pytest tests`
 
 Yatırım tavsiyesi değildir.
+
+## Kâğıt deneme kolları
+
+İki kol yalnız kâğıtta denenir, borsaya emir göndermez: zayıf coinde short ve geniş stopun bütün girişlere yayılmış hali. Adımlar, hata kataloğu ve karar ölçüsü `KAGIT_KOLLAR.md`'de, geçmiş ölçüm `ARASTIRMA_70_40.md`'de, araştırma kodu `arastirma/` klasöründe. Sonuçlar `canli_kagit_islemler.csv` dosyasına yazılır, özet her gün bot sahibine gelir.

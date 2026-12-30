@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-30b"
+SURUM = "2026-12-30c"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -725,7 +725,7 @@ class Bot:
         self.isi: dict = {}           # G4: coin → (saat, isi_payi)
         self.tarandi: dict = {}       # coin → en son hangi ana kadar tarandı
         self.kutular: dict = {}       # (coin, dilim) → (son kapanan mumun saati, kutular): mum değişmeden yeniden hesaplanmaz (katalog 107)
-        self.cuzdan = self.web = None
+        self.cuzdan = self.web = self.kagit = None
 
     # --- fiyat yazımı
     def f(self, sym: str, x: float) -> str:
@@ -810,6 +810,8 @@ class Bot:
                 if self.cuzdan:      # uzun taramada dolan borsa emri korumasız beklemesin
                     self.cuzdan.tick(self.st["setups"], tarama=True)
             hata, acilan = len(tekrar), 0
+            if self.kagit and aday:
+                self.kagit.genis_adaylar(self, aday)         # KAGIT_KOLLAR.md: borsaya emir göndermez, hatası buraya geçmez
             for sym, k in aday:
                 self._yerles(sym, k)                         # A7b: sıralamadan önce (katalog 102)
             for sym, k in sorted(aday, key=lambda x: (list(KURGULAR).index(x[1]["kurgu"]), -x[1]["hacim"])):      # A8
@@ -1199,6 +1201,8 @@ class Bot:
         if self.cuzdan:
             adim("cüzdan", self.cuzdan.tick, self.st["setups"])
         adim("özet", self.gunluk)
+        if self.kagit:
+            adim("kâğıt kollar", self.kagit.tur, self)
         adim("temizlik", self._temizle)
         adim("kayıt", self.kaydet)
         if self.web:
@@ -1281,7 +1285,9 @@ def main() -> None:
         tg.send_sahip(f"⏳ Binance bu bilgisayarı {yasak / 60:.0f} dakika daha bekletiyor. Bot süre bitince kendiliğinden başlar.")
     b = Bot(a, tg, st)
     import cuzdan
+    import kagit
     import web_yayin
+    b.kagit = kagit.Kagit()
     b.cuzdan, b.web = cuzdan.Uygulayici(tg, st), web_yayin.Yayinci()
     if st.get("borsa") is not None and not st.get("eski_soruldu"):
         st["eski_soruldu"] = True
@@ -1305,6 +1311,7 @@ def main() -> None:
             f"4 saat ve üstü kutuda ikinci bir yol daha var: ChoCh kutunun içinde, fiyat kutuya geri döner, sonra BoS; stop geri dönüşün dibinin ötesinde.\n"
             f"Risk işleme göre değişir: büyük kutunun içinde mi, önü açık mı, BTC aynı yönde mi, coin sakin mi. En az üçü evetse büyük, değilse küçük. "
             f"Açık işlemlerin toplam riski en çok kasanın %{b._risk_siniri() * a.risk:.0f} kadarı.\n"
+            f"🧪 Ayrıca iki kol yalnız kâğıtta deneniyor, borsaya emir göndermez; özeti her gün bot sahibine gelir.\n"
             f"Geçmişte günde ortalama 5-6 işlem çıktı.\n📊 {ozet(islemler(), a)}")
     while True:
         try:

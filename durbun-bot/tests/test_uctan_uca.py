@@ -40,6 +40,10 @@ def sahne(tmp_path, monkeypatch):
     monkeypatch.setattr(sade, "Postaci", lambda t: sarili.append(t) or t)      # sırası test_telegram'da; burada mesajlar anında görülsün
     tg.tanitim_ayarla = lambda: None
     monkeypatch.setattr(sade.sys, "argv", ["sade.py"])
+    import kagit
+    monkeypatch.setattr(kagit, "DURUM", tmp_path / "canli_kagit.json")
+    monkeypatch.setattr(kagit, "ISLEM", tmp_path / "canli_kagit_islemler.csv")
+    monkeypatch.setattr(kagit.Kagit, "calis", lambda self: None)       # ağ işi yok; kendi testleri test_kagit'te
     monkeypatch.setattr(sade.time, "time", lambda: saat[0])
     monkeypatch.setattr(sade.Bot, "ele", lambda self, s, k: k.update(pay=0.5) or "")
     monkeypatch.setattr(data, "saat_esitle", lambda: 0)
