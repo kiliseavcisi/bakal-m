@@ -905,3 +905,30 @@ Kurala tam uyan ve dolan 16 paylaşılan işlemin %56'sı stoptan önce bacağı
 | H1+H2+H3 (%30) | -0,092 | -0,149 | 719 |
 
 450 denemenin hiçbiri şartı geçmedi, bu yüzden kurala bağlı denetim yapılmadı ve kâğıt kol eklenmedi. En iyi ortalama: long, dip hacmi en yüksek %10 (≥ 2,5 kat), hedef uzantı: 2020-21 +0,067R, 2022-23 -0,050R, birlikte +0,006R (t 0,2). Aynı ayarın 2024-26 sonucu yalnız bilgi için aşağıda; seçim yapılmadı. Long -0,057R (t -2,0, rastgele -0,029), ayda 1162 işlem, masrafsız +0,008R; short -0,047R. Hacim masrafsız sonucu başa başa getiriyor, masrafı karşılamıyor.
+
+# 30. tur: 0,618 tarifi büyük hareketlerde (2026-12-30)
+
+Neden: 28-29. turlarda kaybın çoğu masraf; stop büyüyünce masrafın R payı düşer. 15dk-2s bacaklar denendi. 12s ve üstü kutu üst üste (ETH kurgusu) 25. turda ölçüldü, ama büyük dilimde 0,618 bacağı ölçülmedi.
+
+**Algoritma ve ayarlar (ölçümden önce yazıldı)**
+1. 1s (stop ≥ %2,5), 4s, 12s, 1g mumlar → 3 mumluk pivotla onaylı dip, önceki onaylı tepenin kapanışla kırılması. Geçmişi 90 günden kısa coin kayıt dışı.
+2. Tepeden 0,618 geri çekilmeye limit, %0,05 aşmayla dolum; stop dibin %5 bacak boyu arkasında, %1,5-40 arası. Emir ömrü 30 mum (en az 3 gün). Dip kırılırsa emir yok.
+3. Hedef bacak tepesi ya da 0,27 uzantı, limit. En uzun süre 20 / 20 / 60 / 90 gün.
+4. Masraf: hedefte çıkış %0,05 (iki limit), stop ya da süre %0,12; long fonlama günde %0,03. Limit hedefin de dolması için %0,05 aşma istenir.
+5. Hacim: yok ya da dip mumu ≥ 2,5 kat (dilimin son 30 gününe göre). Long, short, ikisi. Toplam 48 ayar.
+6. Şart: 2020-21 ve 2022-23 ayrı ayrı artı, birlikte haftalık kümeli t ≥ 3 (48 deneme için şans payı), en az 100 işlem. Geçen tek en iyi ayar 2024-26'da bir kez denetlenir: artı ve t ≥ 1 ise kâğıt kol.
+
+**Hatalar ve önlemler:** kapanmamış büyük mumu kullanmak (pivot onayı mum kapanışından sonra), fonlamayı unutmak (uzun süren long'da eklenir), az işlemden sonuç çıkarmak (en az 100 işlem ve t ≥ 3), dönem sonunda açık kalan işlem (kayıt dışı, sayısı yazılır).
+
+**Sonuç, 2020-23** (long, hedef bacak tepesi, işlem başına R, masraf dahil)
+
+| Ölçek | Stop ortancası | Hacimsiz 20-21 / 22-23 | Dip ≥ 2,5 kat 20-21 / 22-23 |
+|---|---|---|---|
+| 1s, stop ≥ %2,5 | %4,3 | +0,053 / -0,034 | +0,115 / +0,023 |
+| 4s | %5,2 | +0,125 / -0,029 | +0,247 / +0,040 |
+| 12s | %8,9 | +0,251 / +0,008 | +0,373 / +0,195 |
+| 1g | %12,1 | +0,279 / -0,032 | +0,323 / -0,003 |
+
+Stop ortancası long ve short birlikte. Hacimsiz short bütün ölçeklerde iki dönemde de eksi. 48 ayardan şartı yalnız biri geçti: **12s, long, dip ≥ 2,5 kat, bacak tepesi**: 378 işlem, %54, +0,281R, t 3,0, ayda +2,2R. Aynı coinde rastgele long da +0,182R verdiği için üstünlük zayıf (fark t 1,3).
+
+**2024-26 denetimi (bir kez):** 692 işlem, %39, -0,080R (t -1,0), ayda -1,6R, düşüş 106R; rastgele long +0,109R. Yıllara göre 2024 -0,03, 2025 -0,31, 2026 +0,03R. **Kaldı**; kâğıt kol eklenmedi. Büyük harekette masraf engeli kalkıyor, ama 2020-23 kazancı giriş yerinden çok o yılların yükselişinden geliyor.
