@@ -764,3 +764,12 @@ Kaybın nedenleri: (1) masraf, 2024-26 kaybının %80'i; küçük ölçekte stop
 | Karma | +22,8 | +13,0 | +12,2 | 117R |
 
 Kullanıcı kararıyla Demo'da asıl model karma. 2024-26 birçok kez açıldığı için temiz sınav değil.
+
+# 26. tur: elle seçilen kutuları ayıran ne (2026-12-30)
+
+Elle paylaşılan işlemlerin vadeli coinlerdeki tekrarsız 70 kaydı (52'si girişten önce, 18'i açıkken paylaşılmış; liste depoda yok). Zaman mesaj saatidir; yalnız o ana kadar kapanmış mumlar kullanıldı. Seçilen kutu, aynı anda aynı yönde ve fiyatın %8 içinde duran taze kutularla karşılaştırıldı (57 kayıt, ortalama 5,6 aday).
+
+- **Seçilen kutu küçük ve genç:** en büyük dilimin ortancası 1,5 saat, yaşı 1 saat. 30 Aralık ETH örneği gibi 12 saat ve üstü, en az 4 dilimli olan yalnız %5.
+- **Ayıran şey:** aynı uzaklık ve yaşta daha çok dilimin üst üste gelmesi (z 2,5). Çıkış gücü, kök ve karşı kutunun uzaklığı ayırmıyor. ChoCh ve trend aynı andaki adaylarda aynı olduğu için bu karşılaştırmayla ölçülemez.
+- **Girişin kendi üstünlüğü görünmüyor:** dolan 58 işlemde ilk stoptan önce 1R görme %45 (yönü bilmeyen girişte %50), 2R %29 (%33), 3R %21 (%25). Stop ortancası %1,6, masraf işlem başına 0,11R. Kendi yönetimi (erken kapama, stop taşıma) listede yok; örnek küçük.
+- **Genç kutu, 2020-23 sınaması** (emirden sonra 3 saat içinde dolanlar): işlem başına -0,075 / -0,123R, 2024-26 -0,102R. 12 saat ve üstünde +0,033 / -0,080 / +0,006R. Geçmedi, kurala eklenmedi.
