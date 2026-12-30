@@ -17,6 +17,7 @@ export const ALWAYS_OPEN: ReadonlySet<string> = new Set([
   '/api/backup/run', '/api/backup/recovery-code', '/api/subscription',
   '/api/invites/:id/revoke', '/api/devices/:id/revoke', '/api/customer-logins/:id/disable', '/api/customer-logins/:id/reset', '/api/customer-logins/:id/finance',
   '/api/security/email', '/api/phone-address',
+  '/api/users/:id', '/api/users/:id/disable', '/api/users/:id/reset', '/api/lan-panel', // erişimi daraltma ve parola; yeni kullanıcı kapalı
 ]);
 
 interface Row { office_no: string; seen_day: string; ended_days: number; ended_day: string; trial_start: string }

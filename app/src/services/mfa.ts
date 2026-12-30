@@ -86,7 +86,7 @@ export function disableMfa(db: DB, secret: Buffer, userId: number, password: str
 function setPassword(db: DB, userId: number, password: string): void {
   if (password.length < MIN_PASSWORD || password.length > 200) throw new AppError(400, 'WEAK_PASSWORD', `Parola en az ${MIN_PASSWORD} karakter olmalı`);
   const { salt, hash } = hashPassword(password);
-  db.prepare('UPDATE users SET pw_salt = ?, pw_hash = ? WHERE id = ?').run(salt, hash, userId);
+  db.prepare('UPDATE users SET pw_salt = ?, pw_hash = ?, must_change_pw = 0 WHERE id = ?').run(salt, hash, userId);
 }
 
 export function changePassword(db: DB, userId: number, sessionId: number, current: string, next: string): void {
@@ -116,8 +116,8 @@ export const userEmail = (db: DB, userId: number): string => row(db, userId).ema
 /** Yalnız bilgisayar başında (scripts/parola-sifirla.mjs). İki adımı kapatır, bütün büro oturumlarını iptal eder. */
 export function resetPasswordLocally(db: DB, password: string): string {
   return tx(db, () => {
-    const u = db.prepare('SELECT id, email FROM users ORDER BY id LIMIT 1').get() as { id: number; email: string } | undefined;
-    if (!u) throw new AppError(404, 'NOT_FOUND', 'Büro kullanıcısı yok');
+    const u = db.prepare("SELECT id, email FROM users WHERE role = 'owner' AND disabled_at IS NULL ORDER BY id LIMIT 1").get() as { id: number; email: string } | undefined;
+    if (!u) throw new AppError(404, 'NOT_FOUND', 'Açık yönetici hesabı yok');
     setPassword(db, u.id, password);
     db.prepare('UPDATE users SET mfa_enabled = 0, mfa_secret = NULL, mfa_last_step = 0 WHERE id = ?').run(u.id);
     db.prepare("UPDATE sessions SET revoked_at = ? WHERE kind = 'user' AND user_id = ? AND revoked_at IS NULL").run(nowIso(), u.id);

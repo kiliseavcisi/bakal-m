@@ -1,5 +1,5 @@
 // Büro paneli kabuğu: giriş, kenar menüsü, adres (#) yönlendirmesi.
-import { h, clear, call, session, state, company, go, msg, field, inp, btn, sel, whenExpired, head, langSwitch, t, lang } from '/ui.js';
+import { h, clear, call, session, state, company, go, msg, field, inp, btn, sel, whenExpired, head, langSwitch, t, lang, can, refreshMe, plain } from '/ui.js';
 import { todayView, companiesView, docsView, phoneView, requestsView } from '/firmalar.js';
 import { deskView } from '/inceleme.js';
 import { tradeView, newPurchaseView, vatView } from '/isler.js';
@@ -13,7 +13,8 @@ import { loginView as showLogin } from '/giris.js';
 import { otherTaxView } from '/beyanlar.js';
 import { payrollView, filingView, asksView } from '/bordro.js';
 import { AD } from '/i18n.js';
-import { summaryView, searchBox, MENU, menuName } from '/ozet.js';
+import { summaryView, searchBox, menu, menuName, pagePerm } from '/ozet.js';
+import { usersView, firstPassword } from '/kullanicilar.js';
 import { settingsView } from '/ayarlar.js';
 import { refreshSub, subBanner } from '/abonelik.js';
 
@@ -23,6 +24,8 @@ const VIEWS = { ozet: summaryView, belgeler: docsView, belge: (b, id) => deskVie
 const loginView = (note = null) => { seq++; showLogin(root, start, note); };
 async function start() {
   if (!session.get()) return loginView();
+  const before = state.me?.id, me = await refreshMe(); if (before !== undefined && before !== me.id) return location.reload(); // başka kişi girdi: bellekteki yarım formlar silinsin
+  if (me.mustChangePassword) { seq++; return firstPassword(root, start, () => loginView()); }
   const [cs, o] = await Promise.all([call('GET', '/api/companies'), call('GET', '/api/overview')]); state.companies = cs.companies; state.period ??= o.period; state.overview = o; await route();
 }
 async function route() {
@@ -33,10 +36,10 @@ async function route() {
   const cnt = state.overview?.companies ?? []; const all = cnt.reduce((s, x) => s + x.waiting, 0); const me = cnt.find((x) => x.id === co?.id); const badge = { belgeler: me?.waiting ?? 0, istekler: me?.asks ?? 0 }; const link = (href, t, on, k, key = '') => h('a', { href, 'data-sayac': key, 'aria-current': on ? 'page' : false }, t, k ? h('b', {}, k) : null);
   const pick = sel(state.companies.map((x) => [x.id, x.name]), state.companyId, { 'aria-label': 'Çalışılan firma', onchange: (ev) => go(`#/f/${ev.target.value}/${a === 'f' && !['belge', 'alis-yeni'].includes(c) ? (/^(fatura|teklif)-/.test(c) ? 'fatura' : c) : 'ozet'}`) });
   const side = h('nav', { class: 'side', 'aria-label': 'Menü' }, h('div', { class: 'brand' }, h('img', { src: '/logo.svg', alt: AD, width: 102, height: 30 })), langSwitch(() => void route()), h('button', { type: 'button', class: 'arabtn', onclick: () => searchBox() }, h('span', {}, 'Ara'), h('kbd', {}, 'Ctrl K')), link('#/bugun', 'Bugün', page === 'bugun', all, 'bugun'), link('#/firmalar', 'Firmalar', page === 'firmalar'),
-    co ? [h('div', { class: 'pick' }, pick), MENU.map(([g, l]) => [g ? h('div', { class: 'grup' }, g) : null, l.map(([k, t]) => link(`#/f/${co.id}/${k}`, menuName(k, t, co), a === 'f' && (c === k || (k === 'belgeler' && c === 'belge') || (k === 'ticaret' && ['alis-yeni', 'gunluk-satis', 'satis-dosya'].includes(c)) || (k === 'fatura' && /^(fatura|teklif)-/.test(c))), badge[k] ?? 0, k))])] : null,
-    h('div', { class: 'end' }, h('div', { class: 'demo' }, 'Deneme sürümü, gerçek veri girmeyin'), link('#/ayarlar', 'Ayarlar ve yedek', page === 'ayarlar'), h('button', { class: 'link', onclick: async () => { try { await call('POST', '/api/logout'); } catch { /* sunucuya ulaşılamasa da yerel oturum kapanır */ } session.set(null); loginView(); } }, 'Çıkış')));
+    co ? [h('div', { class: 'pick' }, pick), menu().map(([g, l]) => [g ? h('div', { class: 'grup' }, g) : null, l.map(([k, t]) => link(`#/f/${co.id}/${k}`, menuName(k, t, co), a === 'f' && (c === k || (k === 'belgeler' && c === 'belge') || (k === 'ticaret' && ['alis-yeni', 'gunluk-satis', 'satis-dosya'].includes(c)) || (k === 'fatura' && /^(fatura|teklif)-/.test(c))), badge[k] ?? 0, k))])] : null,
+    h('div', { class: 'end' }, h('div', { class: 'demo' }, 'Deneme sürümü, gerçek veri girmeyin'), can('office') ? link('#/kullanicilar', 'Kullanıcılar', page === 'kullanicilar') : null, link('#/ayarlar', 'Ayarlar ve yedek', page === 'ayarlar'), h('div', { class: 'small kim' }, plain(state.me?.name ?? '')), h('button', { class: 'link', onclick: async () => { try { await call('POST', '/api/logout'); } catch { /* sunucuya ulaşılamasa da yerel oturum kapanır */ } session.set(null); loginView(); } }, 'Çıkış')));
   const y = root.querySelector('.side')?.scrollTop ?? 0; clear(root); root.append(h('div', { class: 'shell' }, side, body)); side.scrollTop = y; scrollTo(0, 0);
-  const view = a === 'f' ? VIEWS[c] : { bugun: todayView, firmalar: companiesView, ayarlar: settingsView }[a];
+  const view = a === 'f' ? (can(pagePerm(c)) ? VIEWS[c] : null) : { bugun: todayView, firmalar: companiesView, ayarlar: settingsView, kullanicilar: can('office') ? usersView : null }[a];
   if (!view) return go('#/bugun');
   const wait = setTimeout(() => { if (!body.firstChild) body.append(h('p', { class: 'mut', role: 'status' }, 'Yükleniyor…')); }, 250);
   const tmp = h('div', { style: 'display:contents' });

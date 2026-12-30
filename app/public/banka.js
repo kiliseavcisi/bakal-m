@@ -1,5 +1,5 @@
 // Banka ekstresi eşleme ve demirbaş ekranları (docs/KALAN_KONULAR_V4.md §2A, §2C). Hiçbir öneri kendiliğinden kaydedilmez.
-import { h, clear, call, keyed, company, go, reload, day, today, num, euro, money, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, head, t as tt } from '/ui.js';
+import { h, clear, call, keyed, company, go, reload, day, today, num, euro, money, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, head, t as tt, only, can } from '/ui.js';
 import { mapping } from '/firmalar.js';
 import { fileToBase64 } from '/dom.js';
 
@@ -19,14 +19,14 @@ export async function bankPage(body, tab = '') {
     h('nav', { class: 'tabs', 'aria-label': 'Bölüm' }, [['', `Eşlenecek${v.openCount ? ` (${v.openCount})` : ''}`], ['hepsi', 'Bütün hareketler'], ['mutabakat', 'Mutabakat'], ['dosyalar', 'Ekstre dosyaları']].map(([k, t]) => h('a', { href: `#/f/${c.id}/banka${k ? '/' + k : ''}`, 'aria-current': tab === k ? 'page' : false }, t))));
   if (tab === 'mutabakat') return reconcile(body, c, v);
   if (tab === 'dosyalar') return files(body, c, v);
-  if (tab === '') put(body, importBox(c));
+  if (tab === '' && can('entry')) put(body, importBox(c));
   if (!v.total) return put(body, empty('Henüz ekstre yok', 'E-bankacılıktan indirdiğiniz Excel ya da CSV dosyasını yukarıdan seçin. PDF ekstre okunmaz.'));
   if (!v.rows.length) return put(body, empty('Eşlenecek hareket kalmadı', 'Mutabakat bölümünde banka ile defterin tutup tutmadığına bakın.'));
   const sure = v.rows.filter((r) => !r.matched && r.choices[0]?.strong);
-  if (tab === '' && sure.length > 1) put(body, h('div', { class: 'row' }, btn(`Kesin görünen ${sure.length} hareketi birlikte onayla`, async () => bulk(c, sure), 'sec')));
+  if (tab === '' && sure.length > 1) put(body, h('div', { class: 'row' }, only('entry', btn(`Kesin görünen ${sure.length} hareketi birlikte onayla`, async () => bulk(c, sure), 'sec'))));
   put(body, table(['Tarih', 'Açıklama', '>Tutar', tab === '' ? 'Öneri' : 'Durum', ''], v.rows.map((r) => h('tr', {}, td(day(r.date), 'mut'), h('td', {}, h('b', { class: 'wrap' }, r.description || r.reference || 'Açıklama yok'), r.description && r.reference ? h('div', { class: 'small' }, r.reference) : ''), n(r.amount),
     h('td', {}, r.matched ? h('span', {}, pill('ok', 'Eşlendi'), h('div', { class: 'small' }, r.done.map((d) => `${d.no} ${d.description}`).join(', '))) : r.choices[0] ? h('span', {}, r.choices[0].label, r.choices[0].strong ? '' : h('div', { class: 'small' }, 'Emin değil, kontrol edin')) : h('span', { class: 'mut' }, 'Öneri yok')),
-    h('td', { class: 'act' }, r.matched ? btn('Geri al', async () => undo(c, r), 'link') : [r.choices[0]?.strong ? btn('Onayla', async () => { await match(c, r, r.choices[0]); done(c, r); }) : null, btn(r.choices[0]?.strong ? 'Değiştir' : 'Seç', async () => matchDialog(c, r, accs, v), r.choices[0]?.strong ? 'link' : 'sec')])))));
+    h('td', { class: 'act' }, r.matched ? only('accounting', btn('Geri al', async () => undo(c, r), 'link')) : [r.choices[0]?.strong ? only('entry', btn('Onayla', async () => { await match(c, r, r.choices[0]); done(c, r); })) : null, only('entry', btn(r.choices[0]?.strong ? 'Değiştir' : 'Seç', async () => matchDialog(c, r, accs, v), r.choices[0]?.strong ? 'link' : 'sec'))])))));
   if (v.rows.length === 300) put(body, h('p', { class: 'small' }, 'İlk 300 hareket gösteriliyor; eşledikçe sıradakiler gelir.'));
 }
 const post1 = new Map(); // hareket → anahtar: çift tıklama ya da kopan yanıt ikinci fiş yazmaz
@@ -79,7 +79,7 @@ function importBox(c) {
 }
 function files(body, c, v) {
   if (!v.batches.length) return put(body, empty('Alınmış ekstre yok'));
-  put(body, table(['Dosya', 'Dönem', '>Hareket', '>Kapanış bakiyesi', ''], v.batches.map((b) => h('tr', {}, h('td', {}, h('b', {}, b.filename)), td(`${day(b.from)} – ${day(b.to)}`, 'mut'), td(b.count, 'num'), td(b.closing === null ? '' : num(b.closing), 'num'), h('td', { class: 'act' }, btn('Dosyayı geri al', async () => dialog('Ekstre geri alınsın mı?', (close) => ({ body: h('p', {}, 'Bu dosyadan gelen hareketler listeden çıkar. Eşlenmiş hareket varsa önce onların eşlemesini geri almanız gerekir.'), ok: 'Geri al', danger: true, onOk: async () => { await call('POST', `/api/companies/${c.id}/bank/batches/${b.id}/undo`, {}); close(); toast('Ekstre geri alındı.'); reload(); } })), 'link'))))));
+  put(body, table(['Dosya', 'Dönem', '>Hareket', '>Kapanış bakiyesi', ''], v.batches.map((b) => h('tr', {}, h('td', {}, h('b', {}, b.filename)), td(`${day(b.from)} – ${day(b.to)}`, 'mut'), td(b.count, 'num'), td(b.closing === null ? '' : num(b.closing), 'num'), h('td', { class: 'act' }, only('accounting', btn('Dosyayı geri al', async () => dialog('Ekstre geri alınsın mı?', (close) => ({ body: h('p', {}, 'Bu dosyadan gelen hareketler listeden çıkar. Eşlenmiş hareket varsa önce onların eşlemesini geri almanız gerekir.'), ok: 'Geri al', danger: true, onOk: async () => { await call('POST', `/api/companies/${c.id}/bank/batches/${b.id}/undo`, {}); close(); toast('Ekstre geri alındı.'); reload(); } })), 'link')))))));
 }
 function reconcile(body, c, v) {
   const r = v.reconciliation; if (!r) return put(body, empty('Mutabakat için önce ekstre yükleyin'));
@@ -94,17 +94,17 @@ export const ASSET_KINDS = [['1520', 'Taşıt, bilgisayar, mobilya, alet (yılda
 const KIND = Object.fromEntries(ASSET_KINDS.map(([k, t]) => [k, t.replace(/ \(.*/, '')]));
 export async function assetsPage(body) {
   const c = company(); const { assets, runs, next } = await call('GET', `/api/companies/${c.id}/assets`); const live = assets.filter((a) => !a.disposedOn), gone = assets.filter((a) => a.disposedOn); const sum = (k) => live.reduce((s, a) => s + a[k], 0);
-  put(body, head('Demirbaşlar', c.name, btn('Eski demirbaş ekle', async () => openingDialog(c), 'sec'), btn('Alış gir', async () => go(`#/f/${c.id}/alis-yeni`))));
+  put(body, head('Demirbaşlar', c.name, only('accounting', btn('Eski demirbaş ekle', async () => openingDialog(c), 'sec')), only('entry', btn('Alış gir', async () => go(`#/f/${c.id}/alis-yeni`)))));
   if (!assets.length) return put(body, empty('Henüz demirbaş yok', 'Yeni alınan demirbaşı alış faturasıyla girin: gider hesabı yerine demirbaş türünü seçmeniz yeter. Programdan önce alınmış olanları "Eski demirbaş ekle" ile yazın.'));
   put(body, h('div', { class: 'strip' }, [['Maliyet', sum('cost')], ['Birikmiş amortisman', sum('accum')], ['Kalan değer', sum('book')]].map(([l, x]) => h('div', {}, h('span', {}, l), h('b', {}, euro(x))))),
-    live.length ? table(['Demirbaş', 'Kullanıma alındı', '>Oran', '>Maliyet', '>Birikmiş', '>Kalan', ''], live.map((a) => h('tr', {}, h('td', {}, h('b', {}, a.name), h('div', { class: 'small' }, KIND[a.code] ?? a.code)), td(day(a.inUse), 'mut'), td(a.rateBp ? '%' + String(a.rateBp / 100).replace('.', ',') : 'yok', 'num'), n(a.cost), n(a.accum), n(a.book), h('td', { class: 'act' }, a.invoiceId === null ? btn('Kartı sil', async () => dialog('Kart silinsin mi?', (close) => ({ body: h('p', {}, 'Yanlış girilen kart listeden kalkar. Amortismanı yazılmışsa silinemez.'), ok: 'Sil', danger: true, onOk: async () => { await call('POST', `/api/companies/${c.id}/assets/${a.id}/cancel`, {}); close(); reload(); } })), 'link') : null, btn('Satıldı ya da atıldı', async () => disposeDialog(c, a), 'sec'))))) : empty('Kullanımda demirbaş yok'),
+    live.length ? table(['Demirbaş', 'Kullanıma alındı', '>Oran', '>Maliyet', '>Birikmiş', '>Kalan', ''], live.map((a) => h('tr', {}, h('td', {}, h('b', {}, a.name), h('div', { class: 'small' }, KIND[a.code] ?? a.code)), td(day(a.inUse), 'mut'), td(a.rateBp ? '%' + String(a.rateBp / 100).replace('.', ',') : 'yok', 'num'), n(a.cost), n(a.accum), n(a.book), h('td', { class: 'act' }, a.invoiceId === null ? only('accounting', btn('Kartı sil', async () => dialog('Kart silinsin mi?', (close) => ({ body: h('p', {}, 'Yanlış girilen kart listeden kalkar. Amortismanı yazılmışsa silinemez.'), ok: 'Sil', danger: true, onOk: async () => { await call('POST', `/api/companies/${c.id}/assets/${a.id}/cancel`, {}); close(); reload(); } })), 'link')) : null, only('accounting', btn('Satıldı ya da atıldı', async () => disposeDialog(c, a), 'sec')))))) : empty('Kullanımda demirbaş yok'),
     h('h2', {}, 'Yıllık amortisman'));
   if (next && next.lines.length) {
     const post = keyed(); const out = h('div'); put(body, h('p', {}, h('b', {}, `${next.year} için ${euro(next.total)}`), next.blocked ? h('span', { class: 'mut' }, `  ${next.blocked}`) : ''), table(['Demirbaş', '>Oran', '>Bu yıl', '>Yıl sonunda birikmiş', ''], next.lines.map((l) => h('tr', {}, td(l.name), td('%' + String(l.rateBp / 100).replace('.', ','), 'num'), n(l.amount), n(l.accumAfter), td(l.half ? 'Yarım yıl' : '', 'mut')))),
-      h('p', { class: 'small' }, 'Yılın ilk altı ayında alınana tam yıl, sonraki altı ayında alınana yarım yıl amortisman yazılır. Bu kural ATK rehberinden alındı; ilk kullanımda muhasebecinize teyit ettirin.'), next.blocked ? null : h('div', { class: 'row' }, btn(`${next.year} amortismanını yaz`, async () => { const r = await post('POST', `/api/companies/${c.id}/depreciation`, { year: next.year, expectedTotal: next.total }); toast(`Amortisman yazıldı. Fiş no ${r.entryNo}.`); reload(); }, '', out)), out);
+      h('p', { class: 'small' }, 'Yılın ilk altı ayında alınana tam yıl, sonraki altı ayında alınana yarım yıl amortisman yazılır. Bu kural ATK rehberinden alındı; ilk kullanımda muhasebecinize teyit ettirin.'), next.blocked ? null : h('div', { class: 'row' }, only('accounting', btn(`${next.year} amortismanını yaz`, async () => { const r = await post('POST', `/api/companies/${c.id}/depreciation`, { year: next.year, expectedTotal: next.total }); toast(`Amortisman yazıldı. Fiş no ${r.entryNo}.`); reload(); }, '', out))), out);
   } else put(body, h('p', { class: 'mut' }, 'Yazılacak amortisman yok.'));
-  if (runs.length) put(body, table(['Yıl', '>Demirbaş', '>Tutar', ''], runs.map((r, i) => h('tr', {}, td(r.year), td(r.count, 'num'), n(r.total), h('td', { class: 'act' }, i === 0 ? btn('İptal et', async () => voidDialog(c.id, r.entryId, `${r.year} amortismanı`, reload), 'link') : '')))));
-  if (gone.length) put(body, h('h2', {}, 'Elden çıkarılanlar'), table(['Demirbaş', 'Çıkış', '>Maliyet', '>Kalan değer', ''], gone.map((a) => h('tr', {}, td(a.name), td(day(a.disposedOn), 'mut'), n(a.cost), n(a.book), h('td', { class: 'act' }, btn('Çıkışı iptal et', async () => voidDialog(c.id, a.disposalEntryId, 'Demirbaş çıkışı', reload), 'link'))))));
+  if (runs.length) put(body, table(['Yıl', '>Demirbaş', '>Tutar', ''], runs.map((r, i) => h('tr', {}, td(r.year), td(r.count, 'num'), n(r.total), h('td', { class: 'act' }, i === 0 ? only('accounting', btn('İptal et', async () => voidDialog(c.id, r.entryId, `${r.year} amortismanı`, reload), 'link')) : '')))));
+  if (gone.length) put(body, h('h2', {}, 'Elden çıkarılanlar'), table(['Demirbaş', 'Çıkış', '>Maliyet', '>Kalan değer', ''], gone.map((a) => h('tr', {}, td(a.name), td(day(a.disposedOn), 'mut'), n(a.cost), n(a.book), h('td', { class: 'act' }, only('accounting', btn('Çıkışı iptal et', async () => voidDialog(c.id, a.disposalEntryId, 'Demirbaş çıkışı', reload), 'link')))))));
 }
 function openingDialog(c) {
   dialog('Eski demirbaş ekle', (close) => {

@@ -6,6 +6,7 @@ import { SCHEMA_VERGI } from './schema-vergi.ts';
 import { SCHEMA_FATURA } from './schema-fatura.ts';
 
 export type DB = DatabaseSync;
+const active = new WeakSet<DB>();
 
 export function openDb(path: string): DB {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -36,6 +37,10 @@ export function openDb(path: string): DB {
   if (!ucols.some((c) => c.name === 'mfa_secret')) db.exec('ALTER TABLE users ADD COLUMN mfa_secret TEXT');
   if (!ucols.some((c) => c.name === 'mfa_enabled')) db.exec('ALTER TABLE users ADD COLUMN mfa_enabled INTEGER NOT NULL DEFAULT 0');
   if (!ucols.some((c) => c.name === 'mfa_last_step')) db.exec('ALTER TABLE users ADD COLUMN mfa_last_step INTEGER NOT NULL DEFAULT 0');
+  // V8: roller. Var olan kullanıcı bugüne kadar her şeyi yapabiliyordu: yönetici olur. Sonradan eklenen satırın varsayılanı en dar yetkidir.
+  // Sütun ve değer aynı işlemde: yarıda kalırsa ikisi de geri alınır, büro yetkisiz kalmaz.
+  if (!ucols.some((c) => c.name === 'role')) tx(db, () => db.exec(`ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'viewer'; ALTER TABLE users ADD COLUMN all_companies INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN disabled_at TEXT; ALTER TABLE users ADD COLUMN must_change_pw INTEGER NOT NULL DEFAULT 0; UPDATE users SET role = 'owner', all_companies = 1;`));
   // V3: hesap başına gelir-gider/bordro yetkisi; eski hesaplarda kapalı
   const lcols = db.prepare("SELECT name FROM pragma_table_info('customer_logins')").all() as Array<{ name: string }>;
   if (!lcols.some((c) => c.name === 'can_finance')) db.exec('ALTER TABLE customer_logins ADD COLUMN can_finance INTEGER NOT NULL DEFAULT 0');
@@ -51,7 +56,6 @@ export function openDb(path: string): DB {
   return db;
 }
 
-const active = new WeakSet<DB>();
 /** Tek transaction; hata → tamamı geri. İç içe çağrı dıştakine katılır: içteki hata yakalanıp YUTULMAMALIDIR (dıştaki geri alsın). */
 export function tx<T>(db: DB, fn: () => T): T {
   if (active.has(db)) return fn();

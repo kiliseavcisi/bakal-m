@@ -1,4 +1,6 @@
 // KDV beyan özeti, ay kapanışı ve bütün firmaların durumu (docs/GELISTIRME_V2.md §2F-2G).
+import { companyFilter } from './users.ts';
+import type { Access } from './users.ts';
 import type { DB } from '../db/db.ts';
 import { AppError, nowIso, tx } from '../db/db.ts';
 import { addMonths, filingDue, todayLocalDate, workingPeriod } from '../core/dates.ts';
@@ -92,9 +94,9 @@ export function companyStatus(db: DB, companyId: number, period: string, today =
   return { id: c.id, name: c.name, vat: c.vat === 1, period, due, daysLeft: Math.round((Date.parse(due) - Date.parse(today)) / 86_400_000), steps, percent: Math.round((steps.filter((s) => s.done).length / steps.length) * 100), payable: v.carry ? (v.carry.pay || 0 - v.carry.left) : v.payable, waiting, openRequests: rq.n, overdueRequests: rq.o, locked, asks: (db.prepare("SELECT COUNT(*) AS n FROM client_asks WHERE company_id = ? AND status = 'open'").get(companyId) as { n: number }).n, edi: staffPending(db, companyId, today) };
 }
 
-export function overview(db: DB, period: string | undefined, today = todayLocalDate()): { period: string; today: string; companies: CompanyStatus[]; queue: Array<Record<string, unknown>> } {
+export function overview(db: DB, period: string | undefined, today = todayLocalDate(), access?: Access): { period: string; today: string; companies: CompanyStatus[]; queue: Array<Record<string, unknown>> } {
   const p = period ?? workingPeriod(today);
-  const ids = db.prepare('SELECT id, name FROM companies WHERE deleted_at IS NULL ORDER BY name_norm LIMIT 500').all() as Array<{ id: number; name: string }>;
+  const ids = db.prepare(`SELECT id, name FROM companies WHERE deleted_at IS NULL AND ${companyFilter(access, 'id')} ORDER BY name_norm LIMIT 500`).all() as Array<{ id: number; name: string }>;
   const companies = ids.map((c) => companyStatus(db, c.id, p, today));
   const queue: Array<Record<string, unknown>> = [];
   for (const c of companies) if (c.waiting > 0) for (const d of listDocuments(db, c.id, 'INCELEMEDE')) queue.push({ ...d, companyId: c.id, company: c.name });
