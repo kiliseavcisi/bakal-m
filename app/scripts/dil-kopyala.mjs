@@ -22,7 +22,13 @@ export const TARGETS = [
   ['../../desktop/src/ad.json', (_s, ad) => JSON.stringify({ ad }) + '\n'],
   ['../../mobile/app.json', (s, ad) => { const j = JSON.parse(s); j.expo.name = ad; return JSON.stringify(j, null, 2) + '\n'; }],
 ];
+/** Masaüstü sözlüğü: panel sözlüğü ve çevirici tek dosyada; ana süreç require ile, ATK yan paneli <script> ile okur. */
+export function toDesktop(i18n, dilSq, dil) {
+  const obj = (js, name) => { const m = new RegExp(`export const ${name} = (\\{[\\s\\S]*?\\n\\});`).exec(js); const f = /export function translator[\s\S]*?\n\}\n/.exec(js); if (name ? !m : !f) throw new Error('sözlük okunamadı'); return name ? m[1] : f[0].replace('export ', ''); };
+  return `// OTOMATİK ÜRETİLDİ: app/public/{i18n,dil-sq,dil}.js → node app/scripts/dil-kopyala.mjs. Elle değiştirmeyin.\n(function (g) {\n'use strict';\nconst SQ = ${obj(i18n, 'SQ')};\nconst PANEL = ${obj(dilSq, 'PANEL')};\n${obj(dil, '')}const sq = translator({ ...SQ, ...PANEL });\nconst X = { ceviri: (l, s) => (l === 'sq' ? sq(String(s)) : s) };\nif (typeof module !== 'undefined') module.exports = X; else g.DIL = X;\n})(this);\n`;
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const js = readFileSync(at('../public/i18n.js'), 'utf8'); const ad = adOf(js); writeFileSync(at('../../mobile/src/core/i18n.ts'), toTs(js));
+  writeFileSync(at('../../desktop/src/dil-kopya.js'), toDesktop(js, readFileSync(at('../public/dil-sq.js'), 'utf8'), readFileSync(at('../public/dil.js'), 'utf8')));
   for (const [p, f] of TARGETS) { let old = ''; try { old = readFileSync(at(p), 'utf8'); } catch { /* ilk üretim */ } writeFileSync(at(p), f(old, ad)); }
 }

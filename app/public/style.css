@@ -38,8 +38,8 @@ label.opt{display:flex;gap:9px;align-items:flex-start;font-size:15px;color:var(-
 /* Kabuk */
 .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
 .side{background:var(--side);padding:22px 14px 16px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
-.side .brand{font-weight:680;font-size:19px;color:var(--acc);padding:0 10px 14px;letter-spacing:-.2px}
-.side a{color:var(--ink);text-decoration:none;padding:8px 11px;border-radius:var(--r);display:flex;justify-content:space-between;gap:8px;font-weight:460;min-height:39px}
+.side .brand{font-weight:680;font-size:19px;color:var(--acc);padding:0 10px 10px;letter-spacing:-.2px}
+.side a{color:var(--ink);text-decoration:none;padding:6px 11px;border-radius:var(--r);display:flex;justify-content:space-between;gap:8px;font-weight:460;min-height:36px}
 .side a:hover{background:#e7ede9}.side a[aria-current=page]{background:var(--soft);color:var(--soft-ink);font-weight:620}
 .side a b{font-weight:600;font-variant-numeric:tabular-nums}
 .side .pick{margin:18px 0 6px;padding:0 1px}.side .pick select{background:#fff;font-weight:560}
@@ -124,3 +124,6 @@ button.rowbtn{width:100%;background:none;color:var(--ink);border:0;border-bottom
 @media print{.side,.acts,.tabs,.toast,.month button,button,.drop,.noprint{display:none!important}.shell{display:block}.main{padding:0;max-width:none}.month{border:0}body{font-size:12px}h1{font-size:20px}th,td{padding:5px 8px}a{color:inherit}.printonly{display:block!important}}
 .printonly{display:none}
 .alt+.alt{margin-top:10px}
+
+.dil{display:flex;gap:4px;padding:0 9px 12px}.dil button{flex:1;width:auto;margin:0;min-height:34px;padding:4px 8px;background:none;color:var(--mut);border:1px solid var(--line2);font-weight:500;font-size:13.5px}.dil button:hover{background:#e7ede9}.dil button[aria-pressed=true]{background:var(--soft);color:var(--soft-ink);border-color:transparent;font-weight:620}
+.login .dil{padding:18px 0 0;max-width:220px}.month span{text-transform:capitalize}

@@ -1,5 +1,5 @@
 // Bugün ekranı, firma listesi, firma bilgileri, müşteri telefon hesabı, belge listesi, talepler, içe aktarma.
-import { h, clear, call, state, company, go, reload, day, today, monthName, num, euro, msg, pill, empty, field, inp, sel, table, td, n, btn, toast, dialog, monthPicker, head, missing, STATUS, when } from '/ui.js';
+import { h, clear, call, state, company, go, reload, day, today, monthName, num, euro, msg, pill, empty, field, inp, sel, table, td, n, btn, toast, dialog, monthPicker, head, missing, STATUS, when, t as tt } from '/ui.js';
 import { fileToBase64 } from '/dom.js';
 
 const bar = (p) => h('span', {}, h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${p}%` })), `%${p}`);
@@ -8,7 +8,7 @@ export async function todayView(body) {
   if (!cs.length) { body.append(head('Hoş geldiniz', 'Önce müşteri firmalarınızı ekleyin.', btn('Firma ekle', async () => companyDialog(null)), btn('Excel\'den aktar', async () => go('#/firmalar/aktar'), 'sec'))); return; }
   freshen(q); const w = cs.reduce((s, c) => s + c.waiting, 0), und = cs.reduce((s, c) => s + (c.steps.find((x) => x.key === 'vat')?.count ?? 0), 0), closed = cs.filter((c) => c.locked).length;
   const vat = cs.find((c) => c.vat) ?? cs[0]; const left = vat.daysLeft; const late = cs.reduce((s, c) => s + c.overdueRequests, 0);
-  body.append(head(w ? `${w} belge onay bekliyor` : 'Bekleyen belge yok', `${monthName(o.period)} ${vat.vat ? 'KDV beyanı' : 'beyanı'} için son gün ${day(vat.due)}` + (left < 0 ? `, ${-left} gün geçti` : left <= 10 ? `, ${left} gün kaldı` : ''), monthPicker(reload), q.length ? btn('İncelemeye başla', async () => go(`#/f/${q[0].companyId}/belge/${q[0].id}`)) : null),
+  body.append(head(w ? `${w} belge onay bekliyor` : 'Bekleyen belge yok', `${monthName(o.period)} ${vat.vat ? 'KDV beyanı' : 'kapanışı'} için son gün ${day(vat.due)}` + (left < 0 ? `, ${-left} gün geçti` : left <= 10 ? `, ${left} gün kaldı` : ''), monthPicker(reload), q.length ? btn('İncelemeye başla', async () => go(`#/f/${q[0].companyId}/belge/${q[0].id}`)) : null),
     left < 0 && closed < cs.length ? msg('err', `${monthName(o.period)} için son gün geçti ve ${cs.length - closed} firma kapanmadı.`) : '',
     h('div', { class: 'strip' }, [['Bekleyen belge', w], ['Kapanan firma', `${closed} / ${cs.length}`], ['KDV kararı bekleyen', und], ['Süresi geçen talep', late], ['Müşteri isteği', cs.reduce((s, c) => s + c.asks, 0)]].map(([l, v]) => h('div', {}, h('span', {}, l), h('b', {}, v)))),
     h('h2', {}, `${monthName(o.period, false)} kapanışı`),
@@ -75,9 +75,9 @@ export async function requestsView(body) {
 }
 export function requestDialog(selected) {
   dialog('Belge iste', (close) => {
-    const p = monthName(state.period, false); const title = inp({ list: 'istek', maxlength: 120, value: `${p} banka ekstresi` }), det = inp({ maxlength: 1000 }), due = inp({ type: 'date', min: today() });
+    const p = monthName(state.period, false); const title = inp({ list: 'istek', maxlength: 120, value: tt(`${p} banka ekstresi`) }), det = inp({ maxlength: 1000 }), due = inp({ type: 'date', min: today() });
     const boxes = state.companies.map((c) => h('input', { type: 'checkbox', value: c.id, checked: selected === null || c.id === selected })); const all = btn('Hepsini seç', async () => { const v = boxes.some((b) => !b.checked); for (const b of boxes) b.checked = v; }, 'link');
-    return { body: h('div', {}, h('div', { class: 'g2' }, field('Ne isteniyor', title, 'full'), field('Açıklama', det), field('Son gün', due)), h('datalist', { id: 'istek' }, ['banka ekstresi', 'enerji faturaları', 'kasa (Z) raporları', 'kira faturası'].map((x) => h('option', { value: `${p} ${x}` }))), h('h3', {}, 'Kimden'), h('div', { style: 'max-height:190px;overflow:auto' }, boxes.map((b, i) => h('label', { class: 'opt' }, b, state.companies[i].name))), all), ok: 'İste',
+    return { body: h('div', {}, h('div', { class: 'g2' }, field('Ne isteniyor', title, 'full'), field('Açıklama', det), field('Son gün', due)), h('datalist', { id: 'istek' }, ['banka ekstresi', 'enerji faturaları', 'kasa (Z) raporları', 'kira faturası'].map((x) => h('option', { value: tt(`${p} ${x}`) }))), h('h3', {}, 'Kimden'), h('div', { style: 'max-height:190px;overflow:auto' }, boxes.map((b, i) => h('label', { class: 'opt' }, b, state.companies[i].name))), all), ok: 'İste',
       onOk: async () => { const ids = boxes.filter((b) => b.checked).map((b) => Number(b.value)); if (!ids.length) throw new Error('En az bir firma seçin'); const r = await call('POST', '/api/requests/bulk', { companyIds: ids, title: title.value, detail: det.value, dueDate: due.value }); close(); toast(`${r.created} firmadan istendi.`); reload(); } };
   });
 }

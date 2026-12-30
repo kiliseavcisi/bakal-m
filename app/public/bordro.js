@@ -1,5 +1,5 @@
 // Bordro, vergi dairesi dosyaları ve müşteri istekleri (docs/BORDRO_MUKELLEF_ATK_V3.md §2).
-import { h, clear, call, keyed, state, company, go, reload, day, today, when, monthName, num, euro, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, monthPicker, head, save, icon } from '/ui.js';
+import { h, clear, call, keyed, state, company, go, reload, day, today, when, monthName, num, euro, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, monthPicker, head, save, icon, plain, lang, t as tt } from '/ui.js';
 import { fileToBase64 } from '/dom.js';
 import { ASK, slipRows, tr } from '/i18n.js';
 
@@ -16,13 +16,13 @@ export async function payrollView(body, tab = '', arg = null) {
 }
 function draft(body, c, p, first) {
   const post = keyed(); const F = [['base', 'Temel brüt'], ['overtimeH', 'Fazla mesai saati'], ['holidayH', 'Hafta sonu ve tatil saati'], ['nightH', 'Gece saati'], ['bonus', 'Ek ödeme'], ['deduction', 'Avans kesintisi']];
-  const L = first.lines.map((l) => ({ l, on: h('input', { type: 'checkbox', checked: true, 'aria-label': `${l.name} bordroda` }), net: h('td', { class: 'num' }), note: h('div', { class: 'small' }), i: Object.fromEntries(F.map(([k, t]) => [k, amount({ 'aria-label': `${l.name}: ${t}`, value: k === 'base' ? fmt(l.base) : '', placeholder: k.endsWith('H') ? '0' : '0,00' })])) }));
+  const L = first.lines.map((l) => ({ l, on: h('input', { type: 'checkbox', checked: true, 'aria-label': `Bordroda: ${l.name}` }), net: h('td', { class: 'num' }), note: h('div', { class: 'small' }), i: Object.fromEntries(F.map(([k, t]) => [k, amount({ 'aria-label': `${l.name}: ${t}`, value: k === 'base' ? fmt(l.base) : '', placeholder: k.endsWith('H') ? '0' : '0,00' })])) }));
   const strip = h('div', { class: 'strip' }), warn = h('div'), err = h('div'), out = h('div'); const ack = h('input', { type: 'checkbox' }); const ackBox = h('label', { class: 'opt', hidden: true }, ack, 'Asgari ücretin altındaki tutar doğru, kontrol ettim'); let cur = null, seq = 0, timer = 0;
   const rows = () => L.filter((x) => x.on.checked).map((x) => ({ employeeId: x.l.employeeId, ...Object.fromEntries(F.map(([k]) => [k, x.i[k].value])) }));
   const show = (v) => { cur = v; clear(strip); clear(warn); clear(err); const t = v.totals;
     strip.append(...[['Brüt ücret', t.gross], ['Çalışanlara net', t.net], ['Ücret vergisi', t.tax], ['Emeklilik (iki pay)', t.employeePension + t.employerPension], ['Firmaya maliyeti', t.gross + t.employerPension]].map(([a, b]) => h('div', {}, h('span', {}, a), h('b', {}, euro(b)))));
     warn.append(...v.warnings.map((w) => msg('warn', w))); ackBox.hidden = !v.lines.some((l) => l.belowMin); if (ackBox.hidden) ack.checked = false;
-    for (const x of L) { const l = v.lines.find((y) => y.employeeId === x.l.employeeId); x.net.textContent = l ? num(l.net) : ''; x.note.textContent = l ? l.warnings.join('. ') : 'Bu ay bordroda yok'; for (const [k] of F) x.i[k].disabled = !l; } ok.disabled = false; };
+    for (const x of L) { const l = v.lines.find((y) => y.employeeId === x.l.employeeId); x.net.textContent = l ? num(l.net) : ''; x.note.textContent = tt(l ? l.warnings.join('. ') : 'Bu ay bordroda yok'); for (const [k] of F) x.i[k].disabled = !l; } ok.disabled = false; };
   const calc = () => { const my = ++seq; ok.disabled = true; cur = null; clearTimeout(timer); timer = setTimeout(async () => { const r = rows(); if (!r.length) { clear(err); err.append(msg('err', 'Bordroda en az bir çalışan olmalı')); for (const x of L) x.net.textContent = ''; return; }
     try { const v = await call('POST', `/api/companies/${c.id}/payroll/preview`, { period: p, rows: r }); if (my === seq) show(v); } catch (e) { if (my === seq) { clear(err); err.append(msg('err', e.message)); } } }, 350); };
   const ok = btn('Bordroyu kaydet', async () => { if (!cur) return; await post('POST', `/api/companies/${c.id}/payroll`, { period: p, rows: rows(), expectedNet: cur.totals.net, acknowledge: ack.checked }); toast(`${monthName(p)} bordrosu kaydedildi.`); reload(); }, '', out);
@@ -44,7 +44,7 @@ async function slips(body, c, only) {
   const p = state.period; const { payroll: x } = await call('GET', `/api/companies/${c.id}/payroll?period=${p}`); const back = btn('‹ Bordro', async () => go(`#/f/${c.id}/bordro`), 'sec'); const L = x?.lines.filter((l) => !only || l.id === only) ?? [];
   body.append(head('Bordro kâğıdı', `${monthName(p)}, Arnavutça ve Türkçe`, back, L.length ? btn(L.length > 1 ? `${L.length} kâğıdı yazdır` : 'Yazdır', async () => print()) : null)); if (!L.length) return body.append(empty('Bu ay için bordro yok'));
   body.append(...L.map((l) => h('section', { class: 'slip' }, h('div', { class: 'sliphead' }, h('div', {}, h('b', {}, c.name), h('div', {}, c.taxId ? `NUI ${c.taxId}` : '')), h('div', {}, h('b', {}, 'Fletëpagesa / Bordro'), h('div', {}, `${p.slice(5)}.${p.slice(0, 4)}`))), h('p', {}, h('b', {}, `${l.firstName} ${l.lastName}`), `  ${l.personalNo}`),
-    h('table', {}, h('tbody', {}, slipRows(l).map(([t, a, k]) => h('tr', { class: k === 't' ? 'total' : '' }, h('td', {}, tr('sq', t), h('span', { class: 'mut' }, `  ${t}`)), n(a))))), h('div', { class: 'sign' }, h('span', {}, 'Punëdhënësi / İşveren'), h('span', {}, 'Punëtori / Çalışan')))));
+    h('table', {}, h('tbody', {}, slipRows(l).map(([t, a, k]) => h('tr', { class: k === 't' ? 'total' : '' }, h('td', {}, plain(tr('sq', t)), h('span', { class: 'mut' }, plain(`  ${t}`))), n(a))))), h('div', { class: 'sign' }, h('span', {}, 'Punëdhënësi / İşveren'), h('span', {}, 'Punëtori / Çalışan')))));
 }
 
 async function staff(body, c) {
@@ -67,7 +67,7 @@ async function sendToAtk(c, p, x, f, title) {
   const bytes = x.kind === 'vat' ? null : new Uint8Array(await (await call('GET', `/api/companies/${c.id}/filings/${f.id}/file`)).arrayBuffer());
   const lines = x.kind === 'vat' ? x.boxes.map((b) => ({ label: b.label, value: fmt(b.cents), cents: b.cents })) : [{ label: 'Satır', value: String(x.count) }, ...TOT[x.kind].map(([k, l]) => ({ label: l, value: fmt(x.totals[k] ?? 0) }))];
   D.atkNumara((n) => { if (n.companyId === c.id && n.filingId === f.id) { document.querySelector('dialog')?.close(); receipt(c, f, title, n.ref); } });
-  const r = await D.atkAc({ companyId: c.id, filingId: f.id, kind: x.kind, period: p, taxId: c.taxId ?? '', company: c.name, title, periodName: monthName(p), correction: !!f.correction, lines }, bytes); if (!r.ok) throw new Error(r.message);
+  const r = await D.atkAc({ companyId: c.id, filingId: f.id, kind: x.kind, period: p, taxId: c.taxId ?? '', company: c.name, title, periodName: monthName(p), correction: !!f.correction, lang: lang(), lines }, bytes); if (!r.ok) throw new Error(r.message);
 }
 export async function filingView(body) {
   const c = company(); const p = state.period; const r = await call('GET', `/api/companies/${c.id}/filings?period=${p}`); const tpl = new Set(r.templates.map((t) => t.kind));

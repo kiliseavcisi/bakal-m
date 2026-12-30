@@ -21,7 +21,7 @@ function cleanJob(j, bytes) {
   if (!Number.isInteger(j.companyId) || !Number.isInteger(j.filingId)) bad('Onaylı dosya bulunamadı.');
   let data = null; if (j.kind !== 'vat') { data = Buffer.from(bytes ?? []); if (data.length < 100 || data.length > 10 * 1024 * 1024 || data.toString('latin1', 0, 2) !== 'PK') bad('Onaylı dosya okunamadı.'); }
   const lines = (Array.isArray(j.lines) ? j.lines : []).slice(0, 80).map((l) => ({ label: s(l?.label, 120), value: s(l?.value, 40), box: /\[[0-9A-Z]{1,3}[a-c]?\]/.test(s(l?.label, 120)) && Number.isSafeInteger(l?.cents), cents: Number.isSafeInteger(l?.cents) ? l.cents : 0 }));
-  return { job: { companyId: j.companyId, filingId: j.filingId, kind: j.kind, period: j.period, taxId, company: s(j.company, 160), title: s(j.title, 80), periodName: s(j.periodName, 40), correction: j.correction === true, page: PAGE[j.kind], lines }, data, fileName: `${j.kind}-${j.period}.xlsx` };
+  return { job: { companyId: j.companyId, filingId: j.filingId, kind: j.kind, period: j.period, taxId, company: s(j.company, 160), title: s(j.title, 80), periodName: s(j.periodName, 40), correction: j.correction === true, lang: j.lang === 'sq' ? 'sq' : 'tr', page: PAGE[j.kind], lines }, data, fileName: `${j.kind}-${j.period}.xlsx` };
 }
 
 /** ATK sayfasında çalışır (kendi kendine yeter, dışarıdan değişken kullanmaz). Yalnız okur. Parola alanının değerine bakmaz. */

@@ -2,7 +2,7 @@
 // ATK yardımlı gönderim penceresi (docs/SATIS_VE_ATK_V5.md §2D). Girişi, doğrulama yazısını ve göndermeyi muhasebeci yapar.
 const { app, BrowserWindow, WebContentsView, ipcMain, session, shell } = require('electron');
 const crypto = require('node:crypto'); const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
-const R = require('./atk-kural.cjs');
+const R = require('./atk-kural.cjs'); const { ceviri } = require('./dil-kopya.js');
 const SIDE = 380; const PREFIX = 'defteri-atk-'; const WORLD = 971;
 const TEST = app.isPackaged ? '' : (process.env.MUHASEBE_ATK_TEST_ORIGIN || ''); const START = TEST ? `${TEST}/` : R.START;
 let cur = null; let mapFile = '';
@@ -19,7 +19,7 @@ function open(parent, rawJob, bytes) {
   let dir = '', file = ''; if (data) { dir = fs.mkdtempSync(path.join(os.tmpdir(), PREFIX)); file = path.join(dir, fileName); fs.writeFileSync(file, data, { mode: 0o600 }); }
   const ses = session.fromPartition(`atk-${crypto.randomUUID()}`); // "persist:" yok: çerez ve oturum yalnız bellekte
   ses.setPermissionRequestHandler((_w, _p, cb) => cb(false));
-  const win = new BrowserWindow({ width: 1440, height: 920, minWidth: 1040, minHeight: 640, title: 'ATK gönderimi', backgroundColor: '#ffffff', webPreferences: { preload: path.join(__dirname, 'atk-panel-preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const win = new BrowserWindow({ width: 1440, height: 920, minWidth: 1040, minHeight: 640, title: ceviri(rawJob?.lang, 'ATK gönderimi'), backgroundColor: '#ffffff', webPreferences: { preload: path.join(__dirname, 'atk-panel-preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   win.setMenuBarVisibility(false);
   const view = new WebContentsView({ webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false } }); const wc = view.webContents;
   win.contentView.addChildView(view); const fit = () => { const b = win.getContentBounds(); view.setBounds({ x: SIDE, y: 0, width: Math.max(0, b.width - SIDE), height: b.height }); }; fit(); win.on('resize', fit);

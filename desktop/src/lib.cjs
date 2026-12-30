@@ -110,5 +110,8 @@ function pickBackupDir(fs, path, documents, userData, ad) {
   return dir;
 }
 
+/** Saklı dil geçerliyse o, değilse bilgisayar Arnavutçaysa Arnavutça, yoksa Türkçe (docs/PANEL_DILI_V6.md §2C). */
+const pickDil = (saved, locale) => (saved === 'tr' || saved === 'sq' ? saved : String(locale || '').toLowerCase().startsWith('sq') ? 'sq' : 'tr');
+
 module.exports = {
-  pickBackupDir, swapDirs,  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };
+  pickDil, pickBackupDir, swapDirs,  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };

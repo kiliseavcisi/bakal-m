@@ -1,5 +1,5 @@
 // Belge inceleme masası ve alış faturası formu (docs/GELISTIRME_V2.md §2A, §2J).
-import { h, clear, call, keyed, state, company, go, day, euro, money, msg, pill, field, inp, sel, amount, btn, toast, dialog, fmt } from '/ui.js';
+import { h, clear, call, keyed, state, company, go, day, euro, money, msg, pill, field, inp, sel, amount, btn, toast, dialog, fmt, t as tt } from '/ui.js';
 import { ASSET_KINDS, fxFields } from '/banka.js';
 import { zForm } from '/satis.js';
 
@@ -21,7 +21,7 @@ export function viewer(load, mime) {
       const pg = await doc.getPage(page); w0 = pg.getViewport({ scale: 1, rotation: (pg.rotate + rot) % 360 }).width;
       const vp = pg.getViewport({ scale: Math.min((base * scale * devicePixelRatio) / w0, 6), rotation: (pg.rotate + rot) % 360 });
       const cv = h('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = base * scale + 'px'; await pg.render({ canvas: cv, viewport: vp }).promise; clear(paper); paper.append(cv);
-      info.textContent = doc.numPages > 1 ? `Sayfa ${page} / ${doc.numPages}` : '';
+      info.textContent = doc.numPages > 1 ? tt(`Sayfa ${page} / ${doc.numPages}`) : '';
     }
   };
   let lastW = 0; new ResizeObserver(() => { const w = paper.clientWidth; if (w && Math.abs(w - lastW) > 20) { lastW = w; void draw(); } }).observe(paper); // sayfaya eklenince ve pencere değişince
@@ -87,7 +87,7 @@ export async function invoiceForm(c, { doc = null, initial = null, alt = null, o
       if (s.byTaxId && !nameTyped) f.name.value = s.name; // okuma harfi yanlış almış olabilir (ë/é); numara aynıysa kayıtlı ad
       if (accounts.some((a) => a.code === s.expenseAccountCode)) f.exp.value = s.expenseAccountCode;
       const r = RULES.find((x) => x[0] === s.vatRule);
-      note.append(h('p', { class: 'small' }, 'Bu satıcının son faturasındaki gider hesabı seçildi.', r && s.vatRule !== 'suspect' ? [' KDV kararı o zaman "', r[1], '" idi. ', btn('Aynısını uygula', async () => { setRule(s.vatRule); changed(); }, 'link')] : '')); changed();
+      note.append(h('p', { class: 'small' }, 'Bu satıcının son faturasındaki gider hesabı seçildi.', r && s.vatRule !== 'suspect' ? [` KDV kararı o zaman "${r[1]}" idi. `, btn('Aynısını uygula', async () => { setRule(s.vatRule); changed(); }, 'link')] : '')); changed();
     } catch { /* öneri gelmezse form yine çalışır */ }
   };
   f.name.addEventListener('input', () => { nameTyped = true; }); f.name.addEventListener('change', suggest); f.tax.addEventListener('change', suggest);
@@ -97,7 +97,7 @@ export async function invoiceForm(c, { doc = null, initial = null, alt = null, o
     clear(readBox); readBox.append(h('p', { class: 'small', role: 'status' }, 'Belge okunuyor, 5-10 saniye sürebilir. Beklemeden de yazabilirsiniz.'));
     try {
       const r = await call('POST', `/api/companies/${c.id}/documents/${doc.id}/extract`, {}); clear(readBox); const F = r.fields; const put = { name: 'supplierName', tax: 'supplierTaxId', no: 'invoiceNo', date: 'date', vat: 'vat', total: 'total' }; let got = 0, weak = 0;
-      const mark = (el, hint, x) => { got++; if (x.suspicious || x.confidence < 0.6 || x.derived) { weak++; el.classList.add('check'); if (hint) { hint.hidden = false; hint.textContent = x.derived ? 'Belgede yazmıyor, hesaplandı.' : 'Okuma emin değil, belgeyle karşılaştırın.'; } el.addEventListener('input', () => { el.classList.remove('check'); if (hint) hint.hidden = true; }, { once: true }); } };
+      const mark = (el, hint, x) => { got++; if (x.suspicious || x.confidence < 0.6 || x.derived) { weak++; el.classList.add('check'); if (hint) { hint.hidden = false; hint.textContent = tt(x.derived ? 'Belgede yazmıyor, hesaplandı.' : 'Okuma emin değil, belgeyle karşılaştırın.'); } el.addEventListener('input', () => { el.classList.remove('check'); if (hint) hint.hidden = true; }, { once: true }); } };
       for (const [k, src] of Object.entries(put)) if (F[src] && !f[k].value) { f[k].value = F[src].value; mark(f[k], hints[k], F[src]); }
       if (F.net18 && F.net8 && lines.length === 1 && !lines[0].n.value) { setLines([{ net: F.net18.value, vatPercent: 18 }, { net: F.net8.value, vatPercent: 8 }]); for (const l of lines) mark(l.n, null, F.net18); }
       else if (F.net && lines.length === 1 && !lines[0].n.value) { lines[0].n.value = F.net.value; mark(lines[0].n, null, F.net); const a = money(F.net.value), v = F.vat ? money(F.vat.value) : null; if (a && v !== null) for (const p of [18, 8, 0]) if (Math.abs(Math.round((a * p) / 100) - v) <= 2) lines[0].p.value = String(p); }
@@ -110,7 +110,7 @@ export async function invoiceForm(c, { doc = null, initial = null, alt = null, o
     try { const r = await post('POST', `/api/companies/${c.id}/invoices`, body()); clearTimeout(timer); seq++; if (key) drafts.delete(key); toast(`Fatura deftere işlendi. Fiş no ${r.entryNo}.`, async () => { await call('POST', `/api/companies/${c.id}/entries/${r.entryId}/void`, { reason: 'Onay hemen geri alındı' }); if (doc) go(`#/f/${c.id}/belge/${doc.id}`); else onDone(r); }); onDone(r); }
     catch (e) { if (Array.isArray(e.detail?.details)) showIssues(e.detail.details); else { fx.failed(e); out.append(msg('err', e.message)); } throw Object.assign(new Error('Kaydedilmedi. Yukarıdaki uyarıya bakın.'), {}); }
   }, '', out);
-  approve.title = 'Kısayol: Ctrl+Enter';
+  approve.title = tt('Kısayol: Ctrl+Enter');
   const reject = doc ? btn('Geri gönder', async () => dialog('Belge geri gönderilsin mi?', (close) => {
     const r = inp({ list: 'red', maxlength: 300 });
     const send = (re) => async () => { await call('POST', `/api/companies/${c.id}/documents/${doc.id}/reject`, { reason: r.value, reupload: re }); drafts.delete(key); close(); toast(re ? 'Müşteriden yeni fotoğraf istendi.' : 'Belge reddedildi.'); onDone(null); };
@@ -144,7 +144,7 @@ export async function deskView(body, id) {
   await show(previousDaily ? true : previous ? false : doc.z === true);
   body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, c.name), h('span', { class: 'mut' }, `  ${doc.z ? 'Z raporu' : 'Belge'} ${id}, ${day(doc.createdAt.slice(0, 10))} geldi`)), at >= 0 ? h('span', { class: 'mut' }, `${at + 1} / ${queue.length} bekleyen`) : null, prev ? btn('‹', async () => to(prev), 'sec') : null, next ? btn('›', async () => to(next), 'sec') : null),
     h('div', { class: 'desk' }, viewer(() => call('GET', `/api/companies/${c.id}/documents/${id}/file`), doc.mime), slot));
-  const [p, n] = body.querySelectorAll('.deskhead button.sec:not(:first-child)'); p?.setAttribute('aria-label', 'Önceki belge'); n?.setAttribute('aria-label', 'Sonraki belge');
+  for (const x of body.querySelectorAll('.deskhead button.sec:not(:first-child)')) x.setAttribute('aria-label', tt(x.textContent === '‹' ? 'Önceki belge' : 'Sonraki belge'));
 }
 function done(body, c, d) {
   body.append(h('div', { class: 'deskhead' }, btn('‹ Belgeler', async () => go(`#/f/${c.id}/belgeler`), 'sec'), h('div', { class: 't' }, h('b', {}, d.supplier || (d.z ? 'Z raporu' : `Belge ${d.id}`)), ' ', d.totalText ? h('span', { class: 'mut' }, d.totalText + ' €') : ''), pill(d.status === 'ONAYLANDI' ? 'ok' : 'err', d.status === 'ONAYLANDI' ? 'Onaylandı' : d.detail || 'Geri gönderildi')),

@@ -101,3 +101,10 @@ test('yedek klasörü: ad değişince eski yedekler bırakılmaz; veri klasörü
   [d, u] = mk(); fs.mkdirSync(u, { recursive: true }); fs.writeFileSync(path.join(u, 'yedek-klasoru.txt'), 'C:bozuk'); assert.equal(pickBackupDir(fs, path, d, u, 'Yeni'), path.join(d, 'Yeni-Yedek'));
   const pkg = require('../package.json'); assert.equal(pkg.name, 'muhasebe-masaustu'); assert.equal(pkg.productName, undefined);
 });
+
+test('dil: saklı seçim, bozuk değer ve bilgisayar dili', () => {
+  const { pickDil } = require('../src/lib.cjs'); assert.equal(pickDil('sq', 'tr'), 'sq'); assert.equal(pickDil('tr', 'sq-XK'), 'tr'); assert.equal(pickDil('xx', 'sq-AL'), 'sq'); assert.equal(pickDil('', 'en-US'), 'tr'); assert.equal(pickDil(undefined, undefined), 'tr');
+  const { ceviri } = require('../src/dil-kopya.js'); assert.equal(ceviri('sq', 'Yardım'), 'Ndihma'); assert.equal(ceviri('tr', 'Yardım'), 'Yardım');
+  assert.match(ceviri('sq', 'http://localhost:47821   (kapı çalışıyor)\n\nBu kapı yalnız telefon sayfalarını açar; büro paneli internetten görünmez. Tünel kurulmadıkça dışarıya hiçbir şey açılmaz.'), /47821 {3}\(porta punon\)\n\nKjo portë/);
+  assert.match(ceviri('sq', 'Parola: ABC-123\n\nBu parola yalnız şimdi gösterilir. Girişten sonra "Güvenlik ve yedek" bölümünden değiştirebilirsiniz.'), /^Fjalëkalimi: ABC-123\n\nKy fjalëkalim/);
+});

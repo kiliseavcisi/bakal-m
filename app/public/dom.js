@@ -1,17 +1,24 @@
 // Güvenli DOM yardımcıları: innerHTML kullanılmaz (XSS).
+let tx = (s) => s;
+/** Ekrana yazılan metnin süzgeci (büro paneli dili, docs/PANEL_DILI_V6.md §2D). Alan değerleri (value) süzgeçten geçmez. */
+export const useText = (f) => { tx = f; };
+/** Süzgeçten geçmeyen metin (iki dilli bordro kâğıdı). */
+export const plain = (s) => document.createTextNode(String(s));
+const SHOWN = new Set(['placeholder', 'title', 'aria-label']);
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
+  if (tag === 'option' && attrs?.value === undefined && typeof kids[0] === 'string') el.value = kids[0]; // kaydedilen değer çeviriyle değişmez
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v === null || v === undefined) continue;
     if (k === 'class') el.className = v;
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'style') el.style.cssText = v; // CSSOM: CSP ile uyumlu
     else if (k === 'value') el.value = v;
-    else el.setAttribute(k, v === true ? '' : String(v));
+    else el.setAttribute(k, v === true ? '' : SHOWN.has(k) ? tx(String(v)) : String(v));
   }
   for (const kid of kids.flat(Infinity)) {
     if (kid === null || kid === undefined || kid === false) continue;
-    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    el.append(kid instanceof Node ? kid : document.createTextNode(tx(String(kid))));
   }
   if (tag === 'table') { const w = document.createElement('div'); w.className = 'tablewrap'; w.append(el); return w; }
   return el;

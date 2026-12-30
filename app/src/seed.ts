@@ -85,7 +85,7 @@ export async function seedDemo(db: DB, dataDir: string, secret: Buffer, userId: 
   });
   const today = todayLocalDate(); const upTo = (x: string): string => (x < today ? x : today);
   await step('Demirbaş', () => {
-    approveInvoice(db, userId, co.id, { documentId: null, supplierName: 'Teknika Demo Sh.p.k.', supplierTaxId: '811111119', invoiceNo: 'TD-118', date: upTo('2026-12-08'), lines: [{ description: 'Endüstriyel fırın', netCents: 240_000, vatPercent: 18 }], statedVatCents: 43_200, statedTotalCents: 283_200, expenseAccountCode: '1520', vatTreatment: 'deductible' });
+    approveInvoice(db, userId, co.id, { documentId: null, supplierName: 'Teknika Demo Sh.p.k.', supplierTaxId: '811111119', invoiceNo: 'TD-118', date: upTo('2026-12-08'), lines: [{ description: 'Furrë industriale', netCents: 240_000, vatPercent: 18 }], statedVatCents: 43_200, statedTotalCents: 283_200, expenseAccountCode: '1520', vatTreatment: 'deductible' });
   });
   await step('Banka ekstresi', async () => {
     const buf = readFileSync(join(samplesDir, 'banka-ekstresi.csv')); const f = findBankHeader(await readTable(buf, 'banka-ekstresi.csv', true)); const map = autoMap(f.table.headers, BANK_FIELDS).mapping;

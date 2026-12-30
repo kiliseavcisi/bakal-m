@@ -1,5 +1,5 @@
 // Banka ekstresi eşleme ve demirbaş ekranları (docs/KALAN_KONULAR_V4.md §2A, §2C). Hiçbir öneri kendiliğinden kaydedilmez.
-import { h, clear, call, keyed, company, go, reload, day, today, num, euro, money, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, head } from '/ui.js';
+import { h, clear, call, keyed, company, go, reload, day, today, num, euro, money, fmt, msg, pill, empty, field, inp, sel, amount, table, td, n, btn, toast, dialog, voidDialog, head, t as tt } from '/ui.js';
 import { mapping } from '/firmalar.js';
 import { fileToBase64 } from '/dom.js';
 
@@ -45,10 +45,10 @@ function matchDialog(c, r, accs, v) {
   dialog('Bu hareket nedir?', (close) => {
     const dir = r.amount < 0 ? 'out' : 'in'; const radios = []; const opt = (label, val, extra = null) => { const i = h('input', { type: 'radio', name: 'es', checked: radios.length === 0 }); radios.push([i, val]); const pick = () => { i.checked = true; }; extra?.addEventListener('change', pick); return h('div', {}, h('label', { class: 'opt' }, i, label), extra ? h('div', { class: 'sub' }, extra) : null); };
     const party = sel([['', 'Yükleniyor…']], ''), code = sel([['', 'Hesap seçin'], ...accs.filter((a) => a.type !== 'unclassified' && a.code !== account && !/^(1200|2010|1810|1820|1590|23[123]0|15\d\d)$/.test(a.code)).map((a) => [a.code, `${a.code} ${a.name}`])], '');
-    party.setAttribute('aria-label', dir === 'out' ? 'Satıcı' : 'Müşteri'); code.setAttribute('aria-label', 'Hesap'); let P = [];
+    party.setAttribute('aria-label', tt(dir === 'out' ? 'Satıcı' : 'Müşteri')); code.setAttribute('aria-label', tt('Hesap')); let P = [];
     call('GET', `/api/companies/${c.id}/balances`).then((b) => { P = (dir === 'out' ? b.suppliers : b.customers).filter((p) => p.balance > 0).concat((dir === 'out' ? b.suppliers : b.customers).filter((p) => p.balance <= 0)); clear(party); party.append(...[['', P.length ? 'Seçin' : 'Kayıtlı taraf yok'], ...P.map((p) => [p.key, `${p.name}, bakiye ${euro(p.balance)}`])].map(([x, t]) => h('option', { value: x }, t))); fxShow(); }).catch(() => { clear(party); party.append(h('option', { value: '' }, 'Liste alınamadı, kutuyu yeniden açın')); });
     const free = (v.reconciliation?.missing ?? []).filter((e) => Math.sign(e.amount) === Math.sign(r.amount)); const checks = free.map((e) => [h('input', { type: 'checkbox' }), e]); const s = h('p', { class: 'small', 'aria-live': 'polite' }); const total = () => checks.filter(([i]) => i.checked).reduce((t, [, e]) => t + e.amount, 0);
-    const many = free.length ? h('div', { class: 'pickbox', onchange: () => { const t = total(); s.textContent = `Seçilen ${euro(t)}` + (t === r.amount ? ', hareketle tutuyor.' : `, hareket ${euro(r.amount)}.`); } }, checks.map(([i, e]) => h('label', { class: 'opt' }, i, `${day(e.date)}, ${e.no} ${e.description}, ${euro(e.amount)}`)), s) : null;
+    const many = free.length ? h('div', { class: 'pickbox', onchange: () => { const sum = total(); s.textContent = tt(sum === r.amount ? `Seçilen ${euro(sum)}, hareketle tutuyor.` : `Seçilen ${euro(sum)}, hareket ${euro(r.amount)}.`); } }, checks.map(([i, e]) => h('label', { class: 'opt' }, i, `${day(e.date)}, ${e.no} ${e.description}, ${euro(e.amount)}`)), s) : null;
     const note = inp({ maxlength: 80 }); const flag = (t) => { const i = h('input', { type: 'checkbox' }); return [i, h('label', { class: 'opt', hidden: true }, i, t)]; };
     const [dup, dupB] = flag('Kontrol ettim, bu ayrı bir işlem'), [adv, advB] = flag('Fazlası avans olarak kalsın'), [fx, fxB] = flag('Kalan fark kur farkıdır, bakiyeyi kapat');
     const box = h('div', {}, h('p', {}, h('b', {}, r.description || r.reference), h('br'), h('span', { class: 'mut' }, `${day(r.date)}, ${euro(r.amount)}`)), h('div', { role: 'radiogroup', 'aria-label': 'Hareketin karşılığı' }, r.choices.map((x) => opt(x.label, () => x)),

@@ -1,6 +1,8 @@
 // Büro paneli ortak parçaları: oturum, yönlendirme, tarih/tutar yazımı, kutu, bildirim, güvenli düğme.
-import { h, clear, fmt, api, icon } from '/dom.js';
-export { h, clear, fmt, icon };
+import { h, clear, fmt, api, icon, useText, plain } from '/dom.js';
+import { t, lang, setLang, csvText } from '/dil.js';
+export { h, clear, fmt, icon, plain, t, lang };
+useText(t);
 
 const KEY = 'tk';
 export const session = { get: () => sessionStorage.getItem(KEY), set: (v) => (v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY)) };
@@ -26,12 +28,12 @@ export const company = () => state.companies.find((c) => c.id === state.companyI
 export const go = (hash) => { if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 export const reload = () => dispatchEvent(new HashChangeEvent('hashchange'));
 
-const MON = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-export const monthName = (p, year = true) => MON[Number(p.slice(5, 7)) - 1] + (year ? ' ' + p.slice(0, 4) : '');
+const MON = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']; const mon = (m) => t(MON[Number(m) - 1]);
+export const monthName = (p, year = true) => mon(p.slice(5, 7)) + (year ? ' ' + p.slice(0, 4) : '');
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /** 2026-12-05 → 5 Aralık (başka yılsa yıl da yazılır) */
-export function day(iso) { if (!iso) return ''; const y = iso.slice(0, 4); return `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}` + (y === today().slice(0, 4) ? '' : ' ' + y); }
-export const when = (iso) => new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+export function day(iso) { if (!iso) return ''; const y = iso.slice(0, 4); return `${Number(iso.slice(8, 10))} ${mon(iso.slice(5, 7))}` + (y === today().slice(0, 4) ? '' : ' ' + y); }
+export const when = (iso) => { const d = new Date(iso); return `${d.getDate()} ${mon(d.getMonth() + 1)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 export const euro = (c) => fmt(c).replace('-', '−') + ' €';
 export const num = (c) => fmt(c).replace('-', '−');
 export const addMonth = (p, n) => { const m = Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7)) - 1 + n; return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`; };
@@ -89,7 +91,7 @@ export const REASONS = ['Tutar yanlış girildi', 'Yanlış firmaya girildi', 'M
 export function voidDialog(co, entryId, what, after) {
   dialog(`${what} iptal edilsin mi?`, (close) => {
     const r = inp({ list: 'nedenler', maxlength: 300 });
-    return { body: h('div', {}, h('p', {}, 'Kayıt silinmez: ters fiş yazılır, ikisi de defterde görünür. KDV ve bakiyeler kendiliğinden düzelir.'), field('Neden', r), h('datalist', { id: 'nedenler' }, REASONS.map((x) => h('option', { value: x })))),
+    return { body: h('div', {}, h('p', {}, 'Kayıt silinmez: ters fiş yazılır, ikisi de defterde görünür. KDV ve bakiyeler kendiliğinden düzelir.'), field('Neden', r), h('datalist', { id: 'nedenler' }, REASONS.map((x) => h('option', { value: t(x) })))),
       ok: 'İptal et', danger: true, onOk: async () => { const x = await call('POST', `/api/companies/${co}/entries/${entryId}/void`, { reason: r.value }); close(); toast(`İptal edildi. Ters fiş no ${x.entryNo}.`); await after?.(x); } };
   });
 }
@@ -99,7 +101,8 @@ export function monthPicker(onChange) {
 }
 export const head = (title, sub, ...acts) => h('div', { class: 'head' }, h('div', {}, h('h1', {}, title), sub ? h('p', { class: 'mut' }, sub) : null), h('div', { class: 'acts' }, acts));
 export async function save(path, name) {
-  const r = await call('GET', path); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return r;
+  const r = await call('GET', path); const a = document.createElement('a'); const csv = lang() !== 'tr' && /\.csv(\?|$)/.test(path);
+  a.href = URL.createObjectURL(csv ? new Blob(['\uFEFF' + csvText(await r.text())], { type: 'text/csv;charset=utf-8' }) : await r.blob()); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return r;
 }
 export const RULE = { suspect: 'Karar bekliyor', deductible: 'İndirilebilir', car50: 'Araç, yarısı', none: 'İndirilemez' };
 export const STATUS = { INCELEMEDE: ['warn', 'Onay bekliyor'], ONAYLANDI: ['ok', 'Onaylandı'], REDDEDILDI: ['err', 'Reddedildi'], YENIDEN_ISTENDI: ['err', 'Tekrar istendi'], YUKLENDI: ['', 'Yüklendi'] };
@@ -108,3 +111,10 @@ export function missing(s) {
   const st = s.steps.find((x) => !x.done); if (!st) return ['ok', 'Kapandı'];
   return { docs: ['warn', `${st.count} belge onay bekliyor`], requests: ['warn', `${st.count} belge bekleniyor`], vat: ['warn', `${st.count} KDV kararı`], sales: ['err', 'Satış girilmedi'], lock: ['ok', 'Kilitlenmeye hazır'] }[st.key];
 }
+/** Dil düğmesi: dilin kendi adını yazar, yanlış seçen geri dönebilsin. Doldurulmuş alan varsa önce sorar (docs/PANEL_DILI_V6.md §2E). */
+export function langSwitch(redraw) {
+  const put = (l) => { setLang(l); document.documentElement.lang = l; const s = document.querySelector('.skip'); if (s) s.textContent = t('İçeriğe geç'); redraw(); };
+  const dirty = () => [...document.querySelectorAll('main input:not([type=password]):not([type=search]), main textarea')].some((e) => (e.type === 'checkbox' || e.type === 'radio' ? e.checked !== e.defaultChecked : e.dataset.ilk !== undefined && e.value !== e.dataset.ilk));
+  return h('div', { class: 'dil', role: 'group', 'aria-label': 'Dil' }, [['tr', 'Türkçe'], ['sq', 'Shqip']].map(([l, name]) => h('button', { type: 'button', lang: l, 'aria-pressed': String(lang() === l), onclick: () => { if (lang() === l) return; if (dirty()) dialog('Dil değişsin mi?', (close) => ({ body: h('p', {}, 'Kaydetmediğiniz bilgiler silinir.'), ok: 'Dili değiştir', onOk: async () => { close(); put(l); } })); else put(l); } }, name)));
+}
+document.addEventListener('focusin', (e) => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.dataset.ilk === undefined) e.target.dataset.ilk = e.target.value; });

@@ -4,8 +4,8 @@ import { viewer } from '/inceleme.js';
 import { mapping } from '/firmalar.js';
 import { fileToBase64 } from '/dom.js';
 
-const TYPES = { asset: 'Varlık', liability: 'Borç', equity: 'Özkaynak', income: 'Gelir', expense: 'Gider' };
-const SRC = { purchase_invoice: 'Alış', sale: 'Satış', payment: 'Ödeme', manual: 'Elle fiş', opening: 'Açılış', reversal: 'İptal' };
+const TYPES = { asset: 'Varlık', liability: 'Borç (yükümlülük)', equity: 'Özkaynak', income: 'Gelir', expense: 'Gider' };
+const SRC = { purchase_invoice: 'Alış', sale: 'Satış', payment: 'Ödeme', manual: 'Elle fiş', opening: 'Açılış', reversal: 'İptal', payroll: 'Bordro', payroll_payment: 'Bordro ödemesi', depreciation: 'Amortisman', asset_disposal: 'Demirbaş çıkışı', bank: 'Banka' };
 const tabs = (c, base, cur, list) => h('nav', { class: 'tabs', 'aria-label': 'Bölüm' }, list.map(([k, t]) => h('a', { href: `#/f/${c.id}/${base}${k ? '/' + k : ''}`, 'aria-current': cur === k ? 'page' : false }, t)));
 
 export async function ledgerView(body, tab = '', arg) {
@@ -13,7 +13,7 @@ export async function ledgerView(body, tab = '', arg) {
   body.append(head('Defter', c.name, tab === 'mizan' ? [btn('Yazdır', async () => print(), 'sec'), btn('CSV indir', async () => save(`/api/companies/${c.id}/reports/trial-balance.csv`, 'mizan.csv'), 'sec')] : tab === '' ? btn('Elle fiş gir', async () => manualDialog(c, await accs())) : null), tabs(c, 'defter', tab === 'ekstre' ? 'mizan' : tab, [['', 'Fişler'], ['mizan', 'Mizan'], ['hesaplar', 'Hesap planı'], ['acilis', 'Açılış']]));
   if (tab === 'mizan') {
     const [tb, integ, list] = await Promise.all([call('GET', `/api/companies/${c.id}/reports/trial-balance`), call('GET', `/api/companies/${c.id}/integrity`), accs()]); const id = Object.fromEntries(list.map((a) => [a.code, a.id])); const good = integ.ledger.ok && integ.audit.ok && tb.balanced;
-    body.append(msg(good ? 'ok' : 'err', good ? 'Defter dengeli ve kayıt zinciri sağlam.' : 'Defterde sorun var: ' + [...integ.ledger.problems, integ.audit.ok ? null : `kayıt zinciri ${integ.audit.brokenAt}. olayda bozuk`, tb.balanced ? null : 'borç ve alacak eşit değil'].filter(Boolean).join('; ') + '. Yeni kayıt girmeyin, yedekten geri yükleyin.'),
+    body.append(msg(good ? 'ok' : 'err', good ? 'Defter dengeli ve kayıt zinciri sağlam.' : 'Defterde sorun var. ' + [...integ.ledger.problems, integ.audit.ok ? null : `kayıt zinciri ${integ.audit.brokenAt}. olayda bozuk`, tb.balanced ? null : 'borç ve alacak eşit değil'].filter(Boolean).join('; ') + '. Yeni kayıt girmeyin, yedekten geri yükleyin.'),
       tb.rows.length ? table(['Hesap', 'Ad', '>Borç', '>Alacak', '>Bakiye'], [...tb.rows.map((r) => h('tr', { class: 'go', onclick: () => go(`#/f/${c.id}/defter/ekstre/${id[r.code]}`) }, td(r.code), h('td', {}, h('a', { href: `#/f/${c.id}/defter/ekstre/${id[r.code]}` }, r.name)), n(r.debit), n(r.credit), n(r.balance))), h('tr', { class: 'total' }, td(''), td('Toplam'), n(tb.totalDebit), n(tb.totalCredit), td(''))]) : empty('Henüz kayıt yok')); return;
   }
   if (tab === 'ekstre') {

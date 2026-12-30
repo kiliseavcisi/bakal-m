@@ -64,15 +64,16 @@ export function bearer(req: IncomingMessage): string | undefined {
   return h.startsWith('Bearer ') ? h.slice(7).trim() : undefined;
 }
 
+const LABEL: Readonly<Record<string, string>> = { password: 'Parola', current: 'Şimdiki parola', next: 'Yeni parola', code: 'Kod', name: 'Ad', username: 'Kullanıcı adı', email: 'E-posta', reason: 'Neden', title: 'Başlık' };
 export function str(o: Record<string, unknown>, k: string, max = 500, required = false): string {
   const v = o[k];
   if (v === undefined || v === null) {
-    if (required) throw new AppError(400, 'BAD_INPUT', `${k} gerekli`);
+    if (required) throw new AppError(400, 'BAD_INPUT', `${LABEL[k] ?? k} gerekli`);
     return '';
   }
   if (typeof v !== 'string') throw new AppError(400, 'BAD_INPUT', `${k} metin olmalı`);
   if (v.length > max) throw new AppError(400, 'BAD_INPUT', `${k} çok uzun`);
-  if (required && v.trim() === '') throw new AppError(400, 'BAD_INPUT', `${k} gerekli`);
+  if (required && v.trim() === '') throw new AppError(400, 'BAD_INPUT', `${LABEL[k] ?? k} gerekli`);
   return v;
 }
 export function int(v: unknown, label: string): number {

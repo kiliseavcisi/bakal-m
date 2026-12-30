@@ -12,6 +12,8 @@ Programın adı "Muhasebe" iken kullandıysanız: eski klasörün yerine yenisin
 
 Parolayı unutursanız: menü → **Yardım → Parolamı unuttum**. Yeni bilgisayara geçerken: **Yardım → Yedekten geri yükle** (kurtarma kodu gerekir).
 
+**Dil:** Panel Türkçe ve Arnavutçadır (Shqip). Giriş sayfasındaki ya da menünün başındaki düğmeden değişir; menü, ATK yan penceresi ve indirilen CSV raporlar da o dilde olur. Kayıtlı veriler ve ATK dosyaları değişmez.
+
 ## 2) Müşteri hesabı aç
 Panelde firmayı seç → **Müşteri telefonu** → kullanıcı adı yaz → **Hesap aç** → çıkan **parolayı müşteriye verin** (bir kez gösterilir).
 Telefonun bağlanacağı adres: menü → **Telefon → Telefon bağlantı adresi** (örn. `192.168.1.20:3000`).
@@ -43,4 +45,5 @@ Uygulama Arnavutça ve Türkçedir (üstteki düğmeden değişir). Uygulamada: 
 
 ## Doğrulanmayanlar (dürüst liste)
 Vergi dosyaları ve yardımlı gönderim gerçek EDI sitesinde, Z okuma gerçek fişle, kasa dosyası gerçek kasa programıyla, tünel gerçek bir Cloudflare hesabında denenmedi. Bordro hesabı ve yeni hesap kodları ve amortismanda yarım yıl kuralı muhasebeci teyidi bekliyor. Banka ekstresi yalnız örnek dosyalarla denendi; arka plan bildirimi gerçek telefonda denenmedi.
+Arnavutça metinleri anadili Arnavutça olan bir muhasebeci henüz kontrol etmedi.
 Windows'ta ve gerçek telefonda çalıştırma denenmedi (burada yalnız Linux; APK derlendi ve dosya olarak denetlendi, telefonda açılmadı). Windows paketi imzasız. Paketin klasör düzeni Linux Electron ile, boşluklu/Türkçe yolda doğrulandı (giriş, tohum veri, OCR çalıştı).

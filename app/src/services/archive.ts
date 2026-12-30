@@ -94,13 +94,13 @@ export function buildPresentationPackage(db: DB, dataDir: string, userId: number
   const files: ZipFile[] = [];
   const manifest: string[] = [];
   const problems: string[] = [];
-  const csv = [['Fatura#', 'Fiş no', 'Tarih', 'Satıcı', 'Satıcı no', 'Fatura no', 'Net', 'KDV', 'Toplam', 'KDV durumu', 'Belge#', 'SHA-256', 'Dosya', 'Durum'].map(csvCell).join(';')];
+  const csv = [['Fatura# / ID', 'Fiş no / Nr. i regjistrimit', 'Tarih / Data', 'Satıcı / Furnitori', 'Satıcı no / Nr. fiskal', 'Fatura no / Numri i faturës', 'Net / Neto', 'KDV / TVSH', 'Toplam / Totali', 'KDV durumu / Trajtimi i TVSH-së', 'Belge# / Dokumenti', 'SHA-256', 'Dosya / Skedari', 'Durum / Gjendja'].map(csvCell).join(';')];
   let bytes = 0;
   let included = 0;
   for (const r of rows) {
-    let status = r.void ? 'TAMAM (fatura iptal edildi, ters kaydı var)' : 'TAMAM';
+    let status = r.void ? 'TAMAM (fatura iptal edildi, ters kaydı var) / E PLOTË (faturë e stornuar)' : 'TAMAM / E PLOTË';
     let fileName = '';
-    if (r.documentId === null) status = 'BELGE YOK (elle girilmiş)';
+    if (r.documentId === null) status = 'BELGE YOK (elle girilmiş) / PA DOKUMENT (e shkruar me dorë)';
     else {
       try {
         const f = readDocumentFile(db, dataDir, companyId, r.documentId); // hash doğrulamalı
@@ -113,16 +113,16 @@ export function buildPresentationPackage(db: DB, dataDir: string, userId: number
         included++;
       } catch (e) {
         if (e instanceof AppError && e.code === 'TOO_BIG') throw e;
-        status = e instanceof AppError && e.code === 'INTEGRITY' ? 'BOZUK (hash uyuşmuyor)' : 'EKSİK (dosya bulunamadı)';
+        status = e instanceof AppError && e.code === 'INTEGRITY' ? 'BOZUK (hash uyuşmuyor) / I DËMTUAR' : 'EKSİK (dosya bulunamadı) / MUNGON (skedari nuk u gjet)';
         fileName = '';
       }
     }
     if (!status.startsWith('TAMAM')) problems.push(`Fatura #${r.invoiceId} (${r.supplier} ${r.invoiceNo || '-'}): ${status}`);
-    csv.push([r.invoiceId, r.entryNo, r.date, r.supplier, r.supplierTaxId, r.invoiceNo, formatCents(r.netCents), formatCents(r.vatCents), formatCents(r.totalCents), r.vatTreatment === 'deductible' ? 'indirilebilir' : 'şüpheli', r.documentId ?? '', r.sha256 ?? '', fileName, status].map(csvCell).join(';'));
+    csv.push([r.invoiceId, r.entryNo, r.date, r.supplier, r.supplierTaxId, r.invoiceNo, formatCents(r.netCents), formatCents(r.vatCents), formatCents(r.totalCents), r.vatTreatment === 'deductible' ? 'indirilebilir / e zbritshme' : 'şüpheli / e dyshimtë', r.documentId ?? '', r.sha256 ?? '', fileName, status].map(csvCell).join(';'));
   }
   files.push({ name: 'index.csv', data: Buffer.from('﻿' + csv.join('\r\n') + '\r\n', 'utf8') });
   files.push({ name: 'MANIFEST.sha256', data: Buffer.from(manifest.join('\n') + (manifest.length ? '\n' : ''), 'utf8') });
-  if (problems.length) files.push({ name: 'EKSIK.txt', data: Buffer.from('Bu paket EKSİKTİR. Aşağıdaki faturaların belgesi pakete konmadı:\r\n' + problems.join('\r\n') + '\r\n', 'utf8') });
+  if (problems.length) files.push({ name: 'EKSIK.txt', data: Buffer.from('Bu paket EKSİKTİR. Aşağıdaki faturaların belgesi pakete konmadı:\r\nKjo paketë është E MANGËT. Dokumentet e këtyre faturave nuk janë në paketë:\r\n' + problems.join('\r\n') + '\r\n', 'utf8') });
   const zip = makeZip(files);
   appendAudit(db, companyId, 'PACKAGE_EXPORTED', { by: userId, from: range.from ?? '', to: range.to ?? '', invoices: rows.length, included, problems: problems.length });
   return { zip, complete: problems.length === 0, invoices: rows.length, included, problems };
