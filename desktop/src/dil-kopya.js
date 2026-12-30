@@ -25,6 +25,7 @@ const SQ = {
   'Muhasebecin bir belge istiyor': 'Kontabilisti kërkon një dokument', 'Gönderdiğin bir belge geri geldi': 'Një dokument që dërguat u kthye', 'İsteğin yanıtlandı': 'Kërkesa juaj mori përgjigje', 'Yeni bordro hazır': 'Lista e re e pagave është gati',
   'Yaklaşan bir vergi ödemesi var': 'Po afrohet një pagesë tatimore', 'Görmek için uygulamayı açın.': 'Hapni aplikacionin për ta parë.', 'Haberler': 'Njoftimet',
   'Yeni bir haber olunca telefonuna bildirim gelsin.': 'Merrni njoftim në telefon kur ka diçka të re.', 'Bildirimleri aç': 'Aktivizo njoftimet', 'Bildirimler kapalı kaldı. Telefon ayarlarından açabilirsiniz.': 'Njoftimet mbetën të çaktivizuara. Mund t\'i aktivizoni te cilësimet e telefonit.',
+  'Uygulama gibi açmak için Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye basın.': 'Për ta hapur si aplikacion, në Safari shtypni butonin Ndaj, pastaj "Shto në ekranin bazë".', 'Tamam': 'Në rregull',
   // Gelir gider, bordro ve istekler
   'Fatura': 'Fatura', 'Durum': 'Gjendja', 'Bordro': 'Pagat', 'İstekler': 'Kërkesat', 'Bölümler': 'Pjesët',
   'Gelir': 'Të ardhurat', 'Gider': 'Shpenzimet', 'Kalan': 'Mbetja', 'Son 6 ay': '6 muajt e fundit', 'En büyük giderler': 'Shpenzimet më të mëdha', 'Yaklaşan ödemeler': 'Pagesat e ardhshme', 'KDV': 'TVSH', 'Ödenecek KDV': 'TVSH për pagesë', 'Alacak KDV': 'TVSH e kreditueshme',
@@ -47,6 +48,7 @@ const SQ = {
 const PANEL = {
   // Panel
   "Durum": "Gjendja",
+  "Gerekmiyor": "Nuk nevojitet",
   "{0} firma": "{0} firma",
   "Belgeler": "Dokumentet",
   "Alış ve satış": "Blerjet dhe shitjet",
@@ -1784,6 +1786,7 @@ const PANEL = {
   "abonelik açık anahtarı bozuk": "çelësi publik i abonimit është i dëmtuar",
 };
 const EN = {
+  'Uygulama gibi açmak için Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye basın.': 'To open this like an app, tap the Share button in Safari, then "Add to Home Screen".', 'Tamam': 'OK',
   'Giriş': 'Sign in',
   'Giriş yap': 'Sign in',
   'Kullanıcı adı': 'Username',
@@ -1956,6 +1959,7 @@ const EN = {
 };
 const PANEL_EN = {
   "Durum": "Status",
+  "Gerekmiyor": "Not needed",
   "{0} firma": "{0} companies",
   "Belgeler": "Documents",
   "Alış ve satış": "Purchases and sales",

@@ -160,7 +160,7 @@ async function restoreFromBackup() {
   if (r !== 1) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const fresh = `${dataDir}-geri-${stamp}`;
-  const x = await runScript('geri-yukle.mjs', [pick[0], fresh], { KURTARMA_KODU: clipboard.readText() });
+  const x = await runScript('geri-yukle.mjs', [pick[0], fresh], { KURTARMA_KODU: String(await clipboard.readText()) });
   if (!x.ok) { dialog.showErrorBox(t('Geri yüklenemedi (mevcut verilere dokunulmadı)'), t(x.message)); return; }
   quitting = true;
   await stopChild();

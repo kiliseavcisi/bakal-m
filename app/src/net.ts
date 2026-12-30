@@ -21,7 +21,7 @@ export function clientIp(req: IncomingMessage, trustProxy: boolean, cloudflare =
   const last = String(Array.isArray(xf) ? xf.at(-1) : (xf ?? '')).split(',').at(-1)?.trim();
   return last || direct;
 }
-const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|i18n\.js|durum\.js|style\.css|fonts\/[a-z0-9-]+\.woff2|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
+const PHONE_PATHS = /^\/(?:m|m\.js|dom\.js|i18n\.js|durum\.js|style\.css|m\.webmanifest|logo\.svg|favicon\.(?:svg|ico)|apple-touch-icon\.png|icon-(?:192|512|maskable-512)\.png|fonts\/[a-z0-9-]+\.woff2|api\/health|api\/device\/(?:redeem|login)|api\/m\/[a-z]+)$/;
 
 export function assertNetwork(req: IncomingMessage, path: string, p: NetPolicy): void {
   if ((p.tunnel || (p.lanPhoneOnly && (!isLoopback(req.socket.remoteAddress ?? '') || relayed(req)))) && !PHONE_PATHS.test(path)) {

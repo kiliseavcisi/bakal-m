@@ -4,6 +4,7 @@
 export const PANEL = {
   // Panel
   "Durum": "Gjendja",
+  "Gerekmiyor": "Nuk nevojitet",
   "{0} firma": "{0} firma",
   "Belgeler": "Dokumentet",
   "Alış ve satış": "Blerjet dhe shitjet",

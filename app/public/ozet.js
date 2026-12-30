@@ -18,7 +18,7 @@ export async function summaryView(body) {
     h('div', { class: 'cols' }, h('section', {}, h('h2', {}, `${monthName(v.period, false)} için sıradaki işler`), h('ol', { class: 'adim' }, s.steps.map((x) => { const [l, to, why] = STEPS[x.key]; return h('li', { class: x.done ? 'tamam' : x === next ? 'simdi' : '' }, h('a', { href: at(to) }, l), x.done ? pill('ok', 'Tamam') : h('span', { class: 'small' }, why(x.count))); })), s.asks ? msg('warn', h('a', { href: at('istekler') }, `${s.asks} müşteri isteği yanıt bekliyor`)) : ''),
       h('section', {}, h('h2', {}, 'Yaklaşan günler'), v.due.length ? table(['Yükümlülük', 'Son gün', '>Tutar'], v.due.map((d) => h('tr', {}, td(DUE[d.kind]), td(day(d.date), 'mut'), d.amount === null ? td('', 'num') : n(d.amount)))) : h('p', { class: 'mut' }, 'Bu ay için bekleyen son gün yok.'))),
     h('h2', {}, 'Son altı ay'), table(['Ay', '', '>Gelir', '>Gider', '>Sonuç'], v.months.map((m) => h('tr', {}, td(monthName(m.period)), h('td', { class: 'cift', 'aria-hidden': 'true' }, bar(m.income, 'gelir'), bar(m.expense, 'gider')), n(m.income), n(m.expense), n(m.income - m.expense)))),
-    v.expenses.length ? [h('h2', {}, 'En büyük giderler'), table(['Hesap', '>Tutar'], v.expenses.map((x) => h('tr', {}, td(`${x.code} ${x.name}`), n(x.amount))))] : '');
+    ...(v.expenses.length ? [h('h2', {}, 'En büyük giderler'), table(['Hesap', '>Tutar'], v.expenses.map((x) => h('tr', {}, td(`${x.code} ${x.name}`), n(x.amount))))] : []));
 }
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i');
