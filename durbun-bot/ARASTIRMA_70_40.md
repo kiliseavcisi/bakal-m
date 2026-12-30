@@ -64,3 +64,49 @@ Bu dönem artık sıralama fikri için mühürlü değildir. Aşağıdakiler **s
 Sonradan düzeltme (2026-12-30): veride 170 kadar hisse/emtia kontratı varmış. Çıkarılınca short tarafı ayda +15,6R, %74,1 isabet, 169R düşüş; üçlü de yaklaşık 0,8R azalarak ayda 33,5R olur. Ayrıntı `KAGIT_KOLLAR.md`.
 
 Elenenler: aşırı fiyat iğnesini limit emirle almak ve yeni listelenen coinde short. İkisi de 2023'te t < 2 kaldı.
+
+# 3. tur: açık pozisyon, long/short oranı, prim (2026-12-30)
+
+Bu bölüm hiçbir sonuç ölçülmeden yazıldı. Kabul aynı: **%70 kârlı işlem, ayda 40R, düşüş en çok 100R**, maliyet dahil.
+
+**Yeni veri:** Binance arşivinden 5 dakikalık açık pozisyon, bütün hesapların ve büyük hesapların long/short oranı (Aralık 2021'den beri), vadeli-endeks primi (saatlik). Fonlama 2. turda kullanıldı. Likidasyon kayıtları arşivde yok, onun yerine açık pozisyonun aniden düşmesi kullanılır. Hisse/emtia kontratları ve bot dışı coinler baştan çıkarıldı.
+
+## Algoritma
+
+| # | Adım | Girdi | Çıktı | Başarısız olursa |
+|---|---|---|---|---|
+| 1 | 2022-23 verisini indir | arşiv | coin başına saatlik tablo | 7 denemede inmezse coin "eksik" yazılır, boş kalır |
+| 2 | Denetle | tablo | kapsama oranı, bozuk satır sayısı | Değer ≤ 0 ya da 1 saatten eskiyse boş sayılır, o anda sinyal yok |
+| 3 | Fikirleri 2022-23'te ölç | F1-F5 | isabet, R/ay, t | t < 3 ya da iki yıldan biri zararda: elenir |
+| 4 | Kuralı dondur, deftere yaz | 3'ten geçenler | yazılı kural | Geçen yoksa sınav açılmaz, "bulunamadı" yazılır |
+| 5 | 2024-26 yeni verisini indir ve sınavı **bir kez** aç | donmuş kural | son sayı | Kalırsa aynı dönemde düzeltilip yeniden denenmez |
+| 6 | Geçen kural kâğıt kollara eklenir | | canlı kayıt | Gerçek emir yalnız mevcut kilit açılınca |
+
+## Fikirler
+
+- **F1 Sıralama + yeni veri:** 2. turun kuralı aynen, özelliklere açık pozisyon, oran ve prim eklenir. Aynı dönemde eski özelliklerle yan yana ölçülür; ölçülen şey aradaki farktır.
+- **F2 Tasfiye sonrası dönüş:** 4 saatte sert hareket ve açık pozisyonda sert düşüş birlikteyse hareketin tersine giriş. Kontrol: aynı hareket, pozisyon düşmeden.
+- **F3 Kalabalığın tersi:** bütün hesapların oranı coinin kendi 30 gününe göre uçtaysa tersine giriş; büyük hesaplar ters yöndeyse ayrı ölçülür.
+- **F4 Pozisyon birikmesi:** fiyat sakinken açık pozisyon hızla artmışsa ilk kırılma yönünde giriş.
+- **F5 Prim ucu:** vadeli fiyat endeksten aşırı uzaklaştıysa kapanma yönünde giriş.
+
+Hepsinde giriş sinyalden 5 dakika sonra piyasadan. İki çıkış ölçülür: stop 3 oynaklık ve hedef 0,35 stop (isabet için), stop 2 oynaklık ve hedef 1 stop (kazanç için).
+
+## Sınav neden tam temiz değil
+
+2024-26'nın fiyatlarına 2. turda bakıldı: long'un kaybettirdiği, short'un kazandırdığı biliniyor. Bu bilgi kurala sokulmaz: "yalnız short" seçimi 2022-23'te de gerekçelenmedikçe yapılmaz. Yeni verinin 2024-26 kısmı sınav gününe kadar indirilmez. Eşik t ≥ 3'e çıkarıldı ve son söz canlı kâğıt işlemindir.
+
+## Ek hata kataloğu
+
+| Hata | Belirti | Önlem | Test |
+|---|---|---|---|
+| Veri o anda henüz yayımlanmamış | hayali kâr | yalnız damgası sinyalden en az 5 dk eski kayıt | kayıt damgası ≤ sinyal - 5 dk denetlenir |
+| Dosya içi satırlar karışık sırada (2024 sonrası) | yanlış son değer | damgaya göre sıralanır | karışık sıralı örnek |
+| Büyük hesap oranı 2022'nin bir kısmında boş | sahte sıfır | boş kalır, doldurulmaz | boş oranı yıl yıl yazılır |
+| Sözleşme çarpanı ya da adet değişimi açık pozisyonu sıçratır | sahte sinyal | değişim hem adet hem dolar üzerinden sınırlanır | tek saatte 5 kattan büyük sıçrama boş |
+| Aynı piyasa hareketinde yüzlerce coin sinyal verir | t şişer | haftalık kümeli t | `oz` |
+| Çok fikir deneyip şanslısını seçmek | sınavda çöküş | denenen her ayar deftere sayı olarak yazılır | defter |
+
+## Defter
+
+(ölçümden sonra doldurulur)
