@@ -27,7 +27,7 @@ function open(parent, rawJob, bytes, fake = null) {
   win.setMenuBarVisibility(false);
   const view = new WebContentsView({ webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false } }); const wc = view.webContents;
   win.contentView.addChildView(view); const fit = () => { const b = win.getContentBounds(); view.setBounds({ x: SIDE, y: 0, width: Math.max(0, b.width - SIDE), height: b.height }); }; fit(); win.on('resize', fit);
-  const S = { prova: !!fake, job, hasFile: !!file, address: '', state: 'Sayfa açılıyor.', tone: '', placed: false, ref: '', busy: false, vat: job.kind === 'vat', taught: !!loadMap().vat, teach: null, askDec: false, site: {}, canRemember: false, nav: 0 }; const say = (p) => { Object.assign(S, p); if (!win.isDestroyed()) win.webContents.send('atk:durum', S); };
+  const S = { prova: !!fake, job, hasFile: !!file, address: '', state: 'Sayfa açılıyor.', tone: '', placed: false, ref: '', busy: false, vat: R.BOX_KINDS.includes(job.kind), taught: !!R.mapFor(loadMap(), job), teach: null, askDec: false, site: {}, canRemember: false, nav: 0 }; const say = (p) => { Object.assign(S, p); if (!win.isDestroyed()) win.webContents.send('atk:durum', S); };
   const me = cur = { win, parent, job, fake };
   const guard = (e, url) => { if (!R.allowed(url, TEST)) { e.preventDefault(); say({ tone: 'warn', state: 'ATK dışındaki bir adrese geçiş engellendi.' }); } };
   wc.on('will-navigate', guard); wc.on('will-redirect', (e, url, _i, main) => { if (main) guard(e, url); });
@@ -45,7 +45,7 @@ function open(parent, rawJob, bytes, fake = null) {
   const boxes = job.lines.filter((l) => l.box);
   /** Rakamı olan kutular önce; öğretilmiş olanlar yalnız "yeniden öğret" ile sorulur. */
   async function teach(again) {
-    if (S.busy || !S.vat) return; const old = loadMap().vat; let f; try { f = await look(); } catch { f = null; }
+    if (S.busy || !S.vat) return; const old = R.mapFor(loadMap(), job); let f; try { f = await look(); } catch { f = null; }
     if (!f || !R.allowed(wc.getURL(), TEST)) return say({ tone: 'warn', state: 'Açık sayfa ATK\'nın sayfası değil.' }); if (f.password) return say({ tone: 'warn', state: 'Önce ATK hesabına kendiniz giriş yapın.' });
     const page = R.pageKey(wc.getURL()); const keep = !again && old && old.page === page ? old : null; const todo = boxes.filter((b) => !keep?.fields[b.label]).sort((a, b) => Number(!!b.cents) - Number(!!a.cents));
     if (!todo.length) return say({ tone: 'ok', state: 'Bütün kutular öğretilmiş. Yer değiştiyse "Yeniden öğret" deyin.' });
@@ -65,7 +65,7 @@ function open(parent, rawJob, bytes, fake = null) {
   function finish(dec = '') {
     if (!T) return; const real = Object.values(T.fields).filter((d) => !d.none); if (!real.length) { T = null; return say({ teach: null, tone: 'warn', state: 'Hiç kutu gösterilmedi, kaydedilmedi.' }); }
     if (!T.dec) { if (dec) T.dec = dec; else if (real.every((d) => d.type === 'number')) T.dec = '.'; else return say({ teach: null, askDec: true, tone: '', state: 'Son soru: bu sitede kuruş nasıl yazılıyor?' }); }
-    try { const m = loadMap(); m.vat = { page: T.page, dec: T.dec, fields: T.fields }; saveMap(m); T = null; say({ teach: null, askDec: false, taught: true, tone: 'ok', state: 'Öğrendim. Şimdi "Rakamları doldur" deyin.' }); } catch { T = null; say({ teach: null, askDec: false, tone: 'err', state: 'Öğretilen yerler kaydedilemedi. Diskte yer olup olmadığına bakın.' }); }
+    try { const m = loadMap(); R.putMap(m, job, { page: T.page, dec: T.dec, fields: T.fields }); saveMap(m); T = null; say({ teach: null, askDec: false, taught: true, tone: 'ok', state: 'Öğrendim. Şimdi "Rakamları doldur" deyin.' }); } catch { T = null; say({ teach: null, askDec: false, tone: 'err', state: 'Öğretilen yerler kaydedilemedi. Diskte yer olup olmadığına bakın.' }); }
   }
   /** Sitedeki değerleri onaylı rakamlarla cent olarak karşılaştırır. */
   const compare = (map, labels, raw) => { const site = {}; const diff = []; labels.forEach((l, i) => { const d = map.fields[l]; const want = boxes.find((b) => b.label === l).cents; const got = raw?.[i] == null ? null : R.fromSite(raw[i], map.dec, d.type); const ok = got === want; site[l] = { ok, text: raw?.[i] == null ? 'yok' : raw[i] || 'boş' }; if (!ok) diff.push(`${l}: onaylı ${boxes.find((b) => b.label === l).value}, sitede ${site[l].text}${d.ro ? ' (site hesaplıyor)' : ''}`); }); return { site, diff }; };
@@ -76,7 +76,7 @@ function open(parent, rawJob, bytes, fake = null) {
     if (S.busy || S.teach || S.askDec || !S.vat) return; guardOn = false; say({ busy: true, site: {} }); let touched = false;
     const stop = (why) => say({ busy: false, placed: false, tone: touched ? 'err' : 'warn', state: touched ? `GÖNDERMEYİN. ${why} Rakamların bir kısmı yazıldı; sayfayı yenileyip baştan başlayın.` : `${why} Hiçbir şey yazmadım.` });
     try {
-      if (wc.isLoading()) return stop('Sayfa hâlâ açılıyor.'); const map = loadMap().vat; const url = wc.getURL(); const labels = map ? boxes.map((b) => b.label).filter((l) => map.fields[l] && !map.fields[l].none) : []; const ds = labels.map((l) => map.fields[l]);
+      if (wc.isLoading()) return stop('Sayfa hâlâ açılıyor.'); const map = R.mapFor(loadMap(), job); const url = wc.getURL(); const labels = map ? boxes.map((b) => b.label).filter((l) => map.fields[l] && !map.fields[l].none) : []; const ds = labels.map((l) => map.fields[l]);
       const facts = async () => [await look(), await run(R.readCode(ds))]; const listed = (f) => f.period.length === 1; let [f, raw] = await facts();
       let why = R.preFill(url, f, job, map, labels, raw, seenPeriod || listed(f), TEST); if (why) return stop(why);
       if (listed(f) && !f.period[0].on) { await run(`(${R.choose})(${f.period[0].s},${f.period[0].i})`); await settle(wc); [f, raw] = await facts(); why = R.preFill(wc.getURL(), f, job, map, labels, raw, listed(f) && f.period[0].on, TEST); if (why) return stop(`Dönem seçilince sayfa değişti: ${why}`); }

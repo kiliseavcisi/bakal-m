@@ -83,7 +83,7 @@ export function dialog(title, build, cls = '') {
   const d = h('dialog', { class: cls, 'aria-label': title }); const out = h('div'); const close = () => { d.close(); };
   const b = build(close, out); d.addEventListener('close', () => d.remove());
   const ok = b.ok ? btn(b.ok, async () => { await b.onOk(); }, b.danger ? 'danger' : '', out) : null;
-  d.append(h('h2', {}, title), h('div', {}, b.body), out, h('div', { class: 'foot' }, btn(b.ok ? 'Vazgeç' : 'Kapat', close, 'sec'), ok));
+  d.append(h('h2', {}, title), h('div', {}, b.body), out, h('div', { class: 'foot' }, btn(b.ok ? 'Vazgeç' : 'Tamam', close, 'sec'), ok));
   if (ok) d.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !b.noEnter) { e.preventDefault(); ok.click(); } });
   document.body.append(d); d.showModal(); return d;
 }

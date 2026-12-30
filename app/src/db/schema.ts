@@ -313,7 +313,7 @@ CREATE TABLE IF NOT EXISTS transfer_accounts (company_id INTEGER NOT NULL REFERE
 CREATE TABLE IF NOT EXISTS transfer_memory (source_key TEXT NOT NULL, old_group TEXT NOT NULL, target TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (source_key, old_group));
 
 -- Değişmezlik tetikleyicileri
-${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'sale_sources', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates', 'transfer_items', 'opening_parties', 'subscriptions']
+${['journal_entries', 'journal_lines', 'audit_events', 'documents', 'document_events', 'extractions', 'invoices', 'invoice_lines', 'sales', 'sale_lines', 'sale_sources', 'payments', 'payrolls', 'payroll_lines', 'payroll_payments', 'client_files', 'filings', 'filing_receipts', 'bank_lines', 'vat_carry', 'dep_runs', 'dep_lines', 'disposals', 'fx_rates', 'subscriptions', 'transfer_items', 'opening_parties']
   .map(
     (t) => `
 CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, 'immutable: ${t}'); END;

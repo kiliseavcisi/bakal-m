@@ -53,6 +53,12 @@ import type { EmployeeInput, PayRow } from './services/payroll.ts';
 import { answerAsk, clientFile, clientNews, clientSummary, createAsk, financeLogin, listAsks, requireFinance, setFinance } from './services/client.ts';
 import { approveFiling, filingFile, listFilings, listTemplates, prepareFiling, recordReceipt, saveTemplate } from './services/atk.ts';
 import type { FilingKind } from './services/atk.ts';
+import { approveTax, listTaxFilings, listTaxPayments, payTax, prepareTax, recordTaxReceipt, taxFile, taxOpen } from './services/beyan-onay.ts';
+import { approveStaff, saveStaffInfo, staffList } from './services/edi-calisan.ts';
+import { addLease, certificates, endLease, listLeases, listWht, recordWht } from './services/stopaj.ts';
+import { ANNUAL_FIELDS, QUARTER_FIELDS, incomeAccounts, saveTaxInput, saveTaxSettings, taxInput, taxSettings } from './services/vergi-ayar.ts';
+import type { TaxKind } from './services/vergi-ayar.ts';
+import type { WhtKind } from './core/vergi.ts';
 import { bankView, importBank, matchLine, previewBank, undoBankImport, unmatchLine } from './services/bank.ts';
 import type { MatchInput } from './services/bank.ts';
 import { findBankHeader } from './core/bank.ts';
@@ -66,6 +72,11 @@ import type { FileKind } from './core/aktarim.ts';
 import { lanAddresses, phoneAddress, setPhoneAddress } from './services/phone.ts';
 import { invoiceToEur, lastRate, useRate } from './services/fx.ts';
 import { CURRENCIES } from './core/fx.ts';
+import { getIssued, getQuote, issueCredit, issueInvoice, knownCustomers, listIssued, listQuotes, previewCredit, previewIssue, previewQuote, saveQuote, saveSettings, setQuoteStatus, settingsView } from './services/fatura.ts';
+import type { CreditInput, DocInput, IssueInput, QuoteInput } from './services/fatura.ts';
+import { archiveItem, cancelMove, itemMoves, listItems, manualMove, postValuation, previewValuation, saveItem, setStockAccount, stockCsv, stockFromInvoice, stockList, stockPurchases } from './services/stok.ts';
+import type { ItemInput } from './services/stok.ts';
+import { parseDecimal } from './core/fatura.ts';
 import { Subscription } from './services/abonelik.ts';
 import type { SubConfig } from './services/abonelik.ts';
 
@@ -79,8 +90,12 @@ const STATIC: Record<string, { file: string; type: string }> = {
   '/raporlar.js': { file: 'raporlar.js', type: 'text/javascript; charset=utf-8' },
   '/firmalar.js': { file: 'firmalar.js', type: 'text/javascript; charset=utf-8' },
   '/durum.js': { file: 'durum.js', type: 'text/javascript; charset=utf-8' },
+  '/beyanlar.js': { file: 'beyanlar.js', type: 'text/javascript; charset=utf-8' },
   '/bordro.js': { file: 'bordro.js', type: 'text/javascript; charset=utf-8' },
   '/banka.js': { file: 'banka.js', type: 'text/javascript; charset=utf-8' },
+  '/fatura.js': { file: 'fatura.js', type: 'text/javascript; charset=utf-8' },
+  '/fatura-kagit.js': { file: 'fatura-kagit.js', type: 'text/javascript; charset=utf-8' },
+  '/stok.js': { file: 'stok.js', type: 'text/javascript; charset=utf-8' },
   '/gecis.js': { file: 'gecis.js', type: 'text/javascript; charset=utf-8' },
   '/satis.js': { file: 'satis.js', type: 'text/javascript; charset=utf-8' },
   '/abonelik.js': { file: 'abonelik.js', type: 'text/javascript; charset=utf-8' },
@@ -140,6 +155,24 @@ function cents(v: unknown, fmt: MoneyFormat, label: string): number {
   if (!r.ok) throw new AppError(422, 'BAD_MONEY', `${label}: ${r.error}`);
   return r.cents;
 }
+
+/** Miktar, fiyat, indirim: tamsayıya çevrilir, belirsiz yazım reddedilir. */
+function decimal(v: unknown, dec: number, label: string, empty?: number): number {
+  const s = typeof v === 'number' || typeof v === 'string' ? String(v).trim() : ''; if (s === '' && empty !== undefined) return empty;
+  const r = parseDecimal(s, dec); if (!r.ok) throw new AppError(422, 'BAD_NUMBER', `${label}: ${r.error}`); return r.n;
+}
+const rowsOf = (v: unknown): Array<Record<string, unknown>> => { if (!Array.isArray(v) || v.length > 100 || v.some((x) => typeof x !== 'object' || x === null)) throw new AppError(400, 'BAD_INPUT', 'kalemler 1–100 arası olmalı'); return v as Array<Record<string, unknown>>; };
+const idOrNull = (v: unknown, label: string): number | null => (v === undefined || v === null || v === '' ? null : int(v, label));
+function docBody(b: Record<string, unknown>): DocInput {
+  const c = (typeof b.customer === 'object' && b.customer !== null ? b.customer : {}) as Record<string, unknown>;
+  return { date: str(b, 'date', 10, true), priceMode: b.priceMode === 'gross' ? 'gross' : 'net', note: str(b, 'note', 500), customer: { kind: c.kind === 'person' ? 'person' : 'business', name: str(c, 'name', 200), taxId: str(c, 'taxId', 40), vatNo: str(c, 'vatNo', 20), address: str(c, 'address', 300) },
+    lines: rowsOf(b.lines).map((l, i) => ({ itemId: idOrNull(l.itemId, 'ürün'), description: str(l, 'description', 200), unit: str(l, 'unit', 12), qtyMilli: decimal(l.qty, 3, `Kalem ${i + 1} miktar`), priceE4: decimal(l.price, 4, `Kalem ${i + 1} fiyat`), discountBp: decimal(l.discount, 2, `Kalem ${i + 1} indirim`, 0), vatPercent: int(l.vatPercent, 'KDV oranı'), zeroBox: str(l, 'zeroBox', 4), zeroNote: str(l, 'zeroNote', 200) })) };
+}
+const issueBody = (b: Record<string, unknown>): IssueInput => ({ ...docBody(b), supplyDate: str(b, 'supplyDate', 10, true), dueDate: str(b, 'dueDate', 10), paidAccountCode: str(b, 'paidAccountCode', 20), couponNo: str(b, 'couponNo', 40), quoteId: idOrNull(b.quoteId, 'teklif'), quoteRev: idOrNull(b.quoteRev, 'teklif sürümü') });
+const quoteBody = (b: Record<string, unknown>): QuoteInput => ({ ...docBody(b), validUntil: str(b, 'validUntil', 10, true) });
+const creditBody = (b: Record<string, unknown>): CreditInput => { const mode = b.mode === 'price' ? 'price' as const : 'return' as const; return { mode, date: str(b, 'date', 10, true), reason: str(b, 'reason', 200), restock: b.restock === true, paidAccountCode: str(b, 'paidAccountCode', 20), couponNo: str(b, 'couponNo', 40), lines: rowsOf(b.lines).map((l) => ({ lineId: int(l.lineId, 'fatura kalemi'), ...(mode === 'return' ? { qtyMilli: decimal(l.qty, 3, 'İade miktarı') } : { netCents: decimal(l.net, 2, 'İade tutarı') }) })) }; };
+const itemBody = (b: Record<string, unknown>): ItemInput => ({ code: str(b, 'code', 40), name: str(b, 'name', 200), unit: str(b, 'unit', 12), vatPercent: int(b.vatPercent, 'KDV oranı'), priceE4: decimal(b.price, 4, 'Fiyat', 0), track: b.track === true });
+const consent = (b: Record<string, unknown>): { expectedTotal: number; acks: string[] } => ({ expectedTotal: int(b.expectedTotal, 'toplam'), acks: Array.isArray(b.acks) ? b.acks.slice(0, 200).map(String) : [] });
 
 /** Süre (yıl) → yıllık oran; yukarı yuvarlanır ki son yılda kuruş kalmasın. */
 function yearsBp(v: unknown): number { const y = Number(v); if (!Number.isInteger(y) || y < 1 || y > 20) throw new AppError(422, 'BAD_RATE', 'Süre 1-20 yıl olmalı'); return Math.ceil(10_000 / y); }
@@ -516,6 +549,38 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
   add('GET', '/api/search', 'user', ({ res, actor, url }) => { uid(actor); send(res, 200, search(db, url.searchParams.get('q') ?? '')); });
   add('GET', '/api/companies/:id/summary', 'user', ({ res, actor, params, url }) => { uid(actor); const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), summary: clientSummary(db, co, p) }); });
   add('GET', '/api/companies/:id/status', 'user', ({ res, params, url }) => { const co = pathId(params[0]); const p = periodParam(url); send(res, 200, { status: companyStatus(db, co, p), vat: vatReturn(db, co, p) }); });
+  // ---- Fatura kesme, teklif, stok (docs/FATURA_TEKLIF_STOK_V8.md) ----
+  const C = '/api/companies/:id';
+  add('GET', `${C}/invoice-settings`, 'user', ({ res, params }) => send(res, 200, settingsView(db, pathId(params[0]))));
+  add('POST', `${C}/invoice-settings`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 8192); saveSettings(db, uid(actor), pathId(params[0]), { vatNo: str(b, 'vatNo', 20), bankName: str(b, 'bankName', 80), iban: str(b, 'iban', 40), prefix: str(b, 'prefix', 8), firstNo: int(b.firstNo, 'ilk numara'), dueDays: int(b.dueDays, 'ödeme süresi'), note: str(b, 'note', 300) }); send(res, 200, { ok: true }); });
+  add('GET', `${C}/invoice-customers`, 'user', ({ res, params }) => send(res, 200, { customers: knownCustomers(db, pathId(params[0])) }));
+  add('GET', `${C}/issued`, 'user', ({ res, params, url }) => send(res, 200, { docs: listIssued(db, pathId(params[0]), periodParam(url)), settings: settingsView(db, pathId(params[0])) }));
+  add('POST', `${C}/issued/preview`, 'user', async ({ req, res, params }) => send(res, 200, previewIssue(db, pathId(params[0]), issueBody(await readJson(req, 256 * 1024)))));
+  add('POST', `${C}/issued`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 256 * 1024), i = issueBody(b), o = consent(b); send(res, 201, once(db, uid(actor), idem(req), () => issueInvoice(db, uid(actor), pathId(params[0]), i, o))); });
+  add('GET', `${C}/issued/:id2`, 'user', ({ res, params }) => send(res, 200, getIssued(db, pathId(params[0]), pathId(params[1]))));
+  add('POST', `${C}/issued/:id2/credit/preview`, 'user', async ({ req, res, params }) => send(res, 200, previewCredit(db, pathId(params[0]), pathId(params[1]), creditBody(await readJson(req, 64 * 1024)))));
+  add('POST', `${C}/issued/:id2/credit`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 64 * 1024), i = creditBody(b), o = consent(b); send(res, 201, once(db, uid(actor), idem(req), () => issueCredit(db, uid(actor), pathId(params[0]), pathId(params[1]), i, o))); });
+  add('GET', `${C}/quotes`, 'user', ({ res, params }) => send(res, 200, { quotes: listQuotes(db, pathId(params[0])) }));
+  add('POST', `${C}/quotes/preview`, 'user', async ({ req, res, params }) => send(res, 200, previewQuote(db, pathId(params[0]), quoteBody(await readJson(req, 256 * 1024)))));
+  add('POST', `${C}/quotes`, 'user', async ({ req, res, actor, params }) => { const i = quoteBody(await readJson(req, 256 * 1024)); send(res, 201, once(db, uid(actor), idem(req), () => saveQuote(db, uid(actor), pathId(params[0]), null, null, i))); });
+  add('GET', `${C}/quotes/:id2`, 'user', ({ res, params }) => send(res, 200, getQuote(db, pathId(params[0]), pathId(params[1]))));
+  add('POST', `${C}/quotes/:id2`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 256 * 1024), i = quoteBody(b), rev = int(b.rev, 'teklif sürümü'); send(res, 200, once(db, uid(actor), idem(req), () => saveQuote(db, uid(actor), pathId(params[0]), pathId(params[1]), rev, i))); });
+  add('POST', `${C}/quotes/:id2/status`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 1024); setQuoteStatus(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'status', 10, true)); send(res, 200, { ok: true }); });
+  add('GET', `${C}/items`, 'user', ({ res, params, url }) => send(res, 200, { items: listItems(db, pathId(params[0]), url.searchParams.get('all') === '1') }));
+  add('POST', `${C}/items`, 'user', async ({ req, res, actor, params }) => { const i = itemBody(await readJson(req, 8192)); send(res, 201, once(db, uid(actor), idem(req), () => ({ id: saveItem(db, uid(actor), pathId(params[0]), null, i) }))); });
+  add('POST', `${C}/items/:id2`, 'user', async ({ req, res, actor, params }) => { const i = itemBody(await readJson(req, 8192)); send(res, 200, { id: saveItem(db, uid(actor), pathId(params[0]), pathId(params[1]), i) }); });
+  add('POST', `${C}/items/:id2/archive`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 1024); archiveItem(db, uid(actor), pathId(params[0]), pathId(params[1]), b.archived === true); send(res, 200, { ok: true }); });
+  add('GET', `${C}/stock`, 'user', ({ res, params, url }) => send(res, 200, stockList(db, pathId(params[0]), q(url, 'date'))));
+  add('GET', `${C}/stock.csv`, 'user', ({ res, params, url }) => sendBuffer(res, 200, stockCsv(db, pathId(params[0]), q(url, 'date')), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="stok.csv"' }));
+  add('GET', `${C}/stock/:id2`, 'user', ({ res, params }) => send(res, 200, itemMoves(db, pathId(params[0]), pathId(params[1]))));
+  add('POST', `${C}/stock/moves`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 8192); const m = { itemId: int(b.itemId, 'ürün'), date: str(b, 'date', 10, true), kind: str(b, 'kind', 20, true), qty: decimal(b.qty, 3, 'Miktar'), cost: b.kind === 'opening' ? decimal(b.cost, 2, 'Maliyet') : null, note: str(b, 'note', 200) }; send(res, 201, once(db, uid(actor), idem(req), () => manualMove(db, uid(actor), pathId(params[0]), m))); });
+  add('POST', `${C}/stock/moves/:id2/cancel`, 'user', ({ res, actor, params }) => { cancelMove(db, uid(actor), pathId(params[0]), pathId(params[1])); send(res, 200, { ok: true }); });
+  add('GET', `${C}/stock/purchases`, 'user', ({ res, params, url }) => send(res, 200, { purchases: stockPurchases(db, pathId(params[0]), periodParam(url)) }));
+  add('POST', `${C}/stock/from-invoice/:id2`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 64 * 1024); const lines = rowsOf(b.lines).map((l, i) => ({ itemId: int(l.itemId, 'ürün'), qty: decimal(l.qty, 3, `Kalem ${i + 1} miktar`), cost: decimal(l.cost, 2, `Kalem ${i + 1} maliyet`) })); send(res, 201, once(db, uid(actor), idem(req), () => stockFromInvoice(db, uid(actor), pathId(params[0]), pathId(params[1]), lines))); });
+  add('GET', `${C}/stock/valuation`, 'user', ({ res, params, url }) => send(res, 200, previewValuation(db, pathId(params[0]), q(url, 'date'))));
+  add('POST', `${C}/stock/valuation`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); const i = { asOf: str(b, 'date', 10, true), expectedDiff: Number(b.expectedDiff), openingTo: str(b, 'openingTo', 10) }; send(res, 201, once(db, uid(actor), idem(req), () => postValuation(db, uid(actor), pathId(params[0]), i))); });
+  add('POST', `${C}/stock/setup`, 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 1024); setStockAccount(db, uid(actor), pathId(params[0]), str(b, 'accountCode', 20, true)); send(res, 200, { ok: true }); });
+
   add('POST', '/api/companies/:id/no-sales', 'user', async ({ req, res, actor, params }) => {
     const b = await readJson(req, 4096);
     setNoSales(db, uid(actor), pathId(params[0]), str(b, 'period', 7, true), b.noSales === true);
@@ -691,6 +756,37 @@ export function buildRoutes(db: DB, cfg: AppConfig, sub: Subscription = new Subs
   add('GET', '/api/companies/:id/filings/:id2/file', 'user', ({ res, params }) => { const f = filingFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${f.name}"` }); });
   add('POST', '/api/companies/:id/filings/:id2/receipt', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); recordReceipt(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'receiptNo', 60, true), str(b, 'filedOn', 10, true)); send(res, 201, { ok: true }); });
   add('POST', '/api/atk-templates', 'user', async ({ req, res, actor }) => { const b = await readJson(req); await saveTemplate(db, uid(actor), str(b, 'kind', 20, true), Buffer.from(str(b, 'contentBase64', 8 * 1024 * 1024, true), 'base64')); send(res, 201, { ok: true }); });
+
+  // ---- Diğer beyanlar (docs/DIGER_BEYANLAR.md) ----
+  const yearParam = (url: URL): number => { const y = url.searchParams.get('year') ?? ''; if (!/^20\d\d$/.test(y)) throw new AppError(400, 'BAD_PERIOD', 'Yıl geçersiz'); return Number(y); };
+  const maybe = (v: unknown, l: string): number | null => (v === undefined || v === null || String(v).trim() === '' ? null : cents(v, 'auto', l));
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+  add('GET', '/api/companies/:id/tax/settings', 'user', ({ res, params, url }) => { const co = pathId(params[0]), y = yearParam(url); send(res, 200, { settings: taxSettings(db, co, y), accounts: incomeAccounts(db, co, y) }); });
+  add('POST', '/api/companies/:id/tax/settings', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 64 * 1024); saveTaxSettings(db, uid(actor), pathId(params[0]), { year: int(b.year, 'yıl'), form: str(b, 'form', 10, true), regime: str(b, 'regime', 10, true), method: str(b, 'method', 10, true), startYear: int(b.startYear, 'işe başlama yılı'), classes: obj(b.classes) }); send(res, 201, { ok: true }); });
+  add('GET', '/api/companies/:id/tax/forms', 'user', ({ res, params, url }) => {
+    const co = pathId(params[0]), kind = url.searchParams.get('kind') ?? '', period = url.searchParams.get('period') ?? ''; const prepared = prepareTax(db, co, kind, period);
+    send(res, 200, { prepared, input: kind === 'annual' ? taxInput(db, co, 'annual', period) : kind === 'wht' ? null : taxInput(db, co, 'quarter', period), filings: listTaxFilings(db, co, kind, period), payments: listTaxPayments(db, co, kind, period), open: taxOpen(db, co, kind as TaxKind, period) });
+  });
+  add('POST', '/api/companies/:id/tax/inputs', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 32 * 1024); const v = obj(b.values); const kind = str(b, 'kind', 10, true);
+    const losses = (Array.isArray(b.losses) ? b.losses.slice(0, 20) : []).map((x) => { const o = obj(x); return { year: int(o.year, 'zarar yılı'), amount: cents(o.amount, 'auto', 'zarar tutarı') }; });
+    saveTaxInput(db, uid(actor), pathId(params[0]), kind, str(b, 'period', 7, true), Object.fromEntries((kind === 'annual' ? ANNUAL_FIELDS : QUARTER_FIELDS).map((k) => [k, maybe(v[k], 'tutar')])), { priorLoss: b.priorLoss === true, losses }); send(res, 201, { ok: true });
+  });
+  add('POST', '/api/companies/:id/tax/filings', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, await approveTax(db, uid(actor), pathId(params[0]), str(b, 'kind', 10, true) as TaxKind, str(b, 'period', 7, true), str(b, 'hash', 64, true), str(b, 'password', 200, true))); });
+  add('GET', '/api/companies/:id/tax/filings/:id2/file', 'user', ({ res, params }) => { const f = taxFile(db, pathId(params[0]), pathId(params[1])); sendBuffer(res, 200, f.data, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${f.name}"` }); });
+  add('POST', '/api/companies/:id/tax/filings/:id2/receipt', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); recordTaxReceipt(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'receiptNo', 60), str(b, 'filedOn', 10, true)); send(res, 201, { ok: true }); });
+  add('POST', '/api/companies/:id/tax/payments', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, once(db, uid(actor), idem(req), () => payTax(db, uid(actor), pathId(params[0]), { kind: str(b, 'kind', 10, true) as TaxKind, period: str(b, 'period', 7, true), date: str(b, 'date', 10, true), amountCents: cents(b.amount, 'auto', 'tutar'), moneyCode: str(b, 'accountCode', 20, true) }))); });
+  add('GET', '/api/companies/:id/tax/wht', 'user', ({ res, params, url }) => { const co = pathId(params[0]); send(res, 200, { records: listWht(db, co, periodParam(url)), leases: listLeases(db, co), form: taxSettings(db, co, Number(periodParam(url).slice(0, 4)))?.form ?? null }); });
+  add('POST', '/api/companies/:id/tax/wht', 'user', async ({ req, res, actor, params }) => {
+    const b = await readJson(req, 8192); const rate = maybe(b.rate, 'oran');
+    send(res, 201, once(db, uid(actor), idem(req), () => recordWht(db, uid(actor), pathId(params[0]), { kind: str(b, 'kind', 20, true) as WhtKind, leaseId: b.leaseId === null || b.leaseId === undefined ? null : int(b.leaseId, 'sözleşme'), payeeName: str(b, 'payeeName', 160), payeeTaxId: str(b, 'payeeTaxId', 30), date: str(b, 'date', 10, true), grossCents: cents(b.gross, 'auto', 'tutar'), rateBp: rate, treaty: str(b, 'treaty', 200), invoiced: b.invoiced === true, totalCents: maybe(b.total, 'KDV dahil tutar'), expenseCode: str(b, 'expenseCode', 20), moneyCode: str(b, 'accountCode', 20, true), acknowledgeDuplicate: b.acknowledge === true })));
+  });
+  add('POST', '/api/companies/:id/tax/leases', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); send(res, 201, once(db, uid(actor), idem(req), () => addLease(db, uid(actor), pathId(params[0]), { name: str(b, 'name', 160, true), taxId: str(b, 'taxId', 30, true), areaCenti: cents(b.area, 'auto', 'alan'), monthlyCents: cents(b.monthly, 'auto', 'aylık kira'), from: str(b, 'from', 10, true) }))); });
+  add('POST', '/api/companies/:id/tax/leases/:id2/end', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 1024); endLease(db, uid(actor), pathId(params[0]), pathId(params[1]), str(b, 'to', 10, true)); send(res, 200, { ok: true }); });
+  add('GET', '/api/companies/:id/tax/certificates', 'user', ({ res, params, url }) => send(res, 200, { certificates: certificates(db, pathId(params[0]), yearParam(url)) }));
+  add('GET', '/api/companies/:id/tax/staff', 'user', ({ res, params }) => send(res, 200, { staff: staffList(db, pathId(params[0])) }));
+  add('POST', '/api/companies/:id/tax/staff/approve', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 128 * 1024); const rows = (Array.isArray(b.rows) ? b.rows : []).map((x) => { const o = obj(x); return { id: int(o.id, 'çalışan'), hash: str(o, 'hash', 64, true) }; }); send(res, 201, approveStaff(db, uid(actor), pathId(params[0]), rows, str(b, 'password', 200, true))); });
+  add('POST', '/api/companies/:id/tax/staff/:id2', 'user', async ({ req, res, actor, params }) => { const b = await readJson(req, 4096); saveStaffInfo(db, uid(actor), pathId(params[0]), pathId(params[1]), { education: str(b, 'education', 20, true), profession: str(b, 'profession', 80, true), position: str(b, 'position', 80, true) }); send(res, 200, { ok: true }); });
 
   // ---- Müşteri cihazı (mobil) ----
   add('GET', '/api/m/summary', 'device', ({ res, actor, url }) => send(res, 200, clientSummary(db, requireFinance(db, actor).companyId, periodParam(url))));

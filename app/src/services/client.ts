@@ -6,6 +6,7 @@ import { addMonths, filingDue, todayLocalDate } from '../core/dates.ts';
 import { lastDayOf } from '../core/payroll.ts';
 import { appendAudit } from './audit.ts';
 import { requireDevice } from './auth.ts';
+import { taxDue } from './beyan-onay.ts';
 import type { Actor } from './auth.ts';
 import { vatReturn } from './closing.ts';
 import { MAX_UPLOAD_BYTES, sniffMime } from './documents.ts';
@@ -13,6 +14,7 @@ import { isPeriodLocked } from './ledger.ts';
 import { partyBalances } from './payments.ts';
 import { getPayroll } from './payroll.ts';
 import { profitLoss } from './statements.ts';
+import { taxSettings } from './vergi-ayar.ts';
 
 /** Yetki her istekte okunur: büro kapatınca anında biter. Davet koduyla bağlanan telefonda hesap yoktur → yetki yok. */
 export function financeLogin(db: DB, sessionId: number): number | null {
@@ -45,6 +47,7 @@ export function clientSummary(db: DB, companyId: number, period: string, today =
   const pos = (d: 'in' | 'out'): number => partyBalances(db, companyId, d, today).reduce((s, x) => s + Math.max(0, x.balance), 0);
   const due: Array<{ kind: string; date: string; amount: number | null }> = [{ kind: v ? 'vat' : 'quarter', date: filingDue(period, c.vat === 1), amount: v && v.carry && v.carry.pay > 0 ? v.carry.pay : null }];
   if (pr && !pr.payments.some((x) => x.kind === 'state')) due.push({ kind: 'payroll', date: `${addMonths(period, 1)}-15`, amount: pr.tax + pr.employeePension + pr.employerPension });
+  const other = taxDue(db, companyId, period, today); if (taxSettings(db, companyId, Number(period.slice(0, 4))) && !v) due.shift(); due.push(...other); // ayar varsa çeyreğin durumu oradan gelir
   const waiting = (db.prepare(`SELECT COUNT(*) AS n FROM documents d WHERE d.company_id = ? AND (SELECT status FROM document_events e WHERE e.document_id = d.id ORDER BY e.id DESC LIMIT 1) = 'INCELEMEDE'`).get(companyId) as { n: number }).n;
   return {
     period, asOf: nowIso(), final: isPeriodLocked(db, companyId, period), income: cur.totalIncome, expense: cur.totalExpense, result: cur.result,

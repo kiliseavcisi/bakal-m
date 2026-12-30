@@ -17,7 +17,7 @@ export type ZeroBox = (typeof ZERO_BOXES)[number];
 export interface SaleInput {
   kind: SaleKind; customerName: string; customerTaxId: string; docNo: string; date: string;
   priceMode: 'net' | 'gross';
-  lines: Array<{ description: string; amountCents: number; vatPercent: number; zeroBox?: string | null }>;
+  lines: Array<{ description: string; amountCents: number; vatPercent: number; zeroBox?: string | null; vatCents?: number }>; // vatCents: yalnız kesilen iade belgesinde, birikimli KDV (en çok 2 cent fark)
   incomeAccountCode?: string; paidAccountCode?: string; acknowledgePossibleDuplicate?: boolean;
   daily?: { register: string; zNo: string; cashCents?: number | null; cardCents?: number | null; documentId?: number | null; batchId?: number | null }; // docs/SATIS_VE_ATK_V5.md: kasa, Z no, nakit/kart ayrımı ve kaynağı
   batchId?: number | null; // dosyadan alınan fatura
@@ -28,6 +28,7 @@ const LABEL: Record<SaleKind, string> = { invoice: 'Satış faturası', daily: '
 export function computeSale(i: SaleInput): { net: number; vat: number; total: number; lines: Array<{ net: number; vat: number; pct: number }> } {
   const lines = i.lines.map((l) => {
     const x = i.priceMode === 'gross' ? splitGross(l.amountCents, l.vatPercent) : { net: l.amountCents, vat: vatFromNet(l.amountCents, l.vatPercent) };
+    if (l.vatCents !== undefined) { if (i.priceMode !== 'net' || Math.abs(l.vatCents - x.vat) > 2 || l.vatCents < 0) throw new Error('KDV tutarı hesapla uyuşmuyor'); x.vat = l.vatCents; }
     return { ...x, pct: l.vatPercent };
   });
   const net = lines.reduce((s, l) => s + l.net, 0), vat = lines.reduce((s, l) => s + l.vat, 0);
@@ -110,7 +111,7 @@ const custKey = (i: SaleInput): string => (i.customerName.trim() === '' && i.cus
 export function listSales(db: DB, companyId: number, period: string): unknown[] {
   return db.prepare(`SELECT i.id, i.entry_id AS entryId, i.kind, i.customer_name AS party, i.customer_tax_id AS taxId, i.doc_no AS no, i.sale_date AS date, i.net_cents AS net, i.vat_cents AS vat, i.total_cents AS total,
     i.settlement_account_id IS NOT NULL AS paid, i.currency, i.fx_total_cents AS fxTotal, NOT ${live('i')} AS void,
-    x.document_id AS documentId, x.batch_id AS batchId, (SELECT mime FROM documents d WHERE d.id = x.document_id) AS mime FROM sales i LEFT JOIN sale_sources x ON x.sale_id = i.id WHERE i.company_id = ? AND i.period = ? ORDER BY i.sale_date DESC, i.id DESC LIMIT 1000`).all(companyId, period);
+    x.document_id AS documentId, x.batch_id AS batchId, (SELECT d.id FROM issued_docs d WHERE d.sale_id = i.id) AS issuedId, (SELECT mime FROM documents d WHERE d.id = x.document_id) AS mime FROM sales i LEFT JOIN sale_sources x ON x.sale_id = i.id WHERE i.company_id = ? AND i.period = ? ORDER BY i.sale_date DESC, i.id DESC LIMIT 1000`).all(companyId, period);
 }
 
 const COLS = ['9', '10a', '10b', '10c', '11', '12', '14', '16', '18'] as const;

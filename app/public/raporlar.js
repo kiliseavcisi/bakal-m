@@ -3,7 +3,7 @@ import { h, clear, call, keyed, state, company, go, reload, day, today, monthNam
 import { viewer } from '/inceleme.js';
 
 const TYPES = { asset: 'Varlık', liability: 'Borç (yükümlülük)', equity: 'Özkaynak', income: 'Gelir', expense: 'Gider' };
-const SRC = { purchase_invoice: 'Alış', sale: 'Satış', payment: 'Ödeme', manual: 'Elle fiş', opening: 'Açılış', transfer: 'Eski program', reversal: 'İptal', payroll: 'Bordro', payroll_payment: 'Bordro ödemesi', depreciation: 'Amortisman', asset_disposal: 'Demirbaş çıkışı', bank: 'Banka' };
+const SRC = { purchase_invoice: 'Alış', sale: 'Satış', payment: 'Ödeme', manual: 'Elle fiş', opening: 'Açılış', transfer: 'Eski program', reversal: 'İptal', payroll: 'Bordro', payroll_payment: 'Bordro ödemesi', depreciation: 'Amortisman', asset_disposal: 'Demirbaş çıkışı', stock: 'Stok', bank: 'Banka', wht: 'Stopajlı ödeme', tax_payment: 'Vergi ödemesi' };
 const tabs = (c, base, cur, list) => h('nav', { class: 'tabs', 'aria-label': 'Bölüm' }, list.map(([k, t]) => h('a', { href: `#/f/${c.id}/${base}${k ? '/' + k : ''}`, 'aria-current': cur === k ? 'page' : false }, t)));
 
 export async function ledgerView(body, tab = '', arg) {
