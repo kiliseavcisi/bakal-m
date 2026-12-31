@@ -55,6 +55,7 @@ Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlar
 | E4 | Emir 1 seviyesinde, stop −0,07'de (0'ın hemen ötesi) | E3 | emir, stop | Stop %0,3'ten yakın ya da %15'ten uzaksa → emir yok |
 | E5 | Hedef: A5d'deki baskın karşı kutunun önü; burada kutu 16 mumda eskimez, 60 gün (dilimi büyükse 16 üst mum) içinde kırılana kadar sayılır. Uygun kutu yoksa 8R | A2-A3 kutuları, 1h mumlar | hedef (R) | 1h ya da günlük mum yoksa → emir yok, yeniden denenir |
 | E6 | Emir, kutunun kapanışı ile BoS mumunun kapanışından geç olanında yazılır. Fiyat hâlâ emrin ötesinde (long'da üstünde) olmalı. Yazılan emir coini, 10 yerden birini ve 0,24 risk payını tutar; 4 saatten küçük kutuda pay 0,12'dir ve 10 yerin en çok 5'i bu kutulara gider. **Yol verme:** dolmamış emir varken aynı coinde öteki beş yoldan giriş çıkar ve bütün şartları geçerse emir silinir, giriş açılır | anlık fiyat, A8 | bekleyen emir | Fiyat emrin yerini geçmişse, coin doluysa, yer ya da risk yoksa → emir yok, nedeni yazılır |
+| E6b | **Ters yönde yarım risk:** emir yazılırken açık işlemlerin ve bekleyen emirlerin risk payları toplanır, emirle aynı yöndekiler artı, ters yöndekiler eksi. Toplam sıfırın altındaysa yeni emrin payı yarıya iner (0,24 yerine 0,12; 4 saatten küçük kutuda 0,12 yerine 0,06). Pay bir kez belirlenir, sonra değişmez. Öteki beş yolda uygulanmaz | açık kayıtlar, E6'daki pay | risk payı | Açık kayıt yoksa ya da toplam sıfırsa → tam pay |
 | E7 | Bekleme (dakikada bir, 1m mumla): fiyat emre değince dolmuş sayılır. Fiyat önce hedefe giderse ya da kutunun 16 üst mumluk ömrü biterse emir silinir | 1m mumlar | doldu / silindi | Veri yok → tur atlanır, kaldığı mumdan sürer. 3 gün veri gelmezse emir silinir |
 | E8 | Dolduğu mumda yalnız stopa bakılır (hedefin dolmadan önce mi sonra mı görüldüğü bilinmez), sonrası A10 ve A10b: stop taşınmaz, dolduktan 14 gün sonra kapanır | 1m mumlar | sonuç R | - |
 
@@ -91,38 +92,60 @@ Veri: bugün listede olan 177 coin (hisse token'ları çıkarıldı), 2020 - Ara
 
 | | 2020-2023 | 2024-2026 |
 |---|---|---|
-| **Kural (kutu_14)** | 8654 işlem, +4514$, en derin düşüş 427$ | 7876 işlem, +2669$, en derin düşüş 612$ |
-| içinde 8R | +2546$ | +1379$ |
-| içinde geniş stop | +261$ | +181$ |
-| içinde küçük kutu | +665$ | +899$ |
-| içinde her coin | +264$ | +263$ |
-| içinde kırılan kutu | +362$ | +213$ |
-| içinde emirli, 4 saat ve üstü kutu | 895 işlem, +355$ | 724 işlem, −155$ |
-| içinde emirli, 4 saatten küçük kutu | 2363 işlem, +60$ | 1887 işlem, −111$ |
+| **Kural (kutu_15)** | 8740 işlem, +4970$, en derin düşüş 576$ | 7994 işlem, +3504$, en derin düşüş 640$ |
+| içinde 8R | +2560$ | +1760$ |
+| içinde geniş stop | +443$ | +136$ |
+| içinde küçük kutu | +758$ | +1100$ |
+| içinde her coin | +516$ | +633$ |
+| içinde kırılan kutu | +419$ | +19$ |
+| içinde emirli, 4 saat ve üstü kutu | 888 işlem, +253$ | 713 işlem, −31$ |
+| içinde emirli, 4 saatten küçük kutu | 2386 işlem, +22$ | 1948 işlem, −112$ |
 | Emirli yol olmadan | 5882 işlem, +4995$, en derin düşüş 460$ | 5585 işlem, +3074$, en derin düşüş 607$ |
-| Toplam risk sınırı olmadan | 8890 işlem, +4159$, en derin düşüş 544$ | 8336 işlem, +3141$, en derin düşüş 581$ |
-| Önceki kural (kutu_13) | 7596 işlem, +4760$, en derin düşüş 410$ | 6627 işlem, +2476$, en derin düşüş 637$ |
+| Toplam risk sınırı olmadan | 8890 işlem, +4279$, en derin düşüş 551$ | 8336 işlem, +3202$, en derin düşüş 570$ |
+| Önceki kural (kutu_14) | 8654 işlem, +4514$, en derin düşüş 427$ | 7876 işlem, +2669$, en derin düşüş 612$ |
 
 | Yer | İşlem | Kârda | İşlem başı | Toplam | En derin düşüş | Art arda kayıp |
 |---|---|---|---|---|---|---|
-| 8R | 2931 | %31 | +0,27R | +3925$ | 206$ | 27 |
-| Geniş stop | 774 | %72 | +0,07R | +442$ | 114$ | 7 |
-| Küçük kutu | 1553 | %24 | +0,26R | +1564$ | 156$ | 24 |
-| Her coin | 2793 | %24 | +0,06R | +527$ | 177$ | 39 |
-| Kırılan kutu | 2610 | %25 | +0,11R | +576$ | 304$ | 36 |
-| Emirli | 5869 | %30 | +0,01R | +150$ | 369$ | 24 |
-| Geri dönüşlü yol (8R ve her coin içinde) | 1452 | %28 | +0,22R | +1141$ | 214$ | 22 |
+| 8R | 2961 | %32 | +0,28R | +4320$ | 275$ | 23 |
+| Geniş stop | 851 | %72 | +0,09R | +579$ | 90$ | 6 |
+| Küçük kutu | 1563 | %23 | +0,32R | +1858$ | 187$ | 30 |
+| Her coin | 2840 | %26 | +0,13R | +1148$ | 177$ | 30 |
+| Kırılan kutu | 2584 | %24 | +0,07R | +437$ | 339$ | 32 |
+| Emirli | 5935 | %29 | −0,04R | +132$ | 289$ | 21 |
+| Geri dönüşlü yol (8R ve her coin içinde) | 1487 | %28 | +0,21R | +1512$ | 206$ | 26 |
 
 | | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---|---|---|---|---|---|
-| 8R | +528$ | +565$ | +812$ | +622$ | +463$ | +455$ | +480$ |
-| Geniş stop | veri yok | +233$ | +92$ | −49$ | +68$ | +13$ | +84$ |
-| Küçük kutu | +252$ | +137$ | +68$ | +215$ | +145$ | +590$ | +157$ |
-| Her coin | +3$ | +144$ | +62$ | +31$ | +183$ | +119$ | −14$ |
-| Kırılan kutu | +177$ | +303$ | −105$ | −18$ | +92$ | +45$ | +82$ |
-| Emirli | −29$ | +368$ | +64$ | +14$ | −180$ | −94$ | +7$ |
+| 8R | +528$ | +539$ | +851$ | +632$ | +453$ | +528$ | +788$ |
+| Geniş stop | veri yok | +276$ | +219$ | −38$ | +33$ | −4$ | +92$ |
+| Küçük kutu | +252$ | +179$ | +148$ | +187$ | +355$ | +325$ | +413$ |
+| Her coin | +3$ | +264$ | +62$ | +184$ | +301$ | +125$ | +209$ |
+| Kırılan kutu | +177$ | +312$ | +16$ | −94$ | +27$ | +60$ | −60$ |
+| Emirli | −7$ | +250$ | −32$ | +68$ | −164$ | −57$ | +75$ |
 
-Toplam 16530 işlem, %30'u kârda, +7183$. Ortalama ay +86$ (2024-2026'da +75$), en kötü ay −241$, en iyi ay +602$, en kötü gün −86$; ayların %70'i artı. Günde 6,6 işlem çıkar (son 12 ayda 7,8). En iyi 60 işlem çıkarılınca +3667$, en iyi 100 çıkarılınca +1386$ kalır. Ek %0,1 kaymayla +6015$ / 653$, %0,2 ile +4848$ / 694$. Aynı anda ortalama 28 işlem ya da bekleyen emir vardır, toplam açık risk ortancası kasanın %8'i.
+Toplam 16734 işlem, %30'u kârda, +8475$. Ortalama ay +101$ (2024-2026'da +97$), en kötü ay −280$, en iyi ay +653$, en kötü gün −80$; ayların %69'u artı. Günde 6,6 işlem çıkar (son 12 ayda 7,7). En iyi 60 işlem çıkarılınca +4958$, en iyi 100 çıkarılınca +2664$ kalır. Ek %0,1 kaymayla +7348$ / 685$, %0,2 ile +6220$ / 795$. Aynı anda ortalama 28 işlem ya da bekleyen emir vardır, toplam açık risk ortancası kasanın %7,8'i.
+
+**Kutu_15 nasıl seçildi.** Emirli yolda ters yönde yarım risk (E6b). Önce görülen: açık işlemlerin riski ters yöne ağır basarken yazılan emirler iki dönemde de toplamda kaybettiriyor (net payı −1 ile 0 arasında −0,23R ve −0,06R, −3'ün altında −0,05R ve −0,15R), öteki yollarda böyle tutarlı bir kayıp yok. Bütün botta +7183$'dan +8475$'a (t 1,7); aylık ortalama 86$'dan 101$'a, son üç yılda 75$'dan 97$'a. En derin düşüş (612$'dan 640$'a) ve eksi ay sayısı (25'ten 26'ya) düzelmedi. Artış emirli yolun kendisinden değil öteki yollardan gelir (emirli yol +150$'dan +132$'a): yarım paylı emir onlara daha çok risk payı bırakır.
+
+Sınır, "net pay şunun altındaysa yarım" diye kaydırılarak denendi; ikinci sütun coinlerin rastgele %60'ıyla 24 kura:
+
+| Emirli yolda risk | Bütün coinler (toplam / en derin düşüş) | Kura ortalaması | Kaç kurada iyi |
+|---|---|---|---|
+| Hep tam (kutu_14) | +7183$ / 612$ | +5078$ | |
+| Hep yarım | +7821$ / 480$ | +5260$ | 17 |
+| **0'ın altında yarım (kutu_15)** | +8475$ / 640$ | +5609$ | 21 |
+| −1'in altında yarım | +8530$ / 485$ | +5408$ | 18 |
+| −2'nin altında yarım | +8166$ / 574$ | +5489$ | 19 |
+| −3'ün altında yarım | +7846$ / 548$ | +5478$ | 20 |
+| −4'ün altında yarım | +7584$ / 464$ | +5459$ | 20 |
+
+Hepsi aynı yöne çıktığı için ayar gerektirmeyen sıfır seçildi. Yarım riski bütün yollara uygulamak kutu_14'te tutarlı kazandırmadı (sınıra göre +6593$ ile +7810$). Seçim aynı veride yapıldı, ayrı tutulmuş coinde sınanmadı.
+
+**Kutunun kendi alıcı-satıcı dengesi denendi, kurala girmedi.** Soru: kutuyu yapan iki mumun hacmini gerçekten kutunun tarafı mı yapmış (long kutuda alıcı, short kutuda satıcı), bu kutuyu güçlendiriyor mu? Alıcı payı coinin son 720 saatine göre ölçüldü:
+
+- 990 bin dürbün ve at nalı kutusunda fiyat kutuya ilk döndüğünde kutu boyu kadar geri mi sekiyor, kutuyu mu geçiyor: dengesi en ters beşte birde %49,5 / %49,8 (2020-2023 / 2024-2026), en yanda olan beşte birde %49,9 / %49,9 tutuyor. Hacmi 3 kat ve üstü kutularda %51,0 / %50,3 ile %49,4 / %50,1. Kutu tek başına yazı turadır; kazanç kutudan sonra gelen ChoCh, BoS ve giriş anındaki dengeden çıkar.
+- Botun girişlerinde kutunun dengesi yalnız 8R yerinde ve yalnız 2020-2023'te işe yarar göründü (+0,18R'den +0,54R'ye), 2024-2026'da kayboldu (+0,22R'den +0,26R'ye). Öteki yollarda düzenli bir fark yok.
+- Emirli yolda emrin yazıldığı ve dolduğu andaki denge de (A4b'nin ölçüsü) sonucu ayırmadı: her dilimde %29-31 kârda.
 
 **Kutu_14 nasıl seçildi.** Kullanıcının isteği: hedefe varmadan dönen işlemde kâr masada kalmasın. İki kural eklendi: hedef ilk baskın karşı kutunun önünde (A5d, eskiden en az 3R uzaktaki kutunun tam kenarı) ve 2R'de BTC'ye bakış (A10b). Kazancı artırdığı için değil: bütün botta toplam aynı kaldı (+7235$'dan +7183$'a), en derin düşüş 637$'dan 612$'a indi, eksi ay sayısı değişmedi (84 ayda 25). Kesin değişen tek şey kârda kapanan işlem oranı: %25'ten %30'a.
 
@@ -196,7 +219,7 @@ Kutunun boyuna göre, eleme öncesi dolan bütün emirler:
 
 Yani kazanç 6 saat ve üstü kutudadır, 1 saatin altındaki kutu testte zarar eder. Bu ayarların hepsi aynı veride seçildi, ayrı tutulmuş coinde sınanmadı.
 
-Engulf'ün tek başına kutu sayılmaması (A2b) ve hedefin baskın karşı kutuya konması (A5d) bütün yerlerde geçerlidir. Engulf tek başına da kutu sayılsa toplam +6926$ / 579$ olurdu (kutu_14); fark gürültü kadar.
+Engulf'ün tek başına kutu sayılmaması (A2b) ve hedefin baskın karşı kutuya konması (A5d) bütün yerlerde geçerlidir. Engulf tek başına da kutu sayılsa toplam +7749$ / 635$ olurdu (kutu_15); fark gürültü kadar.
 
 **Kutu_12 nasıl seçildi.** ChoCh ile BoS'un arasına kutuya geri dönüş koyan sıra, 4 saat ve üstü kutuda üç ayarla ölçüldü (denge beklenmez, beklenir, ChoCh kutunun içinde olmak zorunda); hepsi bugünkü girişin yerine ve yanına konarak denendi.
 
@@ -224,8 +247,8 @@ Eleme öncesi bütün sinyallerde işlem başı 15m-25m kutuda −0,01 ile −0,
 
 | Puan | 2020-2023 | 2024-2026 |
 |---|---|---|
-| 3-4 | 2322 işlem, +0,31R | 2248 işlem, +0,27R |
-| 0-2 | 2660 işlem, +0,10R | 2657 işlem, +0,02R |
+| 3-4 | 2376 işlem, +0,36R | 2303 işlem, +0,34R |
+| 0-2 | 2653 işlem, +0,06R | 2616 işlem, +0,04R |
 
 **Kutu_11 nasıl seçildi.** Beş ayrı inceleme (kutu ve seçim, giriş ve stop, hedef ve risk, program, sıfırdan yalın sistem) 141 açık coinde öneri üretti; bağımsız bir denetim, planını önceden yazıp önerileri hiç kullanılmamış coinlerde sınadı. Giriş, stop, hedef ve yer sayısında bugünkü kuralı geçen öneri çıkmadı, yalnız risk payı geçti. Aynı anda gelen sinyallerin sırası 12 kez kurayla değiştirilip ortalaması alındı (toplam / en derin düşüş):
 
@@ -237,7 +260,7 @@ Eleme öncesi bütün sinyallerde işlem başı 15m-25m kutuda −0,01 ile −0,
 
 Kutu_10'a eşit riskte, kapalı 36 + yeni 276 + kaldırılmış 201 coinde fark +2755$ (t 3,1), iki dönemde de artı. Zayıf yanı: sorular 2024-2026 görüldükten sonra kuruldu; açık coinlerle ortak haftalar çıkarılınca t 1,8'e iner, kaldırılmış coinlerde oran kutu_10'dan iyi değildir ve üstünlük birkaç büyük kazançtan gelir.
 
-**Gerçekte ne beklenir** (kutu_11 ile hesaplandı; sonraki kurallar son üç yılda onu geçmediği için beklenti aynı tutuldu): test ayda 97$ gösterir (en hacimli 200); yalnız 2024-2026 alınınca 72$, ek %0,1 kaymayla 61$, aynı veride seçilmiş kuralların iyimserliği düşülünce (yarısı ya da dörtte biri) **ayda 15-30$**. Hata payı sıfırın altına uzanır. Ayda 30$ varsayılınca bir yılda ortanca en derin düşüş 725$, yılın zararda bitme ihtimali %43. Bu yüzden kural gerçek paraya hazır sayılmaz, önce 12 ay Demo.
+**Gerçekte ne beklenir** (kutu_11 ile hesaplandı; sonraki kurallar aynı veride seçildiği için beklenti aynı tutuldu): test ayda 97$ gösterir (en hacimli 200); yalnız 2024-2026 alınınca 72$, ek %0,1 kaymayla 61$, aynı veride seçilmiş kuralların iyimserliği düşülünce (yarısı ya da dörtte biri) **ayda 15-30$**. Hata payı sıfırın altına uzanır. Ayda 30$ varsayılınca bir yılda ortanca en derin düşüş 725$, yılın zararda bitme ihtimali %43. Bu yüzden kural gerçek paraya hazır sayılmaz, önce 12 ay Demo.
 
 **Rastgele girişle karşılaştırma** (141 coin, geniş stop hariç, aynı stop, hedef ve yer; 5'er kura): kutu_10 +5397$; aynı anda rastgele başka coin +3174 ile +4241$; aynı coinde rastgele zaman +654 ile +1759$. Kutu + ChoCh + BoS asıl zamanlamayı buluyor.
 
@@ -720,5 +743,12 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 204 | Test↔canlı | Bottaki 2R kararı ölçümdekinden farklı çıkar | `esit` hedefi, sonucu ve bitiş anını iki kodda karşılaştırır | test_olcum_kodu_ayni |
 | 205 | Ayar | Güncellemeden önce açılmış işlem yeni kuralla kapanır, sonuçlar karışır | Eski kaydın 2R bilgisi yoktur; kendi hedefiyle biter ve sayılmaz (kutu_14 adı) | test_iki_r_kimde |
 | 206 | Test↔canlı | Emir yazılırken son kapanış hedefi geçmiş, sonraki açılış geri gelmiş: ölçüm emri yazar, bot yazmaz (`esit` yakaladı) | Ölçüm de son kapanışa bakar; `esit` 30 coinde 5652 girişin hepsini aynı buldu | elle (`gecmis_test.py esit`) |
+
+| 207 | Mantık | Ters yönün ağır bastığı bekleyen emirler sayılmaz, yeni emir tam riskle yazılır | Toplama dolmamış emirler ve eski kuraldan kalan işlemler de girer (E6b, `_net_risk`) | test_emir_yarim_risk |
+| 208 | Mantık | İki yön tam eşitken ondalık hatası yüzünden risk bazen yarıya iner | Sıfırın milyarda bir altı sıfır sayılır | test_emir_yarim_risk |
+| 209 | Yeniden başlatma | Emir yazıldıktan sonra açık işlemler değişir ya da bot yeniden açılır; risk oynar, borsadaki adet kayıttan ayrılır | Pay emir yazılırken kayda girer, sonra yalnız kayıttan okunur | test_emir_yarim_risk |
+| 210 | Test↔canlı | Yarım risk ölçümde ve botta farklı işleme uygulanır | Aynı aday sırası iki koda verilir, açılanlar ve payları karşılaştırılır | test_yarim_risk_iki_kod |
+| 211 | Borsa | Yarım riskte adet borsanın en küçük emrinin altında kalır | Emir gönderilmez, sahibine yazılır, kâğıtta sürer; risk emri sığdırmak için büyütülmez | test_emir_yarim_risk_borsada |
+| 212 | Kullanıcı | Emirli iki işlemin riski farklı, nedeni anlaşılmaz | Mesajın "Neden" satırında "açık işlemler ters yönde, risk yarım" yazar | test_emir_yarim_risk |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.

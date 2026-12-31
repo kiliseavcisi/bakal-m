@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-31b"
+SURUM = "2026-12-31c"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -73,6 +73,7 @@ IC_KAT, IC_PAY = 4, 0.5                          # A5b: büyük kutu en az 4 kat
 IYI, AZ, PAY_GENIS = 0.5, 0.25, 0.8              # A7b, G5: temel risk payı (kasa × risk % bununla çarpılır)
 KARSI_YAKIN, KARSI_UZAK = 1.0, 2.0               # A5c: girişten 1R-2R uzakta karşı kutu varsa yol kapalı
 PUAN, GUCLU, ZAYIF = 3, 1.45, 0.48               # A7c: dört sorudan en az üçü evetse temel pay büyür, değilse küçülür
+EMIR_TERS = 0.5          # E6b: açık işlemlerin riski ters yöne ağır basıyorsa yeni emrin payı bununla çarpılır
 RISK_SINIR = 10.0        # A8: açık işlemlerin toplam payı; risk %1 iken kasanın %10'u
 DURMA = (91, 54.0), (183, 69.0)                  # yol haritası: (ilk kaç gün, tepeden en çok düşüş); 1 = kasa × risk %
 DURMA_TOPLAM = (183, -33.0), (365, 0.0)          # (kaçıncı gün, toplam en az)
@@ -90,7 +91,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı taramada kaç kez (dakikada bir) yeniden denenir; 5 dakika sonra yeni tarama başlar
 ASAMA = "denge", "bos", "geri", "choch"      # bekleyen kutular, girişe en yakın önce
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_14"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_15"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -1157,6 +1158,10 @@ class Bot:
         """A8, katalog 145: açık işlemlerin toplam payı, eski kuraldan kalanlar dahil. haric: yerini bırakacak bekleyen emir."""
         return sum(min(1.0, float(r.get("pay") or AZ)) for q, r in self.st["setups"].items() if q != haric)
 
+    def _net_risk(self, yon: int) -> float:
+        """E6b, katalog 207: açık işlemlerin ve bekleyen emirlerin payı; `yon` ile aynı yöndekiler artı, ters yöndekiler eksi."""
+        return sum(min(1.0, float(r.get("pay") or AZ)) * (1 if (r["setup"]["direction"] == "UP") == (yon > 0) else -1) for r in self.st["setups"].values())
+
     def _risk_siniri(self) -> float:
         """Katalog 146: risk %1'den büyük yazıldıysa sınır küçülür, toplam yine kasanın %10'unu geçmez."""
         return RISK_SINIR / max(1.0, self.a.risk)
@@ -1171,6 +1176,9 @@ class Bot:
         if kurgu == EMIRLI and data.INTERVAL_MS[k["tf"]] < DORT_MS and sum(
                 r.get("kurgu") == KURGU and r["tip"] == EMIRLI and data.INTERVAL_MS[r["htf"]] < DORT_MS for r in self.st["setups"].values()) >= EMIR_KUCUK_YER:
             return f"yer yok ({KURGULAR[kurgu]}: 4 saatten küçük kutuda {EMIR_KUCUK_YER} işlem açık)"      # katalog 186
+        if kurgu == EMIRLI and self._net_risk(k["yon"]) < -1e-9:      # E6b, katalog 208
+            k["pay"] *= EMIR_TERS
+            k["olcu"] = [*(k.get("olcu") or []), "açık işlemler ters yönde, risk yarım"]
         if (acik := self._acik_risk(eski)) + k["pay"] > (sinir := self._risk_siniri()) + 1e-9:
             return f"toplam risk sınırı dolu (şu an %{acik * self.a.risk:.1f}, en çok %{sinir * self.a.risk:.0f})"
         f = data.son_fiyat(sym)
@@ -1520,12 +1528,12 @@ def main() -> None:
             f"• {KURGULAR[HER]}: kalan bütün coin ve kutular; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[HER]} yer\n"
             f"• {KURGULAR[KIRIK]}: ters yönde kırılan kutu, kırıldığı yönde işlem; hedef {HEDEF[0]:g}R ya da {UZUN[0]:g}R, risk {az} USDT, {YER[KIRIK]} yer\n"
             f"• {KURGULAR[EMIRLI]}: 15 dakika - 2 hafta dürbün ya da at nalı, kutuyla birlikte ChoCh ve BoS → dipten önceki tepeye Fibonacci çekilir, 1 seviyesine emir yazılır, fiyat beklenir (stop 0'ın ötesinde). Başka yoldan giriş gelirse bekleyen emir yerini bırakır. "
-            f"Trend aranmaz. Risk {birim * PAY_EMIR:g} USDT, 4 saatten küçük kutuda {birim * PAY_EMIR_KUCUK:g} USDT, {YER[EMIRLI]} yer\n"
+            f"Trend aranmaz. Risk {birim * PAY_EMIR:g} USDT, 4 saatten küçük kutuda {birim * PAY_EMIR_KUCUK:g} USDT; açık işlemler ters yönde ağır basıyorsa yarısı. {YER[EMIRLI]} yer\n"
             f"Hedef: önünde baskın karşı kutu varsa orası (long'da satıcı, short'ta alıcı kutusu), yoksa yazan R. Engulf tek başına kutu sayılmaz.\n"
             f"4 saat ve üstü kutuda ikinci bir yol daha var: ChoCh kutunun içinde, fiyat kutuya geri döner, sonra BoS; stop geri dönüşün dibinin ötesinde.\n"
             f"Risk işleme göre değişir: büyük kutunun içinde mi, önü açık mı, BTC aynı yönde mi, coin sakin mi. En az üçü evetse büyük, değilse küçük. "
             f"Açık işlemlerin toplam riski en çok kasanın %{b._risk_siniri() * a.risk:.0f} kadarı.\n"
-            f"Geçmişte günde ortalama 6 işlem çıktı.\n📊 {ozet(islemler(), a)}")
+            f"Geçmişte günde ortalama 7 işlem çıktı.\n📊 {ozet(islemler(), a)}")
     while True:
         try:
             b.tur()

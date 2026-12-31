@@ -249,7 +249,7 @@ ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("ABONE_SIFRE", "Abone şifresi (boşsa herkes /start ile katılır)", "", None),
     ("TOP_N", "Taranacak coin sayısı", "", None),
     ("KASA", "Kasa, USDT (risk hep bu sayıdan hesaplanır, cüzdan dahil)", "", None),
-    ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,12-0,8'i)", "", None),
+    ("RISK_YUZDE", "Kâğıtta risk (kasanın %'si; işleme göre 0,06-0,8'i)", "", None),
 ]
 VARSAYILAN = {"TOP_N": "200", "KASA": "1000", "RISK_YUZDE": "1"}
 SAYI = {"TOP_N": (50, 600), "KASA": (10, 1e9), "RISK_YUZDE": (0.01, 10)}
@@ -635,10 +635,10 @@ def arayuz() -> None:
                          "de geri çekilir). Emir dolunca hedef konur (pozisyonun tamamı), BTC'nin yönüne göre yeri değişebilir; bunun için bot açık olmalı. Bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n"
                          "Risk, Ayarlar'daki kasadan hesaplanır ve kazançla büyümez (hesapta daha az para varsa o sayılır). Kasa 1000 USDT ve risk %1 "
-                         "iken stop olan işlem yaklaşık şu kadar kaybettirir: geniş stopta 8 USDT; öteki yerlerde güçlü işlem 3,6 ya da 7,3, zayıf işlem 1,2 ya da 2,4 USDT. Açık işlemlerin toplam riski kasanın %10'unu geçmez. "
+                         "iken stop olan işlem yaklaşık şu kadar kaybettirir: geniş stopta 8 USDT; öteki yerlerde güçlü işlem 3,6 ya da 7,3, zayıf işlem 1,2 ya da 2,4, en küçük emir 0,6 USDT. Açık işlemlerin toplam riski kasanın %10'unu geçmez. "
                          "Önerilen risk %1 (gerçek hesapta en çok %0,5), günlük zarar sınırı %5. Sınıra açık işlemlerin zararı da girer; aşılınca o gün "
                          "yeni işlem açılmaz, açık işlemler sürer. Hesap küçükse bazı işlemler Binance'in en küçük emrinin altında kalır ve gönderilmez: "
-                         "risk %0,5 iken 1000 USDT hesapta yaklaşık yüzde 5'i, 100 USDT hesapta yüzde 80'i.\n\n")
+                         "risk %0,5 iken 1000 USDT hesapta yaklaşık yüzde 6'sı, 500'de yüzde 24'ü, 100'de yüzde 83'ü.\n\n")
         if cz_durum["test"]:
             cz.insert("end", "Bağlantı testi\n", "b")
             for x in cz_durum["test"]:

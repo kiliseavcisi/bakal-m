@@ -48,7 +48,7 @@ DESTEK_GUN, HEDEF_HACIM, HEDEF_AZ, HEDEF_ON, HEDEF_COK = 70 * GUN, 3.0, 1.5, 0.1
 IKI_R, BTC_PV = 2.0, 5                               # A10b
 EMIR_PV, EMIR_ONCE, EMIR_GERI, EMIR_TEPE = 5, 80, 10, 60                      # E2: tepenin iki yanı, yapı kaç mum önceden okunur; E3
 EMIR_YER, EMIR_STOP = 1.0, -0.07                                              # E4: Fibonacci seviyeleri
-EMIR_HEDEF_OMUR, PAY_EMIR, PAY_EMIR_KUCUK, EMIR_KUCUK_YER = 60 * GUN, 0.24, 0.12, 5      # E5, E6
+EMIR_HEDEF_OMUR, PAY_EMIR, PAY_EMIR_KUCUK, EMIR_KUCUK_YER, EMIR_TERS = 60 * GUN, 0.24, 0.12, 5, 0.5      # E5, E6, E6b
 KIRILIM_EMIR = lambda ms: DK5 if ms < 2 * DK15 else DK15 if ms < 12 * SAAT else SAAT if ms < 3 * GUN else D4      # noqa: E731  (E2)
 KARSI_HEDEF = True                                  # A5d; False: ölçüm için kaldırılır
 KASA_RISK = 10.0                                    # 1000 USDT kasa, %1: risk payı bununla çarpılır
@@ -648,25 +648,27 @@ def sart(d, cikar=""):
     return d[((d.kurgu != "genis") & ~e & d.stop.notna() & d.sakin.notna() & g(A) | (d.kurgu == "genis") & g(G)) & (d.destek | (cikar == "destek")) | e & (cikar != "emirli")]
 
 
-def sec(d, yer=YER, sinir=RISK_SINIR, yol_ver=True, kucuk=EMIR_KUCUK_YER):
+def sec(d, yer=YER, sinir=RISK_SINIR, yol_ver=True, kucuk=EMIR_KUCUK_YER, ters=EMIR_TERS):
     """A8: her yerde en çok yer[q] işlem, coinde altısı birlikte 1, açık payların toplamı en çok `sinir`; aynı anda önce sıradaki yer, sonra en
     hacimli kutu. Emirli yolda emir yazıldığı andan bitene kadar yer ve risk tutar, dolana kadar aynı coindeki öteki girişe yol verir; en çok
-    `kucuk` yeri 4 saatten küçük kutuya gider (E6)."""
+    `kucuk` yeri 4 saatten küçük kutuya gider (E6). Açık payların toplamı ters yöne ağır basıyorsa emrin payı `ters` ile çarpılır (E6b)."""
     d = d[d.R.notna() | (d.kurgu == "emirli")]
     d = d.assign(s=d.kurgu.map({k: i for i, k in enumerate(YERLER)})).sort_values(["T", "s", "hacim"], ascending=[True, True, False], kind="stable")
-    acik, al, emir = {}, {}, YERLER.index("emirli")                              # acik: coin → (bitiş, yer, pay, dolum, satır, küçük kutulu emir mi)
-    for i, s, q, T, b, p, g, az in zip(d.index, d.coin, d.s, d["T"], d.bitis, d.pay, d.dolum, (d.kurgu == "emirli") & (d.tf.map(TF) < D4)):
+    acik, al, emir = {}, {}, YERLER.index("emirli")                              # acik: coin → (bitiş, yer, pay, dolum, satır, küçük kutulu emir mi, yön)
+    for i, s, q, T, b, p, g, az, y in zip(d.index, d.coin, d.s, d["T"], d.bitis, d.pay, d.dolum, (d.kurgu == "emirli") & (d.tf.map(TF) < D4), d.yon):
         acik = {k: v for k, v in acik.items() if v[0] > T}
         eski = acik.get(s)
         if eski and (not yol_ver or q == emir or eski[1] != emir or 0 < eski[3] < T):
             continue
         if az and sum(v[5] for v in acik.values()) >= kucuk:
             continue
+        if q == emir and sum(v[2] * v[6] * y for v in acik.values()) < -1e-9:
+            p *= ters
         if sum(v[1] == q for v in acik.values()) < yer[q] and sum(v[2] for k, v in acik.items() if k != s) + p <= sinir + 1e-9:
             if eski:
                 del al[eski[4]]
-            acik[s], al[i] = (b, q, p, g, i, az), None
-    d = d.loc[list(al)]
+            acik[s], al[i] = (b, q, p, g, i, az, y), p
+    d = d.loc[list(al)].assign(pay=list(al.values()))
     return d[d.R.notna()]
 
 
@@ -702,6 +704,7 @@ def tablo(d):
     yaz("bekleyen emir yol vermez", sec(sart(d), yol_ver=False))
     yaz("emirli yol 4h ve üstünde", sec(sart(d), kucuk=0))
     yaz("emirli yolda küçük kutu sınırsız", sec(sart(d), kucuk=99))
+    yaz("emirli yolda hep tam risk", sec(sart(d), ters=1.))
     yaz("engulf tek başına da kutu", sec(sart(d, "destek")))
     yaz("geri dönüşlü yol yok", sec(sart(d[~d.geri])))
     for ad, m in (("  0-2 puan", x.puan.between(0, 2)), ("  3-4 puan", x.puan >= 3)):

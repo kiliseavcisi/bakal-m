@@ -29,9 +29,11 @@ Girişler altı ayrı yere dağılır ve ayrı ayrı sayılır:
 | Stop | ChoCh mumunun dibinin 1 ATR altı (geri dönüşlü yolda 0,25 ATR) | girişin %12 ötesi | ChoCh mumunun dibinin 2 ATR altı (15m kutuda 4) | kutunun boyuna göre 1, 2 ya da 4 ATR | kutunun boyuna göre | Fibonacci 0'ın 0,07 altı |
 | Hedef | 8R | %6 (0,5R) | 8R, büyük kutunun içindeyse 16R | kutunun boyuna göre | kutunun boyuna göre | karşı kutu, yoksa 8R |
 | Aynı anda en çok | 10 işlem | 5 işlem | 5 işlem | 5 işlem | 5 işlem | 10 (bekleyen emirler dahil; 4 saatten küçük kutu en çok 5) |
-| Risk (kasa 1000 USDT, risk %1) | 1,2 - 7,3 USDT | 8 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT | 2,4 USDT, 4 saatten küçük kutuda 1,2 |
+| Risk (kasa 1000 USDT, risk %1) | 1,2 - 7,3 USDT | 8 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT | 1,2 ya da 3,6 USDT | 2,4 USDT, 4 saatten küçük kutuda 1,2; açık işlemler ters yönde ağır basıyorsa yarısı |
 
 **Risk işleme göre değişir.** Geniş stop ve emirli dışındaki her girişte dört soru sorulur: kutu büyük bir kutunun içinde mi (4 saatten küçük kutularda), önü açık mı (girişten 1R ile 2R arası uzakta ters yönün kutusu yok), BTC'nin 1h yapısı işlem yönünde mi, coin sakin yarıda mı. En az üçü evetse risk 1,45 katına çıkar, değilse 0,48 katına iner. Coin en sakin çeyrekte ve BTC aynı yöndeyse 8R yerinde temel risk iki katıdır.
+
+**Emirli yolda yarım risk:** emir yazılırken açık işlemlerin riski ters yöne ağır basıyorsa (örneğin çoğu short'ken long emri) o emrin riski yarıya iner. İşlem elenmez.
 
 **Toplam risk sınırı:** açık işlemlerin hepsi birlikte kasanın en çok %10'unu riske atar. Yeni işlem sınırı aşacaksa açılmaz, nedeni **Neden almadık?** sekmesinde yazar.
 
@@ -39,7 +41,7 @@ Emirli dışındaki her girişte coin 4h EMA200'e göre işlem yönünde olmalı
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) ayda ortalama 86 USDT kaldı (son üç yılda 75); en derin düşüş 612, en kötü ay −241 USDT oldu, on aydan üçü eksi kapandı. Emirli yol olmasaydı toplam 7 yılda 890 USDT daha fazla olurdu; bu yol son üç yılda zarar etti. Testin iyimserliği düşülünce beklenti ayda 15-30 USDT, sıfır da çıkabilir; bir yılda 725 USDT düşüş olağan sayılmalı. Bu yüzden önce 12 ay Demo.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) ayda ortalama 101 USDT kaldı (son üç yılda 97); en derin düşüş 640, en kötü ay −280 USDT oldu, on aydan üçü eksi kapandı. Emirli yol son üç yılda kendi başına 143 USDT zarar etti. Testin iyimserliği düşülünce beklenti ayda 15-30 USDT, sıfır da çıkabilir; bir yılda 725 USDT düşüş olağan sayılmalı. Bu yüzden önce 12 ay Demo.
 
 ## Kurulum (Windows)
 
@@ -60,7 +62,7 @@ Exe yapmadan da çalışır: `PANEL.bat` (pencereli) ya da `KURULUM.bat` + `BASL
 
 ## Cüzdan
 
-Varsayılan kapalı, bot sadece kâğıt üstünde çalışır. Önce **Demo** ile dene. Açılan her işlem borsaya o anki fiyata yakın limit emir olarak gider, 15 dakikada dolmazsa silinir; emirli yolun emri kendi fiyatında bekler. Varsayılan risk %1 (gerçek hesapta en çok %0,5), işleme göre bunun 0,12-0,8'i kullanılır; hepsi Ayarlar'daki kasadan hesaplanır. Borsadaki açık ve bekleyen işlemlerin riski birlikte kasanın %10'unu geçmez. Günlük zarar sınırı kasanın %5'i; sınıra açık işlemlerin zararı da girer. İşlem kapanınca borsadaki gerçek giriş, çıkış ve net sonuç `canli_dolum_sade.csv` dosyasına yazılır, panelde kâğıtla yan yana görünür. Stop borsaya emirden önce konur; borsa stopu kabul etmezse emir geri çekilir. Bot yalnız kendi emirlerini siler; botun işlemi olan coinde elle işlem açma, Binance ikisini tek pozisyonda birleştirir. Kaldıraç, tasfiye stoptan önce gelmeyecek kadar düşürülür. Gerçek hesap, altı yerin her birinde en az 50 kapanan kâğıt işlem ve şansla açıklanamayacak bir kazanç olmadan açılmaz; bu sayı geçmişteki hızla 12-15 hafta sürer, şartın tutması daha uzun sürebilir. Telegram'dan `/acil` botun borsadaki her şeyini kapatır, `/devam` yeniden açar.
+Varsayılan kapalı, bot sadece kâğıt üstünde çalışır. Önce **Demo** ile dene. Açılan her işlem borsaya o anki fiyata yakın limit emir olarak gider, 15 dakikada dolmazsa silinir; emirli yolun emri kendi fiyatında bekler. Varsayılan risk %1 (gerçek hesapta en çok %0,5), işleme göre bunun 0,06-0,8'i kullanılır; hepsi Ayarlar'daki kasadan hesaplanır. Borsadaki açık ve bekleyen işlemlerin riski birlikte kasanın %10'unu geçmez. Günlük zarar sınırı kasanın %5'i; sınıra açık işlemlerin zararı da girer. İşlem kapanınca borsadaki gerçek giriş, çıkış ve net sonuç `canli_dolum_sade.csv` dosyasına yazılır, panelde kâğıtla yan yana görünür. Stop borsaya emirden önce konur; borsa stopu kabul etmezse emir geri çekilir. Bot yalnız kendi emirlerini siler; botun işlemi olan coinde elle işlem açma, Binance ikisini tek pozisyonda birleştirir. Kaldıraç, tasfiye stoptan önce gelmeyecek kadar düşürülür. Gerçek hesap, altı yerin her birinde en az 50 kapanan kâğıt işlem ve şansla açıklanamayacak bir kazanç olmadan açılmaz; bu sayı geçmişteki hızla 12-15 hafta sürer, şartın tutması daha uzun sürebilir. Telegram'dan `/acil` botun borsadaki her şeyini kapatır, `/devam` yeniden açar.
 
 ## Dosyalar
 

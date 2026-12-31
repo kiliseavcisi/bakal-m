@@ -1912,7 +1912,7 @@ def test_emir_coini_ve_yeri_tutar(bot, monkeypatch):
     del bot.st["setups"][next(iter(bot.st["setups"]))]
     assert ac(bot, "DUSDT", **E) == "elendi" and "zaten" in bot.st["elenen"][-1][6]
     bot.st["gorulen"].clear()
-    bot.st["setups"]["x"] = {"symbol": "Y", "kurgu": "eski", "tip": "x", "pay": 1.0, "setup": {"stage": sade.ACIK}}
+    bot.st["setups"]["x"] = {"symbol": "Y", "kurgu": "eski", "tip": "x", "pay": 1.0, "setup": {"stage": sade.ACIK, "direction": "UP"}}
     monkeypatch.setattr(sade, "RISK_SINIR", bot._acik_risk() + 0.2)
     assert ac(bot, "EUSDT", **E) == "elendi" and "toplam risk" in bot.st["elenen"][-1][6]
 
@@ -1926,6 +1926,54 @@ def test_emir_kucuk_kutu(bot, monkeypatch):
     emir_yaz(bot, monkeypatch, tf="235m", pay=0.12)
     assert [ac(bot, f"C{i}USDT", **{**(E if tf == "4h" else kck), "tf": tf}) for i, tf in enumerate(("15m", "35m", "1h", "3h", "2h", "4h"))] == ["acildi"] * 4 + ["elendi", "acildi"]
     assert "4 saatten küçük kutuda 5 işlem açık" in bot.st["elenen"][-1][6] and bot._acik_risk() == pytest.approx(5 * 0.12 + 0.24)
+
+
+def test_emir_yarim_risk(bot, monkeypatch):
+    """207-209, 212, E6b: açık işlemlerin ve bekleyen emirlerin riski ters yöne ağır basıyorsa yeni emrin payı yarıya iner; eşitse, aynı yöndeyse ya da
+    öteki yollarda inmez. Pay kayda girer ve sonradan değişmez."""
+    kayit = lambda i, yon, pay, asama=sade.ACIK, kurgu="eski": {"symbol": f"C{i}", "kurgu": kurgu, "tip": "x", "pay": pay, "setup": {"stage": asama, "direction": yon}}      # noqa: E731
+
+    def dene(*x, k=E, fiyat=108.0):
+        bot.st.update(setups={f"k{i}": kayit(i, *q) for i, q in enumerate(x)}, gorulen={})
+        saat(monkeypatch, T0 + 3000)
+        monkeypatch.setattr(data, "son_fiyat", lambda s: fiyat)
+        assert ac(bot, **{**k, "olcu": []}) == "acildi"
+        r = list(bot.st["setups"].values())[-1]
+        return r["pay"], "risk yarım" in " ".join(r["olcu"])
+    tam, yarim = (0.24, False), (pytest.approx(0.12), True)
+    assert dene() == tam == dene(("UP", 0.5)) == dene(("UP", 0.5), ("DOWN", 0.4))
+    assert dene(("DOWN", 0.01)) == yarim == dene(("UP", 0.3), ("DOWN", 0.4)) == dene(("DOWN", 0.24, sade.EMIR, sade.KURGU))
+    assert dene(*[("UP", 0.1)] * 3, ("DOWN", 0.3)) == tam                      # 0,1 + 0,1 + 0,1 - 0,3 sıfırdan biraz büyük çıkar
+    assert dene(("DOWN", 0.1), ("DOWN", 0.2), ("UP", 0.3)) == tam
+    assert dene(*[("UP", 0.7)], *[("DOWN", 0.1)] * 7) == tam                   # sıfırın milyarda birkaçı altı eşit sayılır
+    assert dene(("DOWN", 0.4), k={**E, "tf": "1h", "pay": 0.12}) == (pytest.approx(0.06), True)
+    kisa = {**E, "yon": -1, "giris": 101.0, "stop": 101.0 + R_EMIR, "dip": 108.7}
+    assert dene(("UP", 0.4), k=kisa, fiyat=100.0) == yarim and dene(("DOWN", 0.4), k=kisa, fiyat=100.0) == tam      # short'ta aynası
+    assert dene(("DOWN", 5.0), k={**K, "pay": 0.25}, fiyat=104.6) == (0.25, False)      # piyasadan girişlerde uygulanmaz
+    assert dene(("DOWN", 0.4)) == yarim and "açık işlemler ters yönde, risk yarım" in bot.tg.m[-1] and "risk 1.20 USDT" in bot.tg.m[-1]
+    del bot.st["setups"]["k0"]                                                # ters işlem kapandı: yazılmış emrin payı değişmez
+    takip(bot, monkeypatch, dk(0, 108, 108, 106, 107))
+    bot.kaydet()
+    r, = sade.durum_oku()[0]["setups"].values()
+    assert r["pay"] == pytest.approx(0.12) and r["setup"]["stage"] == sade.ACIK
+
+
+def test_emir_yarim_risk_borsada(bot, monkeypatch):
+    """211, E6b: borsadaki adet de yarım; borsanın en küçük emrinin altında kalırsa gönderilmez, büyütülmez, kâğıtta sürer."""
+    ters = {"x": {"symbol": "Y", "kurgu": "eski", "tip": "x", "pay": 0.5, "setup": {"stage": sade.ACIK, "direction": "DOWN", "extra": {}, "son": T0 + 10 * H}}}
+    b = _cuzdan(monkeypatch, bot)
+    emir_yaz(bot, monkeypatch)
+    tam = float(next(iter(b.emirler.values()))["adet"])
+    bot.st.update(setups=dict(ters), gorulen={}, borsa={})
+    b.emirler.clear()
+    b.algolar.clear()
+    saat(monkeypatch, T0 + 3000)
+    assert ac(bot, **E) == "acildi" and float(next(iter(b.emirler.values()))["adet"]) == pytest.approx(tam / 2, rel=0.01)
+    bot.st.update(setups=dict(ters), gorulen={}, borsa={})
+    b.emirler.clear()
+    b.algolar.clear()
+    b._bilgi["AAAUSDT"] = {**b._bilgi["AAAUSDT"], "min_tutar": tam * 106.6 * .75}
+    assert ac(bot, **E) == "acildi" and not b.emirler and "çok küçük" in bot.tg.s[-1] and len(bot.st["setups"]) == 2
 
 
 def test_emir_yol_verir(bot, monkeypatch):
@@ -2253,6 +2301,40 @@ def test_borsa_durunca_denge():
     an = np.arange(T0 + 845 * H, T0 + 856 * H, 900_000)
     bot, olcum = [f(int(t)) for t in an], g.taze(dz, np.array([f(int(t)) for t in dz]), an, g.SAAT)
     assert np.array_equal(bot, olcum, equal_nan=True) and np.isnan(bot).sum() == 3 * 4      # son kapanıştan bir saat sonra bayatlar
+
+
+def test_yarim_risk_iki_kod(bot, monkeypatch):
+    """210, E6b: aynı aday sırasında bot ile ölçüm kodu aynı işlemleri aynı payla açar."""
+    np, pd = pytest.importorskip("numpy"), pytest.importorskip("pandas")
+    pytest.importorskip("numba")
+    import gecmis_test as g
+    rng, L = np.random.default_rng(4), []
+    for i in range(160):
+        emir, yon = rng.random() < .6, 1 if rng.random() < .5 else -1
+        tf = ("1h", "4h")[int(rng.random() < .5)]
+        L.append({"coin": f"C{rng.integers(40)}", "kurgu": "emirli" if emir else "her", "tf": tf, "yon": yon, "T": T0 + i * H, "hacim": 2.0, "R": 1.0,
+                  "bitis": T0 + int(i + rng.integers(2, 40)) * H, "dolum": T0 + (i + 1) * H, "pay": (.24 if tf == "4h" else .12) if emir else (.12 if i % 2 else .3625)})
+    d = pd.DataFrame(L)
+    olcum = {i: (x.pay, x.coin) for i, x in g.sec(d).iterrows()}
+    ac_, acik = {}, {}
+    for i, x in d.iterrows():
+        for q in [q for q, b in acik.items() if b <= x["T"]]:
+            del acik[q], bot.st["setups"][q]
+        for r in bot.st["setups"].values():                                   # bir saat önce yazılan emirler dolmuş
+            r["setup"]["stage"] = sade.ACIK if r["yazildi"] < x["T"] else r["setup"]["stage"]
+        saat(monkeypatch, x["T"])
+        y, em = int(x.yon), x.kurgu == "emirli"
+        monkeypatch.setattr(data, "son_fiyat", lambda s: 100 + y if em else 100.0)
+        k = {**(E if em else K), "tf": x.tf, "yon": y, "giris": 100.0, "stop": 100.0 - 4 * y, "hedef": 8.0, "hedef_yer": None, "kurgu": sade.EMIRLI if em else sade.HER,
+             "pay": x.pay, "t": int(x["T"]), "olcu": []}
+        if ac(bot, x.coin, **k) == "acildi":
+            q = list(bot.st["setups"])[-1]
+            acik[q], ac_[i] = x.bitis, (bot.st["setups"][q]["pay"], x.coin)
+            bot.st["setups"][q]["yazildi"] = int(x["T"])
+    assert list(ac_) == list(olcum) and [v[1] for v in ac_.values()] == [v[1] for v in olcum.values()]
+    assert [v[0] for v in ac_.values()] == pytest.approx([v[0] for v in olcum.values()])
+    n = sum(v[0] < d.pay[i] - 1e-9 for i, v in ac_.items())
+    assert 10 < n < sum(d.kurgu[i] == "emirli" for i in ac_) and len(ac_) < len(d)
 
 
 def test_olcum_kodu_ayni(tmp_path, monkeypatch):
