@@ -237,7 +237,7 @@ def acik_satirlar(st: dict) -> list[tuple]:
             continue
         out.append((-(s.get("entry_time") or 0), (
             rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", fiyat(s.get("H")), fiyat(s.get("stop")),
-            fiyat(((s.get("extra") or {}).get("tps") or [0])[-1]),
+            fiyat((ex := s.get("extra") or {}).get("hedef_simdi") or (ex.get("tps") or [0])[-1]),
             f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')} ({KISA_AD.get(rec.get('tip'), 'eski kural')})",
             zaman(s.get("entry_time")) if s.get("stage") != EMIR else "emir bekliyor"), key))
     return out
@@ -632,7 +632,7 @@ def arayuz() -> None:
         cz.insert("end", "Nasıl çalışır\n", "b")
         cz.insert("end", "Bot işlem açtığında aynı işlem Binance vadeli hesabında da açılır: fiyatın biraz ötesine yazılan emir hemen dolar, "
                          "15 dakikada dolmazsa silinir. Stop emirle birlikte konur (bot kapansa da borsada durur; borsa kabul etmezse emir "
-                         "de geri çekilir). Emir dolunca hedef konur (pozisyonun tamamı); bunun için bot açık olmalı. Bot işlemi "
+                         "de geri çekilir). Emir dolunca hedef konur (pozisyonun tamamı), BTC'nin yönüne göre yeri değişebilir; bunun için bot açık olmalı. Bot işlemi "
                          "kapatırsa borsadaki pozisyon da kapanır. Hesap mesajları sadece sana gider.\n\n"
                          "Risk, Ayarlar'daki kasadan hesaplanır ve kazançla büyümez (hesapta daha az para varsa o sayılır). Kasa 1000 USDT ve risk %1 "
                          "iken stop olan işlem yaklaşık şu kadar kaybettirir: geniş stopta 8 USDT; öteki yerlerde güçlü işlem 3,6 ya da 7,3, zayıf işlem 1,2 ya da 2,4 USDT. Açık işlemlerin toplam riski kasanın %10'unu geçmez. "

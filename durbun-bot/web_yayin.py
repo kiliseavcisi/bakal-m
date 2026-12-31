@@ -50,7 +50,7 @@ def anlik(st: dict, surum: str = "") -> dict:
             continue
         ex = s.get("extra") or {}
         acik.append({"sembol": rec.get("symbol"), "yon": "LONG" if s.get("direction") == "UP" else "SHORT",
-                     "durum": "emir" if emir else "pozisyon", "giris": _f(s.get("H")), "stop": _f(s.get("stop")), "tp": ex.get("tps") or [],
+                     "durum": "emir" if emir else "pozisyon", "giris": _f(s.get("H")), "stop": _f(s.get("stop")), "tp": [ex["hedef_simdi"]] if ex.get("hedef_simdi") else ex.get("tps") or [],
                      "kurulum": f"{rec.get('htf') or ''} {FORMASYON.get(rec.get('formasyon'), '')} ({KURGU.get(rec.get('tip'), 'eski kural')})",
                      "neden": " · ".join(rec.get("olcu") or []), "zaman": s.get("entry_time") or rec.get("yazildi") or 0})
     kapali = [{"sembol": r.get("sembol"), "yon": "LONG" if r.get("yon") == "UP" else "SHORT",

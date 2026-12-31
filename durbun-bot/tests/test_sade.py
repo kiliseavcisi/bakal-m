@@ -108,6 +108,7 @@ def bot(tmp_path, monkeypatch):
     b.semboller, b.sembol_t = ["AAAUSDT"], time.time()
     b._yerles = lambda s, k: None                                             # tek coinde oynaklık sırası anlamsız
     b.ele = lambda s, k: k.setdefault("pay", 0.25) and "" if k["stop"] else "stop"
+    b._btc_yonu = lambda an: lambda t: 0                                      # BTC yönü kendi testinde sınanır
     monkeypatch.setattr(data, "son_fiyat", lambda s: 104.6)
     monkeypatch.setattr(data, "fetch_beri", lambda *a: [])
     monkeypatch.setattr(data, "saat_kontrol", lambda: None)
@@ -602,7 +603,7 @@ def test_ic_ice_hedef_ve_sure(bot, monkeypatch):
     assert tp["fiyat"] == pytest.approx(184.6) == x["extra"]["tps"][0] and x["extra"]["gun"] == 30 and r["tip"] == "kucuk"
     for y in ("Küçük kutu", "75m dürbün", "15m ChoCh", "Hedef (16R, hepsi)", bot.a.saat(T0 + 30 * GUN)):
         assert y in bot.tg.m[0], y
-    assert sade.ilerlet(x, [mum(T0 + 20 * GUN, 110, 150, 105, 145)], 60_000) == []
+    assert sade.ilerlet(x, [mum(T0 + 20 * GUN, 110, 150, 105, 145)], 60_000, lambda t: 1) == []
     sade.ilerlet(x, [mum(T0 + 30 * GUN - 60_000, 145, 146, 144, 145)], 60_000)
     assert x["sonuc"] == "SÜRE"
 
@@ -1678,13 +1679,13 @@ def test_engulf_yalniz_destek():
 
 
 def test_hedef_baskin_kutu():
-    """177-178, A5d: hedef önündeki en yakın baskın karşı kutunun yakın kenarı. 1R = 5; fiyat 99,9-100,3 arasında yatay."""
+    """177-178, 190-191, A5d: hedef önündeki en yakın baskın karşı kutunun kenarından 0,1R önce. 1R = 5; fiyat 99,9-100,3 arasında yatay."""
     ta = T0 - 10 * H
     kutu = lambda lo, hi, h=3.0, y=-1, t=ta: (y, lo, hi, h, t)      # noqa: E731
     dene = lambda *q, tf="4h", y=1, eskir=True, m=None: _kutuluk({(tf, False): list(q)}, m).hedef(y, T0, 100.0, 5.0, eskir)      # noqa: E731
     assert dene(kutu(120, 125)) == 120 and dene(kutu(75, 80, y=1), y=-1) == 80 and dene() is None
-    assert dene(kutu(140, 145), kutu(120, 125)) == 120 and dene(kutu(110, 112), kutu(120, 125)) == 120      # en yakını; 3R'den yakını atlanır
-    assert dene(kutu(115, 118)) == 115 and dene(kutu(114.9, 118)) is None                                    # sınır tam 3R
+    assert dene(kutu(140, 145), kutu(120, 125)) == 120 and dene(kutu(106, 108), kutu(120, 125)) == 120 and dene(kutu(110, 112), kutu(120, 125)) == 110      # en yakını; 1,5R'den yakını atlanır
+    assert dene(kutu(107.5, 109)) == 107.5 and dene(kutu(107.4, 109)) is None                                  # sınır tam 1,5R
     assert dene(kutu(120, 125, h=2.9)) is None is dene(kutu(120, 125, y=1))                                  # zayıf; aynı yönün kutusu
     assert dene(kutu(120, 125, t=T0 + 1)) is None                                                            # girişten sonra oluştu
     assert dene(kutu(120, 125), tf="45m") is None is dene(kutu(120, 125), tf="8d")                           # 1h - 1w
@@ -1693,10 +1694,11 @@ def test_hedef_baskin_kutu():
     assert dene(kutu(120, 125), m=kir) is None and dene(kutu(120, 125), m=[*m[:-3], mum(m[-3].time, 100, 126, 100, 124.9), *m[-2:]]) == 120      # kapanışla kırılmış; yalnız iğne
     eski = kutu(120, 125, t=T0 - 70 * H)                                                                     # 4h kutunun ömrü 64 saat
     assert dene(eski) is None and dene(eski, eskir=False) == 120 and dene(kutu(120, 125, t=T0 - 61 * GUN), eskir=False) is None      # E5: 60 gün
-    k = {"yon": 1, "giris": 100.0, "stop": 95.0}
-    for kenar, bekle in ((120.0, (4.0, 14, 120.0, True)), (200.0, (16.0, 14, None, True)), (None, (8.0, 14, None, False))):      # en çok 16R
+    for y, stop, kenar, bekle in ((1, 95.0, 120.0, (3.9, 14, 119.5, True)), (-1, 105.0, 80.0, (3.9, 14, 80.5, True)), (1, 95.0, 107.5, (1.4, 14, 107.0, True)),
+                                  (1, 95.0, 180.5, (16.0, 14, 180.0, True)), (1, 95.0, 180.6, (16.0, 14, None, True)), (1, 95.0, None, (8.0, 14, None, False))):      # en çok 16R
+        k = {"yon": y, "giris": 100.0, "stop": stop}
         sade._hedef_koy(k, kenar, sade.HEDEF)
-        assert (k["hedef"], k["gun"], k["hedef_yer"], k["hedef_kutu"]) == bekle
+        assert (k["hedef"], k["gun"], k["hedef_yer"], k["hedef_kutu"]) == (pytest.approx(bekle[0]), bekle[1], bekle[2] and pytest.approx(bekle[2]), bekle[3])
     with pytest.raises(RuntimeError):
         sade.Kutuluk({"1h": m, "1d": []}, {"1h": sade.Seri(m, "1h")}, T0).hedef(1, T0, 100.0, 5.0, True)
 
@@ -2021,7 +2023,8 @@ def test_emir_mesajlari(bot, monkeypatch):
     _, rec = emir_yaz(bot, monkeypatch, hedef=6.0, hedef_yer=150.0, hedef_kutu=True)
     m = bot.tg.m[-1]
     assert "emir yazıldı, fiyat bekleniyor" in m and "4h dürbün kutusu → 15m ChoCh → 15m BoS → fiyatın dönüşü bekleniyor" in m
-    assert "Emir (limit, Fibonacci 1): <code>106.6" in m and "Stop (Fibonacci 0'ın altı)" in m and "Hedef (6R, satıcı kutusu, hepsi)" in m and "Giriş (piyasadan)" not in m
+    assert "Emir (limit, Fibonacci 1): <code>106.6" in m and "Stop (Fibonacci 0'ın altı)" in m and "Hedef (6R, satıcı kutusunun önü, hepsi)" in m and "Giriş (piyasadan)" not in m
+    assert f"2R (<code>{106.6 + 2 * R_EMIR:.5g}</code>) görülünce BTC'nin 1h yapısı işleme tersse orada kapanır" in m
     takip(bot, monkeypatch, dk(0, 108, 108, 106, 107))
     assert "emir doldu, işlem açıldı" in bot.tg.m[-1] and len(bot.tg.m) == 2
     pytest.importorskip("matplotlib")
@@ -2039,6 +2042,160 @@ def test_emir_panelde(bot, monkeypatch):
     a = web_yayin.anlik(bot.st)
     assert panel.acik_satirlar(bot.st)[0][1][6] == panel.zaman(T0) and (a["acik"][0]["durum"], a["ozet"]["acik"]) == ("pozisyon", 1)
     assert panel.EMIR == sade.EMIR == cuzdan.BEKLER and set(panel.GIRIS) == set(web_yayin.KURGU) == set(sade.KURGULAR)
+
+
+# ---------------------------------------------------------------- A10b: 2R'de BTC'ye bakış
+def _iki(yon=1, **ek):
+    s = _kayit(yon, 100.0, 100.0 - 2 * yon, **ek)      # 1R = 2, 2R = 104 (short'ta 96), hedef 8R
+    s["extra"]["iki_bekler"] = True
+    return s
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_iki_r_btc(yon):
+    """192-194, 198: 2R ilk görüldüğünde BTC işleme tersse orada kapanır; değilse hedefe bırakılır ve bir daha bakılmaz."""
+    m = lambda i, o, h, l, c: mum(i * 60_000, o, h, l, c) if yon > 0 else ters_mum(mum(i * 60_000, o, h, l, c))      # noqa: E731, E741
+    gor = []
+    ters, ayni, belirsiz = lambda t: gor.append(t) or -yon, lambda t: yon, lambda t: 0      # noqa: E731
+    s = _iki(yon)
+    assert sade.ilerlet(s, [m(0, 100, 103.99, 99, 103)], 60_000, ters) == [] and not gor and s["extra"]["iki_bekler"]
+    assert sade.ilerlet(s, [m(1, 103, 104, 102, 103)], 60_000, ters) == [("bitti",)] and gor == [60_000]
+    assert s["sonuc"] == "BTC TERS 2R" and s["r"] == pytest.approx(2 - 0.075, abs=1e-3) and s["exit_time"] == 120_000
+    s = _iki(yon)
+    sade.ilerlet(s, [m(0, 100, 120, 99, 118)], 60_000, ters)                                        # 192: aynı mumda hedef de görüldü
+    assert s["sonuc"] == "BTC TERS 2R"
+    s = _iki(yon)
+    sade.ilerlet(s, [m(0, 100, 104.5, 97.9, 100)], 60_000, ters)                                    # 193: aynı mumda stop
+    assert s["sonuc"] == "STOP"
+    for btc in (ayni, belirsiz):
+        s = _iki(yon)
+        assert sade.ilerlet(s, [m(0, 100, 105, 99, 104)], 60_000, btc) == [] and s["extra"]["iki_bekler"] is False
+        s = json.loads(json.dumps(s))                                                               # 198: karar yeniden başlatmada durur
+        assert sade.ilerlet(s, [m(1, 104, 106, 103, 105)], 60_000, ters) == []                      # 194
+        assert sade.ilerlet(s, [m(2, 105, 116, 104, 115)], 60_000, ters)[-1] == ("bitti",) and s["sonuc"] == "HEDEF"
+    s = _iki(yon)
+    sade.ilerlet(s, [m(0, 100, 116, 99, 115)], 60_000, ayni)
+    assert s["sonuc"] == "HEDEF"
+    s = _iki(yon, biter=GUN)                                                                        # E8: dolduğu mumda bakılmaz
+    s["stage"] = sade.EMIR
+    assert sade.ilerlet(s, [m(0, 101, 105, 99.9, 103)], 60_000, ters) == [("doldu",)] and s["extra"]["iki_bekler"]
+
+
+def test_iki_r_kimde(bot, monkeypatch):
+    """195, 205: kontrol yalnız hedefi 2R'den uzak işlemde ve geniş stop dışındadır; eski kuraldan kalan kayıt kendi hedefiyle biter."""
+    saat(monkeypatch, T0 + 3000)
+    for i, (ek, var) in enumerate((({}, True), ({"hedef": 2.01}, True), ({"hedef": 2.0}, False), ({"hedef": 1.4}, False), ({**G, "stop": 92.0}, False))):
+        assert ac(bot, f"C{i}USDT", **ek) == "acildi"
+        r = list(bot.st["setups"].values())[-1]
+        assert ("iki_bekler" in r["setup"]["extra"]) is var and ("görülünce BTC" in bot.tg.m[-1]) is var, ek
+    s = _kayit()                                                                                    # eski kayıt: BTC yönü verilmese de işler
+    assert sade.ilerlet(s, [mum(0, 100, 105, 99, 104)], 60_000) == []
+
+
+def test_btc_yonu_zamani(bot, monkeypatch):
+    """196: yön, işlenen mumun açılışına kadar kapanmış son 1h mumdan okunur; ölçümle aynı kural, iki yanında 5 mum."""
+    del bot._btc_yonu
+    yol = [100, 101, 102, 103, 104, 105, 104, 103, 102, 101, 100, 99.5, 102, 106, 106.5, 105, 104, 103, 102, 101, 100, 98]      # 13. mum 105'i, sonuncu 99,5'i kapanışla geçer
+    m = [mum(T0 + i * H, a := yol[max(0, i - 1)], max(a, x) + 0.1, min(a, x) - 0.1, x) for i, x in enumerate(yol)]
+    assert sade.yapi_yolu(m, 5) == [0] * 13 + [1] * 8 + [-1] and sade.yapi_yonu(m, 5) == -1 and sade.yapi_yonu([]) == 0
+    monkeypatch.setattr(data, "fetch_artimli", lambda s, tf, n, taze=None: m)
+    an = T0 + len(m) * H
+    btc = bot._btc_yonu(an)
+    assert [btc(t) for t in (T0, T0 + 14 * H - 1, T0 + 14 * H, an - 60_000, an)] == [0, 0, 1, 1, -1]
+    bot.btc = (0, [], [])
+    assert bot._btc_yonu(an - 1)(an) == 1                                                           # kapanmamış mum sayılmaz
+    with pytest.raises(RuntimeError):
+        bot._btc_yonu(an + H)                                                                       # 197: son mum gelmemiş
+
+
+def test_btc_gelmezse_beklenir(bot, monkeypatch):
+    """197-198: BTC mumu yokken 2R'yi bekleyen işlem ilerlemez, silinmez; gelince aradaki mumlar o saatin yönüyle işlenir. Ötekiler sürer."""
+    saat(monkeypatch, T0 + 3000)
+    ac(bot)
+    ac(bot, "BBBUSDT", hedef=1.5)
+    a, b = (r["setup"] for r in bot.st["setups"].values())
+    iki, yon = 104.6 + 2 * 5.0, [1]
+    monkeypatch.setattr(sade, "VERISIZ_TUR", 1)
+    bot._btc_yonu = lambda an: 1 / 0
+    takip(bot, monkeypatch, dk(0, 104.6, 105, 104, 105), dk(1, 105, iki, 104, 105))
+    assert a["son"] == T0 and b["sonuc"] == "HEDEF" and len(bot.st["setups"]) == 1 and "verisiz" not in next(iter(bot.st["setups"].values()))
+    bot._btc_yonu = lambda an: lambda t: -1 if t >= T0 + 60_000 else yon[0]
+    takip(bot, monkeypatch, dk(0, 104.6, 105, 104, 105), dk(1, 105, iki, 104, 105))
+    assert bot.st["setups"] == {} and a["sonuc"] == "BTC TERS 2R" and "BTC TERS 2R" in bot.tg.m[-1] and [r["sonuc"] for r in sade.islemler()] == ["HEDEF", "BTC TERS 2R"]
+    bot._btc_yonu = lambda an: (_ for _ in ()).throw(data.HizSiniri("dur"))
+    bot.st["gorulen"].clear()
+    ac(bot)
+    (r,), n = bot.st["setups"].values(), len(bot.tg.m)
+    son = r["setup"]["son"]
+    takip(bot, monkeypatch, dk(3, 105, 200, 90, 105))                                               # hız sınırında tur kesilir
+    assert r["setup"]["son"] == son and len(bot.st["setups"]) == 1 and len(bot.tg.m) == n
+
+
+def test_hedef_emri_tasinir(bot, monkeypatch):
+    """199, 201, 203, B6b: borsadaki hedef emri BTC terse dönünce 2R'ye, geri dönünce son hedefe taşınır; adedi kalan pozisyondur. Panel ve web de o anki hedefi gösterir."""
+    b, yon = _cuzdan(monkeypatch, bot), [-1]
+    bot._btc_yonu = lambda an: lambda t: yon[0]
+    saat(monkeypatch, T0 + 3000)
+    ac(bot)
+    (key, r), = bot.st["setups"].items()
+    tur = lambda i, *m: (takip(bot, monkeypatch, *(m or [dk(i, 105, 106, 104, 105)])), bot.cuzdan.tick(bot.st["setups"]))      # noqa: E731
+    hedefler = lambda: [(round(e["fiyat"], 2), e["status"], float(e["adet"])) for e in b.emirler.values() if e["reduce"]]      # noqa: E731
+    adet = float(b.emirler[1]["adet"])
+    b.doldur(1)
+    tur(0)
+    assert hedefler() == [(114.6, "NEW", adet)]                               # BTC baştan ters: emir doğrudan 2R'ye konur
+    assert panel.acik_satirlar(bot.st)[0][1][4] == panel.fiyat(114.6) and web_yayin.anlik(bot.st)["acik"][0]["tp"] == pytest.approx([114.6])
+    tur(1)
+    assert len(hedefler()) == 1                                               # yön değişmedi, emre dokunulmaz
+    yon[0] = 1
+    b.poz["AAAUSDT"] = adet - 0.1                                             # bir kısmı satılmış
+    tur(2)
+    assert hedefler() == [(114.6, "CANCELED", adet), (144.6, "NEW", pytest.approx(adet - 0.1))] and len({e["cid"] for e in b.emirler.values()}) == 3
+    yon[0] = -1
+    tur(3)
+    assert [x[:2] for x in hedefler()] == [(114.6, "CANCELED"), (144.6, "CANCELED"), (114.6, "NEW")] and panel.acik_satirlar(bot.st)[0][1][4] == panel.fiyat(114.6)
+    yon[0] = 1
+    tur(4, dk(4, 105, 115, 104, 114))                                         # 2R aynı yönde geçildi: bundan sonra BTC'ye bakılmaz
+    yon[0] = -1
+    tur(5, dk(5, 114, 115, 113, 114))
+    assert [x for x in hedefler() if x[1] == "NEW"] == [(144.6, "NEW", pytest.approx(adet - 0.1))]
+    r["setup"]["extra"]["iki_bekler"] = True                                  # 203: kâğıt 2R'de kapandı, borsadaki kaldı
+    tur(6, dk(6, 114, 115, 113, 114))
+    assert bot.st["setups"] == {} and b.poz["AAAUSDT"] == 0 and bot.st["borsa"] == {} and all(e["status"] != "NEW" for e in b.emirler.values())
+
+
+def test_hedef_tasinamazsa(bot, monkeypatch):
+    """200, 202: eski hedef emri silinemezse yenisi konmaz ve sonraki tur yeniden denenir; pozisyon bu arada kapandıysa emir konmaz."""
+    b, yon = _cuzdan(monkeypatch, bot), [1]
+    bot._btc_yonu = lambda an: lambda t: yon[0]
+    saat(monkeypatch, T0 + 3000)
+    ac(bot)
+    b.doldur(1)
+    tur = lambda i: (takip(bot, monkeypatch, dk(i, 105, 106, 104, 105)), bot.cuzdan.tick(bot.st["setups"]))      # noqa: E731
+    acik = lambda: [round(e["fiyat"], 2) for e in b.emirler.values() if e["reduce"] and e["status"] == "NEW"]      # noqa: E731
+    tur(0)
+    assert acik() == [144.6]
+    yon[0], asil = -1, b.iptal
+    b.iptal = lambda *a: None                                                 # borsa "tamam" dedi ama emir duruyor
+    tur(1)
+    assert acik() == [144.6]
+    b.iptal = lambda *a: 1 / 0
+    tur(2)
+    assert acik() == [144.6]
+    b.iptal = asil
+    tur(3)
+    assert acik() == [114.6] and [a["durum"] for a in b.algolar.values()] == ["NEW"]      # stop hiç kalkmadı
+    yon[0], koy = 1, b.limit
+    b.limit = lambda *a, **k: 1 / 0                                           # eskisi silindi, yenisi konamadı
+    tur(4)
+    assert acik() == [] and any("TP emri konamadı" in x for x in bot.tg.s)
+    b.limit = koy
+    tur(5)
+    assert acik() == [144.6]
+    yon[0], n, poz = -1, len(b.emirler), iter([1.0, 0.0])
+    monkeypatch.setattr(bot.cuzdan, "_poz", lambda k: next(poz, 0.0))         # 202: silerken pozisyon kapandı
+    tur(6)
+    assert len(b.emirler) == n and acik() == []
 
 
 # ---------------------------------------------------------------- panel
@@ -2116,13 +2273,16 @@ def test_olcum_kodu_ayni(tmp_path, monkeypatch):
     (tmp_path / "5m").mkdir()
     pd.DataFrame(dict(zip("tohlcv", bes))).to_parquet(tmp_path / "5m" / "AAAUSDT.parquet")
     pd.DataFrame({**dict(zip("tohlcv", x15)), "b": al}).to_parquet(tmp_path / "AAAUSDT.parquet")
+    pd.DataFrame({**dict(zip("tohlcv", [x15[0], *(1e4 / x15[z] for z in (1, 3, 2, 4)), x15[5]])), "b": al}).to_parquet(tmp_path / "BTCUSDT.parquet")      # BTC coinin tersine gider
     monkeypatch.setattr(g, "VERI5", tmp_path / "5m")
     monkeypatch.setattr(g, "VERI", tmp_path)
+    g.btc_saat.cache_clear()
     r = g._esit("AAAUSDT")
     assert r["kurulum"] >= 15 and r["ayni"] == r["kurulum"] and r["fazla"] == 0 == r["eksik"], r
     assert r["olcu"] == r["olcu_ayni"] and r["sonuc"] == r["sonuc_ayni"] >= 5 and r["ic_ice"] >= 3 and r["kirik"] >= 5 and r["bes_dakika"] >= 3 and r["geri"] >= 3, r
     assert r["karsi"] == r["karsi_ayni"] >= 10 and 3 <= r["karsi_var"] < r["karsi"], r
     assert r["hedef"] == r["hedef_ayni"] >= 10 and r["hedef_kutu"] >= 1 and r["emir"] == r["emir_ayni"] >= 5 and 1 <= r["emir_doldu"] < r["emir"], r      # 180
+    assert r["iki_r"] >= 1 and (g.HEDEF_AZ, g.HEDEF_ON, g.IKI_R, g.BTC_PV) == (sade.HEDEF_AZ, sade.HEDEF_ON, sade.IKI_R, sade.BTC_PV), r      # 204
     assert (g.GUCLU, g.ZAYIF, g.RISK_SINIR) == (sade.GUCLU, sade.ZAYIF, sade.RISK_SINIR)
     m = [Candle(int(x.t), x.o, x.h, x.l, x.c, x.v, -1.0) for x in pd.read_parquet(tmp_path / "AAAUSDT.parquet").itertuples()]
     s1 = sade.birlestir(m, "1h", T0)

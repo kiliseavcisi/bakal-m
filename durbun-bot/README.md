@@ -14,9 +14,11 @@ Bir kutu ters yönde kırılırsa (kırılım mumunda uzak kenarın ötesinde ka
 
 4 saat ve üstü kutuda ikinci bir giriş yolu daha var: ChoCh kutunun içinde olur, fiyat kutuya geri döner, sonra BoS gelir. ChoCh ve BoS'un ikisi de şarttır. Stop bu yolda geri dönüşün dibinin 0,25 ATR altındadır, bu yüzden daha yakındır. Hedef, yer ve risk öteki girişlerle aynıdır; mesajda ve panelde "geri dönüşlü" yazar.
 
-**Emirli yol:** bütün dilimlerin dürbün ve at nalı kutularında, alt dilimde ChoCh ve BoS geldikten sonra (15m-25m kutuda 5m, 30m-11h'te 15m, 12h-68h'te 1h, üstünde 4h) piyasadan girilmez, limit emir yazılıp fiyat beklenir. Emrin yeri Fibonacci'dir: 0 son hareketin dibi, 1 o dipten önceki son tepe. Emir 1'e, stop 0'ın biraz (0,07) altına, hedef yukarıdaki en yakın baskın satıcı kutusuna konur; short'ta hepsi ters çevrilir. Fiyat gelmezse, önce hedefe giderse ya da aynı coinde başka bir giriş çıkarsa emir silinir. Bu yolda trend, denge ve BTC şartı yoktur.
+**Emirli yol:** bütün dilimlerin dürbün ve at nalı kutularında, alt dilimde ChoCh ve BoS geldikten sonra (15m-25m kutuda 5m, 30m-11h'te 15m, 12h-68h'te 1h, üstünde 4h) piyasadan girilmez, limit emir yazılıp fiyat beklenir. Emrin yeri Fibonacci'dir: 0 son hareketin dibi, 1 o dipten önceki son tepe. Emir 1'e, stop 0'ın biraz (0,07) altına, hedef yukarıdaki en yakın baskın satıcı kutusunun önüne konur; short'ta hepsi ters çevrilir. Fiyat gelmezse, önce hedefe giderse ya da aynı coinde başka bir giriş çıkarsa emir silinir. Bu yolda trend, denge ve BTC şartı yoktur.
 
-**Hedef:** girişin önünde en az 3R uzakta, 3 kat hacimli bir karşı kutu varsa hedef onun kenarıdır (long'da satıcı kutusu, short'ta alıcı kutusu; en çok 16R). Yoksa aşağıdaki tablodaki hedef geçerlidir. Geniş stop bunun dışındadır.
+**Hedef:** girişin önünde en az 1,5R uzakta, 3 kat hacimli bir karşı kutu varsa hedef onun kenarından 0,1R önceye konur (long'da satıcı kutusu, short'ta alıcı kutusu; en çok 16R). Yoksa aşağıdaki tablodaki hedef geçerlidir. Geniş stop bunun dışındadır.
+
+**2R'de BTC'ye bakış:** hedefi 2R'den uzak işlemde fiyat 2R'yi ilk gördüğünde BTC'nin 1h yapısına bakılır. İşleme tersse işlem 2R'de kapanır, değilse hedefini bekler. Cüzdan açıksa borsadaki hedef emri de buna göre 2R'ye ya da son hedefe taşınır.
 
 Girişler altı ayrı yere dağılır ve ayrı ayrı sayılır:
 
@@ -33,11 +35,11 @@ Girişler altı ayrı yere dağılır ve ayrı ayrı sayılır:
 
 **Toplam risk sınırı:** açık işlemlerin hepsi birlikte kasanın en çok %10'unu riske atar. Yeni işlem sınırı aşacaksa açılmaz, nedeni **Neden almadık?** sekmesinde yazar.
 
-Emirli dışındaki her girişte coin 4h EMA200'e göre işlem yönünde olmalı. 8R, küçük kutu, her coin ve kırılan kutuda alıcı-satıcı dengesi de işlem yönünde olmalı; değilse bot bekler. Bir coinde aynı anda tek işlem. Stop taşınmaz, hedef tek parçadır, 14 günde (16R hedefte 30 günde) ikisi de gelmezse o anki fiyattan kapanır. Risk yazdığın kasadan hesaplanır, kazandıkça büyümez.
+Emirli dışındaki her girişte coin 4h EMA200'e göre işlem yönünde olmalı. 8R, küçük kutu, her coin ve kırılan kutuda alıcı-satıcı dengesi de işlem yönünde olmalı; değilse bot bekler. Bir coinde aynı anda tek işlem. Stop taşınmaz, kâr tek seferde alınır, 14 günde (16R hedefte 30 günde) ikisi de gelmezse o anki fiyattan kapanır. Risk yazdığın kasadan hesaplanır, kazandıkça büyümez.
 
 Girişe yaklaşan kutular paneldeki **Bekleyen kutular** sekmesinde, elenenler nedeniyle **Neden almadık?** sekmesinde durur (son 7 gün). Açılan işlemin nedeni Telegram mesajında ve panelde (satıra çift tık) yazar.
 
-Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) ayda ortalama 86 USDT kaldı (son üç yılda 71); en derin düşüş 637, en kötü ay −277 USDT oldu. Emirli yol olmasaydı toplam 7 yılda 1500 USDT daha fazla olurdu; 1 saatten küçük kutudaki emirler testte zarar etti. Testin iyimserliği düşülünce beklenti ayda 15-30 USDT, sıfır da çıkabilir; bir yılda 725 USDT düşüş olağan sayılmalı. Bu yüzden önce 12 ay Demo.
+Kurallar, geçmiş test, yol haritası ve hata kataloğu: [SADE_ALGORITMA.md](SADE_ALGORITMA.md). **Kâr garantisi yok.** Geçmiş testte (2020-2026, 1000 USDT kasa, risk %1) ayda ortalama 86 USDT kaldı (son üç yılda 75); en derin düşüş 612, en kötü ay −241 USDT oldu, on aydan üçü eksi kapandı. Emirli yol olmasaydı toplam 7 yılda 890 USDT daha fazla olurdu; bu yol son üç yılda zarar etti. Testin iyimserliği düşülünce beklenti ayda 15-30 USDT, sıfır da çıkabilir; bir yılda 725 USDT düşüş olağan sayılmalı. Bu yüzden önce 12 ay Demo.
 
 ## Kurulum (Windows)
 
@@ -51,7 +53,7 @@ Exe yapmadan da çalışır: `PANEL.bat` (pencereli) ya da `KURULUM.bat` + `BASL
 **Bilmen gerekenler**
 
 - Bilgisayar açık, internete bağlı ve uyanık olmalı. Bot çalışırken Windows'un kendiliğinden uyumasını engeller; laptop kapağını kapatırsan yine uyur. Bot kapalıyken doğan kurulum kaçar, 10 dakikadan uzun aradan sonra bot bunu sana yazar.
-- Bir iki gün işlem çıkmaması normaldir. Geçmişte günde ortalama 6 işlem çıktı. İlk açılışta geçmiş mumlar 10 dakika kadar iner.
+- Bir iki gün işlem çıkmaması normaldir. Geçmişte günde ortalama 7 işlem çıktı. İlk açılışta geçmiş mumlar 10 dakika kadar iner.
 - Veri Binance vadeliden gelir. Vadeliye ulaşılamazsa bot işlem açmaz ve haber verir.
 
 **Güncelleme:** önce programı kapat. Yeni dosyaları eskilerin üstüne kopyala, `EXE_OLUSTUR.bat`'ı yeniden çalıştır. `.env` ve `canli_*` dosyaların zip'te yoktur, silinmez.

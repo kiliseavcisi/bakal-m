@@ -20,7 +20,7 @@ import data
 from bot import Postaci, Telegram, csv, load_env
 from guvenli_dosya import atomik_yaz, eski_tmp_temizle
 
-SURUM = "2026-12-31a"
+SURUM = "2026-12-31b"
 HERE = Path(os.getenv("DURBUN_DIR") or Path(__file__).parent)
 DURUM = HERE / "canli_state_sade.json"
 ISLEM = HERE / "canli_islemler_sade.csv"
@@ -59,7 +59,8 @@ KURGULAR = {ANA: "8R", GENIS: "Geniş stop", KUCUK: "Küçük kutu", HER: "Her c
 YER = {ANA: 10, GENIS: 5, KUCUK: 5, HER: 5, KIRIK: 5, EMIRLI: 10}      # A8: aynı anda en çok açık işlem (emirli yolda bekleyen emir de sayılır)
 YUTAN = "engulf", "doji+engulf"                  # A2b: tek başına kutu sayılmaz, desteğe ihtiyacı var
 DESTEK_GUN, DESTEK_ONCE = 70, 4                  # A2b: destek en çok bu kadar gün ve kutudan bu kadar üst mum önce doğmuş olabilir
-HEDEF_HACIM, HEDEF_AZ, HEDEF_COK = 3.0, 3.0, 16.0      # A5d: baskın karşı kutunun hacmi; en yakın ve en uzak hedef (R)
+HEDEF_HACIM, HEDEF_AZ, HEDEF_ON, HEDEF_COK = 3.0, 1.5, 0.1, 16.0      # A5d: baskın karşı kutunun hacmi; kenarın en az uzaklığı, hedefin kenardan önceki payı, en uzak hedef (R)
+IKI_R, BTC_PV = 2.0, 5      # A10b: BTC'ye bakılan yer (R), 1h tepenin iki yanındaki mum
 EMIR_KIRILIM = {"5m": "10m", "15m": "30m", "1h": "2h", "4h": "8h"}      # E2 kırılım mumu: E3'te aralığın arandığı, iki kat büyük mum
 EMIR_PIVOT, EMIR_ONCE = 5, 80                    # E2: belirgin tepenin iki yanı; yapı kaç kırılım mumu önceden okunur
 EMIR_GERI, EMIR_TEPE = 10, 60                    # E3: dip kutudan en çok kaç üst mum geride; tepe dipten en çok kaç mum geride
@@ -89,7 +90,7 @@ VERISIZ_TUR = 3 * 1440   # bu kadar dakikalık turda hiç veri gelmeyen kayıt s
 DENEME = 15              # verisi gelmeyen coin aynı taramada kaç kez (dakikada bir) yeniden denenir; 5 dakika sonra yeni tarama başlar
 ASAMA = "denge", "bos", "geri", "choch"      # bekleyen kutular, girişe en yakın önce
 EMIR, ACIK = "geri_test_bekleniyor", "pozisyonda"    # panel, web ve cüzdan bu adları bekler
-KURGU = "kutu_13"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
+KURGU = "kutu_14"         # kural değişince değişir: eski sonuç yenisiyle toplanmaz (katalog 24)
 ALANLAR = ["sembol", "yon", "giris_zamani", "giris", "stop", "hedef", "risk_yuzde", "sonuc", "r", "cikis_zamani",
            "periyot", "formasyon", "tip", "key", "kurgu", "pay"]
 
@@ -372,9 +373,9 @@ def canli_kutular(c, tf: str, an: int) -> list[tuple]:
             if an <= c[f[0]].time + (2 * OMUR + 1) * ms and (h := hacim_orani(c, f[0])) > HACIM]
 
 
-def yapi_yonu(m: list, pv: int = 9) -> int:
-    """A7b: son kırılan yapı: kapanış son belirgin tepeyi geçtiyse +1, son belirgin dibin altına indiyse −1, hiçbiri yoksa 0."""
-    tepe, taban, yon = float("inf"), float("-inf"), 0
+def yapi_yolu(m: list, pv: int) -> list:
+    """A7b, A10b: her mumun kapanışında son kırılan yapı: kapanış son belirgin tepeyi geçtiyse +1, son belirgin dibin altına indiyse −1, hiçbiri yoksa 0."""
+    tepe, taban, yon, out = float("inf"), float("-inf"), 0, []
     H, L = [x.high for x in m], [x.low for x in m]
     for j, x in enumerate(m):
         if (k := j - pv) >= pv:
@@ -386,7 +387,13 @@ def yapi_yonu(m: list, pv: int = 9) -> int:
             yon, tepe = 1, float("inf")
         elif x.close < taban:
             yon, taban = -1, float("-inf")
-    return yon
+        out.append(yon)
+    return out
+
+
+def yapi_yonu(m: list, pv: int = 9) -> int:
+    """A7b: son mumdaki yapı yönü."""
+    return yapi_yolu(m, pv)[-1] if m else 0
 
 
 def isi_payi(m: list, an: int) -> list:
@@ -482,7 +489,7 @@ class Kutuluk:
         return False
 
     def hedef(self, y: int, t: int, giris: float, r: float, eskir: bool) -> float | None:
-        """A5d, E5: önündeki en yakın baskın karşı kutunun yakın kenarı, yoksa None. eskir: kutu 16 üst mumda ölür (değilse 60 gün de yaşar)."""
+        """A5d, E5: önündeki en yakın (en az 1,5R) baskın karşı kutunun yakın kenarı, yoksa None. eskir: kutu 16 üst mumda ölür (değilse 60 gün de yaşar)."""
         if not self.mumlar["1h"] or not self.mumlar["1d"]:
             raise RuntimeError("karşı kutu için 1h ya da günlük mum yok")
         s, aday = self.seri["1h"], []
@@ -579,11 +586,13 @@ def emirli(kut: Kutuluk, mumlar: dict, seri: dict, tf: str, f: tuple, h: float, 
 
 
 def _hedef_koy(k: dict, kenar: float | None, yoksa: tuple) -> None:
-    """A5d: hedef baskın karşı kutunun kenarı (en çok 16R), kutu yoksa `yoksa`. `hedef_yer`: fiyat olarak kenar (giriş fiyatı değişince hedef yerinde kalır)."""
+    """A5d: hedef baskın karşı kutunun kenarından 0,1R önce (en çok 16R), kutu yoksa `yoksa`. `hedef_yer`: fiyat olarak hedef (giriş fiyatı değişince yerinde kalır)."""
     (k["hedef"], k["gun"]), k["hedef_yer"], k["hedef_kutu"] = yoksa, None, kenar is not None
     if kenar is not None:
-        u = k["yon"] * (kenar - k["giris"]) / abs(k["giris"] - k["stop"])
-        k["hedef"], k["hedef_yer"] = min(u, HEDEF_COK), kenar if u <= HEDEF_COK else None
+        r = abs(k["giris"] - k["stop"])
+        yer = kenar - k["yon"] * HEDEF_ON * r
+        u = k["yon"] * (yer - k["giris"]) / r
+        k["hedef"], k["hedef_yer"] = min(u, HEDEF_COK), yer if u <= HEDEF_COK else None
 
 
 def durma(rows: list[dict], simdi: datetime, birim: float) -> str:
@@ -673,8 +682,9 @@ def tarama_ani(simdi: int) -> int:
 
 
 # --- A10
-def ilerlet(s: dict, m, adim: int) -> list[tuple]:
+def ilerlet(s: dict, m, adim: int, btc=None) -> list[tuple]:
     """Açık işlemi ya da bekleyen emri (E7) kapanmış mumlarla ilerlet. Dönen olaylar: ("doldu",), ("silindi",), ("tp", n), ("bitti",).
+    btc: an → BTC'nin o ana kadar kapanmış 1h mumdaki yapı yönü; kaydı 2R'yi bekleyen işlemde (A10b) verilmelidir.
     Birden çok hedef yalnız önceki kuraldan kalan işlemlerde olur."""
     out, y, ex = [], 1 if s["direction"] == "UP" else -1, s["extra"]
     e, risk, tps = s["H"], abs(s["H"] - s["stop"]), ex["tps_r"]
@@ -699,6 +709,11 @@ def ilerlet(s: dict, m, adim: int) -> list[tuple]:
             return out + [("bitti",)]
         if yeni:
             continue                                          # E8: hedef dolmadan önce mi görüldü bilinmez (katalog 163)
+        if ex.get("iki_bekler") and y * (iyi - e) >= IKI_R * risk:      # A10b: fiyat hedeften önce 2R'den geçer, karar bir kez (katalog 192-194)
+            ex["iki_bekler"] = False
+            if y * btc(x.time) < 0:
+                _bitir(s, e + y * IKI_R * risk, x.time + adim, "BTC TERS 2R")
+                return out + [("bitti",)]
         while ex["tp_n"] < len(tps) and y * (iyi - e) >= tps[ex["tp_n"]] * risk:
             ex["tp_n"] += 1
             out.append(("tp", ex["tp_n"]))
@@ -709,6 +724,12 @@ def ilerlet(s: dict, m, adim: int) -> list[tuple]:
             _bitir(s, x.close, x.time + adim, "SÜRE")
             return out + [("bitti",)]
     return out
+
+
+def simdiki_hedef(s: dict, yon: int) -> float:
+    """A10b, B6b: işlemin şu anda kapanacağı kâr fiyatı. yon: BTC'nin şimdiki 1h yapısı."""
+    y, ex = 1 if s["direction"] == "UP" else -1, s["extra"]
+    return s["H"] + y * IKI_R * abs(s["H"] - s["stop"]) if ex.get("iki_bekler") and y * yon < 0 else ex["tps"][-1]
 
 
 def _bitir(s: dict, fiyat: float, t: int, sonuc: str) -> None:
@@ -872,6 +893,7 @@ class Bot:
         self.isi: dict = {}           # G4: coin → (saat, isi_payi)
         self.tarandi: dict = {}       # coin → en son hangi ana kadar tarandı
         self.kutular: dict = {}       # (coin, dilim) → (son kapanan mumun saati, kutular): mum değişmeden yeniden hesaplanmaz (katalog 107)
+        self.btc: tuple = (0, [], [])      # A10b: (son 1h kapanış, kapanışlar, yönler)
         self.cuzdan = self.web = None
 
     # --- fiyat yazımı
@@ -1038,7 +1060,7 @@ class Bot:
         """A5-A7b ya da G2-G4: geçtiyse "", geçmediyse nedeni. Veri eksikse hata yükseltir. Emirli yolda trend ve öteki şartlar aranmaz."""
         if k["kurgu"] == EMIRLI:
             k["pay"] = PAY_EMIR_KUCUK if data.INTERVAL_MS[k["tf"]] < DORT_MS else PAY_EMIR
-            k["olcu"] = [f"kutu hacmi {k['hacim']:.1f}x", "hedef baskın karşı kutuda" if k["hedef_kutu"] else "önünde baskın karşı kutu yok"]
+            k["olcu"] = [f"kutu hacmi {k['hacim']:.1f}x", "hedef baskın karşı kutunun önünde" if k["hedef_kutu"] else "önünde baskın karşı kutu yok"]
             return ""
         y, t, dort = k["yon"], k["t"], data.INTERVAL_MS["4h"]
         if k["stop"] is None:
@@ -1086,7 +1108,7 @@ class Bot:
             raise RuntimeError(f"oynaklık yalnız {len(self.oynak)} coinde ölçüldü")
         if "pay" not in k:
             return "coin çok yeni, oynaklığı ölçülemiyor"
-        k["olcu"] += k["yer_olcu"] + (["hedef baskın karşı kutuda"] if k["hedef_kutu"] else [])
+        k["olcu"] += k["yer_olcu"] + (["hedef baskın karşı kutunun önünde"] if k["hedef_kutu"] else [])
         return ""
 
     def _ele_genis(self, sym: str, k: dict, c: list) -> str:
@@ -1178,6 +1200,8 @@ class Bot:
              "exit_time": 0, "r": 0.0, "son": k["giris_t"],
              "extra": {"tetik": k["t"], "biter": k["biter"] if emir else k["giris_t"] + BORSA_DK * 60_000, "gun": k["gun"], "tps_r": [hedef],
                        "tps": [max(e + y * hedef * risk, 0.01 * e)], "tp_n": 0, "borsa_fiyat": e if emir else e + y * min(BORSA_PAY * e, 0.1 * risk)}}
+        if k["kurgu"] != GENIS and hedef > IKI_R:                # A10b, katalog 195
+            s["extra"]["iki_bekler"] = True
         rec = {"symbol": sym, "htf": k["tf"], "kir": k["kir"], "formasyon": k["ad"], "tur": "sade", "kurgu": KURGU, "tip": k["kurgu"], "pay": k["pay"], "yazildi": k["giris_t"],
                "fib": [k["dip"], e] if emir else None,
                "hedef_kutu": bool(k["hedef_kutu"]), "kutu": [k["alt"], k["ust"]], "form_t": k["ta"] - data.INTERVAL_MS[k["tf"]], "olcu": k.get("olcu") or [], "setup": s}
@@ -1200,9 +1224,29 @@ class Bot:
         return len(eski)
 
     # --- A10-A11
+    def _btc_yonu(self, an: int):
+        """A10b: t → t'ye kadar kapanmış son 1h BTC mumunun yapı yönü. Mum yoksa ya da bayatsa hata: yönü bilmeden karar verilmez (katalog 196, 197)."""
+        if self.btc[0] != an // SAAT_MS:
+            m = [x for x in temel_mumlar("BTCUSDT", "1h", an) if x.time + SAAT_MS <= an]
+            if not m:
+                raise RuntimeError("BTC 1h mumu yok")
+            self.btc = an // SAAT_MS, [x.time + SAAT_MS for x in m], yapi_yolu(m, BTC_PV)
+        _, kap, yon = self.btc
+        return lambda t: yon[i - 1] if (i := bisect_right(kap, t)) else 0
+
     def takip(self) -> None:
+        btc = None
+        if any(r["setup"]["extra"].get("iki_bekler") for r in self.st["setups"].values()):
+            try:
+                btc = self._btc_yonu(now_ms())
+            except data.HizSiniri:
+                return
+            except Exception as e:  # noqa: BLE001
+                log.debug("BTC yönü okunamadı, 2R'yi bekleyen işlemler bu tur atlandı: %s", e)
         for key, rec in list(self.st["setups"].items()):
             s, sym = rec["setup"], rec["symbol"]
+            if s["extra"].get("iki_bekler") and btc is None:
+                continue                                  # katalog 197: kaldığı mumdan sürer
             once = s["son"]
             acik = now_ms() - once
             if acik < 60_000:
@@ -1211,7 +1255,7 @@ class Bot:
             adim = data.INTERVAL_MS[tf]
             try:
                 s["son"] = once // adim * adim
-                olay = ilerlet(s, data.fetch_beri(sym, tf, s["son"]), adim)
+                olay = ilerlet(s, data.fetch_beri(sym, tf, s["son"]), adim, btc)
             except data.HizSiniri:
                 return
             except Exception as e:  # noqa: BLE001
@@ -1226,6 +1270,8 @@ class Bot:
                 self._borsa_kapat(key, s)
                 self.tg.send_sahip(f"⚠️ {sym}: 3 gündür veri gelmiyor, kayıt silindi (sonuca sayılmadı).")
                 continue
+            if "iki_bekler" in s["extra"]:
+                s["extra"]["hedef_simdi"] = simdiki_hedef(s, btc(now_ms()) if btc else 0)
             for o in olay:
                 self._olay(key, rec, o)
 
@@ -1286,13 +1332,15 @@ class Bot:
         for on in ON_AD:
             ad = ad.removeprefix(on)
         hedef = f"{s['extra']['tps_r'][0]:.{0 if s['extra']['tps_r'][0] % 1 < 1e-6 else 1}f}R" if not genis else f"{s['extra']['tps_r'][0]:g}R"
-        hedef += f", {'satıcı' if y > 0 else 'alıcı'} kutusu" if rec.get("hedef_kutu") else ""
+        hedef += f", {'satıcı' if y > 0 else 'alıcı'} kutusunun önü" if rec.get("hedef_kutu") else ""
+        iki = s["H"] + y * IKI_R * abs(s["H"] - s["stop"])
         yazi = (f"{'📌' if emir else '📝'} <b>{sym}</b> {'🟢 LONG' if y > 0 else '🔴 SHORT'} · {KURGULAR[rec['tip']]}{' · emir yazıldı, fiyat bekleniyor' if emir else ''}\n"
                 + (f"{rec['htf']} {AD[ad]} kutusu → {kir} ChoCh → {kir} BoS → fiyatın dönüşü bekleniyor\n" if emir else f"{rec['htf']} {AD[ad]} kutusu{' ters yönde kırıldı' if rec['tip'] == KIRIK else ''} → dönüş → {kir} ChoCh{' (kutuda) → kutuya geri dönüş' if geri else ''} → {kir} BoS{'' if genis else ' → alıcı-satıcı dengesi'}\n") +
                 f"{'Emir (limit, Fibonacci 1)' if emir else 'Giriş (piyasadan)'}: <code>{self.f(sym, s['H'])}</code>\n"
                 f"Stop ({stop}): <code>{self.f(sym, s['stop'])}</code> (%{100 * r:.1f})\n"
                 + (f"Hedef ({hedef}, hepsi): <code>{self.f(sym, s['extra']['tps'][0])}</code>\n" if s["extra"]["tps"][0] > 0 else
-                   f"Hedef ({hedef}) sıfırın altına düşüyor: işlem stopla ya da süre dolunca kapanır\n") +
+                   f"Hedef ({hedef}) sıfırın altına düşüyor: işlem stopla ya da süre dolunca kapanır\n")
+                + (f"2R (<code>{self.f(sym, iki)}</code>) görülünce BTC'nin 1h yapısı işleme tersse orada kapanır\n" if s["extra"].get("iki_bekler") else "") +
                 (f"Fiyat {self.a.saat(s['extra']['biter'])} olana kadar gelmezse ya da önce hedefe giderse emir silinir. Dolunca en çok {s['extra']['gun']} gün, stop taşınmaz" if emir else
                  f"En geç {self.a.saat(s['entry_time'] + s['extra']['gun'] * GUN_MS)} kapanır, stop taşınmaz")
                 + (f"\n<i>Neden (yüzdeler işlem yönünde): {' · '.join(rec['olcu'])}</i>" if rec.get("olcu") else ""))

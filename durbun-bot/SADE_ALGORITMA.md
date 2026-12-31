@@ -32,14 +32,15 @@ Altı yerin açık işlemleri ve bekleyen emirleri birlikte kasanın en çok %10
 | A5 | Stop: ChoCh yapan mumun dibi − 1 × ATR14, 30m-235m kutuda − 2 × ATR14, 5m kırılımda − 4 × ATR14 (kırılım diliminde, giriş mumunda ölçülür). A4d'de geri dönüşün dibi − 0,25 × ATR14. Short'ta mumun tepesinin üstü | A4, A4b | stop | Giriş mumu ChoCh mumunun dibinden aşağıda kapandıysa, stop %0,3'ten yakın ya da %15'ten uzaksa → işlem yok |
 | A5b | İç içe kutu: 4 saatten küçük kutunun girişinde, onu içine alan büyük kutu var mı. Büyük kutu: en az 4h, küçüğün en az 4 katı dilimde, aynı yönde, hacimli (A3), 16 üst mumluk ömrü sürüyor, kendi kırılım mumunda uzak kenarının ötesinde kapanış yok ve küçük kutunun en az yarısını kaplıyor | A2-A3 kutuları | hedef 16R ve 30 gün; yoksa 8R ve 14 gün | Büyük kutu bulunamadı → 8R |
 | A5c | Karşı kutu: işlemin önünde, kâr yönünde, ters yönün kutusu var mı. Sayılan kutu: 1h - 1w dilimde (5 dakikanın katları hariç), dilimi sinyal kutusununkiyle aynı ya da büyük, hacimli (A3), giriş anında 16 üst mumluk ömrü sürüyor ve 1h mumda uzak kenarının ötesinde kapanış yok. Uzaklık: girişten kutunun yakın kenarına, stop mesafesi (R) cinsinden; 1R'den yakın olanlar atlanır, kalanların en yakını alınır. Geniş stopta bakılmaz | A2-A3 kutuları, 1h mumlar, A5 | uzaklık (R); kutu yoksa "önü açık" | Günlük mum yoksa ölçülemedi sayılır, A7c'deki soru 0 olur |
-| A5d | **Hedef baskın karşı kutuda:** long'da önündeki satıcı kutusunun alt kenarı, short'ta alıcı kutusunun üst kenarı. Baskın kutu: ters yönde, 1h - 1w arası (1 saatin katı) dilimde, dört formasyondan biri, hacmi ortalamanın en az 3 katı, girişten en az 3R uzakta, 16 üst mumluk ömrü sürüyor ve 1h mumda uzak kenarının ötesinde kapanış yok. En yakını alınır, 16R'den uzaksa hedef 16R olur. Geniş stopta bakılmaz | A2-A3 kutuları, 1h mumlar, A5 | hedef (R) | Uygun kutu yok → A5b'deki hedef (8R ya da 16R) |
+| A5d | **Hedef baskın karşı kutunun önünde:** long'da önündeki satıcı kutusunun alt kenarından, short'ta alıcı kutusunun üst kenarından 0,1R önce. Baskın kutu: ters yönde, 1h - 1w arası (1 saatin katı) dilimde, dört formasyondan biri, hacmi ortalamanın en az 3 katı, kenarı girişten en az 1,5R uzakta, 16 üst mumluk ömrü sürüyor ve 1h mumda uzak kenarının ötesinde kapanış yok. En yakını alınır, hedef 16R'den uzağa düşerse 16R olur. Geniş stopta bakılmaz | A2-A3 kutuları, 1h mumlar, A5 | hedef (R) | Uygun kutu yok → A5b'deki hedef (8R ya da 16R) |
 | A6 | Coinin trendi: 4h EMA200 işlem yönünde | 4h mumlar | geçti / neden | Veri yok ya da bayat → işlem yok, yeniden denenir |
 | A7 | Sakinlik: son 168 saatin ortalama mum boyu (tepe − dip, %) taranan coinler arasında kaçıncı sırada. BTC yapısı: 1h mumda son kırılan belirgin tepe ya da dip (9 mum) | bütün coinlerin 1h mumları, BTC 1h | sıra, yön | Coinlerin yarısından azı ölçülebildi → işlem yok, yeniden denenir. BTC verisi yok → "aynı yönde değil" sayılır |
 | A7b | Yer: büyük kutu ve coin sakin yarıdaysa `ana`; kırılan kutu (A4c) hangi coin ve boyda olursa olsun `kirik`; küçük kutu, coin en sakin çeyrekte ve BTC aynı yöndeyse `kucuk`; kalan her şey (oynak coin, ara dilim, 5 dakikanın katları, BTC'si ters küçük kutu) `her`. Temel risk payı `ana`da en sakin çeyrek + BTC aynı yönde ise 0,50, kalan her girişte 0,25 | A7, kutunun dilimi | yer, temel pay | – |
 | A7c | Risk işleme göre değişir. Geniş stop dışındaki her girişe dört soru, her evet 1 puan: (1) büyük bir kutunun içinde mi (A5b; 4 saat ve üstü kutuda bakılmaz, 0 puan), (2) önü açık mı: 1R ile 2R arasında karşı kutu yok (A5c), (3) BTC'nin 1h yapısı işlem yönünde mi, (4) coin sakin yarıda mı. 3-4 puan: temel pay × 1,45. 0-2 puan: temel pay × 0,48. Giriş, stop, hedef ve yer değişmez | A5b, A5c, A7, A7b | risk payı 0,12 - 0,73 | Cevaplanamayan soru 0 sayılır: veri eksiği riski büyütmez |
 | A8 | Boş yer: 8R'de en çok 10, emirli yolda 10 (bekleyen emir de sayılır), öteki dördünde 5'er işlem, coinde altısı birlikte 1 (iki giriş yolu aynı yerleri kullanır, aynı kutuda ikisi birden açılmaz). Aynı anda çok aday varsa sıra 8R, geniş stop, küçük kutu, her coin, kırılan kutu, emirli; aynı yerde kutusu en hacimli olan önce. **Toplam risk:** açık işlemlerin risk payları (eski kuraldan kalanlar dahil) ile yeni pay birlikte en çok 10, yani risk %1 iken kasanın %10'u. Risk %1'den büyük yazıldıysa sınır aynı oranda küçülür | adaylar, açık kayıtlar | seçim | Yer yok ya da sınır aşılacak → işlem yok, nedeni yazılır. Başka yere taşmaz, pay sığsın diye küçültülmez |
 | A9 | Giriş: giriş mumu kapanınca o anki fiyattan. Hedef A5d'deki karşı kutu, yoksa stop mesafesinin 8 katı (A5b'de 16, geniş stopta 0,5 katı), tek parça | anlık fiyat | kayıt | Fiyat kapanıştan 0,25R'den (geniş stopta 0,1R) çok uzaksa → işlem yok |
-| A10 | Takip (dakikada bir, 1m mumla): aynı mumda önce stop, sonra hedef. 14 günde (16R hedefte 30 günde) bitmezse o anki fiyattan kapanır. Stop taşınmaz, ara satış yok | 1m mumlar | sonuç R | Veri yok → tur atlanır, kaldığı mumdan sürer |
+| A10 | Takip (dakikada bir, 1m mumla): aynı mumda önce stop, sonra 2R kontrolü (A10b), sonra hedef. 14 günde (16R hedefte 30 günde) bitmezse o anki fiyattan kapanır. Stop taşınmaz, ara satış yok | 1m mumlar | sonuç R | Veri yok → tur atlanır, kaldığı mumdan sürer |
+| A10b | **2R'de BTC'ye bakış.** Hedefi 2R'den uzak her işlemde (geniş stop dışında) fiyat 2R'yi ilk gördüğü anda BTC'nin 1h yapısı okunur: o ana kadar kapanmış son 1h mumda son kırılan belirgin tepe ya da dip (iki yanında 5 mum). İşleme tersse 2R'de kapanır. Aynı yönde ya da belirsizse işlem hedefine bırakılır ve BTC'ye bir daha bakılmaz | BTC 1h mumlar, A10 | "BTC TERS 2R" ya da hedefe devam | BTC mumu yok ya da bayat → o işlemin takibi o tur atlanır, veri gelince kaldığı mumdan sürer; borsadaki stop ve hedef emri yerinde durur |
 | A11 | Kayıt, mesaj ve (cüzdan açıksa) borsa emri | A9, A10 | CSV, Telegram | Yazılamazsa sahibine uyarı |
 
 Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlara bakılmaz, o dilimde yeni giriş çıkmaz. Sonuçtan işlem başı (giriş + çıkış) %0,15 masraf ve long'da günde %0,03 fonlama düşülür.
@@ -52,10 +53,10 @@ Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlar
 | E2 | **ChoCh ve BoS kutuyla birlikte.** Kırılım mumu: 15m-25m kutuda 5m, 30m-11h kutuda 15m, 12h-68h kutuda 1h, 3d-2w kutuda 4h; belirgin tepe ve dibin iki yanında 5 mum. Aramaya kutunun kapanışından iki üst mum önce başlanır, yani kırılım kutunun kendi mumları içinde olabilir. (1) **ChoCh:** yapı aşağıyken (ya da daha belli değilken) son belirgin tepenin üstünde kapanış, (2) **BoS:** sonra oluşan yeni tepenin **ve** kutunun üst kenarının üstünde kapanış; önce tepe, sonra kutu geçilirse ikincisi beklenir. Yapı, aramanın başından 80 kırılım mumu öncesinden okunur | kırılım mumları | BoS mumu | Arada son belirgin dip kırılırsa ChoCh silinir. Kutu kapandıktan sonra uzak kenarın ötesinde kapanış ya da 16 üst mum doldu → kutu biter |
 | E3 | **Fibonacci aralığı**, kırılım mumunun iki katı mumlarda (10m, 30m, 2h, 8h). **0** = kutunun kapanışından 10 üst mum öncesinden emrin yazılacağı ana kadar görülen en derin dip. **1** = o dipten önceki son tepe: kendisiyle dip arasındaki hiçbir mumdan alçak olmayan ve bir önceki mumdan da alçak olmayan ilk mum, dipten en çok 60 mum geride. Kutu aralığın dışına taşıyorsa 0 kutunun alt, 1 üst kenarına çekilir. Short'ta aynası | kırılım mumları | 0 ve 1 | Tepe bulunamazsa ya da geçmiş mum yetmezse → emir yok |
 | E4 | Emir 1 seviyesinde, stop −0,07'de (0'ın hemen ötesi) | E3 | emir, stop | Stop %0,3'ten yakın ya da %15'ten uzaksa → emir yok |
-| E5 | Hedef: A5d'deki baskın karşı kutu; burada kutu 16 mumda eskimez, 60 gün (dilimi büyükse 16 üst mum) içinde kırılana kadar sayılır. Uygun kutu yoksa 8R | A2-A3 kutuları, 1h mumlar | hedef (R) | 1h ya da günlük mum yoksa → emir yok, yeniden denenir |
+| E5 | Hedef: A5d'deki baskın karşı kutunun önü; burada kutu 16 mumda eskimez, 60 gün (dilimi büyükse 16 üst mum) içinde kırılana kadar sayılır. Uygun kutu yoksa 8R | A2-A3 kutuları, 1h mumlar | hedef (R) | 1h ya da günlük mum yoksa → emir yok, yeniden denenir |
 | E6 | Emir, kutunun kapanışı ile BoS mumunun kapanışından geç olanında yazılır. Fiyat hâlâ emrin ötesinde (long'da üstünde) olmalı. Yazılan emir coini, 10 yerden birini ve 0,24 risk payını tutar; 4 saatten küçük kutuda pay 0,12'dir ve 10 yerin en çok 5'i bu kutulara gider. **Yol verme:** dolmamış emir varken aynı coinde öteki beş yoldan giriş çıkar ve bütün şartları geçerse emir silinir, giriş açılır | anlık fiyat, A8 | bekleyen emir | Fiyat emrin yerini geçmişse, coin doluysa, yer ya da risk yoksa → emir yok, nedeni yazılır |
 | E7 | Bekleme (dakikada bir, 1m mumla): fiyat emre değince dolmuş sayılır. Fiyat önce hedefe giderse ya da kutunun 16 üst mumluk ömrü biterse emir silinir | 1m mumlar | doldu / silindi | Veri yok → tur atlanır, kaldığı mumdan sürer. 3 gün veri gelmezse emir silinir |
-| E8 | Dolduğu mumda yalnız stopa bakılır (hedefin dolmadan önce mi sonra mı görüldüğü bilinmez), sonrası A10: stop taşınmaz, dolduktan 14 gün sonra kapanır | 1m mumlar | sonuç R | - |
+| E8 | Dolduğu mumda yalnız stopa bakılır (hedefin dolmadan önce mi sonra mı görüldüğü bilinmez), sonrası A10 ve A10b: stop taşınmaz, dolduktan 14 gün sonra kapanır | 1m mumlar | sonuç R | - |
 
 **Geniş stop kurgusunun şartları** (kutu, hacim, yer, giriş ve takip yukarıdakiyle aynı):
 
@@ -79,6 +80,7 @@ Tarama 5 dakikada bir, mum kapanınca yapılır; saat dilimi kapanmamış mumlar
 | B5 | Hemen dolacak limit emir: o anki fiyatın en çok %0,3 (ya da 0,1R) ötesi. 15 dakikada dolmazsa silinir. Emirden sonra stop hâlâ yoksa konur, konamazsa emir geri çekilir | B4 | emir no | Emir gitmezse B4'teki stop silinir. Sonuç bilinmiyorsa B1 kaydı kalır, her turda emir kimliğiyle sorulur; emir yoksa stop silinir, sahibine yazılır |
 | B5b | Emirli yolda aynı emir E4'teki fiyata yazılır ve fiyatın gelmesini bekler; süresi E7'dedir. Stopu da birlikte konur (B4). Kâğıtta dolduktan 15 dakika sonra borsada hâlâ dolmadıysa silinir. Kâğıtta silinince borsadan da silinir. Günlük zarar sınırı aşılınca bekleyen emirler geri çekilir | E6, E7 | emir no | Silinemezse kayıt durur, her turda yeniden denenir |
 | B6 | Dolunca hedef emri konur (tek hedef, pozisyonun tamamı) | dolum | hedef emri | Her turda yeniden denenir |
+| B6b | Hedef emrinin yeri A10b'ye uyar: 2R daha görülmemişken BTC'nin 1h yapısı işleme tersse emir 2R'de, değilse son hedefte durur. BTC saat başında yön değiştirince eski hedef emri silinir, silindiği doğrulanır, kalan pozisyon kadar yenisi konur | kâğıttaki işlemin o anki hedefi | hedef emri | Silinemezse ya da liste okunamazsa hiçbir şey değişmez, sonraki tur yeniden denenir. Silinip yenisi konamazsa B6 gibi her turda denenir; stop bu sırada yerindedir. Kâğıt işlem 2R'de kapanıp borsadaki kaldıysa B8 ile piyasadan kapanır |
 | B7 | 15 dakika geçti ya da kâğıttaki işlem bitti, borsada hâlâ dolmadı → emir silinir | A9 | – | Her turda yeniden denenir |
 | B8 | Kapatma: önce giriş emri iptal edilir ve doğrulanır, sonra pozisyon kapatılır, sonra botun kendi emirleri (kimliği mh, ms, mt ile başlayanlar) silinir. "Pozisyon yok" yanıtına tek başına güvenilmez: takipte aradan en az 45 saniye geçen iki sorgu, kapatmada 1 saniye arayla iki sorgu ister | A9, /acil | "kapandı" | Borsada bir şey kaldıkça kayıt silinmez, her turda yeniden denenir; ikinci sorguya kadar stop durur |
 | B9 | Pozisyon kapandıktan 1 dakika sonra borsadaki gerçek alış satışlar ve fonlama okunur, `canli_dolum_sade.csv` dosyasına yazılır, sahibine kâğıtla farkı söylenir | kapanan pozisyon | borsa giriş/çıkış fiyatı, net R | Liste eksikse artan aralıklarla yeniden sorulur; 24 saatte gelmezse eldekiyle, eksik diye yazılır. İşlemleri etkilemez |
@@ -89,38 +91,74 @@ Veri: bugün listede olan 177 coin (hisse token'ları çıkarıldı), 2020 - Ara
 
 | | 2020-2023 | 2024-2026 |
 |---|---|---|
-| **Kural (kutu_13)** | 7596 işlem, +4760$, en derin düşüş 410$ | 6627 işlem, +2476$, en derin düşüş 637$ |
-| içinde 8R | +2181$ | +1238$ |
-| içinde geniş stop | +374$ | +125$ |
-| içinde küçük kutu | +856$ | +781$ |
-| içinde her coin | +442$ | +227$ |
-| içinde kırılan kutu | +806$ | +194$ |
-| içinde emirli, 4 saat ve üstü kutu | 777 işlem, +220$ | 602 işlem, +51$ |
-| içinde emirli, 4 saatten küçük kutu | 1955 işlem, −121$ | 1443 işlem, −141$ |
-| Emirli yol olmadan (öteki beşi, yeni kurallarla) | 5260 işlem, +5534$, en derin düşüş 460$ | 4998 işlem, +3219$, en derin düşüş 585$ |
-| Toplam risk sınırı olmadan | 7760 işlem, +4717$, en derin düşüş 547$ | 7334 işlem, +3148$, en derin düşüş 726$ |
-| Önceki kural (kutu_12) | 5312 işlem, +5318$, en derin düşüş 414$ | 4957 işlem, +3011$, en derin düşüş 555$ |
+| **Kural (kutu_14)** | 8654 işlem, +4514$, en derin düşüş 427$ | 7876 işlem, +2669$, en derin düşüş 612$ |
+| içinde 8R | +2546$ | +1379$ |
+| içinde geniş stop | +261$ | +181$ |
+| içinde küçük kutu | +665$ | +899$ |
+| içinde her coin | +264$ | +263$ |
+| içinde kırılan kutu | +362$ | +213$ |
+| içinde emirli, 4 saat ve üstü kutu | 895 işlem, +355$ | 724 işlem, −155$ |
+| içinde emirli, 4 saatten küçük kutu | 2363 işlem, +60$ | 1887 işlem, −111$ |
+| Emirli yol olmadan | 5882 işlem, +4995$, en derin düşüş 460$ | 5585 işlem, +3074$, en derin düşüş 607$ |
+| Toplam risk sınırı olmadan | 8890 işlem, +4159$, en derin düşüş 544$ | 8336 işlem, +3141$, en derin düşüş 581$ |
+| Önceki kural (kutu_13) | 7596 işlem, +4760$, en derin düşüş 410$ | 6627 işlem, +2476$, en derin düşüş 637$ |
 
 | Yer | İşlem | Kârda | İşlem başı | Toplam | En derin düşüş | Art arda kayıp |
 |---|---|---|---|---|---|---|
-| 8R | 2753 | %27 | +0,25R | +3419$ | 277$ | 38 |
-| Geniş stop | 752 | %72 | +0,08R | +499$ | 94$ | 7 |
-| Küçük kutu | 1436 | %20 | +0,29R | +1637$ | 229$ | 29 |
-| Her coin | 2323 | %20 | +0,14R | +669$ | 220$ | 33 |
-| Kırılan kutu | 2182 | %20 | +0,20R | +1001$ | 131$ | 30 |
-| Emirli | 4777 | %22 | −0,02R | +10$ | 400$ | 43 |
-| Geri dönüşlü yol (8R ve her coin içinde) | 1356 | %22 | +0,13R | +907$ | 230$ | 28 |
+| 8R | 2931 | %31 | +0,27R | +3925$ | 206$ | 27 |
+| Geniş stop | 774 | %72 | +0,07R | +442$ | 114$ | 7 |
+| Küçük kutu | 1553 | %24 | +0,26R | +1564$ | 156$ | 24 |
+| Her coin | 2793 | %24 | +0,06R | +527$ | 177$ | 39 |
+| Kırılan kutu | 2610 | %25 | +0,11R | +576$ | 304$ | 36 |
+| Emirli | 5869 | %30 | +0,01R | +150$ | 369$ | 24 |
+| Geri dönüşlü yol (8R ve her coin içinde) | 1452 | %28 | +0,22R | +1141$ | 214$ | 22 |
 
 | | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---|---|---|---|---|---|
-| 8R | +337$ | +538$ | +720$ | +513$ | +530$ | +257$ | +524$ |
-| Geniş stop | veri yok | +207$ | +151$ | +26$ | +61$ | +35$ | +20$ |
-| Küçük kutu | +160$ | +223$ | +158$ | +324$ | +260$ | +363$ | +150$ |
-| Her coin | +61$ | +385$ | −7$ | −6$ | +212$ | +47$ | −23$ |
-| Kırılan kutu | +175$ | +207$ | +119$ | +309$ | +5$ | +90$ | +94$ |
-| Emirli | −58$ | +259$ | +25$ | −138$ | −67$ | −21$ | +10$ |
+| 8R | +528$ | +565$ | +812$ | +622$ | +463$ | +455$ | +480$ |
+| Geniş stop | veri yok | +233$ | +92$ | −49$ | +68$ | +13$ | +84$ |
+| Küçük kutu | +252$ | +137$ | +68$ | +215$ | +145$ | +590$ | +157$ |
+| Her coin | +3$ | +144$ | +62$ | +31$ | +183$ | +119$ | −14$ |
+| Kırılan kutu | +177$ | +303$ | −105$ | −18$ | +92$ | +45$ | +82$ |
+| Emirli | −29$ | +368$ | +64$ | +14$ | −180$ | −94$ | +7$ |
 
-Toplam 14223 işlem, +7235$. Ortalama ay +86$ (2024-2026'da +71$), en kötü ay −277$, en iyi ay +802$, en kötü gün −72$; ayların %70'i artı. Günde 5,6 işlem çıkar (son 12 ayda 6,4). En iyi 60 işlem çıkarılınca +3776$, en iyi 100 çıkarılınca +1486$ kalır. Ek %0,1 kaymayla +6195$ / 675$, %0,2 ile +5155$ / 715$. Aynı anda ortalama 28 işlem ya da bekleyen emir vardır, toplam açık risk ortancası kasanın %8,1'i.
+Toplam 16530 işlem, %30'u kârda, +7183$. Ortalama ay +86$ (2024-2026'da +75$), en kötü ay −241$, en iyi ay +602$, en kötü gün −86$; ayların %70'i artı. Günde 6,6 işlem çıkar (son 12 ayda 7,8). En iyi 60 işlem çıkarılınca +3667$, en iyi 100 çıkarılınca +1386$ kalır. Ek %0,1 kaymayla +6015$ / 653$, %0,2 ile +4848$ / 694$. Aynı anda ortalama 28 işlem ya da bekleyen emir vardır, toplam açık risk ortancası kasanın %8'i.
+
+**Kutu_14 nasıl seçildi.** Kullanıcının isteği: hedefe varmadan dönen işlemde kâr masada kalmasın. İki kural eklendi: hedef ilk baskın karşı kutunun önünde (A5d, eskiden en az 3R uzaktaki kutunun tam kenarı) ve 2R'de BTC'ye bakış (A10b). Kazancı artırdığı için değil: bütün botta toplam aynı kaldı (+7235$'dan +7183$'a), en derin düşüş 637$'dan 612$'a indi, eksi ay sayısı değişmedi (84 ayda 25). Kesin değişen tek şey kârda kapanan işlem oranı: %25'ten %30'a.
+
+Coinlerin rastgele %60'ıyla 20 kez yinelenince:
+
+| | kutu_13 | kutu_14 | kutu_14 kaç kurada iyi |
+|---|---|---|---|
+| Toplam | +5169$ | +4959$ | 6 / 20 |
+| En derin düşüş | 610$ | 569$ | 13 / 20 |
+| Kârda | %24 | %30 | 20 / 20 |
+| Eksi ay | 30,9 | 31,4 | 8 / 20 |
+
+Bu ölçüm tek bir sayıya güvenilmeyeceğini de gösterdi: 2,4 milyon aday girişten 724'ü çıkınca (emir yazılırken fiyat hedefi geçmiş olanlar; `esit` yakaladı) bütün botun en derin düşüşü 523$'dan 612$'a, toplamı +7287$'dan +7183$'a değişti.
+
+Aynı işlemlerde yalnız çıkış değiştirilince (kutu_13'ün seçtiği işlemler, toplam / en derin düşüş):
+
+| Çıkış | Sonuç |
+|---|---|
+| Kutu_13'ün hedefi | +7258$ / 627$ |
+| Hep 2R | +2106$ / 358$ |
+| Hedefi işlem sürerken oluşan yeni kutuya çekmek | +4488$ / 386$ |
+| Yalnız kutunun önünde hedef | +7230$ / 601$ |
+| Yalnız 2R'de BTC'ye bakış | +7277$ / 524$ |
+| **İkisi birlikte (kutu_14)** | +7179$ / 511$ |
+
+Hedefi daha uzakta olup yoldaki baskın karşı kutuya varan 843 işlemde kutuda kapatmak yerine ne yapılabilirdi (işlem başı):
+
+| Kutuya varınca | Sonuç |
+|---|---|
+| **Kapat (kutu_14)** | +1,97R |
+| Kapatma, bekle | +1,94R |
+| Stopu girişe çek, bekle | +1,90R |
+| Stopu kutunun yarım R altına çek, bekle | +1,90R |
+| Stopu 1R kâra çek, bekle | +1,84R |
+
+Kutuda kapatıp ters yöne girmek işlem başı −0,12 ile +0,05R verdi (dokununca ya da 15m / 1h ChoCh ile, hedef 2R, 3R ya da 8R; hiçbiri sıfırdan ayırt edilemez). Bot kutuda çıkınca coin boşalır; karşı kutudan kendi şartlarıyla (dönüş, ChoCh, BoS) giriş gelirse onu ayrıca açar. Bu denemeler ve seçimler aynı veride yapıldı, ayrı tutulmuş coinde sınanmadı.
 
 **Kutu_13 nasıl seçildi.** Emirli yol ve bütün dilimlerde çalışması kullanıcının isteğiyle eklendi, geçmiş testte toplamı artırdığı için değil. Emirli yol olmayınca toplam +8753$ / 585$, olunca +7235$ / 637$: fark −1518$, t −1,9. Yolun kendi kazancı sıfıra yakındır (+10$); toplamı, yer, coin ve risk payını öteki girişlerle paylaştığı için düşürür.
 
@@ -128,7 +166,7 @@ Toplam 14223 işlem, +7235$. Ortalama ay +86$ (2024-2026'da +71$), en kötü ay 
 |---|---|---|
 | Yok | +8753$ / 585$ | +3219$ |
 | Yalnız 4 saat ve üstü kutu | +7742$ / 618$ | +2679$ |
-| **Bütün dilimler; 4 saatten küçük kutuda yarım risk, en çok 5 yer (kutu_13)** | +7235$ / 637$ | +2476$ |
+| **Bütün dilimler; 4 saatten küçük kutuda yarım risk, en çok 5 yer (kutu_13'ten beri)** | +7235$ / 637$ | +2476$ |
 | Bütün dilimler; yarım risk, yer sınırı yok | +7786$ / 489$ | +2707$ |
 | Kutu_13, bekleyen emir coini bırakmaz | +7146$ / 570$ | +2761$ |
 
@@ -140,7 +178,7 @@ Emrin yeri, yalnız 4 saat ve üstü kutuda karşılaştırıldı (stop hepsinde
 |---|---|---|
 | 0,5 | 0,00R (0,00R) | −5$ / 477$ |
 | 0,75 | +0,05R (+0,05R) | −87$ / 288$ |
-| **1 (kutu_13)** | +0,09R (+0,07R) | +367$ / 217$ |
+| **1 (kutu_13'ten beri)** | +0,09R (+0,07R) | +367$ / 217$ |
 | 1,272 | +0,10R (+0,09R) | +340$ / 275$ |
 
 Kutunun boyuna göre, eleme öncesi dolan bütün emirler:
@@ -158,7 +196,7 @@ Kutunun boyuna göre, eleme öncesi dolan bütün emirler:
 
 Yani kazanç 6 saat ve üstü kutudadır, 1 saatin altındaki kutu testte zarar eder. Bu ayarların hepsi aynı veride seçildi, ayrı tutulmuş coinde sınanmadı.
 
-Engulf'ün tek başına kutu sayılmaması (A2b) ve hedefin baskın karşı kutuya konması (A5d) bütün yerlerde geçerlidir. Engulf tek başına da kutu sayılsa toplam +6936$ / 565$ olurdu; fark gürültü kadar.
+Engulf'ün tek başına kutu sayılmaması (A2b) ve hedefin baskın karşı kutuya konması (A5d) bütün yerlerde geçerlidir. Engulf tek başına da kutu sayılsa toplam +6926$ / 579$ olurdu (kutu_14); fark gürültü kadar.
 
 **Kutu_12 nasıl seçildi.** ChoCh ile BoS'un arasına kutuya geri dönüş koyan sıra, 4 saat ve üstü kutuda üç ayarla ölçüldü (denge beklenmez, beklenir, ChoCh kutunun içinde olmak zorunda); hepsi bugünkü girişin yerine ve yanına konarak denendi.
 
@@ -166,7 +204,7 @@ Engulf'ün tek başına kutu sayılmaması (A2b) ve hedefin baskın karşı kutu
 |---|---|
 | Yalnız ilk yol (kutu_11) | +7741$ / 476$ |
 | Yalnız geri dönüşlü yol | +7500$ / 645$ |
-| **İkisi birlikte (kutu_12, kutu_13'te de böyle)** | +8329$ / 555$ |
+| **İkisi birlikte (kutu_12'den beri)** | +8329$ / 555$ |
 | İkisi birlikte, ChoCh'un yeri serbest | +7371$ / 576$ |
 | İkisi birlikte, BoS son belirgin tepeden sayılır | +7481$ / 494$ |
 
@@ -186,8 +224,8 @@ Eleme öncesi bütün sinyallerde işlem başı 15m-25m kutuda −0,01 ile −0,
 
 | Puan | 2020-2023 | 2024-2026 |
 |---|---|---|
-| 3-4 | 2377 işlem, +0,41R | 2195 işlem, +0,30R |
-| 0-2 | 2395 işlem, +0,11R | 2162 işlem, −0,01R |
+| 3-4 | 2322 işlem, +0,31R | 2248 işlem, +0,27R |
+| 0-2 | 2660 işlem, +0,10R | 2657 işlem, +0,02R |
 
 **Kutu_11 nasıl seçildi.** Beş ayrı inceleme (kutu ve seçim, giriş ve stop, hedef ve risk, program, sıfırdan yalın sistem) 141 açık coinde öneri üretti; bağımsız bir denetim, planını önceden yazıp önerileri hiç kullanılmamış coinlerde sınadı. Giriş, stop, hedef ve yer sayısında bugünkü kuralı geçen öneri çıkmadı, yalnız risk payı geçti. Aynı anda gelen sinyallerin sırası 12 kez kurayla değiştirilip ortalaması alındı (toplam / en derin düşüş):
 
@@ -199,7 +237,7 @@ Eleme öncesi bütün sinyallerde işlem başı 15m-25m kutuda −0,01 ile −0,
 
 Kutu_10'a eşit riskte, kapalı 36 + yeni 276 + kaldırılmış 201 coinde fark +2755$ (t 3,1), iki dönemde de artı. Zayıf yanı: sorular 2024-2026 görüldükten sonra kuruldu; açık coinlerle ortak haftalar çıkarılınca t 1,8'e iner, kaldırılmış coinlerde oran kutu_10'dan iyi değildir ve üstünlük birkaç büyük kazançtan gelir.
 
-**Gerçekte ne beklenir** (kutu_11 ile hesaplandı; kutu_12 ve kutu_13 son üç yılda onu geçmediği için beklenti aynı tutuldu): test ayda 97$ gösterir (en hacimli 200); yalnız 2024-2026 alınınca 72$, ek %0,1 kaymayla 61$, aynı veride seçilmiş kuralların iyimserliği düşülünce (yarısı ya da dörtte biri) **ayda 15-30$**. Hata payı sıfırın altına uzanır. Ayda 30$ varsayılınca bir yılda ortanca en derin düşüş 725$, yılın zararda bitme ihtimali %43. Bu yüzden kural gerçek paraya hazır sayılmaz, önce 12 ay Demo.
+**Gerçekte ne beklenir** (kutu_11 ile hesaplandı; sonraki kurallar son üç yılda onu geçmediği için beklenti aynı tutuldu): test ayda 97$ gösterir (en hacimli 200); yalnız 2024-2026 alınınca 72$, ek %0,1 kaymayla 61$, aynı veride seçilmiş kuralların iyimserliği düşülünce (yarısı ya da dörtte biri) **ayda 15-30$**. Hata payı sıfırın altına uzanır. Ayda 30$ varsayılınca bir yılda ortanca en derin düşüş 725$, yılın zararda bitme ihtimali %43. Bu yüzden kural gerçek paraya hazır sayılmaz, önce 12 ay Demo.
 
 **Rastgele girişle karşılaştırma** (141 coin, geniş stop hariç, aynı stop, hedef ve yer; 5'er kura): kutu_10 +5397$; aynı anda rastgele başka coin +3174 ile +4241$; aynı coinde rastgele zaman +654 ile +1759$. Kutu + ChoCh + BoS asıl zamanlamayı buluyor.
 
@@ -664,5 +702,23 @@ Demo sürerken kural değiştirilmez; değişirse sayaç sıfırdan başlar. 3. 
 | 187 | Zaman | 5m kırılımda emir anı 15m mumun ortasına düşer; fiyat 10 dakika eski mumdan okunur | 15m-25m ve 5 dakikanın katı kutularda son 5m kapanışı okunur | test_emirli_dilimler |
 | 188 | Veri | Fibonacci mumunun (10m) süresi tabloda yoktur, 5m kırılım gelen coinin taraması hatayla durur (kodlarken test yakaladı) | 10m dilim tablosuna eklendi; 5m kırılımlı yol gerçek mumla baştan sona sınanır | test_emirli_5m_kirilim |
 | 189 | Veri | Borsa bir süre durmuş, mumlar eksiktir; bot Fibonacci için geçmişi yetersiz sanıp emri atlar (`esit` yakaladı) | Geçmişe saatle değil mum sayısıyla gidilir | test_fibonacci_araligi |
+
+| 190 | Mantık | Hedef kutunun tam kenarındadır; fiyat kenara değmeden döner, kâr masada kalır | Hedef kenardan 0,1R önce | test_hedef_baskin_kutu |
+| 191 | Mantık | 1,5R - 3R arasındaki baskın kutu yok sayılır, fiyat oradan döner | En az uzaklık 1,5R; daha yakını atlanır (hedef 1,4R'nin altına inmez) | test_hedef_baskin_kutu |
+| 192 | Mantık | Aynı mumda hem 2R hem son hedef görülür | Fiyat önce 2R'den geçer: BTC tersse 2R'de kapanır, değilse hedefte | test_iki_r_btc |
+| 193 | Mantık | Aynı mumda hem stop hem 2R görülür | Önce stop sayılır | test_iki_r_btc |
+| 194 | Mantık | BTC 2R geçildikten sonra döner, bot yeniden karar verip çıkar | Karar bir kez, 2R'nin ilk görüldüğü mumda verilir ve kayda yazılır | test_iki_r_btc |
+| 195 | Mantık | Hedef zaten 2R'den yakındır ya da işlem geniş stoptur; 2R kontrolü yanlışlıkla çalışır | Kontrol işlem açılırken yalnız hedefi 2R'den uzak olanlara yazılır | test_iki_r_kimde |
+| 196 | Zaman | BTC'nin kapanmamış mumu ya da sonradan oluşan yönü kullanılır (geçmişi bilerek karar) | İşlenen mumun açılışına kadar kapanmış son 1h mum okunur | test_btc_yonu_zamani |
+| 197 | Veri | BTC mumu gelmez ya da bayattır; bot yönü bilmeden hedefe bırakır ya da kapatır | O işlemin takibi o tur atlanır, veri gelince kaldığı mumdan sürer; "veri gelmiyor" sayacı artmaz | test_btc_gelmezse_beklenir |
+| 198 | Yeniden başlatma | Bot kapalıyken 2R geçilir, BTC sonra yön değiştirir; açılınca bugünkü yönle karar verilir | Aradaki mumlar sırayla, o saatin BTC yönüyle işlenir. "2R geçildi" bilgisi kayıtta durur | test_btc_gelmezse_beklenir, test_iki_r_btc |
+| 199 | Borsa | BTC yön değiştirir ama borsadaki hedef emri eski yerinde kalır | Her turda kâğıttaki hedefle karşılaştırılır, farklıysa taşınır | test_hedef_emri_tasinir |
+| 200 | Borsa | Eski hedef emri silinmeden yenisi konur, iki emir birden kalır | Önce silinir, açık emir listesinden doğrulanır; hâlâ duruyorsa yenisi konmaz | test_hedef_tasinamazsa |
+| 201 | Borsa | Hedef emri bir kısmı dolduktan sonra taşınır, yeni emir pozisyondan büyük olur | Yeni emrin adedi borsadaki kalan pozisyondur | test_hedef_emri_tasinir |
+| 202 | Borsa | Taşıma sırasında pozisyon kapanır, boşa emir konur | Kalan pozisyon sıfırsa emir konmaz, sonraki tur kapanışı işler | test_hedef_tasinamazsa |
+| 203 | Test↔canlı | BTC saat başında yön değiştirir, borsadaki emir 1-2 dakika sonra taşınır; arada 2R görülürse kâğıt ile borsa ayrılır | Önlenemez, süre en çok birkaç dakikadır. Kâğıt kapandıysa borsadaki de kapatılır; fark B9'da görünür | test_hedef_emri_tasinir |
+| 204 | Test↔canlı | Bottaki 2R kararı ölçümdekinden farklı çıkar | `esit` hedefi, sonucu ve bitiş anını iki kodda karşılaştırır | test_olcum_kodu_ayni |
+| 205 | Ayar | Güncellemeden önce açılmış işlem yeni kuralla kapanır, sonuçlar karışır | Eski kaydın 2R bilgisi yoktur; kendi hedefiyle biter ve sayılmaz (kutu_14 adı) | test_iki_r_kimde |
+| 206 | Test↔canlı | Emir yazılırken son kapanış hedefi geçmiş, sonraki açılış geri gelmiş: ölçüm emri yazar, bot yazmaz (`esit` yakaladı) | Ölçüm de son kapanışa bakar; `esit` 30 coinde 5652 girişin hepsini aynı buldu | elle (`gecmis_test.py esit`) |
 
 "elle" yazan satırın otomatik testi yok: **EKSİK**.

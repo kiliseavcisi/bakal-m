@@ -1,7 +1,7 @@
 """Cüzdan bağlantısı: botun emirlerini Binance USDⓈ-M vadeli hesabında uygular (SADE_ALGORITMA.md B1-B8).
 
 Modlar (.env CUZDAN_MOD): kapali (varsayılan, sadece kâğıt) | demo (Binance Demo Trading, sahte para) | gercek
-(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_13, kural değişince geçersiz olur).
+(panel, kâğıt sonuç şartları sağlanmadan açmaz; onay kuralın adıdır: CUZDAN_ONAY=kutu_14, kural değişince geçersiz olur).
 
 İşleyiş:
   bot işlem açınca         -> hemen dolacak LIMIT (fiyatın biraz ötesi) + STOP_MARKET (closePosition); 15 dk'da dolmazsa silinir
@@ -392,7 +392,7 @@ def baglanti_testi(mod: str, key: str, secret: str) -> list[str]:
 
 # ---------------------------------------------------------------- uygulayıcı (canlı motor çağırır)
 BILINMEZ = (-1000, -1001, -1006, -1007)      # Binance: "istek ulaştı, sonucu belli değil" (katalog 34)
-KURAL = "kutu_13"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
+KURAL = "kutu_14"     # sade.KURGU ile aynı; gerçek hesap onayı bu ada verilir (katalog 19)
 YER = "40"            # sade.YER toplamı: 10 + 5 + 5 + 5 + 5 + 10
 
 
@@ -1085,7 +1085,7 @@ class Uygulayici:
         for i, q, tp in k["tp_bekleyen"]:
             if tp <= 0:          # katalog 140: short hedefi sıfırın altına düşerse hedef emri yoktur, stop ya da süre kapatır
                 continue
-            cid = f"mt{i}" + _oz(key, 18)
+            cid = f"mt{i}" + _oz(key, 18) + (f"_{k['tp_no']}" if k.get("tp_no") else "")      # taşınan emrin kimliği yenidir (B6b)
             try:
                 self.b.limit(k["sym"], "SELL" if k["up"] else "BUY", _ondalik(q), self.b.fiyat_yuvarla(k["sym"], tp), cid, reduce=True)
             except Exception as e:  # noqa: BLE001
@@ -1102,6 +1102,25 @@ class Uygulayici:
             self._sahip(f"⚠️ {k['sym']}: {len(kalan)} TP emri konamadı, her turda yeniden denenecek (stop yerinde)")
         elif not kalan and k.pop("tp_uyari", None):
             self._sahip(f"✅ {k['sym']} TP emirleri kondu")
+
+    def _tp_tasi(self, k: dict, rec: dict) -> None:
+        """B6b: kâğıttaki hedef yer değiştirdiyse borsadaki hedef emri de taşınır. Hata çıkarsa hiçbir şey değişmez, sonraki tur yeniden denenir."""
+        h, sym = ((rec.get("setup") or {}).get("extra") or {}).get("hedef_simdi"), k["sym"]
+        if h is None or len(k["tps"]) != 1 or h == k["tps"][0]:
+            return
+        if "tp_bekleyen" in k:                                     # hedef emri daha önce kondu ya da konuyordu
+            eski = lambda: [o["orderId"] for o in self.b.acik_emirler(sym) or [] if str(o.get("clientOrderId", "")).startswith("mt")]      # noqa: E731
+            for oid in eski():
+                self.b.iptal(sym, oid)
+            if eski():
+                raise BorsaHata(0, "eski hedef emri silinemedi")      # katalog 200
+            amt = self._poz(k)
+            if not amt:                                            # katalog 202: bu arada kapandı
+                return
+            k["tp_no"] = k.get("tp_no", 0) + 1
+            k["tp_bekleyen"] = [[0, _yaz(_ondalik(abs(amt))), h]]      # katalog 201: bir kısmı satılmış olabilir
+            log.info("Cüzdan: %s hedef emri %g yerine %g fiyatına taşınıyor", sym, k["tps"][0], h)
+        k["tps"] = [h]
 
     def _poz(self, k: dict) -> float:
         """Kayıttaki yöndeki pozisyon. Ters yöndeki pozisyon botun değildir (elle açılmış): 0 sayılır (katalog 128)."""
@@ -1168,6 +1187,7 @@ class Uygulayici:
                 self.iptal(key, "günlük zarar sınırı")
 
     def _tick_emir(self, key: str, k: dict, rec: dict | None) -> None:
+        self._tp_tasi(k, rec or {})                     # dolunca hedef emri doğrudan doğru yere konsun
         q = self._emir_sor(k)
         if q is None:
             if time.time() - k["t"] < 60:       # yeni verilen emir sorguda geç görünebilir
@@ -1214,6 +1234,7 @@ class Uygulayici:
         self._stop_kontrol(k)
         if not k.get("stop_id"):
             self._stop_koy(k, k["stop"], f"mt{int(time.time()) % 10**6}_" + _oz(key, 12))
+        self._tp_tasi(k, setups[key])
         if "tp_bekleyen" not in k or k["tp_bekleyen"]:
             self._tp_koy(key, k)
 

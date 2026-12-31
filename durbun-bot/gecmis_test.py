@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+from functools import lru_cache
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -43,7 +44,8 @@ DENGE = 0.06                                        # A4b
 GENIS_STOP, GENIS_OMUR = 0.12, 9 * GUN              # G5, G1
 GERI_PV, GERI_PAY, GERI_NEFES = 5, 0.25, 0.25        # A4d: 1h kırılımda tepenin iki yanı (4h ve 1d'de 3); ChoCh ve geri dönüşün kenara uzaklığı; stop
 GUCLU, ZAYIF, RISK_SINIR = 1.45, 0.48, 10.0          # A7c, A8
-DESTEK_GUN, HEDEF_HACIM, HEDEF_AZ, HEDEF_COK = 70 * GUN, 3.0, 3.0, 16.0      # A2b, A5d
+DESTEK_GUN, HEDEF_HACIM, HEDEF_AZ, HEDEF_ON, HEDEF_COK = 70 * GUN, 3.0, 1.5, 0.1, 16.0      # A2b, A5d
+IKI_R, BTC_PV = 2.0, 5                               # A10b
 EMIR_PV, EMIR_ONCE, EMIR_GERI, EMIR_TEPE = 5, 80, 10, 60                      # E2: tepenin iki yanı, yapı kaç mum önceden okunur; E3
 EMIR_YER, EMIR_STOP = 1.0, -0.07                                              # E4: Fibonacci seviyeleri
 EMIR_HEDEF_OMUR, PAY_EMIR, PAY_EMIR_KUCUK, EMIR_KUCUK_YER = 60 * GUN, 0.24, 0.12, 5      # E5, E6
@@ -255,8 +257,9 @@ def dolma(t, h, l, i0, son, e, hedef, y):
 
 
 @njit(cache=True)
-def oyna(t, h, l, c, adim, dur, i0, T, e, s, y, tp, gun, masraf):
-    """`T` anında girilen işlem, i0. mumdan `dur` anına kadar. Aynı mumda önce stop. (R, bitiş); bitmediyse R=nan."""
+def oyna(t, h, l, c, adim, dur, i0, T, e, s, y, tp, gun, masraf, btc, bekler):
+    """`T` anında girilen işlem, i0. mumdan `dur` anına kadar. Aynı mumda önce stop, sonra 2R, sonra hedef. (R, bitiş, bekler); bitmediyse R=nan.
+    btc: H0'dan beri her saat başında BTC'nin kapanmış son 1h mumdaki yönü. bekler: 2R daha görülmedi, görülünce BTC'ye bakılacak (A10b)."""
     r = abs(e - s)
     for i in range(i0, len(t)):
         if t[i] >= dur:
@@ -265,12 +268,16 @@ def oyna(t, h, l, c, adim, dur, i0, T, e, s, y, tp, gun, masraf):
         fon = FONLAMA * (t[i] + adim - T) / GUN if y > 0 else 0.0
         m = (masraf + fon) * e / r
         if y * (kotu - s) <= 0:
-            return -1 - m, t[i] + adim
+            return -1 - m, t[i] + adim, bekler
+        if bekler and y * (iyi - e) >= IKI_R * r:
+            bekler = False
+            if y * btc[min(max((t[i] - H0) // SAAT, 0), len(btc) - 1)] < 0:
+                return IKI_R - m, t[i] + adim, bekler
         if y * (iyi - e) >= tp * r:
-            return tp - m, t[i] + adim
+            return tp - m, t[i] + adim, bekler
         if t[i] + adim >= T + gun * GUN:
-            return y * (c[i] - e) / r - m, t[i] + adim
-    return np.nan, t[-1] + adim
+            return y * (c[i] - e) / r - m, t[i] + adim, bekler
+    return np.nan, t[-1] + adim, bekler
 
 
 def ema_uzak(t, c, ms, n, en_az):
@@ -393,6 +400,15 @@ def oku(s, yer=None):
     return tuple(d[k].to_numpy(np.int64 if k == "t" else float) for k in ("t", "o", "h", "l", "c", "v"))
 
 
+@lru_cache(1)
+def btc_saat():
+    """A10b: H0'dan beri her saat başında BTC'nin o ana kadar kapanmış son 1h mumundaki yapı yönü."""
+    b = tuple(x[:-1] for x in topla(*oku("BTCUSDT"), SAAT))
+    yon = yapi(b[2], b[3], b[4], BTC_PV)
+    i = np.searchsorted(b[0] + SAAT, np.arange(H0, b[0][-1] + 2 * SAAT, SAAT), "right") - 1
+    return np.where(i >= 0, yon[np.maximum(i, 0)], 0).astype(np.int8)
+
+
 def denge(s, X):
     """A4b: (1h kapanış zamanları, son 4 saatin alıcı payı eksi son 720 saatinki)."""
     b = pd.read_parquet(VERI / f"{s}.parquet", columns=["b"]).b.to_numpy(float)
@@ -479,7 +495,7 @@ def coin(s, masraf=MASRAF):
         IKI[kir] = b, (b[0], -b[3], -b[2], -b[4])
     uzak = lambda ms, n, k: (lambda q: ema_uzak(q[0], q[4], ms, n, k))(topla(*X, ms))      # noqa: E731
     E = (uzak(D4, 200, 200), D4), (uzak(D4, 50, 50), D4), (uzak(GUN, 50, 32), GUN)
-    out, K, B, S, D, Q = [], [], [], [], [], []
+    out, K, B, S, D, Q, btc = [], [], [], [], [], [], btc_saat()
     s1, n1 = YOL[SAAT][:2]
     for tf, ms in TF.items():
         if X5 is None and (tf in BES or KIRILIM(ms)[0] == DK5):
@@ -537,9 +553,10 @@ def coin(s, masraf=MASRAF):
                 ic = B[m, 1].max() if m.any() else 0.0
             tp, gun = (.5, SURE) if genis else UZUN if ic else (8., SURE)
             ok = genis or (y * g > dip and .003 * g <= r <= .15 * g)
-            R, son, gecerli, karsi, kenar, girdi = np.nan, T, ok, np.nan, np.nan, 0
+            R, son, gecerli, karsi, kenar, girdi, bekler = np.nan, T, ok, np.nan, np.nan, 0, None
             if ok and not genis:
                 karsi, kenar = karsi_bul(S, y, ms, T, g, r), hedef_bul(Q, y, T, g, r, True) if KARSI_HEDEF else np.nan
+                kenar -= y * HEDEF_ON * r                                             # hedef kenardan biraz önce
                 if kenar == kenar and y * (kenar - g) > HEDEF_COK * r:
                     tp, kenar = HEDEF_COK, np.nan
             for M, adim in ((X5, DK5), (X, DK15)) if T % DK15 else ((X, DK15),):      # 5m kırılımda çeyrek saate kadar 5m mumla
@@ -555,10 +572,11 @@ def coin(s, masraf=MASRAF):
                     T0, e = int(M[0][i0]), M[1][i0]
                     stop = e * (1 - y * GENIS_STOP) if genis else g - y * r
                     ok, girdi = y * (e - stop) > 0, T0
-                    if kenar == kenar:                                                # hedef fiyat olarak kutunun kenarıdır
+                    if kenar == kenar:                                                # hedefin yeri fiyat olarak bellidir
                         tp = y * (kenar - e) / abs(e - stop)
+                    bekler = not genis and tp > IKI_R
                 if ok:
-                    R, son = oyna(*M[:1], *M[2:5], adim, dur, i0, T0, e, stop, y, tp, gun, masraf)
+                    R, son, bekler = oyna(*M[:1], *M[2:5], adim, dur, i0, T0, e, stop, y, tp, gun, masraf, btc, bekler)
             out.append((s, kurgu, tf, ad, y, T, v, g, y * dip, g - y * r if gecerli else np.nan, r / g, T - ta, ic, karsi, *olc(y, T), R, son, geri,
                         ad < 3 or destek_var(D, -y if kirik else y, ms, lo, hi, dogus, T), tp, girdi))      # destek kırılan kutuda da kutunun kendi kapanışından sayılır
         if kirik or ad > 2:
@@ -578,16 +596,16 @@ def coin(s, masraf=MASRAF):
         if not .003 * e <= r <= .15 * e or not 0 < i0 < len(At) or At[i0] - T > SAAT or y * (Ac[i0 - 1] - e) <= 0 or y * (Ao[i0] - e) <= 0:
             continue
         kenar = hedef_bul(Q, y, T, e, r, False)
-        tp = 8. if kenar != kenar else min(HEDEF_COK, y * (kenar - e) / r)
-        if y * (Ao[i0] - e) >= tp * r:
+        tp = 8. if kenar != kenar else min(HEDEF_COK, y * (kenar - y * HEDEF_ON * r - e) / r)
+        if y * (Ao[i0] - e) >= tp * r or y * (Ac[i0 - 1] - e) >= tp * r:                # bot son kapanışa bakar
             continue
         i, son = dolma(At, Ah, Al, i0, ta + OMUR * ms, e, e + y * tp * r, y)
         R, girdi = np.nan, 0
         if i >= 0:
             girdi = int(At[i])
-            R, son = oyna(At, Ah, Al, Ac, adim, girdi + adim, i, girdi, e, stop, y, 1e9, SURE, masraf)          # dolduğu mumda yalnız stop (E8)
+            R, son, _ = oyna(At, Ah, Al, Ac, adim, girdi + adim, i, girdi, e, stop, y, 1e9, SURE, masraf, btc, False)          # dolduğu mumda yalnız stop (E8)
             if np.isnan(R):
-                R, son = oyna(At, Ah, Al, Ac, adim, 1 << 62, i + 1, girdi, e, stop, y, tp, SURE, masraf)
+                R, son, _ = oyna(At, Ah, Al, Ac, adim, 1 << 62, i + 1, girdi, e, stop, y, tp, SURE, masraf, btc, tp > IKI_R)
         out.append((s, "emirli", tf, ad, y, T, v, e, y * f0, stop, r / e, T - ta, 0., np.nan, *olc(y, T), R, son, False, True, tp, girdi))
     return pd.DataFrame(out, columns=SUTUN)
 
@@ -714,9 +732,11 @@ def _mumlar(A, ms, T, n, al=None):
 def _esit(s):
     """Bot kodu rastgele anlarda ve giriş anlarında, canlıdaki kadar geçmişle çalıştırılır."""
     import random
+    from types import SimpleNamespace
+    from unittest.mock import patch
 
     import sade
-    X, rnd, r = oku(s), random.Random(s), dict.fromkeys("an kurulum ayni eksik fazla olcu olcu_ayni sonuc sonuc_ayni ic_ice kirik geri bes_dakika karsi karsi_ayni karsi_var hedef hedef_ayni hedef_kutu emir emir_ayni emir_doldu".split(), 0)
+    X, rnd, r = oku(s), random.Random(s), dict.fromkeys("iki_r an kurulum ayni eksik fazla olcu olcu_ayni sonuc sonuc_ayni ic_ice kirik geri bes_dakika karsi karsi_ayni karsi_var hedef hedef_ayni hedef_kutu emir emir_ayni emir_doldu".split(), 0)
     d, oy = coin(s), oynaklik(s)
     d["sinif"] = np.where(d.kurgu.isin(["genis", "kirik", "emirli"]), d.kurgu, np.where(d.tf.isin(list(KUCUK)), "kucuk", np.where(d.tf.isin(list(BUYUK)), "ana", "her")))
     b = pd.read_parquet(VERI / f"{s}.parquet", columns=["b"]).b.to_numpy(float)
@@ -724,6 +744,12 @@ def _esit(s):
     X5 = oku(s, VERI5)
     M = {k: X5 if ms == DK5 else X if ms == DK15 else topla(*X, ms) for k, ms in MS.items()}
     AL = {k: topla(*X[:5], b, MS[k])[5] for k in ("1h", "4h")}
+    B1 = topla(*oku("BTCUSDT"), SAAT)
+
+    def btc(an):
+        """A10b: botun `an`da takipte kullanacağı yön, canlıdaki kadar geçmişle."""
+        with patch.object(sade, "temel_mumlar", lambda sym, t, an: _mumlar(B1, SAAT, an, sade.TEMEL[t][0])):
+            return sade.Bot._btc_yonu(SimpleNamespace(btc=(0, [], [])), int(an))
     bas = X[0][0] + 60 * GUN
     z = d[(d["T"] > bas) & (d["T"] < X[0][-1]) & d.destek]
     sag = [x for x in range(int(bas // DK15 + 1) * DK15, int(X[0][-1]), 7 * DK15)]
@@ -768,10 +794,10 @@ def _esit(s):
                 r["hedef_kutu"] += k["hedef_kutu"]
             if ayni and x.sinif == "emirli":
                 S = {"direction": "UP" if x.yon > 0 else "DOWN", "stage": sade.EMIR, "H": k["giris"], "stop": k["stop"], "son": T, "entry_time": 0,
-                     "extra": {"gun": k["gun"], "biter": k["biter"], "tps_r": [k["hedef"]], "tps": [0], "tp_n": 0}}
+                     "extra": {"gun": k["gun"], "biter": k["biter"], "tps_r": [k["hedef"]], "tps": [0], "tp_n": 0, "iki_bekler": k["hedef"] > sade.IKI_R}}
                 A, adim = (X5, DK5) if k["kir"] == "5m" or x.tf in BES else (X, DK15)
                 n = (k["biter"] - T) // adim + 15 * GUN // adim
-                sade.ilerlet(S, _mumlar(A, adim, min(int(A[0][-1]), T + n * adim), n), adim)
+                sade.ilerlet(S, _mumlar(A, adim, min(int(A[0][-1]), T + n * adim), n), adim, btc(max(T, x.bitis) + SAAT))
                 r["emir"] += 1
                 r["emir_doldu"] += x.dolum > 0
                 r["emir_ayni"] += S["entry_time"] == x.dolum and (S["stage"] == "bitti" and abs(S["r"] - x.R) < 2e-4 and S["exit_time"] == x.bitis if x.R == x.R else S["stage"] != "bitti")
@@ -780,12 +806,14 @@ def _esit(s):
                 i = int(np.searchsorted(A[0], T))
                 e = float(A[1][i])
                 S = {"direction": "UP" if x.yon > 0 else "DOWN", "stage": sade.ACIK, "H": e, "stop": e * (1 - x.yon * sade.GENIS_STOP) if genis else k["stop"],
-                     "son": T, "entry_time": int(A[0][i]), "extra": {"gun": k["gun"], "tps_r": [x.hedef], "tps": [0], "tp_n": 0}}
+                     "son": T, "entry_time": int(A[0][i]), "extra": {"gun": k["gun"], "tps_r": [x.hedef], "tps": [0], "tp_n": 0, "iki_bekler": not genis and x.hedef > sade.IKI_R}}
+                yon = btc(x.bitis + SAAT)
                 if T % DK15:
-                    sade.ilerlet(S, _mumlar(X5, DK5, -(-T // DK15) * DK15, 2), DK5)
+                    sade.ilerlet(S, _mumlar(X5, DK5, -(-T // DK15) * DK15, 2), DK5, yon)
                 if S["stage"] != "bitti":
-                    sade.ilerlet(S, _mumlar(X, DK15, int(X[0][min(len(X[0]) - 1, i0 + 31 * 96)]), 31 * 96 + 5), DK15)
+                    sade.ilerlet(S, _mumlar(X, DK15, int(X[0][min(len(X[0]) - 1, i0 + 31 * 96)]), 31 * 96 + 5), DK15, yon)
                 r["sonuc"] += 1
+                r["iki_r"] += S.get("sonuc") == "BTC TERS 2R"
                 r["sonuc_ayni"] += S["stage"] == "bitti" and abs(S["r"] - x.R) < 2e-4 and S["exit_time"] == x.bitis
     return r
 
