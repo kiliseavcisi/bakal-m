@@ -36,13 +36,19 @@ AD = ("durbun", "nal", "doji", "engulf", "doji+engulf")
 KIRILIM = lambda ms: (DK5, 9) if ms < 2 * DK15 else (DK15, 9) if ms < D4 else (GUN, 3) if ms >= 7 * GUN else (D4, 3) if ms >= 3 * GUN else (SAAT, 9)      # noqa: E731  (ChoCh/BoS dilimi, tepenin iki yanında kaç mum)
 HACIM, OMUR, ONCE, UZAK, NEFES = 1.5, 16, 60, 3.0, 1.0
 SURE, MASRAF, FONLAMA, SAKIN = 14, 0.0015, 0.0003, 0.5
-YERLER = "ana", "genis", "kucuk", "her", "kirik"
-YER = 10, 5, 5, 5, 5        # A8
+YERLER = "ana", "genis", "kucuk", "her", "kirik", "emirli"
+YER = 10, 5, 5, 5, 5, 10    # A8
 KUCUK_NEFES, DAR_NEFES, UZUN = 2.0, 4.0, (16.0, 30)                  # A5, A5b
 DENGE = 0.06                                        # A4b
 GENIS_STOP, GENIS_OMUR = 0.12, 9 * GUN              # G5, G1
 GERI_PV, GERI_PAY, GERI_NEFES = 5, 0.25, 0.25        # A4d: 1h kırılımda tepenin iki yanı (4h ve 1d'de 3); ChoCh ve geri dönüşün kenara uzaklığı; stop
 GUCLU, ZAYIF, RISK_SINIR = 1.45, 0.48, 10.0          # A7c, A8
+DESTEK_GUN, HEDEF_HACIM, HEDEF_AZ, HEDEF_COK = 70 * GUN, 3.0, 3.0, 16.0      # A2b, A5d
+EMIR_PV, EMIR_ONCE, EMIR_GERI, EMIR_TEPE = 5, 80, 10, 60                      # E2: tepenin iki yanı, yapı kaç mum önceden okunur; E3
+EMIR_YER, EMIR_STOP = 1.0, -0.07                                              # E4: Fibonacci seviyeleri
+EMIR_HEDEF_OMUR, PAY_EMIR, PAY_EMIR_KUCUK, EMIR_KUCUK_YER = 60 * GUN, 0.24, 0.12, 5      # E5, E6
+KIRILIM_EMIR = lambda ms: DK5 if ms < 2 * DK15 else DK15 if ms < 12 * SAAT else SAAT if ms < 3 * GUN else D4      # noqa: E731  (E2)
+KARSI_HEDEF = True                                  # A5d; False: ölçüm için kaldırılır
 KASA_RISK = 10.0                                    # 1000 USDT kasa, %1: risk payı bununla çarpılır
 H0 = pd.Timestamp("2020-01-01").value // 10**6      # piyasa ölçülerinin saat dizisi buradan başlar
 BOL = pd.Timestamp("2024-01-01").value // 10**6
@@ -186,6 +192,66 @@ def geri_bul(T, H, L, C, X, ta, son, A, U, pv, kir, esik):
             if X[j] > esik:
                 return j, dip
     return -1, 0.0
+
+
+@njit(cache=True)
+def emir_bul(T, H, L, C, ta, ms, son, A, U, kir):
+    """E2: ChoCh (yapı aşağı ya da belirsizken son tepenin üstünde kapanış) → BoS (yeni tepenin ve kutunun üstünde kapanış): BoS mumu; yoksa -1."""
+    j0 = np.searchsorted(T, ta - 2 * ms)
+    a, tepe, taban, yon, choch, pv = max(0, j0 - EMIR_ONCE), np.nan, np.nan, 0, False, EMIR_PV
+    for j in range(a, len(T)):
+        if T[j] + kir > son:
+            break
+        k = j - pv
+        if k - pv >= a:
+            if H[k] >= H[k - pv:k].max() and H[k] > H[k + 1:j + 1].max():
+                tepe = H[k]
+            if L[k] <= L[k - pv:k].min() and L[k] < L[k + 1:j + 1].min():
+                taban = L[k]
+        if C[j] < A and T[j] + kir > ta:
+            break
+        if C[j] > tepe:
+            if yon > 0 and choch:
+                if C[j] > U:
+                    return j
+                continue                                   # tepe geçildi, kutu henüz geçilmedi: BoS beklenir
+            if yon <= 0:
+                yon, choch = 1, j >= j0
+            tepe = np.nan
+        elif C[j] < taban:
+            yon, taban, choch = -1, np.nan, False
+    return -1
+
+
+@njit(cache=True)
+def aralik(T, H, L, bas, son, A, U):
+    """E3: Fibonacci'nin (0, 1) uçları. 0 = [bas, son) arasında açılan mumların en derin dibi, 1 = o dipten önceki son tepe; ikisi de kutuyu içine alır.
+    Tepe bulunamazsa 1 = nan."""
+    j0, j1 = np.searchsorted(T, bas), np.searchsorted(T, son)
+    if j1 <= j0 or j0 <= EMIR_TEPE:
+        return A, np.nan
+    j = j0 + np.argmin(L[j0:j1])
+    m = H[j]
+    for q in range(j - 1, j - EMIR_TEPE, -1):
+        if H[q] >= m:
+            m = H[q]
+            if m >= H[q - 1]:
+                return min(L[j], A), max(m, U)
+    return A, np.nan
+
+
+@njit(cache=True)
+def dolma(t, h, l, i0, son, e, hedef, y):
+    """E7: (emrin dolduğu mum ya da -1, emrin bittiği an). Aynı mumda emir ve hedef görülürse dolmuş sayılır."""
+    for i in range(i0, len(t)):
+        if t[i] >= son:
+            return -1, son
+        kotu, iyi = (l[i], h[i]) if y > 0 else (h[i], l[i])
+        if y * (kotu - e) <= 0:
+            return i, t[i]
+        if y * (iyi - hedef) >= 0:
+            return -1, t[i] + DK15
+    return -1, t[-1] + DK15
 
 
 @njit(cache=True)
@@ -365,13 +431,39 @@ def karsi_bul(S, y, ms, T, g, r):
     return en
 
 
-SUTUN = "coin kurgu tf ad yon T hacim giris dip stop risk yas ic karsi e200 e50 ed R bitis geri".split()
+@njit(cache=True)
+def destek_var(D, y, ms, lo, hi, ta, T):
+    """A2b: engulf kutusunu destekleyen dürbün ya da at nalı var mı. D: (yön, dilim, ad, alt, üst, doğuş)."""
+    for j in range(len(D)):
+        d = D[j, 1]
+        if D[j, 0] != y or D[j, 2] >= 3 or d * 8 < ms or d > 1.5 * ms:
+            continue
+        if d % SAAT and ms >= 8 * SAAT or not max(ta - 4 * ms, T - DESTEK_GUN) <= D[j, 5] <= T:
+            continue
+        if min(D[j, 4], hi) - max(D[j, 3], lo) >= .5 * min(hi - lo, D[j, 4] - D[j, 3]):
+            return True
+    return False
+
+
+@njit(cache=True)
+def hedef_bul(Q, y, T, g, r, eskir):
+    """A5d, E5: önündeki en yakın baskın karşı kutunun kenarı; yoksa nan. Q: (yön, kenar, doğuş, 16 mumluk ömrün sonu, uzun ömrün sonu)."""
+    en, kenar = np.inf, np.nan
+    for j in range(len(Q)):
+        if Q[j, 0] == -y and Q[j, 2] <= T < Q[j, 3 if eskir else 4] and r > 0:
+            u = np.floor(y * (Q[j, 1] - g) / r * 1e6 + 0.5) / 1e6
+            if HEDEF_AZ <= u < en:
+                en, kenar = u, Q[j, 1]
+    return kenar
+
+
+SUTUN = "coin kurgu tf ad yon T hacim giris dip stop risk yas ic karsi e200 e50 ed R bitis geri destek hedef dolum".split()
 
 
 def coin(s, masraf=MASRAF):
     """Bir coinin bütün girişleri, elemelerden önce. kurgu: 8r (ana, küçük, her), genis, kirik. ic: içinde olduğu en büyük kutunun boyu.
     karsi: önündeki en yakın karşı kutu (R; yoksa sonsuz, bakılmadıysa nan). Stop yoksa nan.
-    geri: A4d yolundan mı."""
+    geri: A4d yolundan mı. destek: A2b (engulf değilse hep var). hedef: R cinsinden (A5d, A5b). dolum: giriş anı; emirli yolda dolmayan emirde 0 (E7)."""
     X = oku(s)
     t, o, h, l, c, _ = X
     X5 = oku(s, VERI5) if (VERI5 / f"{s}.parquet").exists() else None
@@ -381,9 +473,13 @@ def coin(s, masraf=MASRAF):
         kap = np.r_[b[4][0], b[4][:-1]]
         YOL[kir] = (b, (b[0], -b[3], -b[2], -b[4]), pd.Series(np.maximum(b[2], kap) - np.minimum(b[3], kap)).rolling(14, min_periods=1).mean().to_numpy(),
                     taze(dz, dx, b[0] + kir, max(SAAT, min(kir, D4))))
+    IKI = {}                                               # E3: kırılım mumunun iki katı
+    for kir in (DK5, DK15, SAAT, D4)[X5 is None:]:
+        b = tuple(x[:-1] for x in topla(*(X5 if kir == DK5 else X), 2 * kir))
+        IKI[kir] = b, (b[0], -b[3], -b[2], -b[4])
     uzak = lambda ms, n, k: (lambda q: ema_uzak(q[0], q[4], ms, n, k))(topla(*X, ms))      # noqa: E731
     E = (uzak(D4, 200, 200), D4), (uzak(D4, 50, 50), D4), (uzak(GUN, 50, 32), GUN)
-    out, K, B, S = [], [], [], []
+    out, K, B, S, D, Q = [], [], [], [], [], []
     s1, n1 = YOL[SAAT][:2]
     for tf, ms in TF.items():
         if X5 is None and (tf in BES or KIRILIM(ms)[0] == DK5):
@@ -396,25 +492,33 @@ def coin(s, masraf=MASRAF):
         F, gor = F[np.lexsort((F[:, 1], F[:, 0]))], set()
         for i, ad, y, lo, hi in F:
             i, ad, y = int(i), int(ad), int(y)
-            if ad == 2 or (ad > 2 and ms < GUN) or not hi > lo or not ort[i] > 0 or (i, y, lo, hi) in gor:
+            if ad == 2 or not hi > lo or not ort[i] > 0:
                 continue
-            gor.add((i, y, lo, hi))
             v = U[5][i - 1:i + 1].max() / ort[i]
             if v <= HACIM:
                 continue
             ta = int(U[0][i]) + ms
+            if tf not in BES:
+                D.append((y, ms, ad, lo, hi, ta))
+            if v >= HEDEF_HACIM and SAAT <= ms <= 7 * GUN and ms % SAAT == 0:      # A5d
+                bz = bozulma(s1[0], s1[4] if y > 0 else n1[3], ta, lo if y > 0 else -hi, SAAT, ta + max(OMUR * ms, EMIR_HEDEF_OMUR))
+                Q.append((y, lo if y < 0 else hi, ta, min(ta + OMUR * ms, bz), min(ta + max(OMUR * ms, EMIR_HEDEF_OMUR), bz)))
+            if ad > 2 and ms < GUN or (i, y, lo, hi) in gor:
+                continue
+            gor.add((i, y, lo, hi))
             kir = KIRILIM(ms)[0]
             b, N, *_ = YOL[kir]
             bz = bozulma(b[0], b[4] if y > 0 else N[3], ta, lo if y > 0 else -hi, kir, ta + OMUR * ms)
-            K.append((tf, ms, ad, y, lo, hi, v, ta, False))
+            K.append((tf, ms, ad, y, lo, hi, v, ta, ta, False))
             if bz < 1 << 62 and tf not in BES:
-                K.append((tf, ms, ad, -y, lo, hi, v, bz - kir, True))            # A4c: kırılım mumunun kapanışı yeni kutunun çıkışı
+                K.append((tf, ms, ad, -y, lo, hi, v, bz - kir, ta, True))            # A4c: kırılım mumunun kapanışı yeni kutunun çıkışı
             if ms >= D4:
                 B.append((y, ms, lo, hi, ta, min(ta + OMUR * ms + 1, bz)))
             if SAAT <= ms <= 7 * GUN and tf not in BES:                          # A5c: her dilimin kutusu 1h mumda kırılmış sayılır
                 S.append((y, ms, lo if y < 0 else hi, ta, min(ta + OMUR * ms, bozulma(s1[0], s1[4] if y > 0 else n1[3], ta, lo if y > 0 else -hi, SAAT, ta + OMUR * ms))))
-    B, S = np.array(B, float).reshape(-1, 6), np.array(S, float).reshape(-1, 5)
-    for tf, ms, ad, y, lo, hi, v, ta, kirik in K:
+    B, S, D, Q = (np.array(x, float).reshape(-1, n) for x, n in ((B, 6), (S, 5), (D, 6), (Q, 5)))
+    olc = lambda y, T: (y * zamanda(e, np.array([T]), z)[0] for e, z in E)      # noqa: E731
+    for tf, ms, ad, y, lo, hi, v, ta, dogus, kirik in K:
         q, kucuk = (lo, hi) if y > 0 else (-hi, -lo), ms < D4
         for kurgu, (kir, pv), omur, geri in (("kirik" if kirik else "8r", KIRILIM(ms), OMUR * ms, False), ("genis", (DK15, 9), min(OMUR * ms, GENIS_OMUR), False),
                                              ("8r", KIRILIM(ms), OMUR * ms, True)):
@@ -433,9 +537,11 @@ def coin(s, masraf=MASRAF):
                 ic = B[m, 1].max() if m.any() else 0.0
             tp, gun = (.5, SURE) if genis else UZUN if ic else (8., SURE)
             ok = genis or (y * g > dip and .003 * g <= r <= .15 * g)
-            R, son, gecerli, karsi = np.nan, T, ok, np.nan
+            R, son, gecerli, karsi, kenar, girdi = np.nan, T, ok, np.nan, np.nan, 0
             if ok and not genis:
-                karsi = karsi_bul(S, y, ms, T, g, r)
+                karsi, kenar = karsi_bul(S, y, ms, T, g, r), hedef_bul(Q, y, T, g, r, True) if KARSI_HEDEF else np.nan
+                if kenar == kenar and y * (kenar - g) > HEDEF_COK * r:
+                    tp, kenar = HEDEF_COK, np.nan
             for M, adim in ((X5, DK5), (X, DK15)) if T % DK15 else ((X, DK15),):      # 5m kırılımda çeyrek saate kadar 5m mumla
                 if M is X5:
                     i0, dur = int(np.searchsorted(M[0], T)), -(-T // DK15) * DK15
@@ -448,11 +554,41 @@ def coin(s, masraf=MASRAF):
                 if M is X5 or T % DK15 == 0:
                     T0, e = int(M[0][i0]), M[1][i0]
                     stop = e * (1 - y * GENIS_STOP) if genis else g - y * r
-                    ok = y * (e - stop) > 0
+                    ok, girdi = y * (e - stop) > 0, T0
+                    if kenar == kenar:                                                # hedef fiyat olarak kutunun kenarıdır
+                        tp = y * (kenar - e) / abs(e - stop)
                 if ok:
                     R, son = oyna(*M[:1], *M[2:5], adim, dur, i0, T0, e, stop, y, tp, gun, masraf)
-            out.append((s, kurgu, tf, ad, y, T, v, g, y * dip, g - y * r if gecerli else np.nan, r / g, T - ta, ic, karsi,
-                        *(y * zamanda(e, np.array([T]), z)[0] for e, z in E), R, son, geri))
+            out.append((s, kurgu, tf, ad, y, T, v, g, y * dip, g - y * r if gecerli else np.nan, r / g, T - ta, ic, karsi, *olc(y, T), R, son, geri,
+                        ad < 3 or destek_var(D, -y if kirik else y, ms, lo, hi, dogus, T), tp, girdi))      # destek kırılan kutuda da kutunun kendi kapanışından sayılır
+        if kirik or ad > 2:
+            continue
+        kir = KIRILIM_EMIR(ms)                                                        # E1-E8
+        b, N, *_ = YOL[kir]
+        A, adim = (X5, DK5) if kir == DK5 or tf in BES else (X, DK15)                 # katalog 187
+        At, Ao, Ah, Al, Ac = A[:5]
+        j = emir_bul(*((b[0], b[2], b[3], b[4]) if y > 0 else N), ta, ms, ta + OMUR * ms, *q, kir)
+        if j < 0:
+            continue
+        T = max(ta, int(b[0][j]) + kir)
+        b, N = IKI[kir]
+        f0, f1 = aralik(*((b[0], b[2], b[3]) if y > 0 else N[:3]), ta - EMIR_GERI * ms, T - 2 * kir + 1, *q)
+        e, stop, i0 = y * (f0 + EMIR_YER * (f1 - f0)), y * (f0 + EMIR_STOP * (f1 - f0)), int(np.searchsorted(At, T))
+        r = y * (e - stop)
+        if not .003 * e <= r <= .15 * e or not 0 < i0 < len(At) or At[i0] - T > SAAT or y * (Ac[i0 - 1] - e) <= 0 or y * (Ao[i0] - e) <= 0:
+            continue
+        kenar = hedef_bul(Q, y, T, e, r, False)
+        tp = 8. if kenar != kenar else min(HEDEF_COK, y * (kenar - e) / r)
+        if y * (Ao[i0] - e) >= tp * r:
+            continue
+        i, son = dolma(At, Ah, Al, i0, ta + OMUR * ms, e, e + y * tp * r, y)
+        R, girdi = np.nan, 0
+        if i >= 0:
+            girdi = int(At[i])
+            R, son = oyna(At, Ah, Al, Ac, adim, girdi + adim, i, girdi, e, stop, y, 1e9, SURE, masraf)          # dolduğu mumda yalnız stop (E8)
+            if np.isnan(R):
+                R, son = oyna(At, Ah, Al, Ac, adim, 1 << 62, i + 1, girdi, e, stop, y, tp, SURE, masraf)
+        out.append((s, "emirli", tf, ad, y, T, v, e, y * f0, stop, r / e, T - ta, 0., np.nan, *olc(y, T), R, son, False, True, tp, girdi))
     return pd.DataFrame(out, columns=SUTUN)
 
 
@@ -478,9 +614,9 @@ def kurulumlar():
     d["gen"] = np.where(y > 0, P["gen"][k], 1 - P["gen"][k])
     d["isi"], d["btc4"], d["btc1"] = P["isi"][k, np.where(y > 0, 0, 1)], y * P["btc4"][k], y * P["btc1"][k]
     iyi, d["kaynak"] = (d.sakin <= .25) & (d.btc1 > 0), d.kurgu
-    d["kurgu"] = np.where(d.kurgu.isin(["genis", "kirik"]), d.kurgu, np.where(d.tf.isin(list(BUYUK)) & (d.sakin <= SAKIN), "ana", np.where(d.tf.isin(list(KUCUK)) & iyi, "kucuk", "her")))      # A7b
-    d["puan"] = np.where(d.kurgu == "genis", -1, (d.ic > 0).astype(int) + (d.karsi >= 2) + (d.btc1 > 0) + (d.sakin <= SAKIN))      # A7c
-    d["temel"] = np.where(d.kurgu == "genis", .8, np.where((d.kurgu == "ana") & iyi, .5, .25))
+    d["kurgu"] = np.where(d.kurgu.isin(["genis", "kirik", "emirli"]), d.kurgu, np.where(d.tf.isin(list(BUYUK)) & (d.sakin <= SAKIN), "ana", np.where(d.tf.isin(list(KUCUK)) & iyi, "kucuk", "her")))      # A7b
+    d["puan"] = np.where(d.kurgu.isin(["genis", "emirli"]), -1, (d.ic > 0).astype(int) + (d.karsi >= 2) + (d.btc1 > 0) + (d.sakin <= SAKIN))      # A7c
+    d["temel"] = np.where(d.kurgu == "genis", .8, np.where(d.kurgu == "emirli", np.where(d.tf.map(TF) < D4, PAY_EMIR_KUCUK, PAY_EMIR), np.where((d.kurgu == "ana") & iyi, .5, .25)))
     d["pay"] = d.temel * np.where(d.puan < 0, 1, np.where(d.puan >= 3, GUCLU, ZAYIF))
     return d[T >= H0 + 30 * GUN].reset_index(drop=True)
 
@@ -490,22 +626,30 @@ def sart(d, cikar=""):
     A = {"trend": d.e200 > 0}
     G = {"trend": d.e200 > 0, "btc": d.btc4 > 0, "genişlik": d.gen >= .6, "yürüyor": d.e50 >= .04, "kaçmış": d.ed <= .20, "ısı": d.isi < .22}
     g = lambda S: np.logical_and.reduce([np.ones(len(d), bool), *(m for k, m in S.items() if k != cikar)])      # noqa: E731
-    return d[(d.kurgu != "genis") & d.stop.notna() & d.sakin.notna() & g(A) | (d.kurgu == "genis") & g(G)]
+    e = d.kurgu == "emirli"
+    return d[((d.kurgu != "genis") & ~e & d.stop.notna() & d.sakin.notna() & g(A) | (d.kurgu == "genis") & g(G)) & (d.destek | (cikar == "destek")) | e & (cikar != "emirli")]
 
 
-def sec(d, yer=YER, sinir=RISK_SINIR):
-    """A8: her yerde en çok yer[q] işlem, coinde beşi birlikte 1, açık payların toplamı en çok `sinir`; aynı anda önce sıradaki yer, sonra en hacimli kutu."""
-    d = d[d.R.notna()]
+def sec(d, yer=YER, sinir=RISK_SINIR, yol_ver=True, kucuk=EMIR_KUCUK_YER):
+    """A8: her yerde en çok yer[q] işlem, coinde altısı birlikte 1, açık payların toplamı en çok `sinir`; aynı anda önce sıradaki yer, sonra en
+    hacimli kutu. Emirli yolda emir yazıldığı andan bitene kadar yer ve risk tutar, dolana kadar aynı coindeki öteki girişe yol verir; en çok
+    `kucuk` yeri 4 saatten küçük kutuya gider (E6)."""
+    d = d[d.R.notna() | (d.kurgu == "emirli")]
     d = d.assign(s=d.kurgu.map({k: i for i, k in enumerate(YERLER)})).sort_values(["T", "s", "hacim"], ascending=[True, True, False], kind="stable")
-    acik, al, pay = [{} for _ in yer], [], {}
-    for i, s, q, T, b, p in zip(d.index, d.coin, d.s, d["T"], d.bitis, d.pay):
-        for z, a in enumerate(acik):
-            if a and min(a.values()) <= T:
-                acik[z] = {k: v for k, v in a.items() if v > T}
-        if not any(s in a for a in acik) and len(acik[q]) < yer[q] and sum(pay[k] for a in acik for k in a) + p <= sinir + 1e-9:
-            acik[q][s], pay[s] = b, p
-            al.append(i)
-    return d.loc[al]
+    acik, al, emir = {}, {}, YERLER.index("emirli")                              # acik: coin → (bitiş, yer, pay, dolum, satır, küçük kutulu emir mi)
+    for i, s, q, T, b, p, g, az in zip(d.index, d.coin, d.s, d["T"], d.bitis, d.pay, d.dolum, (d.kurgu == "emirli") & (d.tf.map(TF) < D4)):
+        acik = {k: v for k, v in acik.items() if v[0] > T}
+        eski = acik.get(s)
+        if eski and (not yol_ver or q == emir or eski[1] != emir or 0 < eski[3] < T):
+            continue
+        if az and sum(v[5] for v in acik.values()) >= kucuk:
+            continue
+        if sum(v[1] == q for v in acik.values()) < yer[q] and sum(v[2] for k, v in acik.items() if k != s) + p <= sinir + 1e-9:
+            if eski:
+                del al[eski[4]]
+            acik[s], al[i] = (b, q, p, g, i, az), None
+    d = d.loc[list(al)]
+    return d[d.R.notna()]
 
 
 def ozet(d):
@@ -523,7 +667,7 @@ def tablo(d):
     def yaz(ad, x):
         print(f"{ad:34s} 2020-23  {ozet(x[x['T'] < BOL])}   | 2024-26  {ozet(x[x['T'] >= BOL])}   | hepsi {ozet(x)}")
     x = sec(sart(d))
-    yaz("KURAL (beş yer birlikte)", x)
+    yaz("KURAL (altı yer birlikte)", x)
     for k in YERLER:
         yaz(f"  içinde {k}", x[x.kurgu == k])
     for ad, m in (("long", x.yon > 0), ("short", x.yon < 0), ("16R (iç içe)", (x.kurgu != "genis") & (x.ic > 0)), ("oynak coin", (x.kurgu != "genis") & (x.sakin > SAKIN)), ("geri dönüşlü yol", x.geri), ("4h+ ilk yol", ~x.geri & (x.kurgu != "genis") & (x.kurgu != "kirik") & (x.tf.map(TF) >= D4))):
@@ -533,11 +677,15 @@ def tablo(d):
                         ("20h-68h", 20 * SAAT, 3 * GUN), ("3d-6d", 3 * GUN, 7 * GUN), ("1w ve üstü", 7 * GUN, 99 * GUN)):
         yaz(f"  kutu {ad}", x[(x.kurgu != "genis") & (boy >= az) & (boy < cok)])
     yaz("  5 dakikanın katları", x[x.tf.isin(list(BES))])
-    for ad, yer in (("kırılan kutu yeri yok", (10, 5, 5, 5, 0)), ("yalnız 8R ve geniş stop", (10, 5, 0, 0, 0)), ("küçük kutu yeri yok", (10, 5, 0, 5, 5)), ("her coin yeri yok", (10, 5, 5, 0, 5)), ("her coine 10 yer", (10, 5, 5, 10, 5))):
+    for ad, yer in (("emirli yol yok", (10, 5, 5, 5, 5, 0)), ("yalnız emirli yol", (0, 0, 0, 0, 0, 10)), ("kırılan kutu yeri yok", (10, 5, 5, 5, 0, 10)), ("yalnız 8R ve geniş stop", (10, 5, 0, 0, 0, 0)), ("küçük kutu yeri yok", (10, 5, 0, 5, 5, 10)),
+                    ("her coin yeri yok", (10, 5, 5, 0, 5, 10)), ("her coine 10 yer", (10, 5, 5, 10, 5, 10))):
         yaz(ad, sec(sart(d), yer))
     yaz("toplam risk sınırı yok", sec(sart(d), sinir=1e9))
-    yaz("önceki kural (kutu_11)", sec(sart(d[~d.geri])))
-    yaz("geri dönüşlü yol, ilk yol yok", sec(sart(d[d.geri | (d.kaynak != "8r") | (d.tf.map(TF) < D4)])))
+    yaz("bekleyen emir yol vermez", sec(sart(d), yol_ver=False))
+    yaz("emirli yol 4h ve üstünde", sec(sart(d), kucuk=0))
+    yaz("emirli yolda küçük kutu sınırsız", sec(sart(d), kucuk=99))
+    yaz("engulf tek başına da kutu", sec(sart(d, "destek")))
+    yaz("geri dönüşlü yol yok", sec(sart(d[~d.geri])))
     for ad, m in (("  0-2 puan", x.puan.between(0, 2)), ("  3-4 puan", x.puan >= 3)):
         yaz(ad, x[m])
     for k in ("trend", "btc", "genişlik", "yürüyor", "kaçmış", "ısı"):
@@ -568,19 +716,19 @@ def _esit(s):
     import random
 
     import sade
-    X, rnd, r = oku(s), random.Random(s), dict.fromkeys("an kurulum ayni eksik fazla olcu olcu_ayni sonuc sonuc_ayni ic_ice kirik geri bes_dakika karsi karsi_ayni karsi_var".split(), 0)
+    X, rnd, r = oku(s), random.Random(s), dict.fromkeys("an kurulum ayni eksik fazla olcu olcu_ayni sonuc sonuc_ayni ic_ice kirik geri bes_dakika karsi karsi_ayni karsi_var hedef hedef_ayni hedef_kutu emir emir_ayni emir_doldu".split(), 0)
     d, oy = coin(s), oynaklik(s)
-    d["sinif"] = np.where(d.kurgu.isin(["genis", "kirik"]), d.kurgu, np.where(d.tf.isin(list(KUCUK)), "kucuk", np.where(d.tf.isin(list(BUYUK)), "ana", "her")))
+    d["sinif"] = np.where(d.kurgu.isin(["genis", "kirik", "emirli"]), d.kurgu, np.where(d.tf.isin(list(KUCUK)), "kucuk", np.where(d.tf.isin(list(BUYUK)), "ana", "her")))
     b = pd.read_parquet(VERI / f"{s}.parquet", columns=["b"]).b.to_numpy(float)
     MS = {"5m": DK5, "15m": DK15, "1h": SAAT, "4h": D4, "1d": GUN}
     X5 = oku(s, VERI5)
     M = {k: X5 if ms == DK5 else X if ms == DK15 else topla(*X, ms) for k, ms in MS.items()}
     AL = {k: topla(*X[:5], b, MS[k])[5] for k in ("1h", "4h")}
     bas = X[0][0] + 60 * GUN
-    z = d[(d["T"] > bas) & (d["T"] < X[0][-1])]
+    z = d[(d["T"] > bas) & (d["T"] < X[0][-1]) & d.destek]
     sag = [x for x in range(int(bas // DK15 + 1) * DK15, int(X[0][-1]), 7 * DK15)]
     anlar = set(rnd.sample(sag, min(10, len(sag))))
-    for m, n in ((z.sinif == "ana", 15), (z.sinif == "genis", 10), (z.sinif == "her", 10), (z.sinif == "kucuk", 10), ((z.sinif == "kucuk") & (z.ic > 0), 10), (z.geri, 15), (z.sinif == "kirik", 15), (z.tf == "15m", 10)):
+    for m, n in ((z.sinif == "ana", 15), (z.sinif == "genis", 10), (z.sinif == "her", 10), (z.sinif == "kucuk", 10), ((z.sinif == "kucuk") & (z.ic > 0), 10), (z.geri, 15), (z.sinif == "kirik", 15), (z.tf == "15m", 10), (z.sinif == "emirli", 15)):
         L = sorted(z["T"][m].unique())
         anlar |= {*rnd.sample(L, min(n, len(L)))}
     for T in sorted(map(int, anlar)):
@@ -611,12 +759,28 @@ def _esit(s):
                               (sade.ema_uzaklik(c["1d"], T, GUN, 50, 32), x.ed, 1e-6), (sade.oynaklik(c["1h"]), x.yon * oy.get(T // SAAT * SAAT, np.nan), 1e-9)):
                 r["olcu"] += 1
                 r["olcu_ayni"] += np.isnan(w) if v is None else abs(x.yon * v - w) < pay
-            if ayni and not np.isnan(x.R):
+            if ayni and k["stop"] is not None and x.dolum + (x.sinif == "emirli"):
+                i = int(np.searchsorted((A := X5 if T % DK15 else X)[0], T))
+                e = x.giris if x.sinif == "emirli" else float(A[1][i])
+                hedef = k["hedef"] if k["hedef_yer"] is None else x.yon * (k["hedef_yer"] - e) / abs(e - k["stop"])
+                r["hedef"] += 1
+                r["hedef_ayni"] += abs(hedef - x.hedef) < 1e-6
+                r["hedef_kutu"] += k["hedef_kutu"]
+            if ayni and x.sinif == "emirli":
+                S = {"direction": "UP" if x.yon > 0 else "DOWN", "stage": sade.EMIR, "H": k["giris"], "stop": k["stop"], "son": T, "entry_time": 0,
+                     "extra": {"gun": k["gun"], "biter": k["biter"], "tps_r": [k["hedef"]], "tps": [0], "tp_n": 0}}
+                A, adim = (X5, DK5) if k["kir"] == "5m" or x.tf in BES else (X, DK15)
+                n = (k["biter"] - T) // adim + 15 * GUN // adim
+                sade.ilerlet(S, _mumlar(A, adim, min(int(A[0][-1]), T + n * adim), n), adim)
+                r["emir"] += 1
+                r["emir_doldu"] += x.dolum > 0
+                r["emir_ayni"] += S["entry_time"] == x.dolum and (S["stage"] == "bitti" and abs(S["r"] - x.R) < 2e-4 and S["exit_time"] == x.bitis if x.R == x.R else S["stage"] != "bitti")
+            elif ayni and not np.isnan(x.R):
                 i0, genis, A = int(np.searchsorted(X[0], T)), x.sinif == "genis", X5 if T % DK15 else X
                 i = int(np.searchsorted(A[0], T))
                 e = float(A[1][i])
                 S = {"direction": "UP" if x.yon > 0 else "DOWN", "stage": sade.ACIK, "H": e, "stop": e * (1 - x.yon * sade.GENIS_STOP) if genis else k["stop"],
-                     "son": T, "entry_time": int(A[0][i]), "extra": {"gun": k["gun"], "tps_r": [k["hedef"]], "tps": [0], "tp_n": 0}}
+                     "son": T, "entry_time": int(A[0][i]), "extra": {"gun": k["gun"], "tps_r": [x.hedef], "tps": [0], "tp_n": 0}}
                 if T % DK15:
                     sade.ilerlet(S, _mumlar(X5, DK5, -(-T // DK15) * DK15, 2), DK5)
                 if S["stage"] != "bitti":

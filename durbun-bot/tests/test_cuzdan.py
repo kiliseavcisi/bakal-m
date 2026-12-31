@@ -127,7 +127,7 @@ class TG:
 
 
 def kur(mod="demo", **env):
-    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_TOPLAM", "CUZDAN_ACIK", "CUZDAN_YER", "CUZDAN_EN_COK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR", "KASA"):
+    for k in ("CUZDAN_MOD", "CUZDAN_ONAY", "CUZDAN_RISK", "CUZDAN_ISLEM", "CUZDAN_TOPLAM", "CUZDAN_ACIK", "CUZDAN_YER", "CUZDAN_EN_COK", "CUZDAN_MAX_POZ", "CUZDAN_GUNLUK_ZARAR", "KASA"):
         os.environ.pop(k, None)
     os.environ["CUZDAN_MOD"] = mod
     os.environ.update(env)
@@ -136,7 +136,7 @@ def kur(mod="demo", **env):
 
 
 def setup(H=2000.0, stop=2020.0, yon="DOWN"):
-    return SimpleNamespace(direction=yon, H=H, stop=stop, extra={})
+    return SimpleNamespace(direction=yon, H=H, stop=stop, extra={}, stage="pozisyonda")
 
 
 def test_akis_emir_dolum_tp1_kapanis():
@@ -464,7 +464,7 @@ def test_baglanti_hatasi_bir_kez_soylenir():
 
 
 def test_max_poz_soylenir():
-    u, b, tg, st = kur(CUZDAN_TOPLAM="1")
+    u, b, tg, st = kur(CUZDAN_ISLEM="1")
     b._bilgi["BTCUSDT"] = dict(b._bilgi["ETHUSDT"])
     u.emir_ver("k1", {"symbol": "ETHUSDT", "pay": 1.0}, setup())
     u.emir_ver("k2", {"symbol": "BTCUSDT"}, setup())
@@ -996,8 +996,8 @@ def test_sabit_risk():
 
 def test_eski_pozisyon_siniri_okunmaz():
     """87: önceki sürümlerin panelden yazdığı varsayılan sınır emirleri kesmez, kullanıcının kendi yazdığı sınır kalır."""
-    for env, n in (({}, 30), ({"CUZDAN_MAX_POZ": "5"}, 30), ({"CUZDAN_EN_COK": "10"}, 30), ({"CUZDAN_EN_COK": "3"}, 3), ({"CUZDAN_EN_COK": "10", "CUZDAN_YER": "15"}, 30), ({"CUZDAN_ACIK": "25"}, 30),
-                   ({"CUZDAN_EN_COK": "10", "CUZDAN_YER": "10"}, 10), ({"CUZDAN_EN_COK": "3", "CUZDAN_YER": "15"}, 30), ({"CUZDAN_YER": "8", "CUZDAN_ACIK": "15"}, 15), ({"CUZDAN_ACIK": "15", "CUZDAN_TOPLAM": "25"}, 25)):
+    for env, n in (({}, 40), ({"CUZDAN_MAX_POZ": "5"}, 40), ({"CUZDAN_EN_COK": "10"}, 40), ({"CUZDAN_EN_COK": "3"}, 3), ({"CUZDAN_EN_COK": "10", "CUZDAN_YER": "15"}, 40), ({"CUZDAN_ACIK": "25"}, 40),
+                   ({"CUZDAN_EN_COK": "10", "CUZDAN_YER": "10"}, 10), ({"CUZDAN_EN_COK": "3", "CUZDAN_YER": "15"}, 40), ({"CUZDAN_YER": "8", "CUZDAN_ACIK": "15"}, 15), ({"CUZDAN_ACIK": "15", "CUZDAN_TOPLAM": "25"}, 25), ({"CUZDAN_TOPLAM": "30"}, 40), ({"CUZDAN_TOPLAM": "30", "CUZDAN_ISLEM": "12"}, 12)):
         u, *_ = kur(**env)
         assert u.max_poz == n, env
 

@@ -132,7 +132,7 @@ def dolum_ozeti(rows: list[dict], dolum: list[dict], kural: str) -> str:
 
 
 def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
-    """Gerçek hesap şartları (katalog 46): beş yerin her birinde en az 50 kapanan işlem ve kazancın haftalara göre kümelenmiş
+    """Gerçek hesap şartları (katalog 46): altı yerin her birinde en az 50 kapanan işlem ve kazancın haftalara göre kümelenmiş
     alt sınırı (ortalama − 2 standart hata) sıfırın üstünde olmalı. Ölçü, risk payıyla çarpılmış R."""
     from collections import defaultdict
     r, hafta, adet = [], defaultdict(float), dict.fromkeys(GIRIS, 0)
@@ -150,7 +150,7 @@ def gercek_sart(rows: list[dict]) -> list[tuple[str, bool]]:
         hafta[h] += v - ort
     alt = ort - 2 * sum(v * v for v in hafta.values()) ** 0.5 / n if n and len(hafta) >= 8 else None
     yeter = min(adet.values()) >= 50
-    return [(f"Beş yerin her birinde en az 50 kapanan işlem (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
+    return [(f"Altı yerin her birinde en az 50 kapanan işlem (şu an {', '.join(f'{GIRIS[k]}: {v}' for k, v in adet.items())})", yeter),
             ("Kazanç şansla açıklanamasın: kötümser tahmin 0'ın üstünde (kasanın %1'ine göre işlem başı "
              + (f"ortalama {ort:+.2f}, kötümser {alt:+.2f})" if alt is not None else "henüz hesaplanamaz)"),
              yeter and alt is not None and alt > 0)]
@@ -222,8 +222,26 @@ def zaman(ms) -> str:
 
 FORMASYON = {"durbun": "dürbün", "nal": "at nalı", "engulf": "engulf", "doji+engulf": "doji+engulf", "doji": "doji"}
 FORMASYON |= {f"{k} {f}": f"{a} {v}" for k, a in (("kirik", "kırılan"), ("geri", "geri dönüşlü")) for f, v in FORMASYON.items()}
-GIRIS = {"ana": "8R", "genis": "Geniş stop", "kucuk": "Küçük kutu", "her": "Her coin", "kirik": "Kırılan kutu"}
-KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu"}
+GIRIS = {"ana": "8R", "genis": "Geniş stop", "kucuk": "Küçük kutu", "her": "Her coin", "kirik": "Kırılan kutu", "emirli": "Emirli"}
+KISA_AD = {"ana": "8R", "genis": "geniş stop", "kucuk": "küçük kutu", "her": "her coin", "kirik": "kırılan kutu", "emirli": "emirli"}
+
+EMIR = "geri_test_bekleniyor"      # sade.EMIR: fiyatın gelmesini bekleyen emir
+
+
+def acik_satirlar(st: dict) -> list[tuple]:
+    """Açık işlemler ve bekleyen emirler: [(sıra, sütunlar, kayıt)]."""
+    out = []
+    for key, rec in (st.get("setups") or {}).items():
+        s = rec.get("setup") or {}
+        if s.get("stage") not in ("pozisyonda", EMIR):
+            continue
+        out.append((-(s.get("entry_time") or 0), (
+            rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", fiyat(s.get("H")), fiyat(s.get("stop")),
+            fiyat(((s.get("extra") or {}).get("tps") or [0])[-1]),
+            f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')} ({KISA_AD.get(rec.get('tip'), 'eski kural')})",
+            zaman(s.get("entry_time")) if s.get("stage") != EMIR else "emir bekliyor"), key))
+    return out
+
 
 ALANLAR = [   # (.env adı, görünen ad, tür, seçenekler {yazı: değer})
     ("TELEGRAM_BOT_TOKEN", "Telegram bot token", "gizli", None),
@@ -354,7 +372,7 @@ def arayuz() -> None:
         lb = ttk.Label(k, text="-", style="Deger.TLabel")
         lb.pack(anchor="w", pady=(6, 0))
         kart_deger[anahtar] = lb
-        kart_deger[anahtar + "_n"] = ttk.Label(k, text="", style="Kart.TLabel", wraplength=180 if ust_sira else 340, justify="left")
+        kart_deger[anahtar + "_n"] = ttk.Label(k, text="", style="Kart.TLabel", wraplength=150 if ust_sira else 340, justify="left")
         kart_deger[anahtar + "_n"].pack(anchor="w")
 
     for i in range(3 * len(GIRIS)):
@@ -586,10 +604,10 @@ def arayuz() -> None:
 
     from cuzdan import YER, yer_oku
     ayar = {k: tk.StringVar(value=env_oku().get(k, v)) for k, v in (
-        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_TOPLAM", yer_oku(env_oku())), ("CUZDAN_GUNLUK_ZARAR", "5"))}
+        ("CUZDAN_RISK", "1"), ("CUZDAN_KALDIRAC", "5"), ("CUZDAN_ISLEM", yer_oku(env_oku())), ("CUZDAN_GUNLUK_ZARAR", "5"))}
     ttk.Label(sol, text="Risk ayarları", font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(6, 0))
     for k, ad in (("CUZDAN_RISK", "Risk (kasanın %'si)"), ("CUZDAN_KALDIRAC", "Kaldıraç (izole)"),
-                  ("CUZDAN_TOPLAM", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
+                  ("CUZDAN_ISLEM", "En fazla emir + pozisyon"), ("CUZDAN_GUNLUK_ZARAR", "Günlük zarar sınırı (kasanın %'si)")):
         f = ttk.Frame(sol)
         f.pack(anchor="w", fill="x", pady=1)
         ttk.Label(f, text=ad, width=34).pack(side="left")
@@ -703,7 +721,7 @@ def arayuz() -> None:
         try:
             r_ = float(ayar["CUZDAN_RISK"].get())
             kal = int(float(ayar["CUZDAN_KALDIRAC"].get()))
-            int(float(ayar["CUZDAN_TOPLAM"].get()))
+            int(float(ayar["CUZDAN_ISLEM"].get()))
             float(ayar["CUZDAN_GUNLUK_ZARAR"].get())
         except ValueError:
             messagebox.showwarning("Cüzdan", "Risk ayarlarında sayı olmayan bir değer var.")
@@ -942,16 +960,7 @@ def arayuz() -> None:
 
         # açık / bekleyen
         stt = json_oku(BASE / "canli_state_sade.json", {})
-        satirlar = []
-        for key, rec in (stt.get("setups") or {}).items():
-            s = rec.get("setup") or {}
-            if s.get("stage") != "pozisyonda":
-                continue
-            satirlar.append((-(s.get("entry_time") or 0), (
-                rec.get("symbol"), "LONG" if s.get("direction") == "UP" else "SHORT", fiyat(s.get("H")), fiyat(s.get("stop")),
-                fiyat(((s.get("extra") or {}).get("tps") or [0])[-1]),
-                f"{rec.get('htf')} {FORMASYON.get(rec.get('formasyon'), '')} ({KISA_AD.get(rec.get('tip'), 'eski kural')})",
-                zaman(s.get("entry_time"))), key))
+        satirlar = acik_satirlar(stt)
         secili = acik_tv.selection()
         acik_tv.delete(*acik_tv.get_children())
         for j, (_, v, key) in enumerate(sorted(satirlar, key=lambda x: x[0])):

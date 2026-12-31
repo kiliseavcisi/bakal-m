@@ -89,6 +89,7 @@ a{color:var(--mavi);text-decoration:none}
     <div class="k"><div class="e" id="k_2_ad">Küçük kutu</div><div class="d" id="k_2">-</div></div>
     <div class="k"><div class="e" id="k_3_ad">Her coin</div><div class="d" id="k_3">-</div></div>
     <div class="k"><div class="e" id="k_4_ad">Kırılan kutu</div><div class="d" id="k_4">-</div></div>
+    <div class="k"><div class="e" id="k_5_ad">Emirli</div><div class="d" id="k_5">-</div></div>
     <div class="k"><div class="e">Açık pozisyon</div><div class="d" id="k_acik">-</div></div>
     <div class="k"><div class="e">Girişe yaklaşan kutu</div><div class="d" id="k_emir">-</div></div>
   </div>
@@ -185,7 +186,7 @@ function ciz() {
   $("k_r").textContent = o.islem ? uYaz(o.toplam_usdt) : "-"; $("k_r").className = "d " + sinif(o.toplam_usdt);
   if (o.kasa) $("k_usdt_ad").textContent = `Toplam (USDT, kasa ${o.kasa})`;
   $("k_n").textContent = o.islem ?? "-";
-  (o.kurgular || []).slice(0, 5).forEach((x, i) => {
+  (o.kurgular || []).slice(0, 6).forEach((x, i) => {
     $(`k_${i}_ad`).textContent = `${x.ad} · ${x.islem} işlem` + (x.kar_orani != null ? `, %${Math.round(x.kar_orani * 100)} kârda` : "");
     $(`k_${i}`).textContent = x.islem ? rYaz(x.toplam_r) : "-"; $(`k_${i}`).className = "d " + sinif(x.toplam_r);
   });
@@ -195,7 +196,7 @@ function ciz() {
   $("acik").innerHTML = acik.length ? acik.map((a) => `
     <div class="is ${a.yon === "LONG" ? "long" : "short"}">
       <div class="ust"><b><a href="${tv(a.sembol)}" target="_blank" rel="noopener">${esc(a.sembol)}</a></b>
-      <span class="etiket">🎯 pozisyonda</span></div>
+      <span class="etiket">${a.durum === "emir" ? "⏳ emir bekliyor" : "🎯 pozisyonda"}</span></div>
       <div class="${a.yon === "LONG" ? "pos" : "neg"}">${a.yon}</div>
       <table><tr><td>Giriş</td><td>${fiyat(a.giris)}</td></tr><tr><td>Stop</td><td class="neg">${fiyat(a.stop)}</td></tr>
       ${(a.tp || []).map((t, i) => `<tr><td>${a.tp.length > 1 ? "TP" + (i + 1) : "Hedef"}</td><td class="pos">${fiyat(t)}</td></tr>`).join("")}</table>

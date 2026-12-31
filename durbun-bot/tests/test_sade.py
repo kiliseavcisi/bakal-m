@@ -39,6 +39,9 @@ def duz(n, bas, adim, fiyat=100.0):
     return [mum(bas + i * adim, fiyat, fiyat + 0.3, fiyat - 0.1, fiyat + 0.2) for i in range(n)]
 
 
+GUNLUK = duz(90, T0 - 10 * GUN, GUN)              # karşı kutu aramak için günlük mum şart (A5d); içinde formasyon yok
+
+
 def ters_mum(x):
     return mum(x.time, 200 - x.open, 200 - x.low, 200 - x.high, 200 - x.close, x.volume, 1 - x.taker / x.volume)
 
@@ -70,7 +73,7 @@ def kurulum(yon=1, yol=YOL, hacim=300.0, once=800, al=0.6, adim=H):
 
 
 def bak(c, m, an, tf="1d"):
-    return sade.kurulumlar({tf: sade.canli_kutular(c, tf, an)}, {"5m": [], "15m": [], "1h": m, "4h": [], "1d": []}, an)
+    return sade.kurulumlar({tf: sade.canli_kutular(c, tf, an)}, {"5m": [], "15m": [], "1h": m, "4h": [], "1d": GUNLUK}, an)
 
 
 class Tg:
@@ -208,7 +211,7 @@ def _kucuk(tf="45m"):
     _, m, _ = kurulum(adim=q, once=300)
     m = [mum(an - (len(m) - i) * q, x.open, x.high, x.low, x.close, x.volume) for i, x in enumerate(m)]
     saatlik = duz(800, an // H * H - 800 * H, H, 102.0)[:-4] + [mum(an // H * H - (4 - i) * H, 102, 102.3, 101.9, 102.2, al=0.6) for i in range(4)]
-    return ((3, "durbun", 1, 99.0, 104.0), 2.0, an - len(YOL) * q), {"5m": [], "15m": m, "1h": saatlik, "4h": [], "1d": []}, an
+    return ((3, "durbun", 1, 99.0, 104.0), 2.0, an - len(YOL) * q), {"5m": [], "15m": m, "1h": saatlik, "4h": [], "1d": GUNLUK}, an
 
 
 def test_onbes_dakika_taramasi():
@@ -226,7 +229,7 @@ def test_onbes_dakika_taramasi():
     sessiz = {**mumlar, "1h": duz(800, an // H * H - 800 * H, H, 102.0)}
     assert [x[6] for x in sade.kurulumlar({"75m": [kutu]}, sessiz, an)[1]] == ["denge"]                   # alıcı üstün değil: bekler
     c, m, an = kurulum()
-    gun, mumlar = {"1d": sade.canli_kutular(c, "1d", an)}, {"5m": [], "15m": [], "1h": m, "4h": [], "1d": []}
+    gun, mumlar = {"1d": sade.canli_kutular(c, "1d", an)}, {"5m": [], "15m": [], "1h": m, "4h": [], "1d": GUNLUK}
     assert len(sade.kurulumlar(gun, mumlar, an)[0]) == 1 and sade.kurulumlar(gun, mumlar, an + sade.DK5_MS)[0] == []
 
 
@@ -314,7 +317,7 @@ def test_bos_gectiyse_girilmez():
 
 def test_en_hacimli_kutu_kalir():
     c, m, an = kurulum()
-    kutu, mumlar = sade.canli_kutular(c, "1d", an)[0], {"5m": [], "15m": [], "1h": m, "4h": [], "1d": []}
+    kutu, mumlar = sade.canli_kutular(c, "1d", an)[0], {"5m": [], "15m": [], "1h": m, "4h": [], "1d": GUNLUK}
     g, _ = sade.kurulumlar({"12h": [], "1d": [kutu, (kutu[0], 9.0, kutu[2])]}, mumlar, an)
     assert [k["hacim"] for k in g] == [9.0]
     erken = (kutu[0][0], "durbun", 1, 90.0, 104.0), 99.0, kutu[2] + 26 * H          # ChoCh'u başka mumda
@@ -503,14 +506,16 @@ def test_gecmis_boyu():
         assert omur + sade.DENGE_NORMAL + 4 <= saat_["4h" if d in ("4h", "1d") else "1h"], tf
         assert omur + tepe <= saat_[d], tf
         assert min(sade.OMUR * ms / H, sade.GENIS_OMUR / H) + sade.ONCE / 4 <= saat_["15m"], tf
+        k, a = ("5m", 1 / 6) if ms < H / 2 else ("15m", 0.5) if ms < 12 * H else ("1h", 2) if ms < 3 * GUN else ("4h", 8)      # 184: E3 de sığar
+        assert (sade.OMUR + sade.EMIR_GERI) * ms / H + (sade.EMIR_TEPE + 2) * a <= saat_[k], tf
         assert (sade.ust_mum(tf) + 2) * ms / H <= saat_[sade.temel_dilim(tf)] and sade.ust_mum(tf) * ms / H >= omur + (1 + 20 + 4) * ms / H, tf
-    assert sum(n for n, _ in sade.TEMEL.values()) <= 10_000                     # 123: 200 coinde 550 MB
+    assert sum(n for n, _ in sade.TEMEL.values()) <= 10_200                     # 123: 200 coinde 560 MB
     assert saat_["1h"] >= 200 + sade.OYNAK_SAAT + 337 and saat_["4h"] >= 4 * 200
 
 
 # ---------------------------------------------------------------- eleme ve yer
 K = {"kurgu": sade.ANA, "tf": "1d", "kir": "1h", "ad": "durbun", "yon": 1, "alt": 99.0, "ust": 104.0, "ta": T0 - 10 * H, "hacim": 2.0, "t": T0, "dip": 100.0,
-     "giris": 104.6, "stop": 99.6, "ic": "", "karsi": float("inf"), "hedef": 8.0, "gun": 14}
+     "giris": 104.6, "stop": 99.6, "ic": "", "karsi": float("inf"), "hedef": 8.0, "gun": 14, "hedef_yer": None, "hedef_kutu": False}
 G = {**K, "kurgu": sade.GENIS, "kir": "15m", "stop": 92.0, "hedef": 0.5}
 
 
@@ -691,7 +696,7 @@ def test_izlenen_kutular(bot, monkeypatch):
     assert panel.bekleyenler(bot.st) == [] and len(bot.st["setups"]) == 1
     kutu = sade.canli_kutular(c, "1d", an - H)[0]                             # 109: coin başına en çok 5 kutu, girişe en yakın ve en hacimli olanlar
     genc = kutu[0], 99.0, kutu[2] + 26 * H                                    # daha ChoCh bekliyor
-    b = sade.kurulumlar({"1d": [genc, *((kutu[0], 2.0 + i, kutu[2]) for i in range(8))]}, {"5m": [], "15m": [], "1h": m[:-1], "4h": [], "1d": []}, an - H)[1]
+    b = sade.kurulumlar({"1d": [genc, *((kutu[0], 2.0 + i, kutu[2]) for i in range(8))]}, {"5m": [], "15m": [], "1h": m[:-1], "4h": [], "1d": GUNLUK}, an - H)[1]
     assert [(x[5], x[6]) for x in b] == [(9.0 - i, "bos") for i in range(5)]
 
 
@@ -1045,7 +1050,7 @@ def test_buyuk_kutu_dort_saatte_kirilir():
     _, m, an = kurulum(adim=4 * H)
     kutu = (3, "durbun", 1, 99.0, 104.0), 2.0, an - len(YOL) * 4 * H
     m1 = duz(800, an - 800 * H, H, 102.0)
-    g = lambda tf, **ek: sade.kurulumlar({tf: [kutu]}, {"5m": [], "15m": [], "1h": m1, "4h": m, "1d": [], **ek}, an)      # noqa: E731
+    g = lambda tf, **ek: sade.kurulumlar({tf: [kutu]}, {"5m": [], "15m": [], "1h": m1, "4h": m, "1d": GUNLUK, **ek}, an)      # noqa: E731
     (k,), _ = g("3d")
     assert (k["kir"], k["t"], k["giris"]) == ("4h", an, 104.6)
     assert g("2d")[0] == []
@@ -1061,7 +1066,7 @@ def _kirik(yon=1, kir=98.5, tf="1d", ms=GUN, once_kir=3):
     kutu = (3, "durbun", -yon, 99.0, 104.0)
     if yon < 0:
         m, kutu = [ters_mum(x) for x in m], (3, "durbun", -yon, 96.0, 101.0)
-    return (kutu, 2.0, ta), {"5m": [], "15m": [], "1h": m, "4h": [], "1d": []}, an
+    return (kutu, 2.0, ta), {"5m": [], "15m": [], "1h": m, "4h": [], "1d": GUNLUK}, an
 
 
 @pytest.mark.parametrize("yon", [1, -1])
@@ -1109,7 +1114,7 @@ def test_kirilan_kutu_kendi_yerinde(bot, monkeypatch):
         bot.oynak["AAAUSDT"] = sira_
         k, neden = bakis(bot, kurgu=sade.KIRIK, ad="kirik durbun")
         assert (neden, k["kurgu"], k["pay"]) == ("", sade.KIRIK, pytest.approx(0.25 * (1.45 if sira_ < 50 else 0.48)))
-    assert list(sade.KURGULAR)[-1] == sade.KIRIK and sade.YER[sade.KIRIK] == 5
+    assert list(sade.KURGULAR)[-2:] == [sade.KIRIK, sade.EMIRLI] and sade.YER[sade.KIRIK] == 5
     assert ac(bot, kurgu=sade.KIRIK, ad="kirik durbun") == "acildi"
     r, = bot.st["setups"].values()
     assert (r["tip"], r["formasyon"], r["form_t"]) == ("kirik", "kirik durbun", K["ta"] - GUN)
@@ -1201,7 +1206,7 @@ def test_geri_yalniz_buyuk_kutuda():
         _, m, an = kurulum(yol=GERI, adim=adim)
         kutu = (3, "durbun", 1, 99.0, 104.0), 2.0, an - len(GERI) * adim
         assert sade.izle_geri(1, 99.0, 104.0, kutu[2], an, sade.Seri(m, kir), 5, lambda t: 1)[0] == "giris"
-        return sade.kurulumlar({tf: [kutu]}, {"5m": [], "15m": [], "1h": duz(800, an - 800 * H, H, 102.0), "4h": [], "1d": [], kir: m}, an)
+        return sade.kurulumlar({tf: [kutu]}, {"5m": [], "15m": [], "1h": duz(800, an - 800 * H, H, 102.0), "4h": [], "1d": GUNLUK, kir: m}, an)
     (k,), _ = g("4h", H, "1h")
     assert k["ad"] == "geri durbun" and (k := g("5h", H, "1h")[0][0])["kurgu"] == "ana" and k["ad"] == "geri durbun"
     (k,), _ = g("3d", 4 * H, "4h")
@@ -1293,7 +1298,7 @@ def _genis(once=300):
     """(kutular, mumlar, an): 15 dakikalık mumda ChoCh + BoS; saatlikte hiçbir şey yok."""
     _, m, an = kurulum(adim=sade.DK15_MS, once=once, al=0.5)
     kutu = (3, "durbun", 1, 99.0, 104.0), 2.0, an - len(YOL) * sade.DK15_MS
-    return kutu, {"5m": [], "15m": m, "1h": duz(800, an // H * H - 800 * H, H, 102.0), "4h": [], "1d": []}, an
+    return kutu, {"5m": [], "15m": m, "1h": duz(800, an // H * H - 800 * H, H, 102.0), "4h": [], "1d": GUNLUK}, an
 
 
 def test_genis_kurgu(bot, monkeypatch):
@@ -1401,7 +1406,7 @@ def test_toplam_risk_siniri(bot, monkeypatch):
     _eleme(bot, monkeypatch)
     monkeypatch.setattr(sade, "yapi_yonu", lambda m: 1)
     bot.oynak["AAAUSDT"] = 39.5
-    acik = lambda *p: {f"k{i}": {"symbol": f"C{i}", "tip": "x", "kurgu": "kutu_10", **({} if x is None else {"pay": x}), "setup": {}} for i, x in enumerate(p)}      # noqa: E731
+    acik = lambda *p: {f"k{i}": {"symbol": f"C{i}", "tip": "x", "kurgu": "kutu_10", **({} if x is None else {"pay": x}), "setup": {"stage": sade.ACIK}} for i, x in enumerate(p)}      # noqa: E731
     dene = lambda *p, **ek: (bot.st.update(setups=acik(*p), gorulen={}), ac(bot, **ek), bot.st["elenen"][-1][6] if bot.st["elenen"] else "")[1:]      # noqa: E731
     assert dene(*[0.8] * 12) == ("acildi", "")                                  # 9,6 + 0,3625
     assert bot._acik_risk() == pytest.approx(9.9625) and "toplam açık risk %10.0 (en çok %10)" in bot.sayim()
@@ -1518,7 +1523,7 @@ def test_kurgular_ayri_sayilir(tmp_path, monkeypatch):
     assert panel.dolar(rows, {"KASA": "2000", "RISK_YUZDE": "1"})[0] == pytest.approx(usdt)
     o = web_yayin.anlik({})
     assert o["ozet"]["toplam_usdt"] == pytest.approx(usdt) == sum(x["usdt"] for x in o["kapali"])
-    assert [(x["islem"], x["toplam_r"]) for x in o["ozet"]["kurgular"]] == [(2, 7.0), (2, -0.6), (0, 0), (0, 0), (0, 0)] and "Kırılan kutu: kapanan yok" in m
+    assert [(x["islem"], x["toplam_r"]) for x in o["ozet"]["kurgular"]] == [(2, 7.0), (2, -0.6), (0, 0), (0, 0), (0, 0), (0, 0)] and "Kırılan kutu: kapanan yok" in m
 
 
 def test_hisse_taranmaz(monkeypatch):
@@ -1641,6 +1646,401 @@ def test_cuzdan_sure_doldu_tekrar_dener(bot, monkeypatch):
     assert bot.st["borsa"] == {} and b.poz.get("AAAUSDT", 0) == 0
 
 
+# ---------------------------------------------------------------- A2b, A5d: engulf desteği ve baskın karşı kutu
+def _kutuluk(kutular, m=None):
+    """Kutuları elle verilen Kutuluk. kutular: {(dilim, engulf mü): [(yön, alt, üst, hacim, doğuş)]}."""
+    m = duz(2000, T0 - 2000 * H, H) if m is None else m
+    k = sade.Kutuluk({"1h": m, "1d": GUNLUK}, {"1h": sade.Seri(m, "1h")}, T0)
+    k.al = lambda tf, bas, yutan: kutular.get((tf, yutan), [])
+    return k
+
+
+def test_engulf_yalniz_destek():
+    """176, A2b: engulf kutusu ancak aynı yönde, hacimli, yakın ve örtüşen bir dürbün ya da at nalıyla kutu sayılır."""
+    dene = lambda tf, *q, yutan=False: _kutuluk({(tf, yutan): [q]}).destek(1, GUN, 99.0, 104.0, T0 - 2 * GUN, T0)      # noqa: E731
+    iyi = (1, 98.0, 102.0, 2.0, T0 - 3 * GUN)
+    assert dene("12h", *iyi) and dene("3h", *iyi) and dene("36h", *iyi)
+    assert not dene("12h", *iyi, yutan=True)                                                    # başka bir engulf destek değil
+    assert not dene("2h", *iyi) and not dene("2d", *iyi) and not dene("65m", *iyi)              # çok küçük, çok büyük, 5 dakikanın katı
+    assert not dene("12h", -1, *iyi[1:]) and not dene("12h", 1, 95.0, 100.0, 2.0, T0 - 3 * GUN)      # ters yön; beşte biri örtüşüyor
+    assert not dene("12h", *iyi[:4], T0 - 7 * GUN) and not dene("12h", *iyi[:4], T0 + 1)        # dört üst mumdan eski; girişten sonra
+    t = T0 + 30 * GUN                                                                           # 1h yolda giriş veren günlük engulf
+    c, m, an = kurulum()
+    kutu = (0, "engulf", 1, 99.0, 104.0), 2.0, an - len(YOL) * H
+    mumlar = {"5m": [], "15m": [], "1h": m, "4h": [], "1d": GUNLUK}
+    assert an > t and sade.kurulumlar({"1d": [kutu]}, mumlar, an)[0] == []
+    asil = sade.Kutuluk.destek
+    try:
+        sade.Kutuluk.destek = lambda self, *a: True
+        assert [k["ad"] for k in sade.kurulumlar({"1d": [kutu]}, mumlar, an)[0]] == ["engulf"]
+    finally:
+        sade.Kutuluk.destek = asil
+
+
+def test_hedef_baskin_kutu():
+    """177-178, A5d: hedef önündeki en yakın baskın karşı kutunun yakın kenarı. 1R = 5; fiyat 99,9-100,3 arasında yatay."""
+    ta = T0 - 10 * H
+    kutu = lambda lo, hi, h=3.0, y=-1, t=ta: (y, lo, hi, h, t)      # noqa: E731
+    dene = lambda *q, tf="4h", y=1, eskir=True, m=None: _kutuluk({(tf, False): list(q)}, m).hedef(y, T0, 100.0, 5.0, eskir)      # noqa: E731
+    assert dene(kutu(120, 125)) == 120 and dene(kutu(75, 80, y=1), y=-1) == 80 and dene() is None
+    assert dene(kutu(140, 145), kutu(120, 125)) == 120 and dene(kutu(110, 112), kutu(120, 125)) == 120      # en yakını; 3R'den yakını atlanır
+    assert dene(kutu(115, 118)) == 115 and dene(kutu(114.9, 118)) is None                                    # sınır tam 3R
+    assert dene(kutu(120, 125, h=2.9)) is None is dene(kutu(120, 125, y=1))                                  # zayıf; aynı yönün kutusu
+    assert dene(kutu(120, 125, t=T0 + 1)) is None                                                            # girişten sonra oluştu
+    assert dene(kutu(120, 125), tf="45m") is None is dene(kutu(120, 125), tf="8d")                           # 1h - 1w
+    m = duz(2000, T0 - 2000 * H, H)
+    kir = [*m[:-3], mum(m[-3].time, 100, 126, 100, 125.5), *m[-2:]]
+    assert dene(kutu(120, 125), m=kir) is None and dene(kutu(120, 125), m=[*m[:-3], mum(m[-3].time, 100, 126, 100, 124.9), *m[-2:]]) == 120      # kapanışla kırılmış; yalnız iğne
+    eski = kutu(120, 125, t=T0 - 70 * H)                                                                     # 4h kutunun ömrü 64 saat
+    assert dene(eski) is None and dene(eski, eskir=False) == 120 and dene(kutu(120, 125, t=T0 - 61 * GUN), eskir=False) is None      # E5: 60 gün
+    k = {"yon": 1, "giris": 100.0, "stop": 95.0}
+    for kenar, bekle in ((120.0, (4.0, 14, 120.0, True)), (200.0, (16.0, 14, None, True)), (None, (8.0, 14, None, False))):      # en çok 16R
+        sade._hedef_koy(k, kenar, sade.HEDEF)
+        assert (k["hedef"], k["gun"], k["hedef_yer"], k["hedef_kutu"]) == bekle
+    with pytest.raises(RuntimeError):
+        sade.Kutuluk({"1h": m, "1d": []}, {"1h": sade.Seri(m, "1h")}, T0).hedef(1, T0, 100.0, 5.0, True)
+
+
+# ---------------------------------------------------------------- E1-E8 emirli yol. 4h kutu 99-104, T0'da kapanır; tepe 106,6, dip 98,9
+Q15 = sade.DK15_MS
+INIS = [(110, 700), (105, 10), (106.5, 6), (99, 12), (101.5, 7), (100, 7)]
+EMIR_YOLU = [*INIS, (103, 8), (101.8, 7), (108, 13)]                              # ChoCh 101,6'nın, BoS 104'ün üstünde kapanış
+R_EMIR = 1.07 * (106.6 - 98.9)
+
+
+def _zikzak(noktalar, bit=T0, yon=1):
+    """(fiyat, kaç 15m mumda varılır) → `bit`te biten mumlar; iğneler gövdeden 0,1 taşar."""
+    p = [110.0]
+    for f, n in noktalar:
+        p += [p[-1] + (f - p[-1]) * (i + 1) / n for i in range(n)]
+    n = len(p) - 1
+    m = [mum(bit - (n - i) * Q15, a, max(a, b) + 0.1, min(a, b) - 0.1, b) for i, (a, b) in enumerate(zip(p, p[1:]))]
+    return m if yon > 0 else [ters_mum(x) for x in m]
+
+
+def _emir(noktalar=EMIR_YOLU, yon=1, tf="4h", ad="durbun", ta=T0, an=T0, once=None, bit=T0, m=None):
+    """Botun yazacağı emir ya da None."""
+    m = _zikzak(noktalar, bit, yon) if m is None else m
+    m1 = sade.birlestir(m, "1h", an)
+    kutu = (0, ad, yon, 99.0, 104.0) if yon > 0 else (0, ad, yon, 96.0, 101.0)
+    mumlar = {"5m": [], "15m": m, "1h": m1, "4h": [], "1d": GUNLUK}
+    return next((k for k in sade.kurulumlar({tf: [(kutu, 2.0, ta)]}, mumlar, an, once or an - sade.DK5_MS)[0] if k["kurgu"] == sade.EMIRLI), None)
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_emirli_yol(yon):
+    """167, 179, E1-E6: Fibonacci 1'e emir, 0'ın 0,07 ötesine stop; short long'un aynası; kutu kapanmadan emir yok."""
+    k, p = _emir(yon=yon), (lambda x: x) if yon > 0 else (lambda x: 200 - x)
+    assert (k["kurgu"], k["tf"], k["kir"], k["yon"], k["t"], k["biter"], k["hedef"], k["gun"]) == (sade.EMIRLI, "4h", "15m", yon, T0, T0 + 64 * H, 8.0, 14)
+    assert k["giris"] == pytest.approx(p(106.6)) and k["dip"] == pytest.approx(p(98.9)) and k["stop"] == pytest.approx(p(98.9 - 0.07 * 7.7))
+    assert _emir(yon=yon, ad="nal") and _emir(yon=yon, tf="11h") and not _emir(yon=yon, ad="engulf") and not _emir(yon=yon, ad="doji+engulf")      # E1
+    assert not _emir(yon=yon, an=T0 - sade.DK5_MS) and not _emir(yon=yon, an=T0 + 2 * sade.DK5_MS)      # kutu kapanmadı; an önceki taramada geçti
+    assert _emir(yon=yon, an=T0 + 2 * sade.DK5_MS, once=T0 - 1)                                          # atlanan taramanın emri kaybolmaz
+
+
+def test_emirli_dilimler(monkeypatch):
+    """187, E1-E2: emir 99 dilimin hepsinde aranır; kırılım mumu kutuya göre 5m, 15m, 1h ya da 4h; küçük kutuda fiyat son 5m kapanışından okunur."""
+    gor = []
+    monkeypatch.setattr(sade, "emir_ani", lambda y, lo, hi, ta, ms, s: gor.append(s.adim) or T0)
+    monkeypatch.setattr(sade, "aralik", lambda *a: (100.0, 103.0))
+    m = {t: duz(200, T0 - 200 * sade.data.INTERVAL_MS[t], sade.data.INTERVAL_MS[t], f) for t, f in (("5m", 104.0), ("15m", 102.0), ("1h", 104.0), ("4h", 104.0), ("1d", 104.0))}
+    seri = {t: sade.Seri(x, t) for t, x in m.items()}
+    kut = type("Kut", (), {"hedef": lambda self, *a: None})()
+    k = {tf: sade.emirli(kut, m, seri, tf, (0, "durbun", 1, 100.0, 103.0), 2.0, T0, T0 - 1, T0) for tf in sade.KUTU}
+    assert len(gor) == len(sade.KUTU) == 99
+    kir = {tf: x // 60_000 for tf, x in zip(sade.KUTU, gor)}
+    assert [kir[tf] for tf in ("15m", "25m", "30m", "35m", "1h", "4h", "11h", "12h", "68h", "3d", "1w", "2w")] == [5, 5, 15, 15, 15, 15, 15, 60, 60, 240, 240, 240]
+    assert {tf for tf, x in k.items() if x} == {"15m", *sade.BES}             # 5m fiyatı emrin üstünde (104), 15m fiyatı altında (102)
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_emirli_5m_kirilim(yon):
+    """188: 25m kutuda ChoCh ve BoS 5m, Fibonacci 10m mumda; bütün yol sahte ölçüm olmadan yürür."""
+    p, ta = (lambda x: x) if yon > 0 else (lambda x: 200 - x), T0 - H // 2
+    m = [mum(T0 - (T0 - x.time) // 3, x.open, x.high, x.low, x.close) for x in _zikzak([*EMIR_YOLU[:-1], (108, 1)], yon=yon)]
+    mumlar = {"5m": m, "15m": sade.birlestir(m, "15m", T0), "1h": sade.birlestir(m, "1h", T0), "4h": [], "1d": GUNLUK}
+    kutu = (0, "durbun", yon, 99.0, 104.0) if yon > 0 else (0, "durbun", yon, 96.0, 101.0)
+    s = sade.Seri(m, "5m")
+    t = sade.emir_ani(yon, kutu[3], kutu[4], ta, 25 * 60_000, s)
+    assert ta < t <= T0
+    k = next(k for k in sade.kurulumlar({"25m": [(kutu, 2.0, ta)]}, {x: [y for y in v if y.time + data.INTERVAL_MS[x] <= t] for x, v in mumlar.items()}, t)[0] if k["kurgu"] == sade.EMIRLI)
+    assert (k["kir"], k["t"], k["biter"]) == ("5m", t, ta + 400 * 60_000)
+    assert k["giris"] == pytest.approx(p(106.6)) and k["stop"] == pytest.approx(p(98.9 - 0.07 * 7.7))
+
+
+def test_emirli_kirilim():
+    """166, E2: iki kırılım da gerekir; arada dip kırılırsa ya da kutu bozulursa emir yok; BoS sonra gelirse emir o an yazılır."""
+    kir = lambda *yol, ta=T0, n=0: sade.emir_ani(1, 99.0, 104.0, ta, 4 * H, sade.Seri(_zikzak(yol, T0 + n * Q15), "15m"))      # noqa: E731
+    assert kir(*EMIR_YOLU) == T0
+    assert kir(*INIS, (103, 8), (101.8, 7), (103.5, 4), (103.2, 2), (108, 7)) == T0                       # 185: önce yeni tepe (103,1), beş mum sonra kutu geçildi
+    assert kir(*INIS, (103, 8), (101.8, 7), (103.5, 13)) is None                                          # tek kırılım; kutunun üstünde kapanış yok
+    assert kir(*INIS, (103, 8), (99.3, 9), (108, 15)) is None                                             # ChoCh'tan sonra son dip (99,9) kırıldı, sonraki kırılım yeni ChoCh
+    assert kir(*EMIR_YOLU[:-1], (103, 13), (107, 10), n=10) == T0 + 3 * Q15                               # BoS kutudan üç mum sonra (104,2)
+    assert kir(*EMIR_YOLU[:-1], (103, 13), (98.5, 6), (107, 20), n=26) is None                            # önce uzak kenarın ötesinde kapandı
+    assert kir(*EMIR_YOLU[:-1], (103, 13), (103.2, 300), (107, 10), n=310) is None                        # 16 üst mum doldu
+
+
+@pytest.mark.parametrize("yon", [1, -1])
+def test_fibonacci_araligi(yon):
+    """179, 184, E3: 0 en derin dip, 1 ondan önceki son tepe; kutu dışarıda kalmaz; kapanmamış mum ve eksik geçmiş sayılmaz."""
+    p = (lambda x: x) if yon > 0 else (lambda x: 200 - x)
+
+    def uc(yol=EMIR_YOLU, lo=99.0, hi=104.0, t=T0, kes=0, ta=T0):
+        lo, hi = (lo, hi) if yon > 0 else (200 - hi, 200 - lo)
+        x = sade.aralik(yon, lo, hi, ta, 4 * H, t, "15m", _zikzak(yol, yon=yon)[kes:])
+        return x and tuple(round(p(v), 6) for v in x)
+    assert uc() == (98.9, 106.6)
+    assert uc(lo=97.0) == (97.0, 106.6) and uc(hi=107.5) == (98.9, 107.5)                                 # kutu aralıktan taşıyor
+    assert uc([*INIS[:3], (99, 12), (100.5, 4), (98, 6), *INIS[4:], *EMIR_YOLU[6:]]) == (97.9, 100.6)[:1] + (104.0,)      # son tepe alçaksa üst uç kutunun kenarı
+    dip = [*EMIR_YOLU, (95, 1)]
+    assert uc(dip)[0] == 94.9 and uc(dip, t=T0 - 1)[0] == 98.9                                            # son mum daha kapanmadıysa dip sayılmaz
+    assert uc([(110, 600), (90, 3), (110, 3), (110, 200), *INIS[1:], *EMIR_YOLU[6:]])[0] == 98.9          # 10 üst mumdan eski dip sayılmaz
+    assert uc([(130, 700), (99, 62), *INIS[4:], *EMIR_YOLU[6:]]) == (98.9, 130.1)
+    assert uc([(130, 600), (99, 128), *INIS[4:], *EMIR_YOLU[6:]]) is None                                 # 60 mum geride tepe yok
+    bas = len(_zikzak(EMIR_YOLU)) - 160
+    assert uc(kes=bas - 124) == (98.9, 106.6) and uc(kes=bas - 118) is None                               # tepe aramaya yetecek geçmiş yok
+    m = [x for x in _zikzak(EMIR_YOLU, yon=yon) if not T0 - 70 * H <= x.time < T0 - 60 * H]               # 189: borsa 10 saat durmuş, mum yok
+    assert tuple(p(v) for v in sade.aralik(yon, *((99.0, 104.0) if yon > 0 else (96.0, 101.0)), T0, 4 * H, T0, "15m", m)) == pytest.approx((98.9, 106.6))
+
+
+def test_emir_fiyat_gecmis(bot, monkeypatch):
+    """168, E4, E6: emir yazılırken fiyat Fibonacci 1'in ötesinde olmalı; stop %0,3-15 dışında kalamaz."""
+    assert _emir([*EMIR_YOLU[:-1], (106, 13)]) is None                                                    # BoS oldu ama 106,6 aşılmadı
+    assert _emir([(130, 700), (99, 62), *INIS[4:], *EMIR_YOLU[6:-1], (131, 13)]) is None                  # stop %25 uzakta
+    saat(monkeypatch, T0 + 3000)
+    for f, neden in ((106.6, "emrin yerini geçmiş"), (106.0, "emrin yerini geçmiş"), (106.61 + 8 * R_EMIR, "hedefe varmış")):
+        monkeypatch.setattr(data, "son_fiyat", lambda s, f=f: f)
+        bot.st["gorulen"].clear()
+        assert ac(bot, **E) == "elendi" and neden in bot.st["elenen"][-1][6] and not bot.st["setups"]
+
+
+E = {**K, "kurgu": sade.EMIRLI, "tf": "4h", "kir": "15m", "ta": T0, "giris": 106.6, "stop": 106.6 - R_EMIR, "dip": 98.9, "karsi": None, "biter": T0 + 64 * H, "pay": sade.PAY_EMIR}
+
+
+def emir_yaz(bot, monkeypatch, fiyat=108.0, **ek):
+    """Bekleyen emri olan bot: (kimlik, kayıt)."""
+    saat(monkeypatch, T0 + 3000)
+    monkeypatch.setattr(data, "son_fiyat", lambda s: fiyat)
+    assert ac(bot, **{**E, **ek}) == "acildi"
+    return next(iter(bot.st["setups"].items()))
+
+
+def takip(bot, monkeypatch, *m, dk=1):
+    """`m` mumlarını borsadan gelmiş gibi işletir; son mumdan bir dakika sonra."""
+    monkeypatch.setattr(data, "fetch_beri", lambda sym, tf, bas: [x for x in m if x.time >= bas])
+    saat(monkeypatch, m[-1].time + dk * 60_000 + 5000)
+    bot.takip()
+
+
+def dk(i, o, h, l, c):      # noqa: E741
+    return mum(T0 + i * 60_000, o, h, l, c)
+
+
+def test_emir_dolar(bot, monkeypatch):
+    """162, E7: fiyat emre değmeden işlem açılmaz; değdiği dakikada açılır, hedef ve süre o andan sayılır."""
+    key, rec = emir_yaz(bot, monkeypatch)
+    s = rec["setup"]
+    assert (s["stage"], s["entry_time"], rec["pay"]) == (sade.EMIR, 0, 0.24)
+    takip(bot, monkeypatch, dk(0, 108, 108.5, 106.61, 107), dk(1, 107, 109, 106.7, 108))
+    assert s["stage"] == sade.EMIR and s["son"] == T0 + 120_000
+    takip(bot, monkeypatch, dk(2, 108, 108, 106.6, 107))
+    assert (s["stage"], s["entry_time"]) == (sade.ACIK, T0 + 120_000) and "emir doldu" in bot.tg.m[-1]
+    takip(bot, monkeypatch, dk(3, 107, 106.6 + 8 * R_EMIR + 0.01, 107, 170))
+    r, = sade.islemler()
+    assert (r["sonuc"], r["tip"], r["pay"]) == ("HEDEF", "emirli", "0.24") and float(r["r"]) == pytest.approx(8 - 0.0015 * 106.6 / R_EMIR, abs=1e-3)
+    s = _kayit(-1, 100.0, 102.0, stage=0)
+    s["stage"], s["extra"]["biter"] = sade.EMIR, GUN
+    assert sade.ilerlet(s, [mum(0, 98, 99.99, 97, 98)], 60_000) == [] and sade.ilerlet(s, [mum(60_000, 98, 100, 97, 98)], 60_000) == [("doldu",)]      # short: tepe değer
+
+
+def test_emir_doldugu_mumda():
+    """163, E8: dolduğu mumda hedef görülse de kâr yazılmaz, stop görülürse zarar yazılır."""
+    s = _kayit(biter=GUN)
+    s["stage"] = sade.EMIR
+    assert sade.ilerlet(s, [mum(0, 101, 130, 99.9, 120)], 60_000) == [("doldu",)] and s["stage"] == sade.ACIK
+    assert sade.ilerlet(s, [mum(60_000, 120, 121, 119, 120)], 60_000) == [("tp", 1), ("bitti",)]
+    s = _kayit(biter=GUN)
+    s["stage"] = sade.EMIR
+    assert sade.ilerlet(s, [mum(0, 101, 130, 97.9, 120)], 60_000) == [("doldu",), ("bitti",)] and s["sonuc"] == "STOP"
+
+
+def test_emir_silinir(bot, monkeypatch):
+    """164-165, E7: fiyat önce hedefe giderse ya da kutunun süresi dolarsa emir silinir, sonuca yazılmaz."""
+    for m, neden in ((dk(0, 108, 106.61 + 8 * R_EMIR, 107, 108), "gelmeden hedefe gitti"), (dk(64 * 60, 108, 108, 100, 101), "süresi doldu")):
+        bot.st["gorulen"].clear()
+        emir_yaz(bot, monkeypatch)
+        takip(bot, monkeypatch, m)
+        assert bot.st["setups"] == {} and neden in bot.tg.m[-1] and sade.islemler() == []
+
+
+def test_emir_kapaliyken_dolar(bot, monkeypatch):
+    """181: bot kapalıyken dolan ve stop olan emir, açılınca aradaki mumlarla sırayla sonuçlanır."""
+    emir_yaz(bot, monkeypatch)
+    takip(bot, monkeypatch, *[mum(T0 + i * Q15, 108, 108.2, dip, 107) for i, dip in enumerate((107, 106.5, 105, 98, 120))], dk=1000)      # 15 saatten uzun ara: 15m mumlar
+    r, = sade.islemler()
+    assert bot.st["setups"] == {} and r["sonuc"] == "STOP" and r["giris_zamani"] == bot.a.saat(T0 + Q15) and r["cikis_zamani"] == bot.a.saat(T0 + 4 * Q15)
+
+
+def test_emir_bir_kez(bot, monkeypatch):
+    """182: silinen emir aynı kutudan ikinci kez yazılmaz."""
+    emir_yaz(bot, monkeypatch)
+    takip(bot, monkeypatch, dk(0, 108, 200, 107, 108))
+    assert bot.st["setups"] == {} and ac(bot, **E) == "elendi" and bot.st["setups"] == {}
+
+
+def test_bekleyen_emir_acilista_kalir(bot, monkeypatch):
+    """161: açılışta yalnız başka kuralın bekleyen emri silinir."""
+    key, rec = emir_yaz(bot, monkeypatch)
+    bot.kaydet()
+    b = sade.Bot(sade.Ayar(), Tg(), sade.durum_oku()[0])
+    assert b.eski_emirleri_sil() == 0 and b.st["setups"][key]["setup"]["stage"] == sade.EMIR
+    b.st["setups"][key]["kurgu"] = "kutu_12"
+    assert b.eski_emirleri_sil() == 1 and b.st["setups"] == {}
+
+
+def test_emir_coini_ve_yeri_tutar(bot, monkeypatch):
+    """169-170, E6: bekleyen emir coini, 10 yerden birini ve risk payını baştan tutar; açık işlem varken emir yazılmaz."""
+    emir_yaz(bot, monkeypatch)
+    assert ac(bot, **{**E, "ad": "nal"}) == "elendi" and "zaten" in bot.st["elenen"][-1][6] and bot._acik_risk() == pytest.approx(0.24)
+    assert [ac(bot, f"C{i}USDT", **E) for i in range(11)] == ["acildi"] * 9 + ["elendi"] * 2 and "Emirli: 10 işlem açık" in bot.st["elenen"][-1][6]
+    assert bot._acik_risk() == pytest.approx(2.4) and "Emirli 10/10 açık" in bot.sayim()
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 104.6)
+    assert ac(bot, "DUSDT") == "acildi"                                       # öteki yollar kendi yerinde
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 108.0)
+    del bot.st["setups"][next(iter(bot.st["setups"]))]
+    assert ac(bot, "DUSDT", **E) == "elendi" and "zaten" in bot.st["elenen"][-1][6]
+    bot.st["gorulen"].clear()
+    bot.st["setups"]["x"] = {"symbol": "Y", "kurgu": "eski", "tip": "x", "pay": 1.0, "setup": {"stage": sade.ACIK}}
+    monkeypatch.setattr(sade, "RISK_SINIR", bot._acik_risk() + 0.2)
+    assert ac(bot, "EUSDT", **E) == "elendi" and "toplam risk" in bot.st["elenen"][-1][6]
+
+
+def test_emir_kucuk_kutu(bot, monkeypatch):
+    """186, E6: 4 saatten küçük kutu yarım risk ve 10 yerin en çok 5'ini alır; büyük kutuya yer kalır."""
+    for tf, pay in (("15m", 0.12), ("235m", 0.12), ("4h", 0.24), ("2w", 0.24)):
+        k = {**E, "tf": tf}
+        assert sade.Bot.ele(bot, "AAAUSDT", k) == "" and k["pay"] == pay
+    kck = {**E, "pay": 0.12}
+    emir_yaz(bot, monkeypatch, tf="235m", pay=0.12)
+    assert [ac(bot, f"C{i}USDT", **{**(E if tf == "4h" else kck), "tf": tf}) for i, tf in enumerate(("15m", "35m", "1h", "3h", "2h", "4h"))] == ["acildi"] * 4 + ["elendi", "acildi"]
+    assert "4 saatten küçük kutuda 5 işlem açık" in bot.st["elenen"][-1][6] and bot._acik_risk() == pytest.approx(5 * 0.12 + 0.24)
+
+
+def test_emir_yol_verir(bot, monkeypatch):
+    """183, E6: aynı coinde piyasadan giriş gelince dolmamış emir silinir; giriş şartı geçmezse emir durur; dolmuşsa yol vermez."""
+    key, rec = emir_yaz(bot, monkeypatch)
+    assert ac(bot, giris=100.0, stop=99.0, t=T0 + 1) == "elendi" and "uzaklaştı" in bot.st["elenen"][-1][6] and key in bot.st["setups"]      # fiyat kaçmış: emir silinmez
+    monkeypatch.setattr(sade, "RISK_SINIR", 0.3)
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 104.6)
+    assert ac(bot) == "acildi"                                                # emrin 0,24'ü boşalır, girişin 0,25'i sığar
+    (r,), m = bot.st["setups"].values(), bot.tg.m
+    assert r["tip"] == sade.ANA and "bekleyen emir silindi: aynı coinde piyasadan giriş geldi" in m[-2] and "Giriş (piyasadan)" in m[-1] and sade.islemler() == []
+    bot.st["setups"].clear()
+    bot.st["gorulen"].clear()
+    _, rec = emir_yaz(bot, monkeypatch)
+    rec["setup"]["stage"] = sade.ACIK
+    assert ac(bot) == "elendi" and "zaten" in bot.st["elenen"][-1][6]
+
+
+def test_emir_silinince_borsadan_da(bot, monkeypatch):
+    """171, B5b: emir borsada aynı fiyatta bekler, stopu yanındadır; kâğıttan silinince borsadan da silinir, olmazsa yeniden denenir."""
+    b = _cuzdan(monkeypatch, bot)
+    emir_yaz(bot, monkeypatch)
+    (oid, e), = b.emirler.items()
+    assert e["fiyat"] == pytest.approx(106.6) and [round(a["tetik"], 2) for a in b.algolar.values()] == [98.36] and "fiyatında bekliyor" in bot.tg.s[-1]
+    monkeypatch.setattr(cuzdan, "_simdi_ms", lambda: T0 + 63 * H)
+    bot.cuzdan.tick(bot.st["setups"])
+    assert e["status"] == "NEW"                                               # 15 dakika sınırı beklerken işlemez
+    asil = b.iptal
+    b.iptal = lambda *a: 1 / 0
+    takip(bot, monkeypatch, dk(0, 108, 200, 107, 108))
+    assert bot.st["setups"] == {} and e["status"] == "NEW" and len(bot.st["borsa"]) == 1
+    b.iptal = asil
+    bot.cuzdan.tick(bot.st["setups"])
+    assert e["status"] == "CANCELED" and bot.st["borsa"] == {} and all(a["durum"] == "CANCELED" for a in b.algolar.values())
+
+
+def test_kagitta_dolan_borsada_dolmazsa(bot, monkeypatch):
+    """172: kâğıtta dolduktan sonra borsadaki emre 15 dakika daha tanınır."""
+    b = _cuzdan(monkeypatch, bot)
+    emir_yaz(bot, monkeypatch)
+    (oid, e), = b.emirler.items()
+    takip(bot, monkeypatch, dk(5, 108, 108, 106.6, 107))
+    for dakika, durum in ((20, "NEW"), (21, "CANCELED")):
+        monkeypatch.setattr(cuzdan, "_simdi_ms", lambda t=T0 + dakika * 60_000: t)
+        bot.cuzdan.tick(bot.st["setups"])
+        assert e["status"] == durum
+    assert bot.st["borsa"] == {} and len(bot.st["setups"]) == 1               # kâğıt işlemi sürer
+
+
+def test_borsada_once_dolarsa(bot, monkeypatch):
+    """173: borsada dolmuş, kâğıtta dolmamış emir silinirse borsadaki pozisyon da kapatılır."""
+    b = _cuzdan(monkeypatch, bot)
+    emir_yaz(bot, monkeypatch)
+    monkeypatch.setattr(cuzdan, "_simdi_ms", lambda: T0 + H)
+    b.doldur(1)
+    bot.cuzdan.tick(bot.st["setups"])
+    assert b.poz["AAAUSDT"] > 0 and len(bot.st["setups"]) == 1
+    takip(bot, monkeypatch, dk(0, 108, 200, 107, 108))
+    assert b.poz["AAAUSDT"] == 0 and bot.st["borsa"] == {} == bot.st["setups"]
+
+
+def test_emir_borsadan_silinemezse(bot, monkeypatch):
+    """183: yol veren emir borsadan silinmeden yeni giriş borsaya gitmez; silinince gider."""
+    b = _cuzdan(monkeypatch, bot)
+    emir_yaz(bot, monkeypatch)
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 104.6)
+    asil = b.iptal
+    b.iptal = lambda *a: 1 / 0
+    assert ac(bot) == "acildi" and len(b.emirler) == 1 and "zaten pozisyon ya da emir var" in bot.tg.s[-1]
+    b.iptal = asil
+    bot.cuzdan.tick(bot.st["setups"])
+    assert b.emirler[1]["status"] == "CANCELED" and bot.st["borsa"] == {}
+    bot.st["setups"].clear()
+    bot.st["gorulen"].clear()
+    emir_yaz(bot, monkeypatch)
+    monkeypatch.setattr(data, "son_fiyat", lambda s: 104.6)
+    assert ac(bot) == "acildi" and [e["status"] for e in b.emirler.values()] == ["CANCELED", "CANCELED", "NEW"] and len(bot.st["borsa"]) == 1
+
+
+def test_gunluk_sinirda_bekleyen_emir(bot, monkeypatch):
+    """174: günlük zarar sınırı aşılınca bekleyen emirler borsadan geri çekilir, dolmuş işlem kalır."""
+    b = _cuzdan(monkeypatch, bot)
+    emir_yaz(bot, monkeypatch)
+    monkeypatch.setattr(cuzdan, "_simdi_ms", lambda: T0 + H)
+    bot.cuzdan.tick(bot.st["setups"])
+    assert b.emirler[1]["status"] == "NEW"
+    b.bak = 500.0
+    bot.cuzdan.gun_t = 0.0
+    bot.cuzdan.tick(bot.st["setups"])
+    assert b.emirler[1]["status"] == "CANCELED" and bot.st["borsa"] == {} and any("günlük" in x for x in bot.tg.s)
+
+
+def test_emir_mesajlari(bot, monkeypatch):
+    """175: emrin yazıldığı, dolduğu ve silindiği ayrı ayrı söylenir; seviyeler Fibonacci olarak yazar."""
+    _, rec = emir_yaz(bot, monkeypatch, hedef=6.0, hedef_yer=150.0, hedef_kutu=True)
+    m = bot.tg.m[-1]
+    assert "emir yazıldı, fiyat bekleniyor" in m and "4h dürbün kutusu → 15m ChoCh → 15m BoS → fiyatın dönüşü bekleniyor" in m
+    assert "Emir (limit, Fibonacci 1): <code>106.6" in m and "Stop (Fibonacci 0'ın altı)" in m and "Hedef (6R, satıcı kutusu, hepsi)" in m and "Giriş (piyasadan)" not in m
+    takip(bot, monkeypatch, dk(0, 108, 108, 106, 107))
+    assert "emir doldu, işlem açıldı" in bot.tg.m[-1] and len(bot.tg.m) == 2
+    pytest.importorskip("matplotlib")
+    import sade_grafik
+    assert rec["fib"] == [98.9, 106.6] and sade_grafik.ciz(rec, duz(40, T0 - 40 * 4 * H, 4 * H, 105.0), 4 * H, bot.a.tz)[:4] == b"\x89PNG"
+
+
+def test_emir_panelde(bot, monkeypatch):
+    """175: panel ve web sayfası bekleyen emri açık işlemden ayırır."""
+    key, rec = emir_yaz(bot, monkeypatch)
+    (_, satir, k), = panel.acik_satirlar(bot.st)
+    a = web_yayin.anlik(bot.st)
+    assert k == key and satir[5:] == ("4h dürbün (emirli)", "emir bekliyor") and (a["acik"][0]["durum"], a["ozet"]["acik"], a["acik"][0]["zaman"]) == ("emir", 0, T0)
+    takip(bot, monkeypatch, dk(0, 108, 108, 106, 107))
+    a = web_yayin.anlik(bot.st)
+    assert panel.acik_satirlar(bot.st)[0][1][6] == panel.zaman(T0) and (a["acik"][0]["durum"], a["ozet"]["acik"]) == ("pozisyon", 1)
+    assert panel.EMIR == sade.EMIR == cuzdan.BEKLER and set(panel.GIRIS) == set(web_yayin.KURGU) == set(sade.KURGULAR)
+
+
 # ---------------------------------------------------------------- panel
 def test_panel_ayar_kontrol():
     iyi = {"TELEGRAM_BOT_TOKEN": "1:a", "TOP_N": "200", "RISK_YUZDE": "0,5", "KASA": ""}
@@ -1656,13 +2056,13 @@ def test_gercek_hesap_sarti():
     """46."""
     import datetime as dt
     g = lambda i: (dt.datetime(2026, 1, 5) + dt.timedelta(days=i)).strftime("%d.%m.%Y %H:%M")          # noqa: E731
-    satir = lambda r, tip=None: [{"tip": tip or ("ana", "genis", "kucuk", "her", "kirik")[i // 2 % 5], "pay": "0.5", "r": str(x), "giris_zamani": g(i)} for i, x in enumerate(r)]   # noqa: E731
+    satir = lambda r, tip=None: [{"tip": tip or ("ana", "genis", "kucuk", "her", "kirik", "emirli")[i // 2 % 6], "pay": "0.5", "r": str(x), "giris_zamani": g(i)} for i, x in enumerate(r)]   # noqa: E731
     tamam = lambda rows: [t for _, t in panel.gercek_sart(rows)]                                         # noqa: E731
-    assert tamam([]) == [False, False] and tamam(satir([1.9, -1] * 124)) == [False, False]               # iki yerde 50'den az
-    assert tamam(satir([1.9, -1] * 129)) == [True, True]                                                 # +0.45R, düzenli
-    sans = [-1.0] * 250 + [12.0] * 25                                                                    # tek haftadan gelen kâr
-    assert sum(sans) / 275 > 0.1 and tamam(satir(sans)) == [True, False]
-    assert tamam(satir([1.9, -1] * 129, tip="kutu")) == [False, False] == tamam(satir([1.9, -1] * 129, tip="ana"))      # beşinden de en az 50
+    assert tamam([]) == [False, False] and tamam(satir([1.9, -1] * 149)) == [False, False]               # iki yerde 50'den az
+    assert tamam(satir([1.9, -1] * 154)) == [True, True]                                                 # +0.45R, düzenli
+    sans = [-1.0] * 275 + [12.0] * 28                                                                    # tek haftadan gelen kâr
+    assert sum(sans) / 303 > 0.1 and tamam(satir(sans)) == [True, False]
+    assert tamam(satir([1.9, -1] * 154, tip="kutu")) == [False, False] == tamam(satir([1.9, -1] * 154, tip="ana"))      # altısından de en az 50
 
 
 def test_panel_dolum_ozeti():
@@ -1722,6 +2122,7 @@ def test_olcum_kodu_ayni(tmp_path, monkeypatch):
     assert r["kurulum"] >= 15 and r["ayni"] == r["kurulum"] and r["fazla"] == 0 == r["eksik"], r
     assert r["olcu"] == r["olcu_ayni"] and r["sonuc"] == r["sonuc_ayni"] >= 5 and r["ic_ice"] >= 3 and r["kirik"] >= 5 and r["bes_dakika"] >= 3 and r["geri"] >= 3, r
     assert r["karsi"] == r["karsi_ayni"] >= 10 and 3 <= r["karsi_var"] < r["karsi"], r
+    assert r["hedef"] == r["hedef_ayni"] >= 10 and r["hedef_kutu"] >= 1 and r["emir"] == r["emir_ayni"] >= 5 and 1 <= r["emir_doldu"] < r["emir"], r      # 180
     assert (g.GUCLU, g.ZAYIF, g.RISK_SINIR) == (sade.GUCLU, sade.ZAYIF, sade.RISK_SINIR)
     m = [Candle(int(x.t), x.o, x.h, x.l, x.c, x.v, -1.0) for x in pd.read_parquet(tmp_path / "AAAUSDT.parquet").itertuples()]
     s1 = sade.birlestir(m, "1h", T0)
