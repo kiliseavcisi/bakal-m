@@ -1084,3 +1084,22 @@ Yön üç dönemde de aynı ama küçük; destek şartı işlemi azalttığı i�
 | 1R içinde taze karşı kutu var / yok | 15 / 33 | %53 / %52 | 0,00 / -0,06R |
 
 4-8s engulf bu işlemlerde %52, aynı coinin rastgele anında %18. Fark bu kadar az işlemde şansla açıklanabilir (%64 ile %39, Fisher p = 0,15). Bota kural eklenmedi.
+
+# 35. tur: beklerken ChoCh ters dönen emri silmek doğru mu? (2026-12-31)
+
+**Neden:** 30 Aralık ETH vadelide botun kodu geriye oynatıldı. Bot 15:43'te (UTC+1) 1558,15'e long buldu (stop 1529,71, hedef 1604,47, dipte 2,85 kat hacim), ama iki şey engelledi: aynı coinde eski modelin long'u açıktı (F7, yalnız kâğıt) ve 16:45'te 15m ChoCh aşağı döndü (F9, emir silindi). Fiyat 18:50'de girişe geldi, 1548,37'den döndü, 01:00'den sonra hedefi geçti. Bir işlem kural değiştirmez; bu yüzden şart bütün coinlerde ölçüldü.
+
+**Algoritma**
+1. Girdi: 28 ve 31. turun 0,618 dolumları; bacak ≥ %1,5, stop ≥ %0,5, dipte ≥ 2,5 kat hacim. Ölçü yoksa kayıt dışı.
+2. Dolum anındaki 15m ChoCh yönüne göre ikiye ayrılır: aynı yönde (bot emri tutar), ters (bot siler).
+3. İkisinde de çıkış botunki: karşı kutu, masraf ve fonlama dahil. Karşı kutu yoksa kayıt dışı. Çıktı: dönem başına net R. Kod: `arastirma/choch35.py`.
+
+**Hata kataloğu:** geleceği görme → ChoCh yalnız dolumdan önce kapanan mumlardan (31. tur verisi) · tek örneğe uydurma → karar 200 coinden, ETH'den değil · piyasa yönü → aynı coin ve yönde rastgele giriş yanında · 2024-26 temiz sınav değil → yalnız bilgi.
+
+| Net R / işlem (isabet) | 2020-21 | 2022-23 | 2024-Kasım 2026 |
+|---|---|---|---|
+| ChoCh aynı yönde, emir durur | -0,045 (%50) | -0,068 (%50) | -0,091 (%49) |
+| ChoCh ters döndü, bot siler | -0,006 (%67) | -0,048 (%65) | -0,040 (%66) |
+| Ters dönenlerde yalnız long | +0,071 (%69) | -0,016 (%66) | -0,024 (%67) |
+
+**Sonuç: kural değişmedi.** Silinen emirler tutulanlardan biraz daha az kaybettiriyor, ama onlar da 2022'den sonra eksi. Emirleri silmemek ETH gibi işlemleri yakalar, toplamı artıya geçirmez.
