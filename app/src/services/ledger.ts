@@ -1,5 +1,5 @@
 import type { DB } from '../db/db.ts';
-import { AppError, nowIso } from '../db/db.ts';
+import { AppError, nowIso, tx } from '../db/db.ts';
 import { DEMO_PLAN, validateEntryLines } from '../core/ledger.ts';
 import type { LineInput } from '../core/ledger.ts';
 import { isValidDate, periodOf, yearOf } from '../core/dates.ts';
@@ -27,6 +27,23 @@ export function accountByCode(db: DB, companyId: number, code: string): { id: nu
     | undefined;
 }
 
+/** Sistem hesabı: yoksa açar; aynı kod başka türdeyse (içe aktarılmış plan) kayıt yazılmaz. */
+export function systemAccount(db: DB, companyId: number, code: string): number {
+  const p = DEMO_PLAN.find((a) => a.code === code);
+  if (!p) throw new AppError(500, 'PLAN_MISSING', 'Hesap planı eksik');
+  db.prepare('INSERT OR IGNORE INTO accounts (company_id, code, name, type, source) VALUES (?,?,?,?,?)').run(companyId, p.code, p.name, p.type, 'plan');
+  const a = accountByCode(db, companyId, code);
+  if (!a || a.type !== p.type) throw new AppError(422, 'ACCOUNT_CONFLICT', `${code} kodu bu firmada başka bir hesap için kullanılıyor (${a?.name ?? ''}). Defter bölümünden hesabın türünü kontrol edin.`);
+  return a.id;
+}
+/** Ödemenin yapıldığı para hesabı: varlık türünde ve KDV/alacak hesabı olmayan. */
+export function moneyAccount(db: DB, companyId: number, code: string): number {
+  if (code === '1010' || code === '1020') return systemAccount(db, companyId, code);
+  const a = accountByCode(db, companyId, code);
+  if (!a || a.type !== 'asset' || ['1200', '1310', '1320', '1400', '1810', '1820'].includes(code) || /^15\d\d$/.test(code)) throw new AppError(422, 'BAD_ACCOUNT', 'Kasa/banka hesabı geçersiz');
+  return a.id;
+}
+
 export function isPeriodLocked(db: DB, companyId: number, period: string): boolean {
   const r = db.prepare('SELECT locked FROM periods WHERE company_id = ? AND period = ?').get(companyId, period) as { locked: number } | undefined;
   return r?.locked === 1;
@@ -34,15 +51,10 @@ export function isPeriodLocked(db: DB, companyId: number, period: string): boole
 
 export function setPeriodLock(db: DB, userId: number, companyId: number, period: string, locked: boolean): void {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw new AppError(400, 'BAD_PERIOD', 'Dönem YYYY-AA olmalı');
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  tx(db, () => {
     db.prepare('INSERT INTO periods (company_id, period, locked) VALUES (?,?,?) ON CONFLICT(company_id, period) DO UPDATE SET locked = excluded.locked').run(companyId, period, locked ? 1 : 0);
     appendAudit(db, companyId, locked ? 'PERIOD_LOCKED' : 'PERIOD_UNLOCKED', { by: userId, period });
-    db.exec('COMMIT');
-  } catch (e) {
-    db.exec('ROLLBACK');
-    throw e;
-  }
+  });
 }
 
 /**
@@ -53,7 +65,7 @@ export function postEntry(db: DB, inp: PostEntryInput): { entryId: number; entry
   if (!isValidDate(inp.date)) throw new AppError(400, 'BAD_DATE', 'Geçersiz tarih');
   const period = periodOf(inp.date);
   const fiscalYear = yearOf(inp.date);
-  if (isPeriodLocked(db, inp.companyId, period)) throw new AppError(409, 'PERIOD_LOCKED', `${period} dönemi kilitli`);
+  if (isPeriodLocked(db, inp.companyId, period)) throw new AppError(409, 'PERIOD_LOCKED', `${period} dönemi kilitli. Kayıt yazılmadı; önce kapanış bölümünden kilidi açın.`);
   const v = validateEntryLines(inp.lines);
   const errs = v.issues.filter((i) => i.level === 'error');
   if (errs.length) throw new AppError(422, 'BAD_ENTRY', errs.map((e) => e.message).join('; '));
@@ -77,10 +89,10 @@ export function postEntry(db: DB, inp: PostEntryInput): { entryId: number; entry
 
 /** Ters kayıt: silme yerine. Aynı fiş iki kez ters çevrilemez (benzersiz indeks). Tarih: ters kaydın tarihi. */
 export function reverseEntry(db: DB, userId: number, companyId: number, entryId: number, date: string, reason: string): { entryId: number; entryNo: number } {
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  return tx(db, () => {
     const e = db.prepare('SELECT id, company_id, description FROM journal_entries WHERE id = ?').get(entryId) as { id: number; company_id: number; description: string } | undefined;
     if (!e || e.company_id !== companyId) throw new AppError(404, 'NOT_FOUND', 'Fiş bulunamadı');
+    if (db.prepare('SELECT 1 FROM journal_entries WHERE reverses_entry_id = ?').get(entryId)) throw new AppError(409, 'ALREADY_REVERSED', 'Bu fiş zaten ters çevrilmiş');
     const lines = db.prepare('SELECT account_id, debit_cents, credit_cents, memo FROM journal_lines WHERE entry_id = ? ORDER BY line_no').all(entryId) as Array<{
       account_id: number; debit_cents: number; credit_cents: number; memo: string;
     }>;
@@ -89,13 +101,8 @@ export function reverseEntry(db: DB, userId: number, companyId: number, entryId:
       description: `Ters kayıt: ${e.description} (${reason.slice(0, 100)})`,
       lines: lines.map((l) => ({ accountId: l.account_id, debitCents: l.credit_cents, creditCents: l.debit_cents, memo: l.memo })),
     });
-    db.exec('COMMIT');
     return { entryId: res.entryId, entryNo: res.entryNo };
-  } catch (e) {
-    db.exec('ROLLBACK');
-    if (e instanceof Error && /UNIQUE/.test(e.message)) throw new AppError(409, 'ALREADY_REVERSED', 'Bu fiş zaten ters çevrilmiş');
-    throw e;
-  }
+  });
 }
 
 /** Gece mutabakatı: dengeler, eksik satırlar, numara boşlukları. */
@@ -146,13 +153,13 @@ export function trialBalance(db: DB, companyId: number, asOf?: string): { rows: 
   return { rows: out, totalDebit, totalCredit, balanced: totalDebit === totalCredit };
 }
 
-export function listEntries(db: DB, companyId: number, limit = 100): Array<{ id: number; fiscalYear: number; entryNo: number; date: string; description: string; sourceType: string; total: number; reverses: number | null; lines: Array<{ code: string; name: string; debit: number; credit: number }> }> {
-  const es = db.prepare('SELECT id, fiscal_year, entry_no, entry_date, description, source_type, total_debit, reverses_entry_id FROM journal_entries WHERE company_id = ? ORDER BY id DESC LIMIT ?').all(companyId, Math.min(limit, 500)) as Array<{
-    id: number; fiscal_year: number; entry_no: number; entry_date: string; description: string; source_type: string; total_debit: number; reverses_entry_id: number | null;
+export function listEntries(db: DB, companyId: number, limit = 100, offset = 0): Array<{ id: number; by: string | null; reversedBy: number | null; fiscalYear: number; entryNo: number; date: string; description: string; sourceType: string; total: number; reverses: number | null; lines: Array<{ code: string; name: string; debit: number; credit: number }> }> {
+  const es = db.prepare('SELECT id, fiscal_year, entry_no, entry_date, description, source_type, total_debit, reverses_entry_id, (SELECT r.id FROM journal_entries r WHERE r.reverses_entry_id = journal_entries.id) AS rb, (SELECT u.name FROM users u WHERE u.id = journal_entries.created_by) AS by_name FROM journal_entries WHERE company_id = ? ORDER BY id DESC LIMIT ? OFFSET ?').all(companyId, Math.min(Math.max(limit, 1), 500), Math.max(offset, 0)) as Array<{
+    id: number; fiscal_year: number; entry_no: number; entry_date: string; description: string; source_type: string; total_debit: number; reverses_entry_id: number | null; rb: number | null; by_name: string | null;
   }>;
   const q = db.prepare('SELECT a.code, a.name, l.debit_cents d, l.credit_cents c FROM journal_lines l JOIN accounts a ON a.id = l.account_id WHERE l.entry_id = ? ORDER BY l.line_no');
   return es.map((e) => ({
-    id: e.id, fiscalYear: e.fiscal_year, entryNo: e.entry_no, date: e.entry_date, description: e.description, sourceType: e.source_type, total: e.total_debit, reverses: e.reverses_entry_id,
+    id: e.id, fiscalYear: e.fiscal_year, entryNo: e.entry_no, date: e.entry_date, description: e.description, sourceType: e.source_type, total: e.total_debit, reverses: e.reverses_entry_id, reversedBy: e.rb, by: e.by_name,
     lines: (q.all(e.id) as Array<{ code: string; name: string; d: number; c: number }>).map((l) => ({ code: l.code, name: l.name, debit: l.d, credit: l.c })),
   }));
 }

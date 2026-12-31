@@ -206,3 +206,39 @@ test('müşteri hesabı: oluştur → telefonla giriş → sıfırla → pasifle
   const dump = JSON.stringify(db.prepare('SELECT payload FROM audit_events').all()) + JSON.stringify(db.prepare('SELECT * FROM customer_logins').all());
   assert.ok(!dump.includes(pw.replace(/-/g, '')) && !dump.includes(rs.json.password.replace(/-/g, '')));
 });
+
+test('v2 uçları: yalnız büro oturumu, tekrar anahtarı, doğrulama, panel dosyaları', async () => {
+  const co = companyB; const p = (await req('GET', '/api/overview', ut)).json.period as string;
+  const gets = ['/api/overview', `/api/companies/${co}/status?period=${p}`, `/api/companies/${co}/sales?period=${p}`, `/api/companies/${co}/invoices?period=${p}`, `/api/companies/${co}/balances`, `/api/companies/${co}/reports/profit-loss?from=2026-01-01&to=2026-12-31`, `/api/companies/${co}/reports/balance-sheet?asOf=2026-12-31`, `/api/companies/${co}/reports/sales-book.csv?period=${p}`, `/api/companies/${co}/reports/profit-loss.csv?from=2026-01-01&to=2026-12-31`, `/api/companies/${co}/supplier-suggestion?name=x&taxId=`];
+  const posts = ['documents', 'sales', 'payments', 'entries', 'no-sales', 'update', 'entries/1/void', 'invoices/1/vat-rule'].map((x) => `/api/companies/${co}/${x}`).concat('/api/requests/bulk');
+  for (const g of gets) { assert.equal((await req('GET', g, ut)).status, 200, g); assert.equal((await req('GET', g)).status, 401, g); if (dt) assert.ok([401, 403].includes((await req('GET', g, dt)).status), g); }
+  for (const x of posts) { assert.equal((await req('POST', x, undefined, {})).status, 401, x); if (dt) assert.ok([401, 403].includes((await req('POST', x, dt, {})).status), x); assert.ok([400, 404, 415].includes((await req('POST', x, ut, {})).status), x); }
+  const body = JSON.stringify({ kind: 'daily', docNo: 'Z9', date: '2026-01-05', priceMode: 'gross', moneyFormat: 'auto', paidAccountCode: '1010', lines: [{ amount: '118.00', vatPercent: 18 }] });
+  const send = async (b: string) => (await fetch(`${base}/api/companies/${co}/sales`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ut}`, 'Idempotency-Key': 'aynianahtar1' }, body: b })).json() as Promise<{ saleId: number }>;
+  assert.equal((await send(body)).saleId, (await send(body)).saleId);
+  assert.equal((await req('POST', `/api/companies/${co}/sales`, ut, { ...JSON.parse(body), docNo: 'Z10', lines: [{ amount: '1.234', vatPercent: 18 }] })).status, 422); // belirsiz tutar
+  for (const f of ['/ui.js', '/inceleme.js', '/isler.js', '/raporlar.js', '/firmalar.js', '/ayarlar.js', '/bordro.js', '/banka.js', '/kasa.js', '/durum.js', '/i18n.js', '/pdf.mjs', '/pdf.worker.mjs', '/fonts/instrument-sans-latin.woff2']) assert.equal((await req('GET', f)).status, 200, f);
+});
+
+test('V4 uçları: ekstre önizleme → al → eşle → geri al; yetki; döviz; demirbaş; haber', async () => {
+  const B = `/api/companies/${companyA}`; const P = async (p: string, b: unknown) => req('POST', B + p, ut, b);
+  const csv = b64('Banka\n\nData;Përshkrimi;Debi;Kredi;Bilanci\n01.12.2026;Komision;3,50;;96,50\n02.12.2026;Provizion;1,00;;95,50\n'); const f = { filename: 'e.csv', contentBase64: csv, account: '1020' };
+  const inv = await P('/invites', { label: 't4' }); const phone = (await req('POST', '/api/device/redeem', undefined, { code: inv.json.code, label: 't4' })).json.token as string;
+  for (const [m, p] of [['GET', '/bank'], ['POST', '/bank/preview'], ['POST', '/bank/import'], ['POST', '/bank/lines/1/match'], ['POST', '/vat-carry'], ['GET', '/assets'], ['POST', '/depreciation'], ['GET', '/kasa'], ['POST', '/kasa/folder'], ['POST', '/kasa/folder/remove'], ['POST', '/kasa/scan'], ['POST', '/kasa/files/1/preview'], ['POST', '/kasa/files/1/import'], ['POST', '/kasa/files/1/dismiss'], ['POST', '/kasa/files/1/reopen']] as const) { assert.equal((await req(m, B + p)).status, 401, p); assert.equal((await req(m, B + p, phone, m === 'POST' ? {} : undefined)).status, 403, p); }
+  const pv = await P('/bank/preview', f); assert.equal(pv.status, 200); assert.equal(pv.json.preview.fresh, 2); assert.equal(pv.json.preview.chain, 'ok');
+  assert.equal((await P('/bank/preview', { ...f, contentBase64: b64('A;B\n1;2\n') })).json.preview, null);
+  assert.equal((await P('/bank/preview', { ...f, mapping: { date: 99 } })).status, 400);
+  assert.equal((await P('/bank/import', { ...f, expectedNew: 5 })).status, 409);
+  assert.equal((await P('/bank/import', { ...f, expectedNew: 2 })).status, 201);
+  const v = await req('GET', B + '/bank?account=1020', ut); assert.equal(v.json.openCount, 2); const id = v.json.rows[0].id;
+  assert.equal((await req('POST', `/api/companies/${companyB}/bank/lines/${id}/match`, ut, { kind: 'account', code: '5040' })).status, 404);
+  assert.equal((await P(`/bank/lines/${id}/match`, { kind: 'account', code: '5040' })).status, 201); assert.equal((await P(`/bank/lines/${id}/match`, { kind: 'account', code: '5040' })).status, 409); assert.equal((await P(`/bank/lines/${id}/unmatch`, {})).status, 200);
+  assert.equal((await P(`/bank/batches/${v.json.batches[0].id}/undo`, {})).status, 200);
+  const body = { supplierName: 'USA Inc', supplierTaxId: '', invoiceNo: 'US-77', date: '2026-12-01', moneyFormat: 'auto', kind: 'invoice', lines: [{ description: 'Lisans', net: '3000,00', vatPercent: 0 }], vat: '0', total: '3000,00', expenseAccountCode: '1540', assetYears: 3, vatTreatment: 'none', currency: 'USD', rate: '1,5' };
+  assert.equal((await P('/invoices', { ...body, rate: '1.000,5' })).status, 422); assert.equal((await P('/invoices', body)).status, 201);
+  assert.equal((await req('GET', '/api/fx?currency=USD&date=2026-12-05', ut)).json.rate.text, '1,50');
+  assert.equal((await P('/invoices', { ...body, invoiceNo: 'US-78', rate: '0,66' })).json.error.code, 'RATE_JUMP');
+  const a = await req('GET', B + '/assets', ut); assert.equal(a.json.assets[0].cost, 200000); assert.equal(a.json.assets[0].rateBp, 3334); assert.equal(a.json.next.year, 2026);
+  assert.equal((await P('/vat-carry', { kind: 'baska', period: '2026-11', amount: '5' })).status >= 400, true);
+  assert.equal((await req('GET', '/api/m/news')).status, 401); assert.equal((await req('GET', '/api/m/news', ut)).status, 403); assert.ok(Array.isArray((await req('GET', '/api/m/news', phone)).json.items));
+});

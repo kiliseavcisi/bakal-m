@@ -22,3 +22,18 @@ export function todayLocalDate(now = new Date(), timeZone = 'Europe/Belgrade'): 
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
   return parts; // YYYY-MM-DD
 }
+
+export function addMonths(period: string, n: number): string {
+  const t = Number(period.slice(0, 4)) * 12 + Number(period.slice(5, 7)) - 1 + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}
+/** Üzerinde çalışılan dönem: ayın 20'sine kadar (dahil) önceki ay, sonra bu ay. */
+export function workingPeriod(today: string): string {
+  return Number(today.slice(8, 10)) <= 20 ? addMonths(today.slice(0, 7), -1) : today.slice(0, 7);
+}
+/** Beyan/defter son günü: KDV mükellefi izleyen ayın 20'si; değilse çeyreği izleyen ayın 15'i. */
+export function filingDue(period: string, vatRegistered: boolean): string {
+  if (vatRegistered) return `${addMonths(period, 1)}-20`;
+  const m = Number(period.slice(5, 7));
+  return `${addMonths(period, ((3 - (m % 3)) % 3) + 1)}-15`;
+}

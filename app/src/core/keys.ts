@@ -28,7 +28,7 @@ export function supplierKey(taxId: string, name: string): string {
 
 export function csvCell(v: string | number): string {
   let s = String(v);
-  // CSV/formül enjeksiyonu: =,+,-,@, sekme, CR ile başlayanı etkisizleştir
-  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // CSV/formül enjeksiyonu: =,+,-,@, sekme, CR ile başlayanı etkisizleştir (eksi tutar -1.234,56 sayı olarak kalır)
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-[\d.]+,\d{2}$/.test(s)) s = `'${s}`;
   return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }

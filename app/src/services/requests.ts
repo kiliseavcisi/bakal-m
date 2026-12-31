@@ -29,3 +29,10 @@ export function closeRequest(db: DB, userId: number, companyId: number, requestI
     appendAudit(db, companyId, 'REQUEST_CLOSED', { by: userId, requestId });
   });
 }
+
+/** Aynı talep birden çok firmaya: hepsi ya da hiçbiri. */
+export function createRequests(db: DB, userId: number, companyIds: number[], title: string, detail: string, dueDate: string | null): number {
+  const ids = [...new Set(companyIds)];
+  if (ids.length < 1 || ids.length > 500) throw new AppError(400, 'BAD_COUNT', '1–500 firma seçin');
+  return tx(db, () => { for (const id of ids) createRequest(db, userId, id, title, detail, dueDate); return ids.length; });
+}

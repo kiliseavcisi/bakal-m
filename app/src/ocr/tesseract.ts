@@ -5,12 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AppError } from '../db/db.ts';
 import type { Extraction, Extractor } from './index.ts';
-import { parseInvoiceFields } from './parse.ts';
-import type { OcrLine } from './parse.ts';
+import { readFields } from './z.ts';
+import type { Own, Part } from './alanlar.ts';
 
 function run(cmd: string, args: string[], timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, killSignal: 'SIGKILL' }, (err, stdout) => {
+    // Tek iş parçacığı: işlemci doluyken Tesseract'ın iş parçacıkları birbirini bekleyip zaman aşımına düşüyordu
+    execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, killSignal: 'SIGKILL', env: { ...process.env, OMP_THREAD_LIMIT: '1' } }, (err, stdout) => {
       if (err) {
         const code = (err as NodeJS.ErrnoException).code;
         if (code === 'ENOENT') return reject(new AppError(503, 'OCR_UNAVAILABLE', `OCR aracı bulunamadı (${cmd}); elle giriş yapın`));
@@ -42,7 +43,7 @@ export function pickLangs(listOutput: string, override?: string): { langs: strin
 }
 
 /** TSV → satırlar (blok/paragraf/satır anahtarıyla gruplanır, güven 0..1). */
-export function tsvToLines(tsv: string): OcrLine[] {
+export function tsvToLines(tsv: string): Part[] {
   const groups = new Map<string, { words: string[]; confs: number[] }>();
   for (const row of tsv.split('\n').slice(1)) {
     const c = row.split('\t');
@@ -63,7 +64,7 @@ export function tsvToLines(tsv: string): OcrLine[] {
 let chain: Promise<unknown> = Promise.resolve();
 let waiting = 0;
 const MAX_WAITING = 5;
-function serialize<T>(fn: () => Promise<T>): Promise<T> {
+export function serialize<T>(fn: () => Promise<T>): Promise<T> {
   if (waiting >= MAX_WAITING) return Promise.reject(new AppError(429, 'OCR_BUSY', 'OCR meşgul; birazdan tekrar deneyin'));
   waiting++;
   const p = chain.then(fn, fn).finally(() => { waiting--; });
@@ -95,7 +96,7 @@ export class TesseractExtractor implements Extractor {
     return out.split('\n')[0]?.trim() || 'unknown';
   }
 
-  extract(image: Buffer, mime: string): Promise<Extraction | null> {
+  extract(image: Buffer, mime: string, own?: Own): Promise<Extraction | null> {
     return serialize(async () => {
       const { bin, langs } = await this.resolve();
       const timeout = this.opts.timeoutMs ?? 45_000;
@@ -116,7 +117,7 @@ export class TesseractExtractor implements Extractor {
         const tsv = await run(bin, [input, 'stdout', '-l', langs, '--psm', '6', '-c', 'tessedit_create_tsv=1'], timeout);
         const lines = tsvToLines(tsv);
         if (lines.length === 0) throw new AppError(422, 'OCR_EMPTY', 'Metin okunamadı; daha net, düz ve iyi aydınlatılmış fotoğraf isteyin');
-        return { engine: this.name, version: await this.version(), fields: parseInvoiceFields(lines) };
+        return { engine: this.name, version: await this.version(), fields: readFields(lines, own) };
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

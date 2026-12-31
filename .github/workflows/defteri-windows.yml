@@ -1,0 +1,71 @@
+# Defteri paketini üretir ve gerçek Windows'ta dener (docs/GERCEK_CIHAZ_DENEMESI_V9.md). Yalnız uydurma örnek veri kullanır.
+name: Defteri Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ["desktop/package.json", "desktop/test/paket-dene.cjs", ".github/workflows/defteri-windows.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: defteri-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci --ignore-scripts
+        working-directory: desktop
+      - run: node scripts/paketle.mjs
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with: { name: Defteri-win-x64, path: desktop/dist/Defteri-win-x64.zip, retention-days: 1, compression-level: 0 }
+  dene:
+    needs: paket
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/download-artifact@v4
+        with: { name: Defteri-win-x64, path: indir }
+      - name: Aç
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\Büro Şube" | Out-Null
+          Expand-Archive indir\Defteri-win-x64.zip "$env:RUNNER_TEMP\Büro Şube"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP\Büro Şube" -Recurse -Filter Defteri.exe | Select-Object -First 1).FullName
+          "EXE=$exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          (Get-Item $exe).VersionInfo | Format-List ProductName, FileDescription, ProductVersion
+      - name: Playwright (tarayıcı indirmeden)
+        run: npm i --no-save --ignore-scripts playwright@1.63.0
+        working-directory: desktop
+      - name: Paketi dene
+        run: node test/paket-dene.cjs "$env:EXE" ../ekran
+        shell: pwsh
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekran-windows, path: ekran, retention-days: 7 }
+  atk:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Kur
+        shell: pwsh
+        run: |
+          npm ci --prefix app --omit=dev --no-audit
+          npm ci --prefix desktop --no-audit
+          npm i --prefix desktop --no-save --ignore-scripts playwright@1.63.0
+          node desktop/node_modules/electron/install.js
+          Test-Path desktop/node_modules/electron/dist/electron.exe
+      - name: ATK penceresi, yerel sahte sayfa
+        run: node test/atk-e2e.cjs node_modules/electron/dist/electron.exe
+        working-directory: desktop

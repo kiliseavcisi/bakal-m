@@ -44,6 +44,7 @@ export function zipUncompressedSize(buf: Buffer): number {
 }
 
 function decodeText(buf: Buffer, warnings: string[]): string {
+  if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf); // Excel "Unicode metin"
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buf);
   } catch {
@@ -52,14 +53,15 @@ function decodeText(buf: Buffer, warnings: string[]): string {
   }
 }
 
-function detectDelimiter(text: string): string {
-  const first = text.split(/\r?\n/).find((l) => l.trim() !== '') ?? '';
+function detectDelimiter(text: string, loose: boolean): string {
+  const ls = text.split(/\r?\n/).filter((l) => l.trim() !== '');
+  const first = loose ? ls.slice(0, 60).join('\n') : (ls[0] ?? '');
   const counts: Array<[string, number]> = [',', ';', '\t'].map((d) => [d, first.split(d).length - 1]);
   counts.sort((a, b) => b[1] - a[1]);
   return (counts[0]?.[1] ?? 0) > 0 ? (counts[0] as [string, number])[0] : ',';
 }
 
-function readCsv(buf: Buffer): Table {
+function readCsv(buf: Buffer, loose: boolean): Table {
   const warnings: string[] = [];
   let text = decodeText(buf, warnings);
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
@@ -67,7 +69,7 @@ function readCsv(buf: Buffer): Table {
   let records: string[][];
   try {
     records = parse(text, {
-      delimiter: detectDelimiter(text),
+      delimiter: detectDelimiter(text, loose),
       relax_column_count: true,
       skip_empty_lines: true,
       trim: true,
@@ -78,7 +80,8 @@ function readCsv(buf: Buffer): Table {
   }
   if (records.length < 2) throw new AppError(400, 'EMPTY', 'Dosyada başlık ve en az bir veri satırı olmalı');
   if (records.length - 1 > MAX_ROWS) throw new AppError(400, 'TOO_MANY_ROWS', `En fazla ${MAX_ROWS} satır`);
-  const headers = (records[0] as string[]).map((h) => String(h));
+  const width = loose ? records.reduce((m, r) => Math.max(m, r.length), 0) : (records[0] as string[]).length;
+  const headers = Array.from({ length: Math.min(width, MAX_COLS + 1) }, (_, i) => String(records[0]?.[i] ?? '').trim());
   if (headers.length > MAX_COLS) throw new AppError(400, 'TOO_MANY_COLS', `En fazla ${MAX_COLS} sütun`);
   const rows = records.slice(1).map((r) => headers.map((_, i) => ({ s: String(r[i] ?? '').trim() })));
   return { headers, rows, warnings, format: 'csv' };
@@ -128,7 +131,8 @@ async function readXlsx(buf: Buffer): Promise<Table> {
   return { headers, rows: all.slice(1), warnings, format: 'xlsx' };
 }
 
-export async function readTable(buf: Buffer, filename: string): Promise<Table> {
+/** loose: üstünde serbest satırlar olan dosya (banka ekstresi); genişlik en geniş satırdan alınır. */
+export async function readTable(buf: Buffer, filename: string, loose = false): Promise<Table> {
   if (buf.length === 0) throw new AppError(400, 'EMPTY', 'Dosya boş');
   if (buf.length > MAX_FILE_BYTES) throw new AppError(413, 'TOO_BIG', 'Dosya 5 MB sınırını aşıyor');
   const lower = filename.toLowerCase();
@@ -139,7 +143,7 @@ export async function readTable(buf: Buffer, filename: string): Promise<Table> {
   }
   if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
     if (isZip) throw new AppError(400, 'BAD_FILE', 'CSV beklenirken sıkıştırılmış dosya geldi');
-    return readCsv(buf);
+    return readCsv(buf, loose);
   }
   if (lower.endsWith('.xls')) throw new AppError(400, 'UNSUPPORTED', 'Eski .xls biçimi desteklenmiyor; Excel\'de .xlsx veya .csv olarak kaydedin');
   throw new AppError(400, 'UNSUPPORTED', 'Yalnız .xlsx ve .csv desteklenir');

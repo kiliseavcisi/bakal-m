@@ -1,0 +1,22 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>ATK gönderimi</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<link rel="stylesheet" href="atk-panel.css"></head><body><aside>
+<p id="prova" class="prova" hidden>PROVA. Karşıdaki sayfa ATK sitesi değildir, hiçbir şey gönderilmez.</p>
+<p class="small" id="adres"></p><h1 id="firma"></h1><p class="small" id="is"></p>
+<div id="durum" class="msg" role="status" aria-live="polite"></div>
+<button id="yerlestir" class="ana">Dosyayı yerleştir</button>
+<button id="hatirla" class="sec" hidden>Bu sayfa doğru, hatırla</button>
+<div id="kdv" hidden>
+<label class="opt" id="donemKutu"><input type="checkbox" id="donem"><span id="donemYazi"></span></label>
+<button id="doldur" class="ana">Rakamları doldur</button>
+<button id="ogret" class="sec">Kutuları öğret</button>
+</div>
+<div id="ogretme" hidden><p class="small" id="sira"></p>
+<div class="iki"><button data-adim="yok" class="sec">Sitede yok</button><button data-adim="geri" class="sec">Geri</button></div>
+<button data-adim="bitir" id="bitir" class="sec">Kalanını sonra öğret</button><button data-adim="birak" class="link">Vazgeç</button></div>
+<div id="kurus" class="iki" hidden><button data-kurus="," class="sec">1234,56</button><button data-kurus="." class="sec">1234.56</button></div>
+<button id="kaydet" class="sec">Onay numarasını kaydet</button>
+<h2>Onayladığınız rakamlar</h2><dl id="rakam"></dl>
+<p class="small">Giriş, doğrulama yazısı ve gönderme sizde. Program göndermez, parolanızı saklamaz. Pencere kapanınca oturum silinir.</p>
+<nav><button id="yeniden" class="link">Yeniden öğret</button><button id="klasor" class="link">Dosyayı klasörde göster</button><button id="bas" class="link">ATK giriş sayfası</button><button id="tarayici" class="link">Tarayıcımda aç</button></nav>
+</aside><script src="dil-kopya.js"></script><script src="atk-panel.js"></script></body></html>

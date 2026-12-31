@@ -1,17 +1,24 @@
 // Güvenli DOM yardımcıları: innerHTML kullanılmaz (XSS).
+let tx = (s) => s;
+/** Ekrana yazılan metnin süzgeci (büro paneli dili, docs/PANEL_DILI_V6.md §2D). Alan değerleri (value) süzgeçten geçmez. */
+export const useText = (f) => { tx = f; };
+/** Süzgeçten geçmeyen metin (iki dilli bordro kâğıdı). */
+export const plain = (s) => document.createTextNode(String(s));
+const SHOWN = new Set(['placeholder', 'title', 'aria-label']);
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
+  if (tag === 'option' && attrs?.value === undefined && typeof kids[0] === 'string') el.value = kids[0]; // kaydedilen değer çeviriyle değişmez
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v === null || v === undefined) continue;
     if (k === 'class') el.className = v;
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'style') el.style.cssText = v; // CSSOM: CSP ile uyumlu
     else if (k === 'value') el.value = v;
-    else el.setAttribute(k, v === true ? '' : String(v));
+    else el.setAttribute(k, v === true ? '' : SHOWN.has(k) ? tx(String(v)) : String(v));
   }
-  for (const kid of kids.flat()) {
+  for (const kid of kids.flat(Infinity)) {
     if (kid === null || kid === undefined || kid === false) continue;
-    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    el.append(kid instanceof Node ? kid : document.createTextNode(tx(String(kid))));
   }
   if (tag === 'table') { const w = document.createElement('div'); w.className = 'tablewrap'; w.append(el); return w; }
   return el;
@@ -23,12 +30,15 @@ export function fmt(c) {
   return (neg ? '-' : '') + w + ',' + String(a % 100).padStart(2, '0');
 }
 export function api(token) {
-  return async function call(method, path, body, raw) {
+  return async function call(method, path, body, raw, key) {
     const headers = {};
+    if (key) headers['Idempotency-Key'] = key;
     if (token()) headers.Authorization = 'Bearer ' + token();
     let payload;
     if (raw) { payload = raw; } else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
-    const r = await fetch(path, { method, headers, body: payload });
+    let r;
+    try { r = await fetch(path, { method, headers, body: payload }); }
+    catch { const err = new Error('Programa ulaşılamadı. Açık olduğundan emin olup tekrar deneyin.'); err.network = true; throw err; }
     const ct = r.headers.get('content-type') || '';
     if (!r.ok) {
       let m = 'Hata ' + r.status; let e = null;
@@ -58,7 +68,7 @@ export async function download(call, path, name) {
 const SVGNS = 'http://www.w3.org/2000/svg';
 const ICONS = {
   camera: ['M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z', 'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
-  logo: ['M4 4h16v16H4z', 'M8 15l3-4 3 3 3-5'],
+  tick: ['M4 12l5 5L20 6'],
 };
 /** SVG ikon (emoji yok; erişilebilirlik için dekoratif: aria-hidden). */
 export function icon(name, cls = 'icon') {

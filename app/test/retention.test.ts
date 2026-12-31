@@ -16,8 +16,8 @@ function srcFiles(dir: string): string[] {
 }
 const SRC = new URL('../src', import.meta.url).pathname;
 
-test('saklama kilidi: kaynak kodda DELETE FROM / unlink yok; rmSync yalnız izinli iki yerde', () => {
-  const allowedRm = new Set(['services/documents.ts', 'ocr/tesseract.ts']);
+test('saklama kilidi: kaynak kodda DELETE FROM / unlink yok; rmSync yalnız izinli yerlerde', () => {
+  const allowedRm = new Set(['services/documents.ts', 'ocr/tesseract.ts', 'services/backup.ts']) /* backup: yalnız kendi geçici klasörleri */;
   for (const f of srcFiles(SRC)) {
     const rel = f.slice(SRC.length + 1);
     const code = readFileSync(f, 'utf8');

@@ -11,6 +11,8 @@ services:
         sync: false
       - key: DEMO_SEED
         value: "1"     # ilk açılışta sunum verisi
+      - key: TRUST_PROXY
+        value: "1"     # HTTPS vekili Render tarafında
       - key: DATA_DIR
         value: /data
     disk:

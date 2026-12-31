@@ -36,9 +36,18 @@ test('doğrulama: biçim ve boyut', () => {
   assert.match(validateImage('image/jpeg', undefined) ?? '', /boyutu/);
 });
 
+test('kuyruk: tür (Z raporu) yeniden başlatmada da korunur', async () => {
+  const seen: Array<string | undefined> = [];
+  const { q, storage, files } = mk(async (it) => { seen.push(it.kind); return { documentId: 1, duplicate: false }; });
+  await q.add('file:///z.jpg', 'image/jpeg', 10, null, 'z'); await q.add('file:///f.jpg', 'image/jpeg', 10, null);
+  const q2 = new UploadQueue(storage, files, async (it) => { seen.push(it.kind); return { documentId: 1, duplicate: false }; }, () => 2_000_000, () => 0.5);
+  await q2.load(); await q2.drain(); assert.deepEqual(seen, ['z', undefined]);
+});
+
 test('hata sınıflandırma', () => {
   assert.equal(classifyError(new ApiError(0, 'NETWORK', 'x')), 'retry');
   assert.equal(classifyError(new ApiError(503, 'X', 'x')), 'retry');
+  assert.equal(classifyError(new ApiError(402, 'SUBSCRIPTION_ENDED', 'x')), 'retry');
   assert.equal(classifyError(new ApiError(429, 'X', 'x')), 'retry');
   assert.equal(classifyError(new ApiError(408, 'X', 'x')), 'retry');
   assert.equal(classifyError(new ApiError(401, 'X', 'x')), 'auth');
@@ -153,4 +162,13 @@ test('ekleme hataları: geçersiz dosya girmez; kopya/disk hatasında yarım kay
   assert.equal(c.files.present.size, 0, 'yetim dosya bırakılmamalı');
   for (let i = 0; i < MAX_ITEMS; i++) await c.q.add('file:///a.jpg', 'image/jpeg', 100, null);
   await assert.rejects(() => c.q.add('file:///a.jpg', 'image/jpeg', 100, null), /Kuyruk dolu/);
+});
+
+test('büro yeni belge alamıyor (402): fotoğraf silinmez, bir saat sonra denenir, açılınca gider', async () => {
+  let closed = true, n = 0;
+  const { q, files, tick } = mk(async () => { n++; if (closed) throw new ApiError(402, 'SUBSCRIPTION_ENDED', 'x'); return { documentId: 1, duplicate: false }; });
+  await q.add('file:///f.jpg', 'image/jpeg', 10, null); await q.drain();
+  assert.equal(q.list()[0]?.state, 'pending'); assert.equal(files.present.size, 1); assert.equal(q.nextDelay(), 3600_000);
+  tick(3_000_000); await q.drain(); assert.equal(n, 1);
+  closed = false; tick(600_000); await q.drain(); assert.equal(q.list()[0]?.state, 'done'); assert.equal(n, 2);
 });

@@ -19,12 +19,13 @@ function genPassword(len = 14) {
   return out.join('');
 }
 
-/** Boş port: 127.0.0.1'de 0 numaralı portta dinle, numarayı al, kapat. */
-function freePort() {
+/** Boş port. preferred (önceki açılışın portu) boşsa o kullanılır: telefondaki kayıtlı adres değişmesin. Doluysa rastgele boş port. */
+function freePort(preferred = 0) {
+  const want = Number.isInteger(preferred) && preferred > 1023 && preferred < 65536 ? preferred : 0;
   return new Promise((resolve, reject) => {
     const s = net.createServer();
-    s.once('error', reject);
-    s.listen(0, '127.0.0.1', () => {
+    s.once('error', (e) => (want ? freePort(0).then(resolve, reject) : reject(e)));
+    s.listen(want, '0.0.0.0', () => {
       const { port } = s.address();
       s.close(() => resolve(port));
     });
@@ -84,13 +85,33 @@ function isSafeExternal(url) {
 }
 
 /** Sunucu ve dil verisi yolları: paketlenmişse resources/ altında, değilse depo içinde (MUHASEBE_APP_DIR ile değiştirilebilir). */
-function resolvePaths({ isPackaged, resourcesPath, appDirEnv, dirname, join, exists }) {
+function resolvePaths({ isPackaged, resourcesPath, appDirEnv, dirname, join }) {
   if (isPackaged) {
-    const tess = join(resourcesPath, 'tessdata');
-    return { serverEntry: join(resourcesPath, 'server', 'src', 'server.ts'), tessdata: exists(tess) ? tess : null };
+    return { serverEntry: join(resourcesPath, 'server', 'src', 'server.ts') };
   }
-  return { serverEntry: join(appDirEnv || join(dirname, '..', '..', 'app'), 'src', 'server.ts'), tessdata: null };
+  return { serverEntry: join(appDirEnv || join(dirname, '..', '..', 'app'), 'src', 'server.ts') };
 }
 
+/** current → aside, fresh → current. İkinci adım başarısızsa ilki geri alınır (veri klasörsüz kalmaz). */
+function swapDirs(fs, current, fresh, aside) {
+  fs.renameSync(current, aside);
+  try { fs.renameSync(fresh, current); } catch (e) { fs.renameSync(aside, current); throw e; }
+}
+
+/**
+ * Yedek klasörü. Ad değişse de aynı klasör sürer: önce kayıtlı yol, sonra eski adla açılmış klasör (Muhasebe-Yedek), ikisi de yoksa yeni adla.
+ * Kayıt yazılamazsa seçim yine geçerlidir; sonraki açılışta aynı sırayla bulunur.
+ */
+function pickBackupDir(fs, path, documents, userData, ad) {
+  const memo = path.join(userData, 'yedek-klasoru.txt');
+  try { const p = fs.readFileSync(memo, 'utf8').trim(); if (p && path.isAbsolute(p) && fs.existsSync(p)) return p; } catch { /* kayıt yok */ }
+  const old = path.join(documents, 'Muhasebe-Yedek'); const dir = fs.existsSync(old) ? old : path.join(documents, `${ad}-Yedek`);
+  try { fs.mkdirSync(userData, { recursive: true }); fs.writeFileSync(memo, dir); } catch { /* kritik değil */ }
+  return dir;
+}
+
+/** Saklı dil geçerliyse o, değilse bilgisayar Arnavutçaysa Arnavutça, yoksa Türkçe (docs/PANEL_DILI_V6.md §2C). */
+const pickDil = (saved, locale) => (['tr', 'sq', 'en'].includes(saved) ? saved : ['sq', 'en'].find((l) => String(locale || '').toLowerCase().startsWith(l)) ?? 'tr');
+
 module.exports = {
-  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };
+  pickDil, pickBackupDir, swapDirs,  resolvePaths, genPassword, freePort, waitForHealth, lanAddresses, isSameOrigin, isSafeExternal, PASSWORD_ALPHABET };

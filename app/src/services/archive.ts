@@ -1,7 +1,7 @@
 // Belge arşivi ve ibraz: onaylı faturaları ara, orijinal belgeyi (hash doğrulamalı) aç, ibraz paketi (ZIP) üret.
 import { createHash } from 'node:crypto';
 import type { DB } from '../db/db.ts';
-import { AppError } from '../db/db.ts';
+import { AppError, live } from '../db/db.ts';
 import { isValidDate } from '../core/dates.ts';
 import { csvCell } from '../core/keys.ts';
 import { formatCents } from '../core/money.ts';
@@ -24,6 +24,7 @@ export interface ArchiveQuery {
   offset?: number;
 }
 export interface ArchiveRow {
+  void: number; kind: string;
   invoiceId: number; date: string; supplier: string; supplierTaxId: string; invoiceNo: string;
   netCents: number; vatCents: number; totalCents: number; vatTreatment: string; entryNo: number;
   documentId: number | null; mime: string | null; sha256: string | null; size: number | null;
@@ -35,7 +36,7 @@ function checkRange(from?: string, to?: string): void {
   if (from && to && from > to) throw new AppError(400, 'BAD_RANGE', 'Başlangıç tarihi bitişten sonra olamaz');
 }
 
-const BASE = `SELECT i.id AS invoiceId, i.invoice_date AS date, i.supplier_name AS supplier, i.supplier_tax_id AS supplierTaxId, i.invoice_no AS invoiceNo,
+const BASE = `SELECT i.id AS invoiceId, NOT ${live('i')} AS void, i.kind, i.invoice_date AS date, i.supplier_name AS supplier, i.supplier_tax_id AS supplierTaxId, i.invoice_no AS invoiceNo,
     i.net_cents AS netCents, i.vat_cents AS vatCents, i.total_cents AS totalCents, i.vat_treatment AS vatTreatment, e.entry_no AS entryNo,
     d.id AS documentId, d.mime AS mime, d.sha256 AS sha256, d.size AS size
   FROM invoices i JOIN journal_entries e ON e.id = i.entry_id LEFT JOIN documents d ON d.id = i.document_id AND d.company_id = i.company_id`;
@@ -93,13 +94,13 @@ export function buildPresentationPackage(db: DB, dataDir: string, userId: number
   const files: ZipFile[] = [];
   const manifest: string[] = [];
   const problems: string[] = [];
-  const csv = [['Fatura#', 'Fiş no', 'Tarih', 'Satıcı', 'Satıcı no', 'Fatura no', 'Net', 'KDV', 'Toplam', 'KDV durumu', 'Belge#', 'SHA-256', 'Dosya', 'Durum'].map(csvCell).join(';')];
+  const csv = [['Fatura# / ID', 'Fiş no / Nr. i regjistrimit', 'Tarih / Data', 'Satıcı / Furnitori', 'Satıcı no / Nr. fiskal', 'Fatura no / Numri i faturës', 'Net / Neto', 'KDV / TVSH', 'Toplam / Totali', 'KDV durumu / Trajtimi i TVSH-së', 'Belge# / Dokumenti', 'SHA-256', 'Dosya / Skedari', 'Durum / Gjendja'].map(csvCell).join(';')];
   let bytes = 0;
   let included = 0;
   for (const r of rows) {
-    let status = 'TAMAM';
+    let status = r.void ? 'TAMAM (fatura iptal edildi, ters kaydı var) / E PLOTË (faturë e stornuar)' : 'TAMAM / E PLOTË';
     let fileName = '';
-    if (r.documentId === null) status = 'BELGE YOK (elle girilmiş)';
+    if (r.documentId === null) status = 'BELGE YOK (elle girilmiş) / PA DOKUMENT (e shkruar me dorë)';
     else {
       try {
         const f = readDocumentFile(db, dataDir, companyId, r.documentId); // hash doğrulamalı
@@ -112,16 +113,16 @@ export function buildPresentationPackage(db: DB, dataDir: string, userId: number
         included++;
       } catch (e) {
         if (e instanceof AppError && e.code === 'TOO_BIG') throw e;
-        status = e instanceof AppError && e.code === 'INTEGRITY' ? 'BOZUK (hash uyuşmuyor)' : 'EKSİK (dosya bulunamadı)';
+        status = e instanceof AppError && e.code === 'INTEGRITY' ? 'BOZUK (hash uyuşmuyor) / I DËMTUAR' : 'EKSİK (dosya bulunamadı) / MUNGON (skedari nuk u gjet)';
         fileName = '';
       }
     }
-    if (status !== 'TAMAM') problems.push(`Fatura #${r.invoiceId} (${r.supplier} ${r.invoiceNo || '-'}): ${status}`);
-    csv.push([r.invoiceId, r.entryNo, r.date, r.supplier, r.supplierTaxId, r.invoiceNo, formatCents(r.netCents), formatCents(r.vatCents), formatCents(r.totalCents), r.vatTreatment === 'deductible' ? 'indirilebilir' : 'şüpheli', r.documentId ?? '', r.sha256 ?? '', fileName, status].map(csvCell).join(';'));
+    if (!status.startsWith('TAMAM')) problems.push(`Fatura #${r.invoiceId} (${r.supplier} ${r.invoiceNo || '-'}): ${status}`);
+    csv.push([r.invoiceId, r.entryNo, r.date, r.supplier, r.supplierTaxId, r.invoiceNo, formatCents(r.netCents), formatCents(r.vatCents), formatCents(r.totalCents), r.vatTreatment === 'deductible' ? 'indirilebilir / e zbritshme' : 'şüpheli / e dyshimtë', r.documentId ?? '', r.sha256 ?? '', fileName, status].map(csvCell).join(';'));
   }
   files.push({ name: 'index.csv', data: Buffer.from('﻿' + csv.join('\r\n') + '\r\n', 'utf8') });
   files.push({ name: 'MANIFEST.sha256', data: Buffer.from(manifest.join('\n') + (manifest.length ? '\n' : ''), 'utf8') });
-  if (problems.length) files.push({ name: 'EKSIK.txt', data: Buffer.from('Bu paket EKSİKTİR. Aşağıdaki faturaların belgesi pakete konmadı:\r\n' + problems.join('\r\n') + '\r\n', 'utf8') });
+  if (problems.length) files.push({ name: 'EKSIK.txt', data: Buffer.from('Bu paket EKSİKTİR. Aşağıdaki faturaların belgesi pakete konmadı:\r\nKjo paketë është E MANGËT. Dokumentet e këtyre faturave nuk janë në paketë:\r\n' + problems.join('\r\n') + '\r\n', 'utf8') });
   const zip = makeZip(files);
   appendAudit(db, companyId, 'PACKAGE_EXPORTED', { by: userId, from: range.from ?? '', to: range.to ?? '', invoices: rows.length, included, problems: problems.length });
   return { zip, complete: problems.length === 0, invoices: rows.length, included, problems };

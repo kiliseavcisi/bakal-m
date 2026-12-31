@@ -1,6 +1,6 @@
 // Her işletim sisteminde (Windows dahil) tek komutla demo: npm run demo
 // Yerel deneme içindir: parola verilmezse sabit demo parolası kullanılır ve ekrana yazılır. Barındırmada DEMO_PASSWORD verin.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -15,6 +15,7 @@ env.DEMO_SEED ??= '1';
 const given = Boolean(env.DEMO_PASSWORD);
 env.DEMO_PASSWORD ??= 'demo-parola-2026';
 env.PORT ??= '3000';
+if (spawnSync(process.execPath, [join(root, 'scripts', 'model-indir.mjs')], { stdio: ['ignore', 'inherit', 'ignore'] }).status !== 0) console.log('Okuma modelleri indirilemedi; belgeler elle girilecek.');
 console.log(`\nDemo başlıyor → http://127.0.0.1:${env.PORT}/   (telefon ekranı: /m)`);
 console.log(`Giriş: muhasebeci@demo.local  /  parola: ${given ? '(DEMO_PASSWORD)' : env.DEMO_PASSWORD}`);
 console.log('Veriyi sıfırlamak için "data" klasörünü silin. Durdurmak: Ctrl+C\n');
